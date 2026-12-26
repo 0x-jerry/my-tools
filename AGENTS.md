@@ -83,6 +83,10 @@ Audio: HTTP/HTTPS URLs are downloaded (5 MiB cap), decoded with `mygo/audio/mp3`
 
 No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-relative (`//` normalized to `https:`).
 
+## Auto updates
+
+`mygo.json` configures `updates` with the shared Ed25519 public key (`mygo keygen` output in `$APPDATA/mygo/update-keys/mygo-update.pub`, same key as q-toolbar) and GitHub repo `0x-jerry/my-tools`. `main.go` registers `mygo.Use(updater.Plugin)`: background check after ~10s then daily, update window + install/relaunch. Development builds have updates disabled. Release uploads need CI secret `MYGO_UPDATER_PRIVATE_KEY` matching that public key. `mygo build -upload` signs manifests and uploads to the draft release for `mygo.json`'s version (tag must match `v<version>`); `.github/workflows/release.yml` runs on `v*` tags. `CHANGELOG.md` is optional; without a matching version section the update window shows no release notes.
+
 ## Adding a tool
 
 1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers).

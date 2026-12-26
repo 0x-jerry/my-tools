@@ -3,6 +3,10 @@
   "identifier": "app.mytools.desktop",
   "version": "0.1.0",
   "out": "build",
+  "updates": {
+    "publicKey": "Oj0SKg8aAPudTFootILFpnF2x2OZYb/L3N/IVIu1pPc=",
+    "github": "0x-jerry/my-tools"
+  },
   "ios": { "minimumSystemVersion": "17.0" },
   "android": { "minSdk": 26 }
 }

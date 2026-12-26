@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/audio"
@@ -31,6 +32,8 @@ func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
 }
 
 func main() {
+	mygo.Use(updater.Plugin)
+
 	registry, err := newToolRegistry()
 	if err != nil {
 		log.Fatal(err)
