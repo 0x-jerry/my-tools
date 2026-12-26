@@ -41,11 +41,16 @@ func (s *Shell) view() {
 func (s *Shell) sidebar() {
 	defs := s.registry.List()
 	components.Sidebar(components.SidebarProps{Children: func() {
-		components.Text("My Tools", components.TextHeading)
-		components.Text("本机工具", components.TextCaption)
+		components.Brand(components.BrandProps{
+			Mark:     "MT",
+			Title:    "My Tools",
+			Subtitle: "本机工具",
+		})
 		components.Divider()
+		components.Text("导航", components.TextOverline)
 		components.NavItem(components.NavItemProps{
 			Label:    "首页",
+			Glyph:    "⌂",
 			Selected: func() bool { return s.router.Path() == "/" },
 			OnClick:  func() { s.router.Push("/") },
 		})
@@ -53,10 +58,15 @@ func (s *Shell) sidebar() {
 			def := def
 			components.NavItem(components.NavItemProps{
 				Label:    def.Name,
+				Glyph:    toolGlyph(def),
 				Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
 				OnClick:  func() { s.router.Push("/tools/" + def.ID) },
 			})
 		}
+		components.Spacer()
+		components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
+			components.Badge("数据保存在本机", components.BadgeSuccess)
+		})
 	}})
 }
 
@@ -123,68 +133,77 @@ func (s *Shell) loadTool(id string) *ctrlHolder {
 	return &ctrlHolder{ctrl: ctrl}
 }
 
-func (s *Shell) notFoundPage(title, message string) {
-	components.Scroll(components.Layout{
+func (s *Shell) centeredPage(children func()) {
+	components.Column(components.Layout{
 		Fill:    true,
 		Grow:    true,
 		Padding: components.SpaceLarge,
 	}, func() {
-		components.Card(func() {
-			components.Text(title, components.TextHeading)
-			components.Text(message, components.TextMuted)
-			components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-				components.Button(components.ButtonProps{
-					Label:   "回首页",
-					Variant: components.ButtonPrimary,
-					OnClick: func() { s.router.Push("/") },
-				})
+		components.Spacer()
+		components.Card(children)
+		components.Spacer()
+	})
+}
+
+func (s *Shell) notFoundPage(title, message string) {
+	s.centeredPage(func() {
+		components.EmptyState(components.EmptyStateProps{
+			Glyph:   "?",
+			Title:   title,
+			Message: message,
+		})
+		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label:   "回首页",
+				Variant: components.ButtonPrimary,
+				OnClick: func() { s.router.Push("/") },
 			})
+			components.Spacer()
 		})
 	})
 }
 
 func (s *Shell) noViewPage(def tool.Definition) {
-	components.Scroll(components.Layout{
-		Fill:    true,
-		Grow:    true,
-		Padding: components.SpaceLarge,
-	}, func() {
-		components.Card(func() {
-			components.Text(def.Name, components.TextHeading)
-			components.Text(def.Summary, components.TextMuted)
-			components.Alert("工具没有界面", components.AlertInfo)
-			components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-				components.Button(components.ButtonProps{
-					Label:   "回首页",
-					Variant: components.ButtonSecondary,
-					OnClick: func() { s.router.Push("/") },
-				})
+	s.centeredPage(func() {
+		components.EmptyState(components.EmptyStateProps{
+			Glyph:   toolGlyph(def),
+			Title:   def.Name,
+			Message: def.Summary,
+		})
+		components.Alert("工具没有界面", components.AlertInfo)
+		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label:   "回首页",
+				Variant: components.ButtonSecondary,
+				OnClick: func() { s.router.Push("/") },
 			})
+			components.Spacer()
 		})
 	})
 }
 
 func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func()) {
-	components.Scroll(components.Layout{
-		Fill:    true,
-		Grow:    true,
-		Padding: components.SpaceLarge,
-	}, func() {
-		components.Card(func() {
-			components.Text(def.Name, components.TextHeading)
-			components.Alert("打开失败："+message, components.AlertError)
-			components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-				components.Button(components.ButtonProps{
-					Label:   "重试",
-					Variant: components.ButtonPrimary,
-					OnClick: retry,
-				})
-				components.Button(components.ButtonProps{
-					Label:   "回首页",
-					Variant: components.ButtonSecondary,
-					OnClick: func() { s.router.Push("/") },
-				})
+	s.centeredPage(func() {
+		components.EmptyState(components.EmptyStateProps{
+			Glyph:   "!",
+			Title:   def.Name,
+			Message: "打开失败：" + message,
+		})
+		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label:   "重试",
+				Variant: components.ButtonPrimary,
+				OnClick: retry,
 			})
+			components.Button(components.ButtonProps{
+				Label:   "回首页",
+				Variant: components.ButtonSecondary,
+				OnClick: func() { s.router.Push("/") },
+			})
+			components.Spacer()
 		})
 	})
 }

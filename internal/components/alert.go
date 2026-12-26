@@ -20,23 +20,43 @@ func Alert[V ui.StringValue](message V, kind ...AlertKind) ui.Element {
 	if len(kind) > 0 {
 		k = kind[0]
 	}
-	border := style.Palette.Border
+	tone := style.Palette.Accent
+	textColor := style.Palette.Text
+	glyph := "i"
 	if k == AlertError {
-		border = style.Palette.Danger
+		tone = style.Palette.Danger
+		textColor = style.Palette.Danger
+		glyph = "!"
 	}
-	return ui.Column().Style(style.Of(
+	return ui.Row().Style(style.Of(
 		style.Width(style.Fill),
-		style.Background(style.Palette.Surface),
+		style.Background(tone.Alpha(0.08)),
 		style.BorderWidth(1),
-		style.BorderColor(border),
-		style.Radius(t.Radius),
+		style.BorderColor(tone.Alpha(0.24)),
+		style.Radius(t.Radius+2),
 		style.PaddingX(t.Space(3)),
 		style.PaddingY(t.Space(2)),
+		style.Gap(t.Space(2)),
+		style.Align(style.Center),
 	)).Children(func() {
-		if k == AlertError {
-			Text(message, TextError)
-		} else {
-			Text(message, TextBody)
-		}
+		ui.Box().Style(style.Of(
+			style.Width(t.Space(5)),
+			style.Height(t.Space(5)),
+			style.Background(tone.Alpha(0.16)),
+			style.Radius(t.Space(3)),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+		)).Children(func() {
+			ui.Text(glyph).Style(style.Of(
+				style.FontSize(t.Rem(0.8)),
+				style.FontWeight(style.Bold),
+				style.TextColor(tone),
+			))
+		})
+		ui.Text(message).Style(style.Of(
+			style.FontSize(t.Rem(0.9)),
+			style.LineHeight(1.45),
+			style.TextColor(textColor),
+		))
 	})
 }

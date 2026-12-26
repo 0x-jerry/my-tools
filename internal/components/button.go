@@ -27,15 +27,15 @@ func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 	common := []style.Attr{
 		style.PaddingY(t.Space(2)),
 		style.PaddingX(t.Space(3)),
-		style.MinHeight(t.Space(9)),
+		style.MinHeight(t.Space(10)),
 		style.Radius(t.Radius),
 		style.BorderWidth(1),
-		style.FontSize(t.Rem(0.95)),
+		style.FontSize(t.Rem(0.92)),
 		style.FontWeight(style.Medium),
 		style.Cursor(style.CursorPointer),
 		style.Focused(style.BorderColor(style.Palette.Focus)),
 		style.Disabled(
-			style.Opacity(0.55),
+			style.Opacity(0.5),
 			style.Cursor(style.CursorDefault),
 		),
 	}
@@ -51,11 +51,11 @@ func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 		}
 	case ButtonDanger:
 		colors = []style.Attr{
-			style.Background(style.Palette.Danger),
-			style.TextColor(style.Palette.AccentText),
-			style.BorderColor(style.Palette.Danger),
-			style.Hover(style.Opacity(0.9)),
-			style.Pressed(style.Opacity(0.8)),
+			style.Background(style.Palette.Danger.Alpha(0.10)),
+			style.TextColor(style.Palette.Danger),
+			style.BorderColor(style.Palette.Danger.Alpha(0.22)),
+			style.Hover(style.Background(style.Palette.Danger.Alpha(0.16)), style.BorderColor(style.Palette.Danger.Alpha(0.35))),
+			style.Pressed(style.Background(style.Palette.Danger.Alpha(0.24)), style.BorderColor(style.Palette.Danger.Alpha(0.45))),
 		}
 	case ButtonGhost:
 		colors = []style.Attr{

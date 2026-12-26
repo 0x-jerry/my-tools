@@ -195,3 +195,54 @@ func TestListEmptyStateAndDisabledButton(t *testing.T) {
 	}
 	_ = tt.Click("禁用按钮")
 }
+
+func TestVisualComponentsRenderAndNavigate(t *testing.T) {
+	var clicks atomic.Int32
+	path := ui.NewSignal("/")
+	view := func() {
+		ui.Themed(LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			Screen(func() {
+				Sidebar(SidebarProps{Children: func() {
+					Brand(BrandProps{Mark: "MT", Title: "My Tools", Subtitle: "本机工具"})
+					NavItem(NavItemProps{
+						Label:    "首页",
+						Glyph:    "⌂",
+						Selected: func() bool { return path.Get() == "/" },
+						OnClick:  func() { clicks.Add(1); path.Set("/") },
+					})
+					NavItem(NavItemProps{
+						Label:    "生词本",
+						Glyph:    "Aa",
+						Selected: func() bool { return path.Get() == "/vocab" },
+						OnClick:  func() { clicks.Add(1); path.Set("/vocab") },
+					})
+				}})
+				Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
+					Hero(HeroProps{Mark: "MT", Eyebrow: "MY TOOLS", Title: "你的本机工具箱", Subtitle: "选择下面的工具开始使用。"})
+					Row(Layout{Gap: SpaceSmall}, func() {
+						GlyphBadge("Aa", 40)
+						Badge("内置", BadgeAccent)
+						Badge("已保存", BadgeSuccess)
+					})
+					Panel(func() {
+						Text("释义", TextOverline)
+						Quote("An apple a day.")
+					})
+					EmptyState(EmptyStateProps{Glyph: "Aa", Title: "准备查询", Message: "输入单词后会自动查询。"})
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 960, 720)
+	for _, want := range []string{"My Tools", "本机工具", "首页", "生词本", "你的本机工具箱", "内置", "已保存", "An apple a day.", "准备查询", "输入单词后会自动查询。"} {
+		if !tt.HasText(want) {
+			t.Fatalf("missing text %q; texts=%v", want, tt.Texts())
+		}
+	}
+	if err := tt.Click("生词本"); err != nil {
+		t.Fatal(err)
+	}
+	if clicks.Load() != 1 || path.Get() != "/vocab" {
+		t.Fatalf("clicks=%d path=%q", clicks.Load(), path.Get())
+	}
+}

@@ -1,6 +1,7 @@
 package views
 
 import (
+	"strconv"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -117,62 +118,18 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 			}
 			_ = ctrl.DeleteSelected()
 		}
-		renderPreview := func() {
-			components.Card(func() {
-				components.Row(components.Layout{Fill: true, Gap: components.SpaceMedium}, func() {
-					components.Text(func() string {
-						r := snap.Get().Preview
-						if r.Phonetic != "" {
-							return r.Term + "  [" + r.Phonetic + "]"
-						}
-						return r.Term
-					}, components.TextHeading)
-					components.Spacer()
-					components.Text(func() string {
-						return "来源：" + snap.Get().PreviewAdapterName
-					}, components.TextCaption)
-				})
-				ui.Show(func() bool { return snap.Get().Preview.AudioURL != "" }, func() {
-					components.Text(func() string {
-						return "发音：" + snap.Get().Preview.AudioURL
-					}, components.TextMuted)
-				})
-				components.Divider()
-				components.Text("释义", components.TextCaption)
-				components.Column(components.Layout{Gap: components.SpaceSmall}, func() {
-					ui.For(func() []vocab.Definition {
-						return snap.Get().Preview.Definitions
-					}, func(d vocab.Definition) string {
-						return d.PartOfSpeech + "\x00" + d.Meaning
-					}, func(d vocab.Definition) {
-						components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-							if d.PartOfSpeech != "" {
-								components.Text(d.PartOfSpeech, components.TextCaption)
-							}
-							components.Text(d.Meaning, components.TextBody)
-						})
-					})
-				})
-				ui.Show(func() bool { return len(snap.Get().Preview.Examples) > 0 }, func() {
-					components.Divider()
-					components.Text("例句", components.TextCaption)
-					components.Column(components.Layout{Gap: components.SpaceSmall}, func() {
-						ui.For(func() []string {
-							return snap.Get().Preview.Examples
-						}, func(ex string) string { return ex }, func(ex string) {
-							components.Text(ex, components.TextBody)
-						})
-					})
-				})
-			})
-		}
+		preview := renderVocabPreview(snap)
 
 		components.Row(components.Layout{Fill: true, Grow: true, Gap: components.SpaceLarge, Padding: components.SpaceLarge}, func() {
-			// Left: search, new button, list.
 			components.CardFill(func() {
 				components.Row(components.Layout{Fill: true, Gap: components.SpaceMedium}, func() {
 					components.Column(components.Layout{Grow: true, Gap: components.SpaceSmall}, func() {
-						components.Text("词条", components.TextHeading)
+						components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
+							components.Text("词条", components.TextHeading)
+							components.Badge(func() string {
+								return strconv.Itoa(len(entries.Get())) + " 条"
+							}, components.BadgeNeutral)
+						})
 						components.TextInput(components.TextInputProps{
 							Value:       query,
 							Label:       "搜索输入框",
@@ -190,16 +147,22 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 				})
 				components.Divider()
 				components.List(components.ListProps[vocab.Entry, int64]{
-					Items:     entries,
-					Key:       func(e vocab.Entry) int64 { return e.ID },
-					Selected:  selected,
-					EmptyText: "还没有词条，输入一个词开始查询。",
+					Items:      entries,
+					Key:        func(e vocab.Entry) int64 { return e.ID },
+					Selected:   selected,
+					EmptyGlyph: "Aa",
+					EmptyTitle: "开始积累你的词汇本",
+					EmptyText:  "还没有词条，输入一个词开始查询。",
 					OnActivate: func(e vocab.Entry) {
 						selectEntry(e.ID)
 					},
 					Row: func(e vocab.Entry) {
-						components.Column(components.Layout{Gap: components.SpaceNone}, func() {
-							components.Text(e.Term, components.TextBody)
+						components.Column(components.Layout{Gap: components.SpaceSmall}, func() {
+							components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
+								components.Text(e.Term, components.TextStrong)
+								components.Spacer()
+								components.Badge(nameOf(e.AdapterID), components.BadgeNeutral)
+							})
 							meta := e.Phonetic
 							if len(e.Definitions) > 0 {
 								meaning := e.Definitions[0].Meaning
@@ -212,21 +175,27 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 								meta = "（无读音或释义）"
 							}
 							components.Text(meta, components.TextCaption)
-							components.Text("来源："+nameOf(e.AdapterID), components.TextCaption)
 						})
 					},
 				})
 			})
 
-			// Right: editor and preview.
 			components.CardFill(func() {
 				components.Scroll(components.Layout{Fill: true, Grow: true, Gap: components.SpaceMedium}, func() {
-					components.Text(func() string {
-						if snap.Get().SelectedID == 0 {
-							return "新增词条"
-						}
-						return "编辑词条"
-					}, components.TextHeading)
+					components.Column(components.Layout{Gap: 2}, func() {
+						components.Text(func() string {
+							if snap.Get().SelectedID == 0 {
+								return "新增词条"
+							}
+							return "编辑词条"
+						}, components.TextHeading)
+						components.Text(func() string {
+							if snap.Get().SelectedID == 0 {
+								return "输入词条后自动查询，确认预览再保存。"
+							}
+							return "修改后保存更新，或取消恢复已存内容。"
+						}, components.TextCaption)
+					})
 
 					ui.Show(func() bool { return snap.Get().Message != "" }, func() {
 						components.Alert(func() string { return snap.Get().Message }, components.AlertError)
@@ -288,7 +257,7 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 						})
 						components.Button(components.ButtonProps{
 							Label:   "取消",
-							Variant: components.ButtonSecondary,
+							Variant: components.ButtonGhost,
 							OnClick: cancel,
 						})
 						components.Spacer()
@@ -302,14 +271,17 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 
 					components.Divider()
 
-					// Lookup preview states.
 					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewIdle }, func() {
-						components.Text("输入单词或汉字后会自动查询。", components.TextMuted)
+						components.EmptyState(components.EmptyStateProps{
+							Glyph:   "Aa",
+							Title:   "准备查询",
+							Message: "输入单词或汉字后会自动查询。",
+						})
 					})
 					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewQuerying }, func() {
-						components.Text(func() string {
+						components.Alert(func() string {
 							return "正在通过 " + snap.Get().PreviewAdapterName + " 查询…"
-						}, components.TextMuted)
+						}, components.AlertInfo)
 					})
 					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewNotFound }, func() {
 						components.Alert(func() string {
@@ -319,9 +291,7 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool) fun
 					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewError }, func() {
 						components.Alert(func() string { return snap.Get().PreviewError }, components.AlertError)
 					})
-					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewSuccess }, func() {
-						renderPreview()
-					})
+					ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewSuccess }, preview)
 				})
 			})
 		})

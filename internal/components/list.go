@@ -13,6 +13,8 @@ type ListProps[T any, K comparable] struct {
 	Row        func(T)
 	OnActivate func(T)
 	Label      string
+	EmptyGlyph string
+	EmptyTitle string
 	EmptyText  string
 }
 
@@ -29,19 +31,18 @@ func List[T any, K comparable](p ListProps[T, K]) ui.Element {
 		style.Grow(1),
 	)).Children(func() {
 		ui.Show(func() bool { return len(p.Items.Get()) == 0 }, func() {
-			ui.Column().Style(style.Of(
-				style.Width(style.Fill),
-				style.Height(style.Fill),
-				style.Align(style.Center),
-				style.Justify(style.Center),
-				style.Padding(t.Space(4)),
-			)).Children(func() {
-				Text(empty, TextMuted)
+			EmptyState(EmptyStateProps{
+				Glyph:   p.EmptyGlyph,
+				Title:   p.EmptyTitle,
+				Message: empty,
 			})
 		}, func() {
 			rowStyle := style.Of(
 				style.PaddingY(t.Space(2)),
 				style.PaddingX(t.Space(3)),
+				style.BorderWidth(0, 0, 1, 0),
+				style.BorderColor(style.Palette.Border.Alpha(0.7)),
+				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(style.Palette.SurfaceHover)),
 			)
 			el := ui.List(p.Items, p.Key, func(item T, _ ui.ListRow) {
@@ -49,9 +50,9 @@ func List[T any, K comparable](p ListProps[T, K]) ui.Element {
 					p.Row(item)
 				}
 			})
-			el.RowHeight(t.Space(16))
+			el.RowHeight(t.Space(20))
 			el.RowStyle(rowStyle)
-			el.SelectionColor(style.Palette.SurfacePressed)
+			el.SelectionColor(style.Palette.Accent.Alpha(0.11))
 			el.SelectionTextColor(style.Palette.Text)
 			if p.Selected != nil {
 				el.Select(p.Selected)

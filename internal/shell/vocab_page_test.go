@@ -148,7 +148,8 @@ func TestVocabPageSaveSearchAndDelete(t *testing.T) {
 	h.tt.Type("apple")
 	waitUI(t, h.tt, "preview", func() bool {
 		return h.ctrl.State().PreviewStatus == vocab.PreviewSuccess &&
-			h.tt.HasText("apple  [/ˈæpəl/]") &&
+			h.tt.HasText("apple") &&
+			h.tt.HasText("/ˈæpəl/") &&
 			h.tt.HasText("苹果") &&
 			h.tt.HasText("An apple a day.")
 	})

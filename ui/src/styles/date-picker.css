@@ -1,0 +1,261 @@
+.date-picker { position: relative; flex: none; }
+
+.date-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.date-trigger:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.date-trigger.is-open,
+.date-trigger.is-active {
+  border-color: var(--accent-border);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  color: var(--accent);
+}
+
+.date-trigger > svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.date-trigger .date-chevron {
+  width: 11px;
+  height: 11px;
+  margin-left: 1px;
+  opacity: 0.65;
+  transition: opacity 120ms ease;
+}
+
+.date-control {
+  position: relative;
+  display: inline-flex;
+}
+
+.date-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    opacity 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.date-clear svg { width: 11px; height: 11px; }
+
+.date-control.has-value:not(.is-open):hover .date-clear,
+.date-control.has-value:not(.is-open):focus-within .date-clear {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.date-control.has-value:not(.is-open):hover .date-chevron,
+.date-control.has-value:not(.is-open):focus-within .date-chevron {
+  opacity: 0;
+}
+
+.date-clear:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.date-clear:hover svg {
+  animation: date-icon-pop 320ms ease-out;
+}
+
+.date-trigger:hover > svg,
+.date-nav:hover > svg {
+  animation: date-icon-pop 320ms ease-out;
+}
+
+.date-backdrop { position: fixed; inset: 0; z-index: 30; }
+
+.date-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 31;
+  width: 268px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.date-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.date-month-label { font-size: 12px; font-weight: 600; letter-spacing: -0.01em; }
+
+.date-nav {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.date-nav:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.date-nav svg {
+  width: 14px;
+  height: 14px;
+}
+
+.date-weekdays,
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.date-weekdays {
+  margin-top: 8px;
+  color: var(--text-subtle);
+  font-size: 10px;
+  text-align: center;
+}
+
+.date-weekdays span { height: 24px; line-height: 24px; }
+
+.date-grid { row-gap: 2px; }
+
+.date-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.date-cell:hover:not(.is-selected) {
+  background: var(--surface-hover);
+}
+
+.date-cell.is-blank { cursor: default; pointer-events: none; }
+
+.date-cell.is-today {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.date-cell.is-selected {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.date-day { line-height: 1; }
+
+.date-dot {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateX(-50%);
+}
+.date-cell.is-selected .date-dot { background: var(--accent-text); }
+
+.date-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-soft);
+}
+
+.date-action {
+  padding: 2px 4px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.date-action:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.date-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.date-action-primary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.date-action-primary:hover:not(:disabled) {
+  color: var(--accent-hover);
+}
+
+@keyframes date-icon-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.18);
+  }
+  70% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

@@ -17,17 +17,20 @@ type TextInputProps struct {
 
 func inputStyle(t *ui.Theme) style.Attr {
 	return style.Of(
-		style.Background(style.Palette.Surface),
+		style.Background(style.Palette.Background),
 		style.TextColor(style.Palette.Text),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius),
 		style.PaddingX(t.Space(3)),
 		style.PaddingY(t.Space(2)),
-		style.MinHeight(t.Space(9)),
-		style.FontSize(t.Rem(1)),
+		style.MinHeight(t.Space(10)),
+		style.FontSize(t.Rem(0.98)),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
-		style.Focused(style.Background(style.Palette.Surface), style.BorderColor(style.Palette.Focus)),
+		style.Focused(
+			style.Background(style.Palette.Surface),
+			style.BorderColor(style.Palette.Focus),
+		),
 		style.Disabled(
 			style.Background(style.Palette.SurfacePressed),
 			style.TextColor(style.Palette.TextMuted),
@@ -68,14 +71,14 @@ type SelectProps struct {
 
 func selectStyle(t *ui.Theme) style.Attr {
 	return style.Of(
-		style.Background(style.Palette.Surface),
+		style.Background(style.Palette.Background),
 		style.TextColor(style.Palette.Text),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius),
 		style.PaddingY(t.Space(2)),
 		style.PaddingX(t.Space(3)),
-		style.MinHeight(t.Space(9)),
+		style.MinHeight(t.Space(10)),
 		style.MinWidth(t.Space(45)),
 		style.FontSize(t.Rem(0.95)),
 		style.Cursor(style.CursorPointer),
@@ -122,11 +125,11 @@ type FieldProps struct {
 func Field(p FieldProps) ui.Element {
 	t := theme()
 	return ui.Column().Style(style.Of(
-		style.Gap(themeGap(t, SpaceSmall)),
+		style.Gap(t.Space(2)),
 		style.Width(style.Fill),
 	)).Children(func() {
 		if p.Label != "" {
-			Text(p.Label, TextCaption)
+			Text(p.Label, TextOverline)
 		}
 		if p.Children != nil {
 			p.Children()
