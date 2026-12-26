@@ -22,7 +22,7 @@
 ```text
 ui/
   index.html                Vite 入口
-  public/icon.svg           应用图标（绿色工具箱）
+  public/icon.svg           应用图标（黑白工具箱）
   src/
     main.ts                 挂载应用、引入全局样式
     App.vue                 窗口外壳（标题栏 + 侧栏 + 主内容区）

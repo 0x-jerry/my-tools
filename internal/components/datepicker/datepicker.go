@@ -321,13 +321,21 @@ func DatePicker(p DatePickerProps) ui.Element {
 						if cell.marked {
 							ui.Box().Style(style.Of(
 								style.Position(style.Absolute),
+								style.Left(0),
+								style.Right(0),
 								style.Bottom(4),
-								style.Width(4),
 								style.Height(4),
-								style.Radius(999),
-								style.Background(style.Palette.Accent),
-								style.When(selected, style.Background(style.Palette.AccentText)),
-							))
+								style.Align(style.Center),
+								style.Justify(style.Center),
+							)).Children(func() {
+								ui.Box().Style(style.Of(
+									style.Width(4),
+									style.Height(4),
+									style.Radius(999),
+									style.Background(style.Palette.Accent),
+									style.When(selected, style.Background(style.Palette.AccentText)),
+								))
+							})
 						}
 					})
 				})

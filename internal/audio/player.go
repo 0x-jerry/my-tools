@@ -157,6 +157,7 @@ func speakWindows(ctx context.Context, lang, text string) error {
 		return fmt.Errorf("找不到 Windows 语音服务：%w", err)
 	}
 	cmd := exec.CommandContext(ctx, exe, "-NoProfile", "-NonInteractive", "-Command", windowsSpeechScript)
+	hideCommandWindow(cmd)
 	cmd.Env = append(os.Environ(),
 		"MYTOOLS_SPEECH_LANG="+lang,
 		"MYTOOLS_SPEECH_TEXT="+text,
