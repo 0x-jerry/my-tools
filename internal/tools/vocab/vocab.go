@@ -9,7 +9,8 @@ import (
 var Tool = tool.Definition{
 	ID:      "vocab",
 	Name:    "生词本",
-	Summary: "输入单词或生僻字，查询读音、释义和例句并保存到本机。",
+	Summary: "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
+	Tags:    []string{"读音", "释义", "例句", "多字典"},
 	Open: func(env tool.Env) (tool.Controller, error) {
 		db, err := env.DB(env.Ctx)
 		if err != nil {

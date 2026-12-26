@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/audio"
 	"my-tools/internal/data"
 	"my-tools/internal/dictionary"
 	"my-tools/internal/shell"
@@ -44,6 +45,7 @@ func main() {
 		env := tool.Env{
 			Ctx:        context.Background(),
 			Dictionary: dictRegistry,
+			Audio:      audio.NewPlayer(),
 		}
 		if dir, pathErr := mygo.App.Path(mygo.PathUserData); pathErr != nil {
 			env.DB = func(context.Context) (*sql.DB, error) {
@@ -56,13 +58,15 @@ func main() {
 		}
 		appShell := shell.New(registry, env, shell.NativeConfirm)
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:     "My Tools",
-			Width:     1120,
-			Height:    740,
-			MinWidth:  820,
-			MinHeight: 560,
-			StateKey:  "main",
-			Content:   ui.View(appShell.View()),
+			Title:          "My Tools",
+			Width:          1200,
+			Height:         820,
+			MinWidth:       1200,
+			MinHeight:      700,
+			StateKey:       "main",
+			TitleBarStyle:  mygo.TitleBarHidden,
+			TitleBarHeight: 40,
+			Content:        ui.View(appShell.View()),
 		})
 		appShell.AttachWindow(win)
 	})

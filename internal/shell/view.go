@@ -4,22 +4,22 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/shell/views"
+	vocabview "my-tools/internal/shell/views/vocab"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
 )
 
-type pageBuilder func(tool.Controller, ConfirmFunc) (func(), bool)
+type pageBuilder func(tool.Controller, ConfirmFunc, tool.AudioPlayer) (func(), bool)
 
 // pageBuilders maps a tool ID to its UI builder. Adding a new tool page only
-// needs an entry here and a view in internal/shell/views.
+// needs an entry here and a folder under internal/shell/views.
 var pageBuilders = map[string]pageBuilder{
-	"vocab": func(ctrl tool.Controller, confirm ConfirmFunc) (func(), bool) {
+	"vocab": func(ctrl tool.Controller, confirm ConfirmFunc, audio tool.AudioPlayer) (func(), bool) {
 		c, ok := ctrl.(*vocab.Controller)
 		if !ok {
 			return nil, false
 		}
-		return views.Vocab(c, confirm), true
+		return vocabview.Vocab(c, confirm, audio), true
 	},
 }
 
@@ -27,9 +27,21 @@ func (s *Shell) view() {
 	c := ui.Current()
 	components.Install(c)
 	components.Screen(func() {
-		components.Row(components.Layout{Fill: true, Grow: true}, func() {
+		components.TitleBar(func() {
+			components.Brand("My Tools")
+		})
+		components.Row(components.Layout{
+			Fill:    true,
+			Grow:    true,
+			Stretch: true,
+			GapPX:   0,
+		}, func() {
 			s.sidebar()
-			components.Column(components.Layout{Fill: true, Grow: true}, func() {
+			components.Column(components.Layout{
+				FillWidth:  true,
+				FillHeight: true,
+				GapPX:      0,
+			}, func() {
 				s.router.View(func(r *ui.Route) {
 					s.page(r)
 				})
@@ -41,16 +53,9 @@ func (s *Shell) view() {
 func (s *Shell) sidebar() {
 	defs := s.registry.List()
 	components.Sidebar(components.SidebarProps{Children: func() {
-		components.Brand(components.BrandProps{
-			Mark:     "MT",
-			Title:    "My Tools",
-			Subtitle: "本机工具",
-		})
-		components.Divider()
-		components.Text("导航", components.TextOverline)
 		components.NavItem(components.NavItemProps{
 			Label:    "首页",
-			Glyph:    "⌂",
+			Icon:     components.HomeIcon(),
 			Selected: func() bool { return s.router.Path() == "/" },
 			OnClick:  func() { s.router.Push("/") },
 		})
@@ -58,16 +63,19 @@ func (s *Shell) sidebar() {
 			def := def
 			components.NavItem(components.NavItemProps{
 				Label:    def.Name,
-				Glyph:    toolGlyph(def),
+				Icon:     toolIcon(def),
 				Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
 				OnClick:  func() { s.router.Push("/tools/" + def.ID) },
 			})
 		}
-		components.Spacer()
-		components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
-			components.Badge("数据保存在本机", components.BadgeSuccess)
-		})
 	}})
+}
+
+func toolIcon(def tool.Definition) *ui.SVG {
+	if def.ID == "vocab" {
+		return components.BookIcon()
+	}
+	return components.GridIcon()
 }
 
 func (s *Shell) page(r *ui.Route) {
@@ -108,7 +116,7 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 			s.noViewPage(def)
 			return
 		}
-		view, ok := builder(h.ctrl, s.confirm)
+		view, ok := builder(h.ctrl, s.confirm, s.env.Audio)
 		if !ok {
 			s.noViewPage(def)
 			return
@@ -135,9 +143,10 @@ func (s *Shell) loadTool(id string) *ctrlHolder {
 
 func (s *Shell) centeredPage(children func()) {
 	components.Column(components.Layout{
-		Fill:    true,
-		Grow:    true,
-		Padding: components.SpaceLarge,
+		FillWidth:  true,
+		FillHeight: true,
+		Grow:       true,
+		Padding:    components.SpaceLarge,
 	}, func() {
 		components.Spacer()
 		components.Card(children)
@@ -148,7 +157,7 @@ func (s *Shell) centeredPage(children func()) {
 func (s *Shell) notFoundPage(title, message string) {
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
-			Glyph:   "?",
+			Icon:    components.InfoIcon(),
 			Title:   title,
 			Message: message,
 		})
@@ -167,7 +176,7 @@ func (s *Shell) notFoundPage(title, message string) {
 func (s *Shell) noViewPage(def tool.Definition) {
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
-			Glyph:   toolGlyph(def),
+			Icon:    toolIcon(def),
 			Title:   def.Name,
 			Message: def.Summary,
 		})
@@ -187,7 +196,7 @@ func (s *Shell) noViewPage(def tool.Definition) {
 func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func()) {
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
-			Glyph:   "!",
+			Icon:    components.InfoIcon(),
 			Title:   def.Name,
 			Message: "打开失败：" + message,
 		})

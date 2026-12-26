@@ -91,11 +91,11 @@ func TestComponentsRenderAndInteractInBothThemes(t *testing.T) {
 								Text("卡片正文", TextBody)
 							})
 							List(ListProps[testItem, int64]{
-								Items:    items,
+								Items:    items.Get,
 								Key:      func(i testItem) int64 { return i.ID },
 								Selected: selected,
 								Label:    "词条列表",
-								Row: func(i testItem) {
+								Row: func(i testItem, _ ui.ListRow) {
 									Text(i.Name, TextBody)
 								},
 								OnActivate: func(i testItem) {
@@ -177,11 +177,11 @@ func TestListEmptyStateAndDisabledButton(t *testing.T) {
 			Screen(func() {
 				Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
 					List(ListProps[testItem, int64]{
-						Items:     items,
+						Items:     items.Get,
 						Key:       func(i testItem) int64 { return i.ID },
 						Selected:  ui.NewSignal[int64](0),
 						Label:     "空列表",
-						Row:       func(i testItem) { Text(i.Name, TextBody) },
+						Row:       func(i testItem, _ ui.ListRow) { Text(i.Name, TextBody) },
 						EmptyText: "还没有内容",
 					})
 					Button(ButtonProps{Label: "禁用按钮", Disabled: func() bool { return true }, OnClick: func() { t.Error("clicked") }})
@@ -203,7 +203,7 @@ func TestVisualComponentsRenderAndNavigate(t *testing.T) {
 		ui.Themed(LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			Screen(func() {
 				Sidebar(SidebarProps{Children: func() {
-					Brand(BrandProps{Mark: "MT", Title: "My Tools", Subtitle: "本机工具"})
+					Brand("My Tools")
 					NavItem(NavItemProps{
 						Label:    "首页",
 						Glyph:    "⌂",
@@ -218,7 +218,7 @@ func TestVisualComponentsRenderAndNavigate(t *testing.T) {
 					})
 				}})
 				Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
-					Hero(HeroProps{Mark: "MT", Eyebrow: "MY TOOLS", Title: "你的本机工具箱", Subtitle: "选择下面的工具开始使用。"})
+					PageHeader(PageHeaderProps{Title: "你的本机工具箱", Subtitle: "选择下面的工具开始使用。"})
 					Row(Layout{Gap: SpaceSmall}, func() {
 						GlyphBadge("Aa", 40)
 						Badge("内置", BadgeAccent)
@@ -234,7 +234,7 @@ func TestVisualComponentsRenderAndNavigate(t *testing.T) {
 		})
 	}
 	tt := ui.NewTester(view, 960, 720)
-	for _, want := range []string{"My Tools", "本机工具", "首页", "生词本", "你的本机工具箱", "内置", "已保存", "An apple a day.", "准备查询", "输入单词后会自动查询。"} {
+	for _, want := range []string{"My Tools", "首页", "生词本", "你的本机工具箱", "内置", "已保存", "An apple a day.", "准备查询", "输入单词后会自动查询。"} {
 		if !tt.HasText(want) {
 			t.Fatalf("missing text %q; texts=%v", want, tt.Texts())
 		}

@@ -1,0 +1,97 @@
+package card
+
+import (
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"my-tools/internal/components/theme"
+)
+
+// Card renders a raised content panel.
+func Card(children func()) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+2),
+		style.Padding(16, 18, 16, 18),
+		style.Gap(10),
+		style.Width(style.Fill),
+		theme.CardShadow(),
+	)).Children(children)
+}
+
+// CardFill is a flush card that fills and grows in a row or column.
+func CardFill(children func()) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Width(0),
+		style.MinWidth(0),
+		style.Height(style.Fill),
+		style.Grow(1),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+2),
+		style.Overflow(style.Clip),
+		theme.CardShadow(),
+	)).Children(children)
+}
+
+// SideCard renders a full-height fixed-width content card.
+func SideCard(width func() float32, children func()) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Width(width),
+		style.MinWidth(0),
+		style.Height(style.Fill),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+2),
+		style.Overflow(style.Clip),
+		theme.CardShadow(),
+	)).Children(children)
+}
+
+// CardHeader renders a card's fixed header strip.
+func CardHeader(children func()) ui.Element {
+	el := ui.Row().Style(style.Of(
+		style.Width(style.Fill),
+		style.Padding(15, 16, 13, 18),
+		style.Gap(12),
+		style.Align(style.Center),
+		style.BorderWidth(0, 0, 1, 0),
+		style.BorderColor(theme.BorderSoft()),
+	))
+	return el.Children(children)
+}
+
+// CardFooter renders a card's fixed footer strip.
+func CardFooter(children func()) ui.Element {
+	el := ui.Row().Style(style.Of(
+		style.Width(style.Fill),
+		style.Padding(12, 18, 12, 18),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.BorderWidth(1, 0, 0, 0),
+		style.BorderColor(theme.BorderSoft()),
+		style.Background(theme.SurfaceSubtle()),
+	))
+	return el.Children(children)
+}
+
+// Panel renders an inset surface for previews and secondary content.
+func Panel(children func()) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Width(style.Fill),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius),
+		style.Padding(14, 15, 13, 15),
+		style.Gap(10),
+		theme.CardShadow(),
+	)).Children(children)
+}

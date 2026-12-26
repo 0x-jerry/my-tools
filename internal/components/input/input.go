@@ -1,8 +1,11 @@
-package components
+package input
 
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components/text"
+	"my-tools/internal/components/theme"
 )
 
 // TextInputProps describes a single-line text input bound to a signal.
@@ -17,19 +20,18 @@ type TextInputProps struct {
 
 func inputStyle(t *ui.Theme) style.Attr {
 	return style.Of(
-		style.Background(style.Palette.Background),
+		style.Background(style.Palette.Surface),
 		style.TextColor(style.Palette.Text),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
-		style.Radius(t.Radius),
-		style.PaddingX(t.Space(3)),
-		style.PaddingY(t.Space(2)),
-		style.MinHeight(t.Space(10)),
-		style.FontSize(t.Rem(0.98)),
+		style.Radius(t.Radius-1),
+		style.PaddingX(10),
+		style.Height(36),
+		style.FontSize(12.5),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(
 			style.Background(style.Palette.Surface),
-			style.BorderColor(style.Palette.Focus),
+			style.BorderColor(style.Palette.Accent),
 		),
 		style.Disabled(
 			style.Background(style.Palette.SurfacePressed),
@@ -41,7 +43,7 @@ func inputStyle(t *ui.Theme) style.Attr {
 
 // TextInput renders a themed text input.
 func TextInput(p TextInputProps) ui.Element {
-	t := theme()
+	t := theme.T()
 	el := ui.TextInput(p.Value).Placeholder(p.Placeholder)
 	if p.OnSubmit != nil {
 		el = el.OnSubmit(p.OnSubmit)
@@ -71,20 +73,20 @@ type SelectProps struct {
 
 func selectStyle(t *ui.Theme) style.Attr {
 	return style.Of(
-		style.Background(style.Palette.Background),
+		style.Background(style.Palette.Surface),
 		style.TextColor(style.Palette.Text),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
-		style.Radius(t.Radius),
-		style.PaddingY(t.Space(2)),
-		style.PaddingX(t.Space(3)),
-		style.MinHeight(t.Space(10)),
-		style.MinWidth(t.Space(45)),
-		style.FontSize(t.Rem(0.95)),
+		style.Radius(t.Radius-1),
+		style.PaddingY(6),
+		style.PaddingX(10),
+		style.MinHeight(36),
+		style.MinWidth(180),
+		style.FontSize(12.5),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(style.Palette.SurfaceHover), style.BorderColor(style.Palette.BorderStrong)),
 		style.Pressed(style.Background(style.Palette.SurfacePressed)),
-		style.Focused(style.Background(style.Palette.Surface), style.BorderColor(style.Palette.Focus)),
+		style.Focused(style.Background(style.Palette.Surface), style.BorderColor(style.Palette.Accent)),
 		style.Disabled(
 			style.Background(style.Palette.SurfacePressed),
 			style.TextColor(style.Palette.TextMuted),
@@ -95,7 +97,7 @@ func selectStyle(t *ui.Theme) style.Attr {
 
 // Select renders a themed single-choice select control.
 func Select(p SelectProps) ui.Element {
-	t := theme()
+	t := theme.T()
 	var el ui.Element
 	if p.Name != nil {
 		el = ui.SelectNamed(p.Value, p.Options, p.Name)
@@ -123,19 +125,22 @@ type FieldProps struct {
 
 // Field renders a labelled form field.
 func Field(p FieldProps) ui.Element {
-	t := theme()
 	return ui.Column().Style(style.Of(
-		style.Gap(t.Space(2)),
+		style.Gap(5),
 		style.Width(style.Fill),
 	)).Children(func() {
 		if p.Label != "" {
-			Text(p.Label, TextOverline)
+			ui.Text(p.Label).Style(style.Of(
+				style.FontSize(11.5),
+				style.FontWeight(style.Semibold),
+				style.TextColor(style.Palette.TextMuted),
+			))
 		}
 		if p.Children != nil {
 			p.Children()
 		}
 		if p.Error != "" {
-			Text(p.Error, TextError)
+			text.Text(p.Error, text.TextError)
 		}
 	})
 }

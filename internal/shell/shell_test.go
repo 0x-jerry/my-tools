@@ -34,7 +34,7 @@ func registerTestPage(t *testing.T, id string, builder pageBuilder) {
 }
 
 func fakeViewBuilder(text string, state func(*fakeController)) pageBuilder {
-	return func(ctrl tool.Controller, confirm ConfirmFunc) (func(), bool) {
+	return func(ctrl tool.Controller, confirm ConfirmFunc, _ tool.AudioPlayer) (func(), bool) {
 		c, ok := ctrl.(*fakeController)
 		if !ok {
 			return nil, false

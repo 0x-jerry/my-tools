@@ -47,13 +47,14 @@ mygo.json                       应用名称、标识、版本与构建输出
 internal/data/                  数据库连接与迁移加载器
 internal/data/migrations/       所有迁移脚本（按 owner 分目录文件前缀）
 internal/dictionary/            字典适配器接口、注册表、HTTP 请求与内置实现
+internal/audio/                 音频下载、解码与播放
 internal/tool/                  工具定义、Registry、Controller 接口与 Env
 internal/tools/                 具体工具的非 UI 逻辑
 internal/tools/all.go           内置工具清单
 internal/tools/vocab/           生词本的模型、SQLite 存储和状态控制器
-internal/components/            唯一写样式、主题和可复用控件的地方
+internal/components/            唯一写样式、主题和可复用控件的地方（按组件分子包）
 internal/shell/                 窗口壳、路由、页面切换、确认框与侧栏
-internal/shell/views/           各工具页面，只通过 components 搭界面
+internal/shell/views/<tool>/    各工具页面，只通过 components 搭界面
 ```
 
 分层规则：
@@ -78,10 +79,10 @@ internal/shell/views/           各工具页面，只通过 components 搭界面
 以工具 ID `foo` 为例，目前所有工具都编译进同一个二进制，不支持外部工具热加载或插件扫描；新增工具后需要重新构建应用。
 
 1. 在 `internal/tools/foo/` 写非 UI 逻辑：数据模型、存储和控制器。控制器实现 `tool.Controller` 的 `Dirty() bool`，并在状态变化后通知观察者。
-2. 定义 `tool.Definition`：提供唯一且符合 `[a-z0-9][a-z0-9-]*` 的 `ID`、`Name`、`Summary` 和 `Open`。`Open` 里通过 `env.DB(env.Ctx)` 取数据库、调用 `data.Migrate(ctx, db, "foo")`、创建存储与控制器并返回。需要的任何状态校验都留在控制器里。
+2. 定义 `tool.Definition`：提供唯一且符合 `[a-z0-9][a-z0-9-]*` 的 `ID`、`Name`、`Summary`、`Tags` 和 `Open`。`Open` 里通过 `env.DB(env.Ctx)` 取数据库、调用 `data.Migrate(ctx, db, "foo")`、创建存储与控制器并返回。需要的任何状态校验都留在控制器里。
 3. 在 `internal/data/migrations/` 新增 `foo_0001_*.sql` 等迁移。
 4. 在 `internal/tools/all.go` 的 `All()` 中显式加入该工具的 `Definition`，决定它在侧栏和首页的顺序。首页和侧栏只读取元数据，不会调用 `Open`。
-5. 在 `internal/shell/views/foo.go` 写页面函数，只使用 `internal/components` 的控件和布局；接收控制器与确认函数，返回 `func()` 视图。页面通过控制器的方法改变状态，不自己查库或发网络请求。
+5. 在 `internal/shell/views/foo/` 写页面文件（按页面/区域拆分，例如 `page.go`、`list.go`），只使用 `internal/components` 的控件和布局；构建函数接收控制器、确认函数和音频服务，返回 `func()` 视图。页面通过控制器的方法改变状态，不自己查库或发网络请求。
 6. 在 `internal/shell/view.go` 的 `pageBuilders` 表登记工具 ID 到页面构建函数（必要时做控制器类型断言）。没有登记视图的工具会显示「工具没有界面」；`Open` 失败会显示错误页和「重试」。
 7. 在 `main.go` 的 `newToolRegistry()` / `newDictionaryRegistry()` 之外通常无需改动；如果工具需要新的共享依赖，在 `tool.Env` 和组装处补充，并保持 `Open` 的懒加载。
 8. 补测试：控制器用内存 SQLite 做单元测试；页面用 `ui.NewTester` 和真实控制器做接线测试。确认首页到工具页的首次打开、失败重试、未保存修改确认和退出清理仍然正常。
@@ -104,7 +105,7 @@ internal/shell/views/           各工具页面，只通过 components 搭界面
 - 查询会把用户输入的词条发送到对应第三方网站，请留意隐私和网络环境。
 - 两个内置来源都是公开服务，可能限流、变更页面结构、停服或被网络拦截；某个来源失败时表单内容会保留，可以切换来源或重试，但失败结果不能保存。
 - 首版不做查询缓存，也不保证离线可用。
-- 首版只保存音频地址（协议相对地址会补全为 `https:`），不在应用内播放音频。
+- 只保存音频地址（协议相对地址会补全为 `https:`）；查询结果有音频地址时可以点击发音按钮播放，下载或解码失败会显示错误但不阻塞保存。
 
 ## 当前限制
 

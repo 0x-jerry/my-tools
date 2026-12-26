@@ -52,7 +52,7 @@ func TestArchitectureImports(t *testing.T) {
 					t.Errorf("%s imports UI package %q", path, importPath)
 				}
 			case "components":
-				if strings.HasPrefix(importPath, "my-tools/internal/") && importPath != "my-tools/internal/components" {
+				if strings.HasPrefix(importPath, "my-tools/internal/") && !strings.HasPrefix(importPath, "my-tools/internal/components") {
 					t.Errorf("%s imports business package %q", path, importPath)
 				}
 			case "shell":

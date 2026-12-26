@@ -1,0 +1,211 @@
+// Package components re-exports the application's UI building blocks. Each
+// component lives in its own subpackage under internal/components.
+package components
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components/alert"
+	"my-tools/internal/components/badge"
+	"my-tools/internal/components/button"
+	"my-tools/internal/components/card"
+	"my-tools/internal/components/chrome"
+	"my-tools/internal/components/datepicker"
+	"my-tools/internal/components/empty"
+	entry_row "my-tools/internal/components/entry_row"
+	"my-tools/internal/components/icons"
+	"my-tools/internal/components/input"
+	"my-tools/internal/components/layout"
+	"my-tools/internal/components/list"
+	"my-tools/internal/components/pagination"
+	"my-tools/internal/components/preview"
+	"my-tools/internal/components/search"
+	select_custom "my-tools/internal/components/select_custom"
+	"my-tools/internal/components/sidebar"
+	"my-tools/internal/components/text"
+	"my-tools/internal/components/theme"
+	tool_card "my-tools/internal/components/tool_card"
+	"my-tools/internal/components/visual"
+)
+
+// Theme
+
+func LightTheme() *ui.Theme { return theme.LightTheme() }
+func DarkTheme() *ui.Theme  { return theme.DarkTheme() }
+func Install(c *ui.Context) { theme.Install(c) }
+
+// Layout
+
+type Spacing = layout.Spacing
+type Layout = layout.Layout
+
+const (
+	SpaceNone   = layout.SpaceNone
+	SpaceSmall  = layout.SpaceSmall
+	SpaceMedium = layout.SpaceMedium
+	SpaceLarge  = layout.SpaceLarge
+)
+
+func Screen(children func()) ui.Element           { return layout.Screen(children) }
+func Column(l Layout, children func()) ui.Element { return layout.Column(l, children) }
+func Row(l Layout, children func()) ui.Element    { return layout.Row(l, children) }
+func Scroll(l Layout, children func()) ui.Element { return layout.Scroll(l, children) }
+func Spacer() ui.Element                          { return layout.Spacer() }
+func Divider() ui.Element                         { return layout.Divider() }
+func TitleBar(children func()) ui.Element         { return chrome.TitleBar(children) }
+func Brand(title string) ui.Element               { return chrome.Brand(title) }
+func Page(children func()) ui.Element             { return chrome.Page(children) }
+func PageScroll(children func()) ui.Element       { return chrome.PageScroll(children) }
+func PageHeader(p PageHeaderProps) ui.Element     { return chrome.PageHeader(p) }
+
+type PageHeaderProps = chrome.PageHeaderProps
+
+// Icons
+
+func HomeIcon() *ui.SVG         { return icons.HomeIcon() }
+func BookIcon() *ui.SVG         { return icons.BookIcon() }
+func GridIcon() *ui.SVG         { return icons.GridIcon() }
+func InfoIcon() *ui.SVG         { return icons.InfoIcon() }
+func PlusIcon() *ui.SVG         { return icons.PlusIcon() }
+func TrashIcon() *ui.SVG        { return icons.TrashIcon() }
+func RotateIcon() *ui.SVG       { return icons.RotateIcon() }
+func ChevronLeftIcon() *ui.SVG  { return icons.ChevronLeftIcon() }
+func ChevronRightIcon() *ui.SVG { return icons.ChevronRightIcon() }
+
+// Text
+
+type TextVariant = text.TextVariant
+
+const (
+	TextBody     = text.TextBody
+	TextStrong   = text.TextStrong
+	TextTitle    = text.TextTitle
+	TextDisplay  = text.TextDisplay
+	TextHeading  = text.TextHeading
+	TextMuted    = text.TextMuted
+	TextCaption  = text.TextCaption
+	TextOverline = text.TextOverline
+	TextError    = text.TextError
+)
+
+func Text[V ui.StringValue](v V, variant ...TextVariant) ui.Element { return text.Text(v, variant...) }
+func Quote[V ui.StringValue](v V) ui.Element                        { return text.Quote(v) }
+
+// Badge / Visual
+
+type BadgeTone = badge.BadgeTone
+
+const (
+	BadgeNeutral = badge.BadgeNeutral
+	BadgeAccent  = badge.BadgeAccent
+	BadgeSuccess = badge.BadgeSuccess
+	BadgeWarning = badge.BadgeWarning
+	BadgeDanger  = badge.BadgeDanger
+)
+
+func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element { return badge.Badge(v, tone...) }
+func GlyphBadge(label string, size float32) ui.Element          { return visual.GlyphBadge(label, size) }
+func IconBadge(icon *ui.SVG, size float32) ui.Element           { return visual.IconBadge(icon, size) }
+
+// Card
+
+func Card(children func()) ui.Element     { return card.Card(children) }
+func CardFill(children func()) ui.Element { return card.CardFill(children) }
+func SideCard(width func() float32, children func()) ui.Element {
+	return card.SideCard(width, children)
+}
+func CardHeader(children func()) ui.Element { return card.CardHeader(children) }
+func CardFooter(children func()) ui.Element { return card.CardFooter(children) }
+func Panel(children func()) ui.Element      { return card.Panel(children) }
+
+// Button
+
+type ButtonVariant = button.ButtonVariant
+type ButtonProps = button.ButtonProps
+type IconButtonProps = button.IconButtonProps
+
+const (
+	ButtonPrimary   = button.ButtonPrimary
+	ButtonSecondary = button.ButtonSecondary
+	ButtonDanger    = button.ButtonDanger
+	ButtonGhost     = button.ButtonGhost
+)
+
+func Button(p ButtonProps) ui.Element         { return button.Button(p) }
+func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
+
+// Input
+
+type TextInputProps = input.TextInputProps
+type SelectProps = input.SelectProps
+type FieldProps = input.FieldProps
+
+func TextInput(p TextInputProps) ui.Element { return input.TextInput(p) }
+func Select(p SelectProps) ui.Element       { return input.Select(p) }
+func Field(p FieldProps) ui.Element         { return input.Field(p) }
+
+// Alert / Empty
+
+type AlertKind = alert.AlertKind
+
+const (
+	AlertInfo  = alert.AlertInfo
+	AlertError = alert.AlertError
+)
+
+func Alert[V ui.StringValue](message V, kind ...AlertKind) ui.Element {
+	return alert.Alert(message, kind...)
+}
+
+type EmptyStateProps = empty.EmptyStateProps
+
+func EmptyState(p EmptyStateProps) ui.Element { return empty.EmptyState(p) }
+
+// Sidebar
+
+type SidebarProps = sidebar.SidebarProps
+type NavItemProps = sidebar.NavItemProps
+
+func Sidebar(p SidebarProps) ui.Element { return sidebar.Sidebar(p) }
+func NavItem(p NavItemProps) ui.Element { return sidebar.NavItem(p) }
+
+// List / Rows
+
+type ListProps[T any, K comparable] = list.ListProps[T, K]
+type EntryRowProps = entry_row.EntryRowProps
+
+func List[T any, K comparable](p ListProps[T, K]) ui.Element { return list.List(p) }
+func EntryRow(p EntryRowProps) ui.Element                    { return entry_row.EntryRow(p) }
+
+// Composite controls
+
+type ToolCardProps = tool_card.ToolCardProps
+type SearchInputProps = search.SearchInputProps
+type SelectOption = select_custom.SelectOption
+type CustomSelectProps = select_custom.CustomSelectProps
+type DatePickerProps = datepicker.DatePickerProps
+type PaginationProps = pagination.PaginationProps
+
+func ToolCard(p ToolCardProps) ui.Element         { return tool_card.ToolCard(p) }
+func ToolGrid(children func()) ui.Element         { return tool_card.ToolGrid(children) }
+func SearchInput(p SearchInputProps) ui.Element   { return search.SearchInput(p) }
+func CustomSelect(p CustomSelectProps) ui.Element { return select_custom.CustomSelect(p) }
+func DatePicker(p DatePickerProps) ui.Element     { return datepicker.DatePicker(p) }
+func Pagination(p PaginationProps) ui.Element     { return pagination.Pagination(p) }
+
+// Preview
+
+type FormNoteProps = preview.FormNoteProps
+type PronounceButtonProps = preview.PronounceButtonProps
+
+func PreviewPanel(children func()) ui.Element { return preview.PreviewPanel(children) }
+func PreviewTitleRow(term, source func() string) ui.Element {
+	return preview.PreviewTitleRow(term, source)
+}
+func PreviewSection(title string, children func()) ui.Element {
+	return preview.PreviewSection(title, children)
+}
+func DefinitionRow(part, meaning string) ui.Element     { return preview.DefinitionRow(part, meaning) }
+func PreviewPlaceholder(message string) ui.Element      { return preview.PreviewPlaceholder(message) }
+func FormNote(p FormNoteProps) ui.Element               { return preview.FormNote(p) }
+func PronounceButton(p PronounceButtonProps) ui.Element { return preview.PronounceButton(p) }

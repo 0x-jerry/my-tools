@@ -1,0 +1,139 @@
+package selectcustom
+
+import (
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	"my-tools/internal/components/icons"
+)
+
+// SelectOption is one choice of a CustomSelect.
+type SelectOption struct {
+	Value string
+	Label string
+}
+
+// CustomSelectProps describes a styled select bound to a string signal.
+type CustomSelectProps struct {
+	Value   *ui.Signal[string]
+	Options []SelectOption
+	Label   string
+	Top     bool
+	Compact bool
+}
+
+func selectedOptionLabel(options []SelectOption, value string) string {
+	for _, o := range options {
+		if o.Value == value {
+			return o.Label
+		}
+	}
+	if len(options) > 0 {
+		return options[0].Label
+	}
+	return ""
+}
+
+// CustomSelect renders a headless MyGo select with the app's look.
+func CustomSelect(p CustomSelectProps) ui.Element {
+	open := ui.NewSignal(false)
+	sel := ui.SelectBaseOpen(p.Value, open)
+	height := float32(36)
+	paddingX := float32(10)
+	fontSize := float32(12.5)
+	if p.Compact {
+		height = 26
+		paddingX = 7
+		fontSize = 11
+	}
+	trigger := sel.Trigger.Label(p.Label).Style(style.Of(
+		style.Width(style.Fill),
+		style.Height(height),
+		style.PaddingX(paddingX),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.Justify(style.SpaceBetween),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(5),
+		style.FontSize(fontSize),
+		style.TextColor(style.Palette.Text),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
+		style.Focused(style.BorderColor(style.Palette.Accent)),
+	))
+	trigger.Children(func() {
+		ui.Text(func() string { return selectedOptionLabel(p.Options, p.Value.Get()) }).Style(style.Of(
+			style.Grow(1),
+			style.MinWidth(0),
+			style.NoWrap(true),
+			style.TextColor(style.Palette.Text),
+		))
+		ui.Icon(icons.ChevronDown).Style(style.Of(
+			style.Width(14),
+			style.Height(14),
+			style.TextColor(style.Palette.TextMuted),
+			style.When(func() bool { return open.Get() }, style.Rotate(180)),
+		))
+	})
+	side := ui.SideBottom
+	if p.Top {
+		side = ui.SideTop
+	}
+	sel.Popup(func(panel ui.Element) {
+		panel.Style(style.Of(
+			style.Background(style.Palette.Surface),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Radius(6),
+			style.Padding(4),
+			style.Gap(2),
+			style.Shadow(
+				style.BoxShadow{Y: 1, Blur: 2, Color: style.RGBA(15, 23, 42, 0.07)},
+				style.BoxShadow{Y: 4, Blur: 12, Color: style.RGBA(15, 23, 42, 0.16)},
+			),
+		))
+		for _, opt := range p.Options {
+			opt := opt
+			item := sel.Item(opt.Value)
+			item.Label(opt.Label)
+			item.Style(style.Of(
+				style.Width(style.Fill),
+				style.Height(30),
+				style.PaddingX(8),
+				style.Gap(8),
+				style.Align(style.Center),
+				style.Justify(style.SpaceBetween),
+				style.BorderWidth(0),
+				style.Background(style.Transparent),
+				style.Radius(4),
+				style.FontSize(12),
+				style.TextColor(style.Palette.Text),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
+				style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
+				style.When(func() bool { return p.Value.Get() == opt.Value },
+					style.TextColor(style.Palette.Accent),
+				),
+			))
+			item.Children(func() {
+				ui.Text(opt.Label).Style(style.Of(
+					style.FontSize(12),
+					style.TextColor(style.Palette.Text),
+					style.When(func() bool { return p.Value.Get() == opt.Value },
+						style.TextColor(style.Palette.Accent),
+						style.FontWeight(style.Semibold),
+					),
+				))
+				ui.Show(func() bool { return p.Value.Get() == opt.Value }, func() {
+					ui.Icon(icons.Check).Style(style.Of(
+						style.Width(13),
+						style.Height(13),
+						style.TextColor(style.Palette.Accent),
+					))
+				})
+			})
+		}
+	}, ui.Placement{Side: side, Align: style.Start, Offset: 5, MatchWidth: true})
+	return sel.Trigger
+}

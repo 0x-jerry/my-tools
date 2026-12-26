@@ -59,8 +59,11 @@ type AdapterOption struct {
 
 // State is the immutable snapshot read by the interface.
 type State struct {
-	Entries []Entry
-	Query   string
+	Entries    []Entry
+	AllEntries []Entry
+	Query      string
+	Date       string
+	Dates      []string
 
 	SelectedID int64
 	Term       string
@@ -164,6 +167,12 @@ func cloneState(s State) State {
 		entries[i] = cloneEntry(s.Entries[i])
 	}
 	s.Entries = entries
+	all := make([]Entry, len(s.AllEntries))
+	for i := range s.AllEntries {
+		all[i] = cloneEntry(s.AllEntries[i])
+	}
+	s.AllEntries = all
+	s.Dates = append([]string(nil), s.Dates...)
 	s.Adapters = append([]AdapterOption(nil), s.Adapters...)
 	s.Preview = cloneResult(s.Preview)
 	return s
