@@ -1,0 +1,160 @@
+package tool
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+)
+
+type fakeController struct {
+	dirty bool
+}
+
+func (f *fakeController) Dirty() bool { return f.dirty }
+
+func TestNewRegistryValidation(t *testing.T) {
+	okOpen := func(Env) (Controller, error) { return &fakeController{}, nil }
+	cases := []struct {
+		name string
+		def  Definition
+	}{
+		{"bad id", Definition{ID: "Bad_ID", Name: "x", Summary: "s", Open: okOpen}},
+		{"empty name", Definition{ID: "ok", Summary: "s", Open: okOpen}},
+		{"empty summary", Definition{ID: "ok", Name: "x", Open: okOpen}},
+		{"nil open", Definition{ID: "ok", Name: "x", Summary: "s"}},
+	}
+	for _, tc := range cases {
+		if _, err := NewRegistry(tc.def); err == nil {
+			t.Errorf("%s: expected error", tc.name)
+		}
+	}
+	def := Definition{ID: "ok", Name: "x", Summary: "s", Open: okOpen}
+	if _, err := NewRegistry(def, def); err == nil {
+		t.Fatal("duplicate accepted")
+	}
+}
+
+func TestRegistryListLookupDoNotOpen(t *testing.T) {
+	var opens atomic.Int32
+	defs := []Definition{
+		{ID: "a", Name: "A", Summary: "first", Open: func(Env) (Controller, error) {
+			opens.Add(1)
+			return &fakeController{}, nil
+		}},
+		{ID: "b", Name: "B", Summary: "second", Open: func(Env) (Controller, error) {
+			opens.Add(1)
+			return &fakeController{}, nil
+		}},
+	}
+	r, err := NewRegistry(defs...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := r.List()
+	if len(list) != 2 || list[0].ID != "a" || list[1].ID != "b" {
+		t.Fatalf("list = %#v", list)
+	}
+	list[0].Name = "changed"
+	if r.List()[0].Name != "A" {
+		t.Fatal("List did not return a copy")
+	}
+	if _, ok := r.Lookup("b"); !ok {
+		t.Fatal("Lookup b failed")
+	}
+	if opens.Load() != 0 {
+		t.Fatalf("metadata calls opened %d tools", opens.Load())
+	}
+}
+
+func TestRegistryOpenCachesSuccessAndRetriesFailure(t *testing.T) {
+	var opens atomic.Int32
+	fail := true
+	def := Definition{
+		ID: "tool", Name: "Tool", Summary: "sum",
+		Open: func(env Env) (Controller, error) {
+			n := opens.Add(1)
+			if env.Ctx == nil {
+				t.Error("Env.Ctx not set")
+			}
+			if fail {
+				return nil, errors.New("boom")
+			}
+			return &fakeController{dirty: n > 0}, nil
+		},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, err := r.Open(ctx, "tool", Env{}); err == nil {
+		t.Fatal("expected first failure")
+	}
+	if _, err := r.Open(ctx, "tool", Env{}); err == nil {
+		t.Fatal("expected second failure")
+	}
+	if opens.Load() != 2 {
+		t.Fatalf("opens after failures = %d", opens.Load())
+	}
+	fail = false
+	c1, err := r.Open(ctx, "tool", Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c2, err := r.Open(ctx, "tool", Env{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c1 != c2 {
+		t.Fatal("successful controller was not cached")
+	}
+	if opens.Load() != 3 {
+		t.Fatalf("opens after success = %d", opens.Load())
+	}
+	if _, err := r.Open(ctx, "missing", Env{}); err == nil {
+		t.Fatal("unknown tool opened")
+	}
+}
+
+func TestRegistryConcurrentOpenRunsOnce(t *testing.T) {
+	var opens atomic.Int32
+	release := make(chan struct{})
+	entered := make(chan struct{}, 1)
+	def := Definition{
+		ID: "slow", Name: "Slow", Summary: "sum",
+		Open: func(Env) (Controller, error) {
+			opens.Add(1)
+			entered <- struct{}{}
+			<-release
+			return &fakeController{}, nil
+		},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const n = 8
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if _, err := r.Open(context.Background(), "slow", Env{}); err != nil {
+				errs <- err
+			}
+		}()
+	}
+	<-entered
+	close(release)
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Fatal(err)
+	}
+	if opens.Load() != 1 {
+		t.Fatalf("factory ran %d times", opens.Load())
+	}
+}

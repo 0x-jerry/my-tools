@@ -1,0 +1,197 @@
+package components
+
+import (
+	"sync/atomic"
+	"testing"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+func TestThemesShareMetricsAndDifferInPalette(t *testing.T) {
+	light, dark := LightTheme(), DarkTheme()
+	if light.Dark || !dark.Dark {
+		t.Fatalf("Dark flags: light=%v dark=%v", light.Dark, dark.Dark)
+	}
+	if light.Background == dark.Background || light.Text == dark.Text || light.Surface == dark.Surface {
+		t.Fatal("light and dark palettes should differ")
+	}
+	if light.Radius != dark.Radius || light.Spacing != dark.Spacing || light.FontSize != dark.FontSize {
+		t.Fatalf("metrics differ: light=(%v,%v,%v) dark=(%v,%v,%v)",
+			light.Radius, light.Spacing, light.FontSize, dark.Radius, dark.Spacing, dark.FontSize)
+	}
+}
+
+type testItem struct {
+	ID   int64
+	Name string
+}
+
+func TestComponentsRenderAndInteractInBothThemes(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		theme *ui.Theme
+	}{
+		{"light", LightTheme()},
+		{"dark", DarkTheme()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text := ui.NewSignal("")
+			choice := ui.NewSignal("a")
+			items := ui.NewSignalFunc([]testItem{{1, "第一项"}, {2, "第二项"}}, nil)
+			selected := ui.NewSignal[int64](1)
+			var clicks [4]atomic.Int32
+			var inputChanges, selectChanges, activations atomic.Int32
+			var activated atomic.Int64
+
+			view := func() {
+				ui.Themed(tc.theme).Style(
+					style.Width(style.Fill),
+					style.Height(style.Fill),
+				).Children(func() {
+					Screen(func() {
+						Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
+							Text("标题", TextTitle)
+							Text("说明", TextCaption)
+							Text("错误提示", TextError)
+							Field(FieldProps{
+								Label: "姓名",
+								Children: func() {
+									TextInput(TextInputProps{
+										Value:       text,
+										Label:       "姓名输入框",
+										Placeholder: "请输入",
+										OnChange:    func() { inputChanges.Add(1) },
+									})
+								},
+							})
+							Select(SelectProps{
+								Value:   choice,
+								Label:   "选择来源",
+								Options: []string{"a", "b"},
+								Name:    func(v string) string { return "名称" + v },
+								OnChange: func() {
+									selectChanges.Add(1)
+								},
+							})
+							Row(Layout{Fill: true, Gap: SpaceSmall}, func() {
+								Button(ButtonProps{Label: "主要", Variant: ButtonPrimary, OnClick: func() { clicks[0].Add(1) }})
+								Button(ButtonProps{Label: "次要", Variant: ButtonSecondary, OnClick: func() { clicks[1].Add(1) }})
+								Button(ButtonProps{Label: "危险", Variant: ButtonDanger, OnClick: func() { clicks[2].Add(1) }})
+								Button(ButtonProps{Label: "幽灵", Variant: ButtonGhost, OnClick: func() { clicks[3].Add(1) }})
+								Button(ButtonProps{
+									Label:    "禁用",
+									Variant:  ButtonSecondary,
+									Disabled: func() bool { return true },
+									OnClick:  func() { t.Error("disabled button clicked") },
+								})
+							})
+							Alert("提示", AlertInfo)
+							Card(func() {
+								Text("卡片正文", TextBody)
+							})
+							List(ListProps[testItem, int64]{
+								Items:    items,
+								Key:      func(i testItem) int64 { return i.ID },
+								Selected: selected,
+								Label:    "词条列表",
+								Row: func(i testItem) {
+									Text(i.Name, TextBody)
+								},
+								OnActivate: func(i testItem) {
+									activations.Add(1)
+									activated.Store(i.ID)
+								},
+								EmptyText: "空列表",
+							})
+						})
+					})
+				})
+			}
+
+			tt := ui.NewTester(view, 900, 1200)
+			for _, want := range []string{"标题", "说明", "错误提示", "卡片正文", "提示", "第一项", "第二项"} {
+				if !tt.HasText(want) {
+					t.Fatalf("missing text %q; texts=%v", want, tt.Texts())
+				}
+			}
+			if err := tt.Click("主要"); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.Click("次要"); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.Click("危险"); err != nil {
+				t.Fatal(err)
+			}
+			if err := tt.Click("幽灵"); err != nil {
+				t.Fatal(err)
+			}
+			for i := range clicks {
+				if clicks[i].Load() != 1 {
+					t.Fatalf("button %d clicks = %d", i, clicks[i].Load())
+				}
+			}
+			_ = tt.Click("禁用")
+
+			if err := tt.Focus("姓名输入框"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type("张三")
+			if text.Get() != "张三" || inputChanges.Load() == 0 {
+				t.Fatalf("text=%q changes=%d", text.Get(), inputChanges.Load())
+			}
+
+			if err := tt.Click("选择来源"); err != nil {
+				t.Fatalf("click select: %v", err)
+			}
+			if err := tt.Click("名称b"); err != nil {
+				t.Fatalf("choose option: %v menus=%v texts=%v", err, tt.Menu(), tt.Texts())
+			}
+			if choice.Get() != "b" || selectChanges.Load() == 0 {
+				t.Fatalf("choice=%q changes=%d", choice.Get(), selectChanges.Load())
+			}
+
+			if err := tt.Click("第二项"); err != nil {
+				r, ok := tt.Find("第二项")
+				t.Fatalf("%v rect=%+v ok=%v texts=%v", err, r, ok, tt.Texts())
+			}
+			if selected.Get() != 2 {
+				t.Fatalf("selected = %d", selected.Get())
+			}
+			if err := tt.Focus("词条列表"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, ui.KeyEnter)
+			if activations.Load() == 0 || activated.Load() != 2 {
+				t.Fatalf("activations=%d activated=%d", activations.Load(), activated.Load())
+			}
+		})
+	}
+}
+
+func TestListEmptyStateAndDisabledButton(t *testing.T) {
+	items := ui.NewSignalFunc([]testItem{}, nil)
+	view := func() {
+		ui.Themed(LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			Screen(func() {
+				Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
+					List(ListProps[testItem, int64]{
+						Items:     items,
+						Key:       func(i testItem) int64 { return i.ID },
+						Selected:  ui.NewSignal[int64](0),
+						Label:     "空列表",
+						Row:       func(i testItem) { Text(i.Name, TextBody) },
+						EmptyText: "还没有内容",
+					})
+					Button(ButtonProps{Label: "禁用按钮", Disabled: func() bool { return true }, OnClick: func() { t.Error("clicked") }})
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 500, 400)
+	if !tt.HasText("还没有内容") {
+		t.Fatalf("empty text missing: %v", tt.Texts())
+	}
+	_ = tt.Click("禁用按钮")
+}

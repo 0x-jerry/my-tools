@@ -1,1 +1,7 @@
 .agents/*-plan.md
+
+# build and temp
+/build/
+/.mygo/
+mygo_windows_*.syso
+/.tmp/

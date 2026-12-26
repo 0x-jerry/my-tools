@@ -1,0 +1,106 @@
+package dictionary
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"unicode"
+)
+
+// ErrNotFound means the adapter answered normally but has no entry for the
+// requested term.
+var ErrNotFound = errors.New("dictionary: word not found")
+
+// Definition is one meaning of a term, optionally with a part of speech.
+type Definition struct {
+	PartOfSpeech string
+	Meaning      string
+}
+
+// Result is the cleaned lookup result shown to the user before saving.
+type Result struct {
+	Term        string
+	Phonetic    string
+	AudioURL    string
+	Definitions []Definition
+	Examples    []string
+}
+
+// Adapter is a dictionary source.
+type Adapter interface {
+	ID() string
+	Name() string
+	Supports(term string) bool
+	Lookup(ctx context.Context, term string) (Result, error)
+}
+
+const (
+	maxDefinitions = 50
+	maxExamples    = 50
+)
+
+func normalizeResult(term string, r Result) Result {
+	out := Result{
+		Term:        strings.TrimSpace(term),
+		Phonetic:    strings.TrimSpace(r.Phonetic),
+		AudioURL:    normalizeAudioURL(r.AudioURL),
+		Definitions: make([]Definition, 0, len(r.Definitions)),
+		Examples:    make([]string, 0, len(r.Examples)),
+	}
+	seenDefs := make(map[string]bool)
+	for _, d := range r.Definitions {
+		part := strings.TrimSpace(d.PartOfSpeech)
+		meaning := strings.TrimSpace(d.Meaning)
+		if meaning == "" {
+			continue
+		}
+		key := part + "\x00" + meaning
+		if seenDefs[key] {
+			continue
+		}
+		seenDefs[key] = true
+		out.Definitions = append(out.Definitions, Definition{PartOfSpeech: part, Meaning: meaning})
+		if len(out.Definitions) == maxDefinitions {
+			break
+		}
+	}
+	seenExamples := make(map[string]bool)
+	for _, example := range r.Examples {
+		example = strings.TrimSpace(example)
+		if example == "" || seenExamples[example] {
+			continue
+		}
+		seenExamples[example] = true
+		out.Examples = append(out.Examples, example)
+		if len(out.Examples) == maxExamples {
+			break
+		}
+	}
+	return out
+}
+
+func normalizeAudioURL(raw string) string {
+	s := strings.TrimSpace(raw)
+	if strings.HasPrefix(s, "//") {
+		return "https:" + s
+	}
+	return s
+}
+
+func hasHan(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Han, r) {
+			return true
+		}
+	}
+	return false
+}
+
+func hasLatin(s string) bool {
+	for _, r := range s {
+		if unicode.Is(unicode.Latin, r) {
+			return true
+		}
+	}
+	return false
+}

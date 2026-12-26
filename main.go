@@ -1,0 +1,77 @@
+package main
+
+import (
+	"context"
+	"database/sql"
+	"log"
+	"net/http"
+	"path/filepath"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/data"
+	"my-tools/internal/dictionary"
+	"my-tools/internal/shell"
+	"my-tools/internal/tool"
+	"my-tools/internal/tools"
+)
+
+func newToolRegistry() (*tool.Registry, error) {
+	return tool.NewRegistry(tools.All()...)
+}
+
+func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
+	return dictionary.NewRegistry(
+		dictionary.NewFreeDictionary(client),
+		dictionary.NewWiktionaryZH(client),
+	)
+}
+
+func main() {
+	registry, err := newToolRegistry()
+	if err != nil {
+		log.Fatal(err)
+	}
+	dictClient := &http.Client{}
+	dictRegistry, err := newDictionaryRegistry(dictClient)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	var database *data.Database
+	mygo.App.WhenReady(func() {
+		env := tool.Env{
+			Ctx:        context.Background(),
+			Dictionary: dictRegistry,
+		}
+		if dir, pathErr := mygo.App.Path(mygo.PathUserData); pathErr != nil {
+			env.DB = func(context.Context) (*sql.DB, error) {
+				return nil, pathErr
+			}
+		} else {
+			env.DataDir = dir
+			database = data.NewDatabase(filepath.Join(dir, "my-tools.db"))
+			env.DB = database.Get
+		}
+		appShell := shell.New(registry, env, shell.NativeConfirm)
+		win := mygo.NewWindow(mygo.WindowOptions{
+			Title:     "My Tools",
+			Width:     1120,
+			Height:    740,
+			MinWidth:  820,
+			MinHeight: 560,
+			StateKey:  "main",
+			Content:   ui.View(appShell.View()),
+		})
+		appShell.AttachWindow(win)
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+	if database != nil {
+		_ = database.Close()
+	}
+	_ = registry.Close()
+	dictClient.CloseIdleConnections()
+}

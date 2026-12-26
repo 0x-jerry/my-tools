@@ -1,0 +1,291 @@
+package shell
+
+import (
+	"context"
+	"errors"
+	"sync/atomic"
+	"testing"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components"
+	"my-tools/internal/tool"
+)
+
+type fakeController struct {
+	dirty atomic.Bool
+	name  string
+}
+
+func (c *fakeController) Dirty() bool { return c.dirty.Load() }
+
+func registerTestPage(t *testing.T, id string, builder pageBuilder) {
+	t.Helper()
+	old, had := pageBuilders[id]
+	pageBuilders[id] = builder
+	t.Cleanup(func() {
+		if had {
+			pageBuilders[id] = old
+		} else {
+			delete(pageBuilders, id)
+		}
+	})
+}
+
+func fakeViewBuilder(text string, state func(*fakeController)) pageBuilder {
+	return func(ctrl tool.Controller, confirm ConfirmFunc) (func(), bool) {
+		c, ok := ctrl.(*fakeController)
+		if !ok {
+			return nil, false
+		}
+		if state != nil {
+			state(c)
+		}
+		return func() {
+			components.Card(func() {
+				components.Text(text, components.TextBody)
+				components.Text("名称："+c.name, components.TextMuted)
+			})
+		}, true
+	}
+}
+
+func openShellTester(t *testing.T, defs ...tool.Definition) (*Shell, *ui.Tester) {
+	t.Helper()
+	reg, err := tool.NewRegistry(defs...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(reg, tool.Env{Ctx: context.Background()}, func(string, string) bool { return true })
+	s.router.Transition = ui.PageNone
+	tt := ui.NewTester(s.View(), 1000, 700)
+	return s, tt
+}
+
+func waitUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
+	t.Helper()
+	for i := 0; i < 10000; i++ {
+		tt.Frame()
+		if cond() {
+			return
+		}
+	}
+	t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
+}
+
+func TestHomeSidebarAndLazyOpen(t *testing.T) {
+	var opens atomic.Int32
+	var opened *fakeController
+	def := tool.Definition{
+		ID:      "fake",
+		Name:    "假工具",
+		Summary: "假工具说明",
+		Open: func(tool.Env) (tool.Controller, error) {
+			opens.Add(1)
+			opened = &fakeController{name: "假"}
+			return opened, nil
+		},
+	}
+	registerTestPage(t, "fake", fakeViewBuilder("假工具页面", nil))
+	s, tt := openShellTester(t, def)
+
+	if !tt.HasText("选择下面的工具开始使用。") || !tt.HasText("假工具说明") {
+		t.Fatalf("home missing text: %v", tt.Texts())
+	}
+	if opens.Load() != 0 {
+		t.Fatalf("opened before navigation: %d", opens.Load())
+	}
+	if err := tt.Click("打开"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("假工具页面") {
+		t.Fatalf("tool page missing: %v", tt.Texts())
+	}
+	if opens.Load() != 1 {
+		t.Fatalf("opens = %d", opens.Load())
+	}
+	if err := tt.Click("首页"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("选择下面的工具开始使用。") {
+		t.Fatalf("did not return home: %v", tt.Texts())
+	}
+	if err := tt.Click("假工具"); err != nil {
+		t.Fatalf("sidebar click: %v", err)
+	}
+	if !tt.HasText("假工具页面") {
+		t.Fatalf("sidebar did not open tool: %v", tt.Texts())
+	}
+	if opens.Load() != 1 {
+		t.Fatalf("cached tool opened again: %d", opens.Load())
+	}
+	s.mu.Lock()
+	got := s.opened["fake"]
+	s.mu.Unlock()
+	if got != opened {
+		t.Fatal("shell did not record opened controller")
+	}
+}
+
+func TestToolOpenFailureRetries(t *testing.T) {
+	var calls atomic.Int32
+	def := tool.Definition{
+		ID:      "flaky",
+		Name:    "不稳定工具",
+		Summary: "首次打开失败",
+		Open: func(tool.Env) (tool.Controller, error) {
+			if calls.Add(1) == 1 {
+				return nil, errors.New("数据库不可用")
+			}
+			return &fakeController{name: "重试成功"}, nil
+		},
+	}
+	registerTestPage(t, "flaky", fakeViewBuilder("不稳定工具页面", nil))
+	_, tt := openShellTester(t, def)
+	if err := tt.Click("打开"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("打开失败：数据库不可用") {
+		t.Fatalf("error page missing: %v", tt.Texts())
+	}
+	if err := tt.Click("重试"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("不稳定工具页面") {
+		t.Fatalf("retry did not open tool: %v", tt.Texts())
+	}
+	if calls.Load() != 2 {
+		t.Fatalf("calls = %d", calls.Load())
+	}
+}
+
+func TestUnknownRoutesAndNoView(t *testing.T) {
+	def := tool.Definition{
+		ID:      "noview",
+		Name:    "无界面工具",
+		Summary: "尚未实现页面",
+		Open: func(tool.Env) (tool.Controller, error) {
+			t.Error("no-view tool should not open")
+			return nil, nil
+		},
+	}
+	s, tt := openShellTester(t, def)
+	s.router.Push("/does-not-exist")
+	tt.Frame()
+	if !tt.HasText("页面不存在") || !tt.HasText("没有找到这个页面。") {
+		t.Fatalf("not found page missing: %v", tt.Texts())
+	}
+	if err := tt.Click("回首页"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("选择下面的工具开始使用。") {
+		t.Fatalf("did not return home: %v", tt.Texts())
+	}
+	if err := tt.Click("打开"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("工具没有界面") {
+		t.Fatalf("no-view page missing: %v", tt.Texts())
+	}
+	s.router.Push("/tools/unknown")
+	tt.Frame()
+	if !tt.HasText("工具不存在") {
+		t.Fatalf("unknown tool page missing: %v", tt.Texts())
+	}
+}
+
+func TestDirtyNavigationAndWindowClose(t *testing.T) {
+	var ctrl *fakeController
+	def := tool.Definition{
+		ID:      "dirty",
+		Name:    "脏工具",
+		Summary: "用于测试未保存确认",
+		Open: func(tool.Env) (tool.Controller, error) {
+			ctrl = &fakeController{name: "脏"}
+			return ctrl, nil
+		},
+	}
+	registerTestPage(t, "dirty", fakeViewBuilder("脏工具页面", nil))
+	reg, err := tool.NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	confirmCalls := 0
+	allow := false
+	var lastTitle, lastMsg string
+	s := New(reg, tool.Env{Ctx: context.Background()}, func(title, message string) bool {
+		confirmCalls++
+		lastTitle, lastMsg = title, message
+		return allow
+	})
+	tt := ui.NewTester(s.View(), 1000, 700)
+	if err := tt.Click("打开"); err != nil {
+		t.Fatal(err)
+	}
+	if ctrl == nil {
+		t.Fatal("controller not opened")
+	}
+	ctrl.dirty.Store(true)
+
+	if err := tt.Click("首页"); err != nil {
+		t.Fatal(err)
+	}
+	if confirmCalls != 1 || lastTitle != "离开工具" || lastMsg != "有未保存的修改，确定离开吗？" {
+		t.Fatalf("confirm calls=%d title=%q msg=%q", confirmCalls, lastTitle, lastMsg)
+	}
+	if !tt.HasText("脏工具页面") {
+		t.Fatalf("navigated away despite declined confirm: %v", tt.Texts())
+	}
+
+	ev := &mygo.CloseEvent{}
+	s.OnWindowClose(ev)
+	if !ev.DefaultPrevented() {
+		t.Fatal("window close was not prevented")
+	}
+	if confirmCalls != 2 || lastTitle != "关闭应用" {
+		t.Fatalf("close confirm calls=%d title=%q", confirmCalls, lastTitle)
+	}
+
+	allow = true
+	if err := tt.Click("首页"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("选择下面的工具开始使用。") {
+		t.Fatalf("did not leave after confirming: %v", tt.Texts())
+	}
+	if confirmCalls != 3 {
+		t.Fatalf("confirm calls=%d", confirmCalls)
+	}
+	ctrl.dirty.Store(true)
+	ev2 := &mygo.CloseEvent{}
+	s.OnWindowClose(ev2)
+	if ev2.DefaultPrevented() {
+		t.Fatal("window close prevented after confirming")
+	}
+}
+
+func TestToolIDFromLocation(t *testing.T) {
+	for _, tc := range []struct {
+		in string
+		id string
+		ok bool
+	}{
+		{"/", "", false},
+		{"/tools/", "", false},
+		{"/tools/vocab", "vocab", true},
+		{"/tools/vocab?tab=1", "vocab", true},
+		{"/tools/a%2Db", "a-b", true},
+		{"/tools/a/b", "", false},
+	} {
+		id, ok := toolIDFromLocation(tc.in)
+		if id != tc.id || ok != tc.ok {
+			t.Errorf("toolIDFromLocation(%q) = (%q,%v), want (%q,%v)", tc.in, id, ok, tc.id, tc.ok)
+		}
+	}
+}
+
+func TestNativeConfirmIsFunction(t *testing.T) {
+	// Compile-time check that NativeConfirm satisfies ConfirmFunc.
+	var _ ConfirmFunc = NativeConfirm
+}
