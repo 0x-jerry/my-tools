@@ -1,0 +1,105 @@
+# AGENTS.md
+
+This repository is a Go desktop app built with MyGo (`github.com/egoist/mygo` v1.0.0-beta.16) and pure-Go SQLite (`modernc.org/sqlite`). `CGO_ENABLED=0` must keep working. Communicate with the user in Chinese.
+
+`README.md` is product-facing only; keep all technical notes here.
+
+## Commands
+
+```sh
+go tool mygo doctor
+go tool mygo dev
+
+go build ./...
+go test ./...
+CGO_ENABLED=0 go test ./...
+CGO_ENABLED=0 go build ./...
+go vet ./...
+
+go tool mygo build   # output directory: build/
+```
+
+Requires Go 1.27+ (currently 1.27.4). Do not use `python` in this environment (use perl/sed/awk/node if needed).
+
+## Layout
+
+```text
+main.go                          registry wiring, lazy DB, window, lifecycle
+mygo.json                        app name, identifier, version, build output
+internal/data/                   SQLite connection and migration loader
+internal/data/migrations/        migrations named <owner>_<4-digit>_<desc>.sql
+internal/dictionary/             Adapter interface, registry, HTTP helpers, adapters
+internal/audio/                  remote audio download/decode, system speech (SAPI)
+internal/tool/                   tool.Definition, Registry, Controller, Env
+internal/tools/all.go            built-in tool list
+internal/tools/vocab/            vocab model, SQLite store, controller
+internal/components/             only place for styling, themes and reusable controls
+internal/components/<name>/      per-component subpackages; barrel in components.go
+internal/shell/                  window frame, router, page switching, confirm, sidebar
+internal/shell/views/<tool>/     per-tool views built only from components
+ui/                              Vite/Vue reference prototype only; not built by the app
+```
+
+## Architecture rules
+
+- `internal/components` is the only source of styles/theming (light/dark, follows system preference). Pages must not import `github.com/egoist/mygo/style` or hand-style elements; add/reuse components instead.
+- UI code belongs only in `internal/components` and `internal/shell`. Non-UI packages (`internal/tool`, `internal/data`, `internal/dictionary`, `internal/tools/*`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`.
+- `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or `internal/dictionary` (tests may). `internal/shell/architecture_test.go` enforces these boundaries by scanning imports of production files.
+- Controllers are the only place that answers "can this preview be saved" and "will this lose unsaved changes". Controllers do not depend on MyGo. Async lookup completion posts back to the UI goroutine via `Context.Post` and unregisters callbacks in `ui.OnCleanup`.
+- Shell pages are built per tool in `internal/shell/views/<tool>/` and registered in `internal/shell/view.go`'s `pageBuilders`.
+- `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). `ConfirmHandler` is asynchronous: `func(components.ConfirmRequest, func())`.
+
+## UI conventions
+
+- Control labels must be globally unique; tests target accessible labels.
+- Reactive reads: use `.Get()` inside bindings/memos/disabled funcs; use `.Peek()` only in `apply`, `clampPage`, event handlers. Only construct signals with initial state; never call `apply()` in a component body.
+- `style.LineHeight(x)` is a multiplier of `FontSize`, not pixels. Convert pixel line heights with `px/10`.
+- Keep styles inside `internal/components`; theme tokens live in `internal/components/theme`.
+- Window is 1200x820 min 1200x700, title bar height 40.
+- Confirm dialog: `internal/components/confirm/confirm.go`; replace native confirms through the shell's dialog. `ConfirmFunc` is `components.ConfirmHandler`.
+- Pronounce button is inline (`AlignSelf(Start)`), height 24.
+
+## Data and migrations
+
+- Database file: MyGo user data dir `my-tools.db`; opened lazily on first tool page open. Single connection (`SetMaxOpenConns(1)`), foreign keys, WAL, `busy_timeout`, `synchronous=NORMAL`.
+- Migrations live in `internal/data/migrations/` named `<owner>_<0001>_<desc>.sql`, embedded with `go:embed`, grouped by owner, loaded in version order.
+- Versions must be contiguous from `0001`; never edit published migrations or reuse versions. Each version runs in its own transaction with its `schema_migrations` record; forward-only, no down migrations/backup.
+- `internal/data/migrations.go` passes each full migration file body to `ExecContext`; no one-statement-per-file rule.
+- Tool owner is passed to `data.Migrate(ctx, db, "<owner>")`.
+- Vocab saves a snapshot on confirm: term, phonetic, audio_url, definitions_json, examples_json, adapter_id, timestamps. Re-querying does not mutate saved entries until the user confirms update.
+- Vocab search uses SQLite `LIKE` substring matching with `%`/`_` escaped; filters cover term, phonetic, meanings, and date. HTML parsing must use `golang.org/x/net/html`.
+
+## Dictionary adapters
+
+`internal/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `main.go`'s `newDictionaryRegistry()`:
+
+- `freedict-en`: `dictionaryapi.dev` English words.
+- `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
+- `qianp-zh`: display name `千篇国学字典`, `zidian.qianp.com/zi/<char>` HTML; handles the site's `Bot: retry` JS cookie challenge (token/secret -> `t` and `r=secret-100`) and sends `Accept-Language`.
+
+`DefaultFor(term)` returns the first adapter whose `Supports` is true, otherwise the first registered adapter. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `normalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
+
+Audio: HTTP/HTTPS URLs are downloaded (5 MiB cap), decoded with `mygo/audio/mp3`, and played via `mygo/audio`. `speech://<lang>/<text>` is spoken through Windows SAPI via PowerShell `System.Speech.Synthesis.SpeechSynthesizer`. `FallbackSpeechURL(term)` picks `zh-CN` for Han and `en-US` otherwise; `normalizeResult` fills it when no remote audio exists. The vocab page always shows a pronounce button, tries primary audio, then falls back to system speech if missing or playback fails; only shows an error if both fail.
+
+No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-relative (`//` normalized to `https:`).
+
+## Adding a tool
+
+1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers).
+2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, Name, Summary, Tags, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
+3. Add migrations under `internal/data/migrations/`.
+4. Add the definition to `internal/tools/all.go` (controls home/sidebar order).
+5. Add views under `internal/shell/views/<id>/` using only `internal/components`; builders receive controller, `ConfirmFunc`, and `tool.AudioPlayer`.
+6. Register the view builder in `internal/shell/view.go`'s `pageBuilders`.
+7. Extend `tool.Env` and `main.go` only if the tool needs a new shared dependency.
+8. Add controller tests with in-memory SQLite and page tests with `ui.NewTester`.
+
+## Testing and code style
+
+- Tests must never hit real dictionary sites or open real audio output. Use `httptest` + fixtures for HTTP adapters and fake players/audio for playback. Never call PowerShell TTS in tests.
+- Keep tests deterministic: disable transitions with `s.router.Transition = ui.PageNone`, drive async UI with `waitUI`/`tt.Frame()`.
+- App views: communicate in Chinese; no `python`.
+- Comments are rare and explain only non-obvious "why"; no TODO/FIXME/changelog comments.
+- Keep every file <= 400 lines; split by domain before crossing the limit. Avoid speculative abstractions and `utils`/`helpers`/`manager`/`common` modules.
+- Do not touch generated/registry config files unnecessarily. `ui/` is reference only; read the vue skill before editing Vue files.
+- `.agents/*-plan.md`, `/build/`, `/.tmp/`, `/ui/node_modules/`, `/ui/dist/` are gitignored.
