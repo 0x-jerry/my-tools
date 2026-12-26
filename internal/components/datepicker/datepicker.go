@@ -231,7 +231,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 				return fmt.Sprintf("%d年%d月", viewYear.Get(), viewMonth.Get())
 			}).Style(style.Of(
 				style.FontSize(12),
-				style.FontWeight(style.Semibold),
 				style.TextColor(style.Palette.Text),
 			))
 			button.IconButton(button.IconButtonProps{

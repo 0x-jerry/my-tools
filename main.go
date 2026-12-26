@@ -14,6 +14,7 @@ import (
 	"my-tools/internal/audio"
 	"my-tools/internal/data"
 	"my-tools/internal/dictionary"
+	"my-tools/internal/logging"
 	"my-tools/internal/shell"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools"
@@ -33,6 +34,17 @@ func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
 
 func main() {
 	mygo.Use(updater.Plugin)
+
+	stopLogging := func() {}
+	if dir, pathErr := mygo.App.Path(mygo.PathLogs); pathErr != nil {
+		log.Printf("logging disabled: %v", pathErr)
+	} else if stop, logErr := logging.Setup(dir); logErr != nil {
+		log.Printf("logging disabled: %v", logErr)
+	} else {
+		stopLogging = stop
+		defer stopLogging()
+	}
+	log.Printf("%s %s starting", mygo.App.Name(), mygo.App.Version())
 
 	registry, err := newToolRegistry()
 	if err != nil {
@@ -78,8 +90,13 @@ func main() {
 		log.Fatal(err)
 	}
 	if database != nil {
-		_ = database.Close()
+		if err := database.Close(); err != nil {
+			log.Printf("close database: %v", err)
+		}
 	}
-	_ = registry.Close()
+	if err := registry.Close(); err != nil {
+		log.Printf("close tools: %v", err)
+	}
 	dictClient.CloseIdleConnections()
+	log.Printf("%s stopped", mygo.App.Name())
 }

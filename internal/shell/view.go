@@ -1,9 +1,12 @@
 package shell
 
 import (
+	"log"
+
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	aboutview "my-tools/internal/shell/views/about"
 	vocabview "my-tools/internal/shell/views/vocab"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
@@ -59,23 +62,33 @@ func (s *Shell) view() {
 
 func (s *Shell) sidebar() {
 	defs := s.registry.List()
-	components.Sidebar(components.SidebarProps{Children: func() {
-		components.NavItem(components.NavItemProps{
-			Label:    "首页",
-			Icon:     components.HomeIcon(),
-			Selected: func() bool { return s.router.Path() == "/" },
-			OnClick:  func() { s.router.Push("/") },
-		})
-		for _, def := range defs {
-			def := def
+	components.Sidebar(components.SidebarProps{
+		Children: func() {
 			components.NavItem(components.NavItemProps{
-				Label:    def.Name,
-				Icon:     toolIcon(def),
-				Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
-				OnClick:  func() { s.router.Push("/tools/" + def.ID) },
+				Label:    "首页",
+				Icon:     components.HomeIcon(),
+				Selected: func() bool { return s.router.Path() == "/" },
+				OnClick:  func() { s.router.Push("/") },
 			})
-		}
-	}})
+			for _, def := range defs {
+				def := def
+				components.NavItem(components.NavItemProps{
+					Label:    def.Name,
+					Icon:     toolIcon(def),
+					Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
+					OnClick:  func() { s.router.Push("/tools/" + def.ID) },
+				})
+			}
+		},
+		Footer: func() {
+			components.NavItem(components.NavItemProps{
+				Label:    "关于",
+				Icon:     components.InfoIcon(),
+				Selected: func() bool { return s.router.Path() == "/about" },
+				OnClick:  func() { s.router.Push("/about") },
+			})
+		},
+	})
 }
 
 func toolIcon(def tool.Definition) *ui.SVG {
@@ -90,6 +103,9 @@ func (s *Shell) page(r *ui.Route) {
 	case r.Match("/"):
 		r.Title("首页")
 		s.home()
+	case r.Match("/about"):
+		r.Title("关于")
+		aboutview.About()
 	case r.Match("/tools/{id}"):
 		s.toolPage(r, r.Param("id"))
 	default:
@@ -140,6 +156,7 @@ type ctrlHolder struct {
 func (s *Shell) loadTool(id string) *ctrlHolder {
 	ctrl, err := s.registry.Open(s.env.Ctx, id, s.env)
 	if err != nil {
+		log.Printf("tool %s: open failed: %v", id, err)
 		return &ctrlHolder{err: err.Error()}
 	}
 	s.mu.Lock()

@@ -55,6 +55,7 @@ func Spacer() ui.Element                          { return layout.Spacer() }
 func Divider() ui.Element                         { return layout.Divider() }
 func TitleBar(children func()) ui.Element         { return chrome.TitleBar(children) }
 func Brand(title string) ui.Element               { return chrome.Brand(title) }
+func BrandMark(size float32) ui.Element           { return chrome.BrandMark(size) }
 func Page(children func()) ui.Element             { return chrome.Page(children) }
 func PageScroll(children func()) ui.Element       { return chrome.PageScroll(children) }
 func PageHeader(p PageHeaderProps) ui.Element     { return chrome.PageHeader(p) }
@@ -67,6 +68,8 @@ func HomeIcon() *ui.SVG         { return icons.HomeIcon() }
 func BookIcon() *ui.SVG         { return icons.BookIcon() }
 func GridIcon() *ui.SVG         { return icons.GridIcon() }
 func InfoIcon() *ui.SVG         { return icons.InfoIcon() }
+func DocumentIcon() *ui.SVG     { return icons.DocumentIcon() }
+func DatabaseIcon() *ui.SVG     { return icons.DatabaseIcon() }
 func PlusIcon() *ui.SVG         { return icons.PlusIcon() }
 func TrashIcon() *ui.SVG        { return icons.TrashIcon() }
 func RotateIcon() *ui.SVG       { return icons.RotateIcon() }
@@ -106,6 +109,7 @@ const (
 
 func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element { return badge.Badge(v, tone...) }
 func GlyphBadge(label string, size float32) ui.Element          { return visual.GlyphBadge(label, size) }
+func Icon(icon *ui.SVG, size float32) ui.Element                { return visual.Icon(icon, size) }
 func IconBadge(icon *ui.SVG, size float32) ui.Element           { return visual.IconBadge(icon, size) }
 
 // Card

@@ -31,6 +31,21 @@ func GlyphBadge(label string, size float32) ui.Element {
 	})
 }
 
+// Icon renders a line icon alone in a square slot, without a tile background.
+func Icon(icon *ui.SVG, size float32) ui.Element {
+	if size <= 0 {
+		size = 40
+	}
+	return ui.Box().Style(style.Of(
+		style.Width(size),
+		style.Height(size),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+	)).Children(func() {
+		icons.IconElement(icon, size*0.55)
+	})
+}
+
 // IconBadge renders a soft accent tile holding a line icon.
 func IconBadge(icon *ui.SVG, size float32) ui.Element {
 	t := theme.T()

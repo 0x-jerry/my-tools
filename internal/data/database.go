@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -42,10 +43,12 @@ func (d *Database) Get(ctx context.Context) (*sql.DB, error) {
 		return nil, err
 	}
 	if err := ensureParentDir(d.path); err != nil {
+		log.Printf("database: %v", err)
 		return nil, err
 	}
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
+		log.Printf("database: open %s: %v", d.path, err)
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	db.SetMaxOpenConns(1)
@@ -53,9 +56,11 @@ func (d *Database) Get(ctx context.Context) (*sql.DB, error) {
 	db.SetConnMaxLifetime(0)
 	if err := db.PingContext(ctx); err != nil {
 		_ = db.Close()
+		log.Printf("database: ping %s: %v", d.path, err)
 		return nil, fmt.Errorf("open database: %w", err)
 	}
 	d.db = db
+	log.Printf("database: opened %s", d.path)
 	return db, nil
 }
 

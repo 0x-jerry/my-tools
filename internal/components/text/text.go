@@ -26,21 +26,18 @@ func Style(t *ui.Theme, variant TextVariant) style.Attr {
 	case TextDisplay:
 		return style.Of(
 			style.FontSize(25),
-			style.FontWeight(style.Bold),
 			style.LineHeight(1),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextTitle:
 		return style.Of(
 			style.FontSize(20),
-			style.FontWeight(style.Semibold),
 			style.LineHeight(1.3),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextHeading:
 		return style.Of(
 			style.FontSize(15),
-			style.FontWeight(style.Semibold),
 			style.LineHeight(1.35),
 			style.TextColor(style.Palette.Text),
 		)

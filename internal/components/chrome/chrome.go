@@ -38,19 +38,23 @@ func TitleBar(children func()) ui.Element {
 	})
 }
 
+// BrandMark renders the app icon at the given size.
+func BrandMark(size float32) ui.Element {
+	return ui.Image(icons.AppIcon).Style(style.Of(
+		style.Width(size),
+		style.Height(size),
+	))
+}
+
 // Brand renders the app icon and name.
 func Brand(title string) ui.Element {
 	el := ui.Row().Style(style.Of(
 		style.Gap(7),
 		style.Align(style.Center),
 	)).Children(func() {
-		ui.Image(icons.AppIcon).Style(style.Of(
-			style.Width(22),
-			style.Height(22),
-		))
+		BrandMark(22)
 		ui.Text(title).Style(style.Of(
 			style.FontSize(13),
-			style.FontWeight(style.Semibold),
 			style.LetterSpacing(-0.2),
 			style.TextColor(style.Palette.Text),
 			style.NoWrap(true),

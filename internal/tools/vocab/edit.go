@@ -2,6 +2,7 @@ package vocab
 
 import (
 	"errors"
+	"log"
 	"strings"
 
 	"my-tools/internal/dictionary"
@@ -94,6 +95,9 @@ func (c *Controller) Save() (Entry, error) {
 		saved, err = c.store.Create(c.ctx, entry)
 	}
 	if err != nil {
+		if !errors.Is(err, ErrTermExists) {
+			log.Printf("vocab: save failed: %v", err)
+		}
 		switch {
 		case errors.Is(err, ErrTermExists):
 			c.state.Message = "该词已存在"
@@ -107,6 +111,7 @@ func (c *Controller) Save() (Entry, error) {
 		c.fire()
 		return Entry{}, err
 	}
+	log.Printf("vocab: saved entry id=%d update=%v", saved.ID, isUpdate)
 	c.state.Message = ""
 	base := cloneEntry(saved)
 	c.baseline = &base
@@ -171,12 +176,14 @@ func (c *Controller) DeleteSelected() error {
 	c.cancelPendingLocked()
 	err := c.store.Delete(c.ctx, id)
 	if err != nil && !errors.Is(err, ErrNotFound) {
+		log.Printf("vocab: delete entry id=%d: %v", id, err)
 		c.state.Message = "删除失败：" + err.Error()
 		c.refreshDerivedLocked()
 		c.mu.Unlock()
 		c.fire()
 		return err
 	}
+	log.Printf("vocab: deleted entry id=%d", id)
 	c.baseline = nil
 	c.state.SelectedID = 0
 	c.state.Term = ""

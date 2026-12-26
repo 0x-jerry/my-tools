@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -119,15 +120,19 @@ func (c *Controller) lookup(seq uint64, ctx context.Context, term, adapterID str
 	switch {
 	case err == nil:
 		if len(result.Definitions) == 0 {
+			log.Printf("vocab: lookup adapter=%s: empty result", adapterID)
 			c.state.PreviewStatus = PreviewError
 			c.state.PreviewError = name + "：没有返回可用的释义"
 		} else {
+			log.Printf("vocab: lookup adapter=%s: definitions=%d", adapterID, len(result.Definitions))
 			c.state.PreviewStatus = PreviewSuccess
 			c.state.Preview = cloneResult(result)
 		}
 	case errors.Is(err, dictionary.ErrNotFound):
+		log.Printf("vocab: lookup adapter=%s: not found", adapterID)
 		c.state.PreviewStatus = PreviewNotFound
 	default:
+		log.Printf("vocab: lookup adapter=%s: %v", adapterID, err)
 		c.state.PreviewStatus = PreviewError
 		if ctx.Err() != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
 			c.state.PreviewError = name + "：" + err.Error()

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -171,8 +172,10 @@ func speakWindows(ctx context.Context, lang, text string) error {
 		}
 		detail := strings.TrimSpace(stderr.String())
 		if detail != "" {
+			log.Printf("audio: speech failed: %s", detail)
 			return fmt.Errorf("语音朗读失败：%s", detail)
 		}
+		log.Printf("audio: speech failed: %v", err)
 		return fmt.Errorf("语音朗读失败：%w", err)
 	}
 	return nil

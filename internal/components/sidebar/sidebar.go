@@ -10,6 +10,7 @@ import (
 // SidebarProps describes the navigation column.
 type SidebarProps struct {
 	Children func()
+	Footer   func()
 }
 
 // Sidebar renders the left navigation column.
@@ -18,11 +19,15 @@ func Sidebar(p SidebarProps) ui.Element {
 		style.Width(theme.SidebarWidth),
 		style.Height(style.Fill),
 		style.Background(style.Transparent),
-		style.Padding(12, 10, 0, 10),
+		style.Padding(12, 10, 10, 10),
 		style.Gap(6),
 	)).Children(func() {
 		if p.Children != nil {
 			p.Children()
+		}
+		ui.Box().Style(style.Grow(1))
+		if p.Footer != nil {
+			p.Footer()
 		}
 	})
 }

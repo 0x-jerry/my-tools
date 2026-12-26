@@ -48,6 +48,7 @@ func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element {
 		style.BorderWidth(1),
 		style.BorderColor(border),
 		style.Radius(999),
+		style.AlignSelf(style.Start),
 		style.PaddingX(7),
 		style.PaddingY(4),
 		style.NoWrap(true),
