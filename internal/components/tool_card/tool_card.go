@@ -33,8 +33,12 @@ func ToolCard(p ToolCardProps) ui.Element {
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius+2),
 		style.Hover(style.BorderColor(theme.AccentBorder())),
+		style.Cursor(style.CursorPointer),
 		theme.CardShadow(),
-	))
+	)).Label("打开 " + p.Name)
+	if p.OnOpen != nil {
+		card = card.OnClick(p.OnOpen)
+	}
 	card.Children(func() {
 		ui.Row().Style(style.Of(
 			style.Width(style.Fill),
@@ -84,7 +88,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 					))
 				}
 			})
-			open := ui.ButtonBase().Label("打开").Style(style.Of(
+			open := ui.Row().Style(style.Of(
 				style.Height(24),
 				style.PaddingX(4),
 				style.Gap(4),
@@ -93,12 +97,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 				style.BorderWidth(0),
 				style.Radius(4),
 				style.TextColor(style.Palette.Accent),
-				style.Hover(style.TextColor(style.Palette.AccentHover)),
-				style.Cursor(style.CursorPointer),
 			))
-			if p.OnOpen != nil {
-				open.OnClick(p.OnOpen)
-			}
 			open.Children(func() {
 				ui.Text("打开").Style(style.Of(
 					style.FontSize(12),

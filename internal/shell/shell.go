@@ -46,6 +46,7 @@ func New(registry *tool.Registry, env tool.Env) *Shell {
 	}
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
+	s.router.Transition = ui.PageFade
 	s.router.BeforeNavigate = s.beforeNavigate
 	return s
 }
