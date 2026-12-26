@@ -57,7 +57,7 @@ func openShellTester(t *testing.T, defs ...tool.Definition) (*Shell, *ui.Tester)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(reg, tool.Env{Ctx: context.Background()}, func(string, string) bool { return true })
+	s := New(reg, tool.Env{Ctx: context.Background()})
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	return s, tt
@@ -211,14 +211,8 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	confirmCalls := 0
-	allow := false
-	var lastTitle, lastMsg string
-	s := New(reg, tool.Env{Ctx: context.Background()}, func(title, message string) bool {
-		confirmCalls++
-		lastTitle, lastMsg = title, message
-		return allow
-	})
+	s := New(reg, tool.Env{Ctx: context.Background()})
+	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	if err := tt.Click("打开"); err != nil {
 		t.Fatal(err)
@@ -231,9 +225,13 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if err := tt.Click("首页"); err != nil {
 		t.Fatal(err)
 	}
-	if confirmCalls != 1 || lastTitle != "离开工具" || lastMsg != "有未保存的修改，确定离开吗？" {
-		t.Fatalf("confirm calls=%d title=%q msg=%q", confirmCalls, lastTitle, lastMsg)
+	waitUI(t, tt, "leave prompt", func() bool {
+		return tt.HasText("离开工具") && tt.HasText("有未保存的修改，确定离开吗？")
+	})
+	if err := tt.Click("取消"); err != nil {
+		t.Fatal(err)
 	}
+	waitUI(t, tt, "leave prompt closed", func() bool { return !tt.HasText("离开工具") })
 	if !tt.HasText("脏工具页面") {
 		t.Fatalf("navigated away despite declined confirm: %v", tt.Texts())
 	}
@@ -243,26 +241,39 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if !ev.DefaultPrevented() {
 		t.Fatal("window close was not prevented")
 	}
-	if confirmCalls != 2 || lastTitle != "关闭应用" {
-		t.Fatalf("close confirm calls=%d title=%q", confirmCalls, lastTitle)
+	waitUI(t, tt, "close prompt", func() bool { return tt.HasText("关闭应用") })
+	if err := tt.Click("取消"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "close prompt closed", func() bool { return !tt.HasText("关闭应用") })
+
+	ev2 := &mygo.CloseEvent{}
+	s.OnWindowClose(ev2)
+	if !ev2.DefaultPrevented() {
+		t.Fatal("second window close was not prevented")
+	}
+	waitUI(t, tt, "second close prompt", func() bool { return tt.HasText("关闭应用") })
+	if err := tt.Click("确定"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "second close prompt closed", func() bool { return !tt.HasText("关闭应用") })
+	ev3 := &mygo.CloseEvent{}
+	s.OnWindowClose(ev3)
+	if ev3.DefaultPrevented() {
+		t.Fatal("window close prevented after confirming")
 	}
 
-	allow = true
+	ctrl.dirty.Store(true)
 	if err := tt.Click("首页"); err != nil {
 		t.Fatal(err)
 	}
-	if !tt.HasText("选择下面的工具开始使用。") {
-		t.Fatalf("did not leave after confirming: %v", tt.Texts())
+	waitUI(t, tt, "leave prompt again", func() bool { return tt.HasText("离开工具") })
+	if err := tt.Click("确定"); err != nil {
+		t.Fatal(err)
 	}
-	if confirmCalls != 3 {
-		t.Fatalf("confirm calls=%d", confirmCalls)
-	}
-	ctrl.dirty.Store(true)
-	ev2 := &mygo.CloseEvent{}
-	s.OnWindowClose(ev2)
-	if ev2.DefaultPrevented() {
-		t.Fatal("window close prevented after confirming")
-	}
+	waitUI(t, tt, "left after confirming", func() bool {
+		return tt.HasText("选择下面的工具开始使用。") && !tt.HasText("离开工具")
+	})
 }
 
 func TestToolIDFromLocation(t *testing.T) {
@@ -283,9 +294,4 @@ func TestToolIDFromLocation(t *testing.T) {
 			t.Errorf("toolIDFromLocation(%q) = (%q,%v), want (%q,%v)", tc.in, id, ok, tc.id, tc.ok)
 		}
 	}
-}
-
-func TestNativeConfirmIsFunction(t *testing.T) {
-	// Compile-time check that NativeConfirm satisfies ConfirmFunc.
-	var _ ConfirmFunc = NativeConfirm
 }

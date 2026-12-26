@@ -25,7 +25,8 @@ func newToolRegistry() (*tool.Registry, error) {
 func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
 	return dictionary.NewRegistry(
 		dictionary.NewFreeDictionary(client),
-		dictionary.NewWiktionaryZH(client),
+		dictionary.NewHwxnetZH(client),
+		dictionary.NewQianpZH(client),
 	)
 }
 
@@ -56,7 +57,7 @@ func main() {
 			database = data.NewDatabase(filepath.Join(dir, "my-tools.db"))
 			env.DB = database.Get
 		}
-		appShell := shell.New(registry, env, shell.NativeConfirm)
+		appShell := shell.New(registry, env)
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:          "My Tools",
 			Width:          1200,

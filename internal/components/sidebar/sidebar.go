@@ -19,7 +19,7 @@ func Sidebar(p SidebarProps) ui.Element {
 		style.Height(style.Fill),
 		style.Background(style.Transparent),
 		style.Padding(12, 10, 0, 10),
-		style.Gap(2),
+		style.Gap(6),
 	)).Children(func() {
 		if p.Children != nil {
 			p.Children()

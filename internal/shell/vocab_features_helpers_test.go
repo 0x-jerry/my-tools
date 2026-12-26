@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -11,10 +12,11 @@ import (
 )
 
 type fakeAudio struct {
-	mu    sync.Mutex
-	calls int
-	urls  []string
-	err   error
+	mu        sync.Mutex
+	calls     int
+	urls      []string
+	err       error
+	errPrefix string
 }
 
 func (f *fakeAudio) Play(_ context.Context, rawURL string) error {
@@ -22,13 +24,24 @@ func (f *fakeAudio) Play(_ context.Context, rawURL string) error {
 	defer f.mu.Unlock()
 	f.calls++
 	f.urls = append(f.urls, rawURL)
-	return f.err
+	if f.err != nil && (f.errPrefix == "" || strings.HasPrefix(rawURL, f.errPrefix)) {
+		return f.err
+	}
+	return nil
 }
 
 func (f *fakeAudio) setError(err error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.err = err
+	f.errPrefix = ""
+}
+
+func (f *fakeAudio) setErrorFor(prefix string, err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.err = err
+	f.errPrefix = prefix
 }
 
 func (f *fakeAudio) snapshot() (int, []string) {

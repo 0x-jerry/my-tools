@@ -9,11 +9,12 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components"
 	"my-tools/internal/tool"
 )
 
 // ConfirmFunc asks the user a yes/no question. It is replaceable in tests.
-type ConfirmFunc = func(title, message string) bool
+type ConfirmFunc = components.ConfirmHandler
 
 // Shell owns the window frame, router and page switching.
 type Shell struct {
@@ -22,24 +23,28 @@ type Shell struct {
 	confirm  ConfirmFunc
 	router   *ui.Router
 
+	confirmOpen   *ui.Signal[bool]
+	confirmReq    components.ConfirmRequest
+	confirmAction func()
+	skipPrompt    bool
+	allowClose    bool
+
 	mu     sync.Mutex
 	opened map[string]tool.Controller
 }
 
 // New creates the shell with the given tool registry and environment.
-func New(registry *tool.Registry, env tool.Env, confirm ConfirmFunc) *Shell {
+func New(registry *tool.Registry, env tool.Env) *Shell {
 	if env.Ctx == nil {
 		env.Ctx = context.Background()
 	}
-	if confirm == nil {
-		confirm = NativeConfirm
-	}
 	s := &Shell{
-		registry: registry,
-		env:      env,
-		confirm:  confirm,
-		opened:   make(map[string]tool.Controller),
+		registry:    registry,
+		env:         env,
+		confirmOpen: ui.NewSignal(false),
+		opened:      make(map[string]tool.Controller),
 	}
+	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
 	s.router.BeforeNavigate = s.beforeNavigate
 	return s
@@ -64,19 +69,68 @@ func (s *Shell) OnWindowClose(ev *mygo.CloseEvent) {
 	if ev == nil {
 		return
 	}
-	if s.dirtyAt(s.router.Path()) && !s.confirm("关闭应用", "有未保存的修改，确定关闭吗？") {
-		ev.PreventDefault()
+	approved := s.allowClose
+	s.allowClose = false
+	if approved || !s.dirtyAt(s.router.Path()) {
+		return
 	}
+	ev.PreventDefault()
+	s.confirm(components.ConfirmRequest{
+		Title:   "关闭应用",
+		Message: "有未保存的修改，确定关闭吗？",
+	}, func() {
+		s.allowClose = true
+		if ev.Window != nil {
+			ev.Window.Close()
+		}
+	})
 }
 
 // SessionEnding reports whether the OS is forcing the session closed. The
 // CloseEvent does not expose this directly, so callers only guard normal
 // closes; see CloseEvent.Quitting.
 func (s *Shell) beforeNavigate(ev ui.NavigationEvent) bool {
+	if s.skipPrompt {
+		return true
+	}
 	if !s.dirtyAt(ev.From) {
 		return true
 	}
-	return s.confirm("离开工具", "有未保存的修改，确定离开吗？")
+	s.confirm(components.ConfirmRequest{
+		Title:   "离开工具",
+		Message: "有未保存的修改，确定离开吗？",
+	}, func() {
+		s.skipPrompt = true
+		defer func() { s.skipPrompt = false }()
+		switch ev.Kind {
+		case ui.NavigateReplace:
+			s.router.Replace(ev.To)
+		case ui.NavigateBack:
+			s.router.Go(-1)
+		case ui.NavigateForward:
+			s.router.Go(1)
+		default:
+			s.router.Push(ev.To)
+		}
+	})
+	return false
+}
+
+func (s *Shell) showConfirm(req components.ConfirmRequest, onConfirm func()) {
+	if s.confirmOpen.Peek() {
+		return
+	}
+	s.confirmReq = req
+	s.confirmAction = onConfirm
+	s.confirmOpen.Set(true)
+}
+
+func (s *Shell) confirmed() {
+	action := s.confirmAction
+	s.confirmAction = nil
+	if action != nil {
+		action()
+	}
 }
 
 func (s *Shell) dirtyAt(location string) bool {
@@ -108,18 +162,4 @@ func toolIDFromLocation(location string) (string, bool) {
 		return "", false
 	}
 	return id, true
-}
-
-// NativeConfirm shows a native Yes/No dialog. It returns true only when the
-// user chooses the confirm button.
-func NativeConfirm(title, message string) bool {
-	res, err := mygo.Dialog.Message(mygo.MessageOptions{
-		Type:          mygo.MessageQuestion,
-		Title:         title,
-		Message:       message,
-		Buttons:       []string{"取消", "确定"},
-		DefaultButton: 1,
-		CancelButton:  0,
-	})
-	return err == nil && res.Button == 1
 }

@@ -48,6 +48,13 @@ func (s *Shell) view() {
 			})
 		})
 	})
+	components.ConfirmDialog(components.ConfirmDialogProps{
+		Open:    s.confirmOpen,
+		Request: func() components.ConfirmRequest { return s.confirmReq },
+		OnConfirm: func() {
+			s.confirmed()
+		},
+	})
 }
 
 func (s *Shell) sidebar() {

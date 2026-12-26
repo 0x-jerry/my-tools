@@ -2,7 +2,6 @@ package vocab
 
 import (
 	"fmt"
-	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -31,14 +30,15 @@ type vocabSignals struct {
 
 type vocabPage struct {
 	ctrl    *vocab.Controller
-	confirm func(string, string) bool
+	confirm components.ConfirmHandler
 	audio   tool.AudioPlayer
 	post    func(func())
 
 	sig vocabSignals
 
-	adapterOpts  []components.SelectOption
-	lastAudioKey string
+	adapterOpts     []components.SelectOption
+	lastAudioKey    string
+	ignoreSelection int64
 }
 
 func newVocabSignals(initial vocab.State) vocabSignals {
@@ -58,9 +58,13 @@ func newVocabSignals(initial vocab.State) vocabSignals {
 	}
 }
 
-func newVocabPage(ctrl *vocab.Controller, confirm func(string, string) bool, audio tool.AudioPlayer, initial vocab.State) *vocabPage {
+func newVocabPage(ctrl *vocab.Controller, confirm components.ConfirmHandler, audio tool.AudioPlayer, initial vocab.State) *vocabPage {
 	if confirm == nil {
-		confirm = func(string, string) bool { return true }
+		confirm = func(_ components.ConfirmRequest, onConfirm func()) {
+			if onConfirm != nil {
+				onConfirm()
+			}
+		}
 	}
 	p := &vocabPage{
 		ctrl:    ctrl,
@@ -77,7 +81,7 @@ func newVocabPage(ctrl *vocab.Controller, confirm func(string, string) bool, aud
 
 // Vocab builds the vocabulary page for a controller. confirm and audio are
 // supplied by the shell so tests can stub dialogs and playback.
-func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool, audio tool.AudioPlayer) func() {
+func Vocab(ctrl *vocab.Controller, confirm components.ConfirmHandler, audio tool.AudioPlayer) func() {
 	return func() {
 		c := ui.Current()
 		initial := ctrl.State()
@@ -117,11 +121,22 @@ func Vocab(ctrl *vocab.Controller, confirm func(title, message string) bool, aud
 			if id == 0 {
 				return
 			}
+			if p.ignoreSelection == id {
+				p.ignoreSelection = 0
+				return
+			}
 			st := ctrl.State()
 			if st.SelectedID == id {
 				return
 			}
-			if !p.selectEntry(id) && p.sig.selected.Peek() != st.SelectedID {
+			if ctrl.Dirty() {
+				p.ignoreSelection = st.SelectedID
+				p.sig.selected.Set(st.SelectedID)
+				p.selectEntry(id, nil)
+				return
+			}
+			if err := ctrl.SelectEntry(id); err != nil {
+				p.ignoreSelection = st.SelectedID
 				p.sig.selected.Set(st.SelectedID)
 			}
 		})
@@ -194,104 +209,6 @@ func (p *vocabPage) apply(s vocab.State) {
 	p.clampPage()
 }
 
-func parsePageSize(raw string) int {
-	n, err := strconv.Atoi(raw)
-	if err != nil || n <= 0 {
-		return 10
-	}
-	return n
-}
-
-func (p *vocabPage) pageSizeValue() int {
-	return parsePageSize(p.sig.pageSize.Get())
-}
-
-func (p *vocabPage) pageSizePeek() int {
-	return parsePageSize(p.sig.pageSize.Peek())
-}
-
-func pageCount(total, size int) int {
-	pages := (total + size - 1) / size
-	if pages < 1 {
-		return 1
-	}
-	return pages
-}
-
-func (p *vocabPage) totalPages() int {
-	return pageCount(len(p.sig.entries.Get()), p.pageSizeValue())
-}
-
-func (p *vocabPage) totalPagesPeek() int {
-	return pageCount(len(p.sig.entries.Peek()), p.pageSizePeek())
-}
-
-func (p *vocabPage) currentPage() int {
-	page := p.sig.page.Get()
-	if page < 1 {
-		return 1
-	}
-	if max := p.totalPages(); page > max {
-		return max
-	}
-	return page
-}
-
-func (p *vocabPage) clampPage() {
-	page := p.sig.page.Peek()
-	if page < 1 {
-		page = 1
-	}
-	if max := p.totalPagesPeek(); page > max {
-		page = max
-	}
-	if page != p.sig.page.Peek() {
-		p.sig.page.Set(page)
-	}
-}
-
-func (p *vocabPage) slicePage() []vocab.Entry {
-	items := p.sig.entries.Get()
-	size := p.pageSizeValue()
-	page := p.currentPage()
-	start := (page - 1) * size
-	if start >= len(items) {
-		return nil
-	}
-	end := start + size
-	if end > len(items) {
-		end = len(items)
-	}
-	return items[start:end]
-}
-
-func pageEqual(a, b []vocab.Entry) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i].ID != b[i].ID || a[i].Term != b[i].Term ||
-			a[i].Phonetic != b[i].Phonetic || !a[i].UpdatedAt.Equal(b[i].UpdatedAt) {
-			return false
-		}
-	}
-	return true
-}
-
-func (p *vocabPage) pageSummary() string {
-	total := len(p.sig.entries.Get())
-	if total == 0 {
-		return "共 0 条"
-	}
-	size := p.pageSizeValue()
-	start := (p.currentPage()-1)*size + 1
-	end := start + size - 1
-	if end > total {
-		end = total
-	}
-	return fmt.Sprintf("第 %d-%d 条，共 %d 条", start, end, total)
-}
-
 func (p *vocabPage) countLabel() string {
 	st := p.sig.snap.Get()
 	total := len(p.sig.allEntries.Get())
@@ -302,25 +219,35 @@ func (p *vocabPage) countLabel() string {
 	return fmt.Sprintf("%d 条词条", total)
 }
 
-func (p *vocabPage) selectEntry(id int64) bool {
+func (p *vocabPage) selectEntry(id int64, done func()) {
 	st := p.ctrl.State()
 	if st.SelectedID == id && id != 0 {
-		return true
+		return
 	}
-	if p.ctrl.Dirty() && !p.confirm("放弃未保存的修改", "当前修改尚未保存，确定切换词条吗？") {
-		return false
+	run := func() {
+		if err := p.ctrl.SelectEntry(id); err == nil && done != nil {
+			done()
+		}
 	}
-	if err := p.ctrl.SelectEntry(id); err != nil {
-		return false
+	if p.ctrl.Dirty() {
+		p.confirm(components.ConfirmRequest{
+			Title:   "放弃未保存的修改",
+			Message: "当前修改尚未保存，确定切换词条吗？",
+		}, run)
+		return
 	}
-	return true
+	run()
 }
 
 func (p *vocabPage) newDraft() {
-	if p.ctrl.Dirty() && !p.confirm("放弃未保存的修改", "当前修改尚未保存，确定新增词条吗？") {
+	if !p.ctrl.Dirty() {
+		p.ctrl.NewDraft()
 		return
 	}
-	p.ctrl.NewDraft()
+	p.confirm(components.ConfirmRequest{
+		Title:   "放弃未保存的修改",
+		Message: "当前修改尚未保存，确定新增词条吗？",
+	}, p.ctrl.NewDraft)
 }
 
 func (p *vocabPage) save() {
@@ -328,20 +255,28 @@ func (p *vocabPage) save() {
 }
 
 func (p *vocabPage) resetDraft() {
-	if p.ctrl.Dirty() && !p.confirm("放弃未保存的修改", "确定放弃当前修改吗？") {
+	if !p.ctrl.Dirty() {
+		p.ctrl.CancelEdit()
 		return
 	}
-	p.ctrl.CancelEdit()
+	p.confirm(components.ConfirmRequest{
+		Title:   "放弃未保存的修改",
+		Message: "确定放弃当前修改吗？",
+	}, p.ctrl.CancelEdit)
 }
 
 func (p *vocabPage) deleteSelected() {
 	if !p.ctrl.State().CanDelete {
 		return
 	}
-	if !p.confirm("删除词条", "确定删除这条词条吗？删除后无法恢复。") {
-		return
-	}
-	_ = p.ctrl.DeleteSelected()
+	p.confirm(components.ConfirmRequest{
+		Title:        "删除词条",
+		Message:      "确定删除这条词条吗？删除后无法恢复。",
+		ConfirmLabel: "确认删除",
+		Danger:       true,
+	}, func() {
+		_ = p.ctrl.DeleteSelected()
+	})
 }
 
 func (p *vocabPage) navigationEntries() []vocab.Entry {
@@ -383,13 +318,12 @@ func (p *vocabPage) switchEntry(offset int) {
 		return
 	}
 	target := items[next]
-	if !p.selectEntry(target.ID) {
-		return
-	}
-	for i, e := range p.sig.entries.Get() {
-		if e.ID == target.ID {
-			p.sig.page.Set(i/p.pageSizePeek() + 1)
-			return
+	p.selectEntry(target.ID, func() {
+		for i, e := range p.sig.entries.Peek() {
+			if e.ID == target.ID {
+				p.sig.page.Set(i/p.pageSizePeek() + 1)
+				return
+			}
 		}
-	}
+	})
 }

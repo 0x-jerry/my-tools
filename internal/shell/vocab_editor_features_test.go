@@ -155,13 +155,25 @@ func TestVocabPageAudioPlaybackAndFailureDoesNotBlockSave(t *testing.T) {
 		return calls == 1 && len(urls) == 1 && urls[0] == "https://example.test/talk.mp3"
 	})
 
+	h.audio.setErrorFor("https://", errors.New("decode failed"))
+	if err := h.tt.Click("播放 talk 发音"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "remote failure falls back to system speech", func() bool {
+		calls, urls := h.audio.snapshot()
+		return calls == 3 && len(urls) == 3 &&
+			urls[1] == "https://example.test/talk.mp3" &&
+			urls[2] == "speech://en-US/talk" &&
+			!h.tt.HasText("播放失败：decode failed")
+	})
+
 	h.audio.setError(errors.New("decode failed"))
 	if err := h.tt.Click("播放 talk 发音"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, h.tt, "playback error shown", func() bool {
 		calls, _ := h.audio.snapshot()
-		return calls == 2 && h.tt.HasText("播放失败：decode failed")
+		return calls == 5 && h.tt.HasText("播放失败：decode failed")
 	})
 	if err := h.tt.Click("保存"); err != nil {
 		t.Fatal(err)
@@ -182,6 +194,13 @@ func TestVocabPageAudioPlaybackAndFailureDoesNotBlockSave(t *testing.T) {
 	waitUI(t, h.tt, "silent preview", func() bool {
 		st := h.ctrl.State()
 		return st.Term == "silent" && st.PreviewStatus == vocab.PreviewSuccess &&
-			h.tt.HasText("/silent/") && !h.tt.HasText("播放 silent 发音")
+			h.tt.HasText("/silent/") && h.tt.HasText("播放 silent 发音")
+	})
+	if err := h.tt.Click("播放 silent 发音"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "silent falls back to system speech", func() bool {
+		calls, urls := h.audio.snapshot()
+		return calls == 6 && len(urls) == 6 && urls[5] == "speech://en-US/silent"
 	})
 }

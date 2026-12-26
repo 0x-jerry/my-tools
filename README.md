@@ -47,7 +47,7 @@ mygo.json                       应用名称、标识、版本与构建输出
 internal/data/                  数据库连接与迁移加载器
 internal/data/migrations/       所有迁移脚本（按 owner 分目录文件前缀）
 internal/dictionary/            字典适配器接口、注册表、HTTP 请求与内置实现
-internal/audio/                 音频下载、解码与播放
+internal/audio/                 音频下载、解码与播放，以及 Windows 语音朗读
 internal/tool/                  工具定义、Registry、Controller 接口与 Env
 internal/tools/                 具体工具的非 UI 逻辑
 internal/tools/all.go           内置工具清单
@@ -89,10 +89,11 @@ internal/shell/views/<tool>/    各工具页面，只通过 components 搭界面
 
 ## 字典适配器
 
-`internal/dictionary` 定义 `Adapter` 接口：`ID()`、`Name()`、`Supports(term)`、`Lookup(ctx, term)`。内置两个来源，在 `main.go` 的 `newDictionaryRegistry()` 中按顺序注册：
+`internal/dictionary` 定义 `Adapter` 接口：`ID()`、`Name()`、`Supports(term)`、`Lookup(ctx, term)`。内置三个来源，在 `main.go` 的 `newDictionaryRegistry()` 中按顺序注册：
 
 - `freedict-en`：通过 `dictionaryapi.dev` 查询英文单词。
-- `wiktionary-zh`：通过 `zh.wiktionary.org` 的 MediaWiki API 查询中文词条和生僻字。
+- `wiktionary-zh`：显示名「在线新华字典」，通过 `zd.hwxnet.com` 搜索并解析汉字释义；ID 保留旧值以兼容已保存词条的来源。
+- `qianp-zh`：显示名「千篇国学字典」，通过 `zidian.qianp.com/zi/<汉字>` 查询汉字释义，并在遇到站点防爬校验时自动重试。
 
 默认适配器由 `DefaultFor(term)` 选择第一个声明支持的来源，否则回退到第一个注册的适配器；用户可以在词条页面手动切换，也可以保存后再编辑词条的来源。新增适配器的步骤：
 
@@ -103,9 +104,9 @@ internal/shell/views/<tool>/    各工具页面，只通过 components 搭界面
 注意：
 
 - 查询会把用户输入的词条发送到对应第三方网站，请留意隐私和网络环境。
-- 两个内置来源都是公开服务，可能限流、变更页面结构、停服或被网络拦截；某个来源失败时表单内容会保留，可以切换来源或重试，但失败结果不能保存。
+- 内置来源都是公开服务，可能限流、变更页面结构、停服或被网络拦截；某个来源失败时表单内容会保留，可以切换来源或重试，但失败结果不能保存。
 - 首版不做查询缓存，也不保证离线可用。
-- 只保存音频地址（协议相对地址会补全为 `https:`）；查询结果有音频地址时可以点击发音按钮播放，下载或解码失败会显示错误但不阻塞保存。
+- 只保存音频地址（协议相对地址会补全为 `https:`）；有远程音频时优先下载解码播放，缺少音频或播放失败时自动回退到系统语音：汉字使用 `speech://zh-CN/<汉字>`，其他词条使用 `speech://en-US/<词条>`，通过 Windows SAPI 朗读。系统需要安装对应语言的语音（中文如 Microsoft Huihui）。回退也失败时会显示错误但不阻塞保存。
 
 ## 当前限制
 

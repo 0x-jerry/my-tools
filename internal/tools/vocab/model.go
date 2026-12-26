@@ -139,6 +139,11 @@ func sanitizeEntry(e Entry) (Entry, error) {
 	return e, nil
 }
 
+// FallbackSpeechURL returns a system speech URL for terms without remote audio.
+func FallbackSpeechURL(term string) string {
+	return dictionary.FallbackSpeechURL(term)
+}
+
 func cloneEntry(e Entry) Entry {
 	e.Definitions = append([]dictionary.Definition(nil), e.Definitions...)
 	e.Examples = append([]string(nil), e.Examples...)

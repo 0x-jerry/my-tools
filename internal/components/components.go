@@ -10,6 +10,7 @@ import (
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/card"
 	"my-tools/internal/components/chrome"
+	"my-tools/internal/components/confirm"
 	"my-tools/internal/components/datepicker"
 	"my-tools/internal/components/empty"
 	entry_row "my-tools/internal/components/entry_row"
@@ -192,6 +193,14 @@ func SearchInput(p SearchInputProps) ui.Element   { return search.SearchInput(p)
 func CustomSelect(p CustomSelectProps) ui.Element { return select_custom.CustomSelect(p) }
 func DatePicker(p DatePickerProps) ui.Element     { return datepicker.DatePicker(p) }
 func Pagination(p PaginationProps) ui.Element     { return pagination.Pagination(p) }
+
+// Confirmation
+
+type ConfirmRequest = confirm.Request
+type ConfirmHandler = confirm.Handler
+type ConfirmDialogProps = confirm.DialogProps
+
+func ConfirmDialog(p ConfirmDialogProps) { confirm.Dialog(p) }
 
 // Preview
 

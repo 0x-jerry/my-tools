@@ -77,8 +77,8 @@ func (p *vocabPage) entryList() {
 		Label:     "词条列表",
 		EmptyText: "没有符合条件的词条，试试其他日期或关键词。",
 		OnActivate: func(e vocab.Entry) {
-			if !p.selectEntry(e.ID) && p.sig.selected.Peek() != p.ctrl.State().SelectedID {
-				p.sig.selected.Set(p.ctrl.State().SelectedID)
+			if !p.ctrl.Dirty() {
+				p.selectEntry(e.ID, nil)
 			}
 		},
 		Row: func(e vocab.Entry, _ ui.ListRow) {

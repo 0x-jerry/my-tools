@@ -9,6 +9,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components"
 	"my-tools/internal/data"
 	"my-tools/internal/dictionary"
 	"my-tools/internal/tool"
@@ -107,12 +108,16 @@ func newVocabHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...dicti
 		DB:         func(context.Context) (*sql.DB, error) { return db, nil },
 		Dictionary: dictReg,
 		Audio:      h.audio,
-	}, func(title, message string) bool {
-		if h.confirm != nil {
-			return h.confirm(title, message)
-		}
-		return true
 	})
+	s.confirm = func(req components.ConfirmRequest, onConfirm func()) {
+		allowed := true
+		if h.confirm != nil {
+			allowed = h.confirm(req.Title, req.Message)
+		}
+		if allowed && onConfirm != nil {
+			onConfirm()
+		}
+	}
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 	if err := tt.Click("打开"); err != nil {

@@ -28,7 +28,7 @@ func TestApplicationRegistries(t *testing.T) {
 	for _, a := range dictReg.All() {
 		ids = append(ids, a.ID())
 	}
-	want := []string{"freedict-en", "wiktionary-zh"}
+	want := []string{"freedict-en", "wiktionary-zh", "qianp-zh"}
 	if len(ids) != len(want) {
 		t.Fatalf("adapters = %v", ids)
 	}

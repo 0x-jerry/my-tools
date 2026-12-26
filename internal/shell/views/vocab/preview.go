@@ -75,7 +75,7 @@ func (p *vocabPage) preview() {
 
 func (p *vocabPage) audioRow() {
 	snap := p.sig.snap
-	ui.Show(func() bool { return snap.Get().Preview.AudioURL != "" }, func() {
+	ui.Show(func() bool { return snap.Get().Preview.Term != "" }, func() {
 		components.PronounceButton(components.PronounceButtonProps{
 			Label: func() string {
 				return "播放 " + snap.Get().Preview.Term + " 发音"
@@ -88,9 +88,5 @@ func (p *vocabPage) audioRow() {
 			},
 			OnClick: p.playAudio,
 		})
-	}, func() {
-		components.Text(func() string {
-			return snap.Get().Preview.Phonetic
-		}, components.TextMuted)
 	})
 }

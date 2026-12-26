@@ -3,6 +3,7 @@ package dictionary
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"unicode"
 )
@@ -76,7 +77,32 @@ func normalizeResult(term string, r Result) Result {
 			break
 		}
 	}
+	if out.AudioURL == "" {
+		out.AudioURL = FallbackSpeechURL(out.Term)
+	}
 	return out
+}
+
+const (
+	chineseSpeechLanguage = "zh-CN"
+	englishSpeechLanguage = "en-US"
+)
+
+func speechURL(lang, text string) string {
+	u := url.URL{Scheme: "speech", Host: lang, Path: "/" + text}
+	return u.String()
+}
+
+// FallbackSpeechURL returns a system speech URL for terms without remote audio.
+func FallbackSpeechURL(term string) string {
+	term = strings.TrimSpace(term)
+	if term == "" {
+		return ""
+	}
+	if hasHan(term) {
+		return speechURL(chineseSpeechLanguage, term)
+	}
+	return speechURL(englishSpeechLanguage, term)
 }
 
 func normalizeAudioURL(raw string) string {

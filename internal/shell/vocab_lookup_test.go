@@ -138,7 +138,7 @@ func TestVocabPageDatabaseFailureRetry(t *testing.T) {
 			return db, nil
 		},
 		Dictionary: dictReg,
-	}, func(string, string) bool { return true })
+	})
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 	if err := tt.Click("打开"); err != nil {

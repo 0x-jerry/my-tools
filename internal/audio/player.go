@@ -1,12 +1,17 @@
 package audio
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,12 +21,17 @@ import (
 
 const maxAudioBytes = 5 << 20
 
-// Player downloads and plays short pronunciation clips.
+type speechRunner func(ctx context.Context, lang, text string) error
+
+// Player plays remote pronunciation clips and local Windows speech.
 type Player struct {
 	client *http.Client
 
-	mu      sync.Mutex
-	current *mygoaudio.Player
+	mu           sync.Mutex
+	current      *mygoaudio.Player
+	speechCancel context.CancelFunc
+	speechSeq    uint64
+	runSpeech    speechRunner
 }
 
 func NewPlayer() *Player {
@@ -30,10 +40,28 @@ func NewPlayer() *Player {
 
 func (p *Player) Play(ctx context.Context, rawURL string) error {
 	u, err := url.Parse(rawURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	if err != nil {
 		return errors.New("无效的发音地址")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	switch strings.ToLower(u.Scheme) {
+	case "speech":
+		text := strings.TrimPrefix(u.Path, "/")
+		if strings.TrimSpace(u.Host) == "" || text == "" {
+			return errors.New("无效的发音地址")
+		}
+		return p.playSpeech(ctx, u.Host, text)
+	case "http", "https":
+		if u.Host == "" {
+			return errors.New("无效的发音地址")
+		}
+		return p.playHTTP(ctx, u.String())
+	default:
+		return errors.New("无效的发音地址")
+	}
+}
+
+func (p *Player) playHTTP(ctx context.Context, target string) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return err
 	}
@@ -58,9 +86,93 @@ func (p *Player) Play(ctx context.Context, rawURL string) error {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.stopLocked()
+	p.current = sound.Play()
+	return nil
+}
+
+func (p *Player) playSpeech(ctx context.Context, lang, text string) error {
+	runner := p.runSpeech
+	if runner == nil {
+		runner = speakWindows
+	}
+	speechCtx, cancel := context.WithCancel(ctx)
+	p.mu.Lock()
+	p.stopCurrentLocked()
+	if p.speechCancel != nil {
+		p.speechCancel()
+	}
+	p.speechCancel = cancel
+	p.speechSeq++
+	seq := p.speechSeq
+	p.mu.Unlock()
+
+	err := runner(speechCtx, lang, text)
+	cancelled := speechCtx.Err() != nil
+
+	p.mu.Lock()
+	if p.speechSeq == seq {
+		p.speechCancel = nil
+	}
+	p.mu.Unlock()
+	cancel()
+	if err != nil && cancelled {
+		return nil
+	}
+	return err
+}
+
+func (p *Player) stopCurrentLocked() {
 	if p.current != nil {
 		p.current.Stop()
+		p.current = nil
 	}
-	p.current = sound.Play()
+}
+
+func (p *Player) stopLocked() {
+	p.stopCurrentLocked()
+	if p.speechCancel != nil {
+		p.speechCancel()
+		p.speechCancel = nil
+	}
+	p.speechSeq++
+}
+
+const windowsSpeechScript = `$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Speech
+$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
+$want = $env:MYTOOLS_SPEECH_LANG
+if ($want) {
+  $voice = $synth.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -eq $want } | Select-Object -First 1
+  if ($voice) { $synth.SelectVoice($voice.VoiceInfo.Name) }
+}
+$synth.Speak($env:MYTOOLS_SPEECH_TEXT)`
+
+func speakWindows(ctx context.Context, lang, text string) error {
+	if runtime.GOOS != "windows" {
+		return errors.New("当前系统不支持语音朗读")
+	}
+	exe, err := exec.LookPath("powershell.exe")
+	if err != nil {
+		return fmt.Errorf("找不到 Windows 语音服务：%w", err)
+	}
+	cmd := exec.CommandContext(ctx, exe, "-NoProfile", "-NonInteractive", "-Command", windowsSpeechScript)
+	cmd.Env = append(os.Environ(),
+		"MYTOOLS_SPEECH_LANG="+lang,
+		"MYTOOLS_SPEECH_TEXT="+text,
+	)
+	var stderr bytes.Buffer
+	cmd.Stdout = io.Discard
+	cmd.Stderr = &stderr
+	if err := cmd.Run(); err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		detail := strings.TrimSpace(stderr.String())
+		if detail != "" {
+			return fmt.Errorf("语音朗读失败：%s", detail)
+		}
+		return fmt.Errorf("语音朗读失败：%w", err)
+	}
 	return nil
 }

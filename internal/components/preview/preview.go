@@ -153,6 +153,7 @@ func PronounceButton(p PronounceButtonProps) ui.Element {
 		style.Height(24),
 		style.PaddingX(8),
 		style.Gap(5),
+		style.AlignSelf(style.Start),
 		style.Align(style.Center),
 		style.Background(style.Palette.Surface),
 		style.BorderWidth(1),

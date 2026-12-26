@@ -76,7 +76,7 @@ func CardFooter(children func()) ui.Element {
 		style.Align(style.Center),
 		style.BorderWidth(1, 0, 0, 0),
 		style.BorderColor(theme.BorderSoft()),
-		style.Background(theme.SurfaceSubtle()),
+		style.Background(style.Palette.Surface),
 	))
 	return el.Children(children)
 }
