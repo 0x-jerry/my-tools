@@ -6,8 +6,43 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/internal/shell/views/quickadd"
+	"my-tools/internal/components"
+	trayview "my-tools/internal/shell/views/tray"
 )
+
+func (s *Shell) view() {
+	c := ui.Current()
+	components.Install(c)
+	components.Screen(func() {
+		components.TitleBar(func() {
+			components.Brand("My Tools")
+		})
+		components.Row(components.Layout{
+			Fill:    true,
+			Grow:    true,
+			Stretch: true,
+			GapPX:   0,
+		}, func() {
+			s.sidebar()
+			components.Column(components.Layout{
+				FillWidth:  true,
+				FillHeight: true,
+				GapPX:      0,
+			}, func() {
+				s.router.View(func(r *ui.Route) {
+					s.page(r)
+				})
+			})
+		})
+	})
+	components.ConfirmDialog(components.ConfirmDialogProps{
+		Open:    s.confirmOpen,
+		Request: func() components.ConfirmRequest { return s.confirmReq },
+		OnConfirm: func() {
+			s.confirmed()
+		},
+	})
+}
 
 // EnableTray adds the app's tray icon and wires its left and right clicks.
 func (s *Shell) EnableTray(icon []byte) error {
@@ -27,14 +62,14 @@ func (s *Shell) EnableTray(icon []byte) error {
 	}
 	s.tray = tray
 	tray.OnClick(s.showMain)
-	tray.OnRightClick(s.toggleQuickAdd)
+	tray.OnRightClick(s.toggleTrayView)
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
 		s.destroyTray()
 	})
 	return nil
 }
 
-func (s *Shell) toggleQuickAdd() {
+func (s *Shell) toggleTrayView() {
 	if s.quickAdd != nil {
 		s.closeQuickAdd()
 		return
@@ -42,29 +77,20 @@ func (s *Shell) toggleQuickAdd() {
 	if s.tray == nil {
 		return
 	}
-	panel := mygo.NewFlyout(mygo.FlyoutOptions{
-		Tray:      s.tray,
-		Placement: mygo.PlacementBottom,
-		Gap:       4,
-		Width:     320,
-		Height:    220,
-		Focusable: true,
-		Shadow:    true,
-		Content: ui.View(quickadd.View(quickadd.Props{
-			OnOpenApp: func() {
-				s.closeQuickAdd()
-				s.showMain()
-			},
-			OnAdd: func(term string) {
-				s.closeQuickAdd()
-				s.openVocabDraft(term)
-			},
-			OnQuit: func() {
-				s.closeQuickAdd()
-				s.requestQuit()
-			},
-		})),
-	})
+	panel := mygo.NewFlyout(trayview.FlyoutOptions(s.tray, trayview.Actions{
+		OnOpenApp: func() {
+			s.closeQuickAdd()
+			s.showMain()
+		},
+		OnAdd: func(term string) {
+			s.closeQuickAdd()
+			s.openVocabDraft(term)
+		},
+		OnQuit: func() {
+			s.closeQuickAdd()
+			s.requestQuit()
+		},
+	}))
 	s.quickAdd = panel
 	panel.OnClosed(func() {
 		if s.quickAdd == panel {

@@ -7,6 +7,7 @@ import (
 
 	"my-tools/internal/components"
 	aboutview "my-tools/internal/shell/views/about"
+	homeview "my-tools/internal/shell/views/home"
 	settingsview "my-tools/internal/shell/views/settings"
 	vocabview "my-tools/internal/shell/views/vocab"
 	"my-tools/internal/tool"
@@ -27,84 +28,6 @@ var pageBuilders = map[string]pageBuilder{
 	},
 }
 
-func (s *Shell) view() {
-	c := ui.Current()
-	components.Install(c)
-	components.Screen(func() {
-		components.TitleBar(func() {
-			components.Brand("My Tools")
-		})
-		components.Row(components.Layout{
-			Fill:    true,
-			Grow:    true,
-			Stretch: true,
-			GapPX:   0,
-		}, func() {
-			s.sidebar()
-			components.Column(components.Layout{
-				FillWidth:  true,
-				FillHeight: true,
-				GapPX:      0,
-			}, func() {
-				s.router.View(func(r *ui.Route) {
-					s.page(r)
-				})
-			})
-		})
-	})
-	components.ConfirmDialog(components.ConfirmDialogProps{
-		Open:    s.confirmOpen,
-		Request: func() components.ConfirmRequest { return s.confirmReq },
-		OnConfirm: func() {
-			s.confirmed()
-		},
-	})
-}
-
-func (s *Shell) sidebar() {
-	defs := s.registry.List()
-	components.Sidebar(components.SidebarProps{
-		Children: func() {
-			components.NavItem(components.NavItemProps{
-				Label:    "首页",
-				Icon:     components.HomeIcon(),
-				Selected: func() bool { return s.router.Path() == "/" },
-				OnClick:  func() { s.router.Push("/") },
-			})
-			for _, def := range defs {
-				def := def
-				components.NavItem(components.NavItemProps{
-					Label:    def.Name,
-					Icon:     toolIcon(def),
-					Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
-					OnClick:  func() { s.router.Push("/tools/" + def.ID) },
-				})
-			}
-		},
-		Footer: func() {
-			components.NavItem(components.NavItemProps{
-				Label:    "设置",
-				Icon:     components.SettingsIcon(),
-				Selected: func() bool { return s.router.Path() == "/settings" },
-				OnClick:  func() { s.router.Push("/settings") },
-			})
-			components.NavItem(components.NavItemProps{
-				Label:    "关于",
-				Icon:     components.InfoIcon(),
-				Selected: func() bool { return s.router.Path() == "/about" },
-				OnClick:  func() { s.router.Push("/about") },
-			})
-		},
-	})
-}
-
-func toolIcon(def tool.Definition) *ui.SVG {
-	if def.ID == "vocab" {
-		return components.BookIcon()
-	}
-	return components.GridIcon()
-}
-
 func (s *Shell) page(r *ui.Route) {
 	switch {
 	case r.Match("/"):
@@ -122,6 +45,22 @@ func (s *Shell) page(r *ui.Route) {
 		r.Title("页面不存在")
 		s.notFoundPage("页面不存在", "没有找到这个页面。")
 	}
+}
+
+func (s *Shell) home() {
+	defs := s.registry.List()
+	tools := make([]homeview.Tool, 0, len(defs))
+	for _, def := range defs {
+		def := def
+		tools = append(tools, homeview.Tool{
+			Name:    def.Name,
+			Summary: def.Summary,
+			Tags:    def.Tags,
+			Icon:    toolIcon(def),
+			OnOpen:  func() { s.router.Push("/tools/" + def.ID) },
+		})
+	}
+	homeview.Page(homeview.PageProps{Tools: tools})
 }
 
 func (s *Shell) toolPage(r *ui.Route, id string) {

@@ -10,8 +10,7 @@ import (
 	"my-tools/internal/components"
 )
 
-func TestQuickAddActions(t *testing.T) {
-	var opened, quit atomic.Int32
+func TestQuickAddSubmit(t *testing.T) {
 	var added atomic.Value
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(
@@ -19,9 +18,7 @@ func TestQuickAddActions(t *testing.T) {
 			style.Height(style.Fill),
 		).Children(func() {
 			View(Props{
-				OnOpenApp: func() { opened.Add(1) },
-				OnAdd:     func(term string) { added.Store(term) },
-				OnQuit:    func() { quit.Add(1) },
+				OnAdd: func(term string) { added.Store(term) },
 			})()
 		})
 	}
@@ -42,15 +39,6 @@ func TestQuickAddActions(t *testing.T) {
 	}
 	if got, _ := added.Load().(string); got != "apple" {
 		t.Fatalf("added = %q", got)
-	}
-	if err := tt.Click("打开应用"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.Click("退出"); err != nil {
-		t.Fatal(err)
-	}
-	if opened.Load() != 1 || quit.Load() != 1 {
-		t.Fatalf("opened=%d quit=%d", opened.Load(), quit.Load())
 	}
 }
 
