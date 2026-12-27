@@ -3,7 +3,7 @@ package toolcard
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"my-tools/internal/components/badge"
+	animatedicon "my-tools/internal/components/animated_icon"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
@@ -23,6 +23,7 @@ type ToolCardProps struct {
 // ToolCard renders a tool card with icon, tags and an open action.
 func ToolCard(p ToolCardProps) ui.Element {
 	t := theme.T()
+	hovered := ui.NewSignal(false)
 	card := ui.Column().Style(style.Of(
 		style.Width(style.Fill),
 		style.MinHeight(184),
@@ -35,7 +36,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 		style.Hover(style.BorderColor(theme.AccentBorder())),
 		style.Cursor(style.CursorPointer),
 		theme.CardShadow(),
-	)).Label("打开 " + p.Name)
+	)).Label("打开 " + p.Name).OnHover(hovered.Set)
 	if p.OnOpen != nil {
 		card = card.OnClick(p.OnOpen)
 	}
@@ -47,11 +48,23 @@ func ToolCard(p ToolCardProps) ui.Element {
 			style.Gap(10),
 		)).Children(func() {
 			if p.Icon != nil {
-				visual.IconBadge(p.Icon, 46)
+				visual.IconBadge(p.Icon, 46, style.Dynamic(func() style.Attr {
+					if hovered.Get() {
+						return style.Of(
+							style.Background(theme.AccentSoft()),
+							style.BorderColor(theme.AccentBorder()),
+							style.TextColor(style.Palette.Text),
+						)
+					}
+					return style.Of(
+						style.Background(theme.SurfaceSubtle()),
+						style.BorderColor(theme.BorderSoft()),
+						style.TextColor(style.Palette.Text),
+					)
+				}))
 			} else {
 				visual.GlyphBadge(p.Glyph, 46)
 			}
-			badge.Badge("内置", badge.BadgeAccent)
 		})
 		ui.Column().Style(style.Of(style.Gap(4), style.Grow(1))).Children(func() {
 			text.Text(p.Name, text.TextHeading)
@@ -101,10 +114,14 @@ func ToolCard(p ToolCardProps) ui.Element {
 			open.Children(func() {
 				ui.Text("打开").Style(style.Of(
 					style.FontSize(12),
-					style.FontWeight(style.Semibold),
 					style.TextColor(style.Palette.Accent),
 				))
-				icons.IconElement(icons.ArrowRight, 14)
+				animatedicon.AnimatedIcon(animatedicon.Props{
+					Icon:    icons.ArrowRight,
+					Size:    14,
+					Effect:  animatedicon.Nudge,
+					Hovered: hovered.Get,
+				})
 			})
 		})
 	})

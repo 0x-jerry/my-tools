@@ -57,12 +57,12 @@ func iconSlot(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 }
 
 // IconBadge renders a soft accent tile holding a line icon.
-func IconBadge(icon *ui.SVG, size float32) ui.Element {
+func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 	t := theme.T()
 	if size <= 0 {
 		size = 46
 	}
-	return ui.Box().Style(style.Of(
+	box := ui.Box().Style(style.Of(
 		style.Width(size),
 		style.Height(size),
 		style.Background(theme.AccentSoft()),
@@ -71,7 +71,11 @@ func IconBadge(icon *ui.SVG, size float32) ui.Element {
 		style.Radius(t.Radius+2),
 		style.Align(style.Center),
 		style.Justify(style.Center),
-	)).Children(func() {
+	))
+	if len(attrs) > 0 {
+		box = box.Style(attrs...)
+	}
+	return box.Children(func() {
 		icons.IconElement(icon, size*0.5)
 	})
 }

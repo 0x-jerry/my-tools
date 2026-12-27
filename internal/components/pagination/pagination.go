@@ -121,7 +121,6 @@ func Pagination(p PaginationProps) ui.Element {
 							}
 							return style.Palette.TextMuted
 						}),
-						style.When(selected, style.FontWeight(style.Semibold)),
 					))
 				})
 			})

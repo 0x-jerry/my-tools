@@ -19,7 +19,12 @@ const (
 	Rotate Effect = "rotate"
 	// Shake rocks the icon to one side, then the other, then straightens it.
 	Shake Effect = "shake"
+	// Nudge shifts the icon a little to the right, then returns it when
+	// hover ends.
+	Nudge Effect = "nudge"
 )
+
+const nudgeDistance = float32(3)
 
 var iconEffectMap = map[*ui.SVG]Effect{
 	icons.Settings: Rotate,
@@ -52,7 +57,7 @@ type Props struct {
 
 // AnimatedIcon renders an icon whose hover effect runs as keyframes. Scale
 // changes the layout size so the mask stays sharp; Rotate and Shake turn the
-// icon through its pose.
+// icon through its pose, and Nudge moves it through its pose.
 func AnimatedIcon(p Props) ui.Element {
 	size := p.Size
 	if size <= 0 {
@@ -86,6 +91,8 @@ func AnimatedIcon(p Props) ui.Element {
 			{At: 160 * time.Millisecond, Value: -15, Ease: ui.EaseInOut},
 			{At: 240 * time.Millisecond, Value: 0, Ease: ui.EaseInOut},
 		}
+	case Nudge:
+		motion = ui.NewAnimated(0, ui.Animation{})
 	default:
 		motion = ui.NewAnimated(1, ui.Animation{})
 		frames = []ui.Keyframe{
@@ -103,6 +110,25 @@ func AnimatedIcon(p Props) ui.Element {
 		state = ownHover.Get
 	}
 	ui.Watch(state, func(on, prev bool) {
+		if effect == Nudge {
+			if on == prev {
+				return
+			}
+			from := motion.Peek()
+			target := float32(0)
+			if on {
+				target = nudgeDistance
+			}
+			if from == target {
+				return
+			}
+			motion.Jump(from)
+			motion.Play([]ui.Keyframe{
+				{At: 0, Value: from},
+				{At: 140 * time.Millisecond, Value: target, Ease: ui.EaseOut},
+			})
+			return
+		}
 		if on && !prev {
 			motion.Jump(start)
 			motion.Play(frames)
@@ -110,13 +136,18 @@ func AnimatedIcon(p Props) ui.Element {
 	})
 
 	var base []style.Attr
-	if effect == Scale {
+	switch effect {
+	case Scale:
 		base = append(base, style.Position(style.Absolute), style.Dynamic(func() style.Attr {
 			v := size * motion.Get()
 			off := (size - v) / 2
 			return style.Of(style.Width(v), style.Height(v), style.Left(off), style.Top(off))
 		}))
-	} else {
+	case Nudge:
+		base = append(base, style.Width(size), style.Height(size), style.Dynamic(func() style.Attr {
+			return style.Pose(style.Transform{X: motion.Get()})
+		}))
+	default:
 		base = append(base,
 			style.Width(size),
 			style.Height(size),

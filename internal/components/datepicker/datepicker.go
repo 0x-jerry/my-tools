@@ -314,7 +314,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 							style.TextColor(style.Palette.Text),
 							style.When(selected,
 								style.TextColor(style.Palette.AccentText),
-								style.FontWeight(style.Semibold),
 							),
 						))
 						if cell.marked {
@@ -365,7 +364,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 				if primary {
 					el = el.Style(style.Of(
 						style.TextColor(style.Palette.Accent),
-						style.FontWeight(style.Semibold),
 						style.Hover(style.TextColor(style.Palette.AccentHover)),
 					))
 				}
@@ -382,7 +380,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 							}
 							return style.Palette.TextMuted
 						}),
-						style.When(primary, style.FontWeight(style.Semibold)),
 					))
 				})
 			}

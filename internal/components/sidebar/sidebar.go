@@ -196,7 +196,6 @@ func NavItem(p NavItemProps) ui.Element {
 			ui.Text(p.Glyph).Style(style.Of(
 				style.Width(20),
 				style.FontSize(13),
-				style.FontWeight(style.Semibold),
 				style.TextAlign(style.Center),
 				style.TextColor(style.Palette.TextMuted),
 				style.When(selected, style.TextColor(style.Palette.Text)),

@@ -44,7 +44,6 @@ func Style(t *ui.Theme, variant TextVariant) style.Attr {
 	case TextStrong:
 		return style.Of(
 			style.FontSize(12.5),
-			style.FontWeight(style.Semibold),
 			style.LineHeight(1.35),
 			style.TextColor(style.Palette.Text),
 		)
@@ -63,7 +62,6 @@ func Style(t *ui.Theme, variant TextVariant) style.Attr {
 	case TextOverline:
 		return style.Of(
 			style.FontSize(10.5),
-			style.FontWeight(style.Semibold),
 			style.LetterSpacing(0.8),
 			style.LineHeight(1.3),
 			style.TextColor(theme.TextSubtle()),

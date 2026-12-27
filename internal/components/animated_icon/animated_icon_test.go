@@ -183,8 +183,46 @@ func TestShakeEffectRocksBothWaysAndSettles(t *testing.T) {
 	}
 }
 
+func TestNudgeEffectSlidesRightAndReturns(t *testing.T) {
+	hovered := ui.NewSignal(false)
+	tt := ui.NewTester(effectHarness(Nudge, hovered), 300, 120)
+	start, ok := iconBounds(tt)
+	if !ok {
+		t.Fatal("icon not found")
+	}
+	if err := tt.Hover("触发"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Animating() {
+		t.Fatal("hover should start the nudge effect")
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("nudge effect should settle")
+	}
+	right, ok := iconBounds(tt)
+	if !ok || right.X <= start.X || abs32((right.X-start.X)-nudgeDistance) > 0.05 {
+		t.Fatalf("icon did not nudge right: %+v -> %+v", start, right)
+	}
+	if abs32(right.Y-start.Y) > 0.05 || abs32(right.W-start.W) > 0.05 || abs32(right.H-start.H) > 0.05 {
+		t.Fatalf("nudge changed more than X: %+v -> %+v", start, right)
+	}
+	tt.MoveTo(ui.Point{X: 280, Y: 100})
+	if !tt.Animating() {
+		t.Fatal("leaving hover should return the icon")
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("return nudge should settle")
+	}
+	end, _ := iconBounds(tt)
+	if abs32(end.X-start.X) > 0.05 || abs32(end.Y-start.Y) > 0.05 {
+		t.Fatalf("icon did not return: %+v -> %+v", start, end)
+	}
+}
+
 func TestReduceMotionJumpsEffect(t *testing.T) {
-	for _, effect := range []Effect{Scale, Rotate, Shake} {
+	for _, effect := range []Effect{Scale, Rotate, Shake, Nudge} {
 		hovered := ui.NewSignal(false)
 		tt := ui.NewTester(effectHarness(effect, hovered), 300, 120)
 		tt.SetReduceMotion(true)
@@ -199,6 +237,12 @@ func TestReduceMotionJumpsEffect(t *testing.T) {
 		if effect == Rotate {
 			if end.W <= start.W || end.H <= start.H {
 				t.Fatalf("effect %v: reduced motion did not jump to tilted: %+v -> %+v", effect, start, end)
+			}
+			continue
+		}
+		if effect == Nudge {
+			if abs32((end.X-start.X)-nudgeDistance) > 0.05 || abs32(end.Y-start.Y) > 0.05 {
+				t.Fatalf("effect %v: reduced motion did not jump right: %+v -> %+v", effect, start, end)
 			}
 			continue
 		}

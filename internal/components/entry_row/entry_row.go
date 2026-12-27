@@ -61,7 +61,6 @@ func EntryRow(p EntryRowProps) ui.Element {
 			style.Width(termWidth),
 			style.SingleLine(true),
 			style.FontSize(12.5),
-			style.FontWeight(style.Semibold),
 			style.LetterSpacing(-0.01),
 			style.TextColor(func() style.Color {
 				if selected() {

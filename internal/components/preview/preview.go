@@ -63,7 +63,6 @@ func DefinitionRow(part, meaning string) ui.Element {
 				style.PaddingX(6),
 				style.LineHeight(19.0/10),
 				style.FontSize(10),
-				style.FontWeight(style.Semibold),
 				style.TextAlign(style.Center),
 				style.TextColor(style.Palette.Accent),
 				style.Background(theme.AccentSoft()),

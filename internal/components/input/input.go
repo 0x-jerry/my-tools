@@ -299,7 +299,6 @@ func Field(p FieldProps) ui.Element {
 		if p.Label != "" {
 			ui.Text(p.Label).Style(style.Of(
 				style.FontSize(11.5),
-				style.FontWeight(style.Semibold),
 				style.TextColor(style.Palette.TextMuted),
 			))
 		}

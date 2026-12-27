@@ -3,6 +3,7 @@
 package components
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	accent_picker "my-tools/internal/components/accent_picker"
@@ -100,6 +101,7 @@ const (
 	AnimatedIconScale  = animated_icon.Scale
 	AnimatedIconRotate = animated_icon.Rotate
 	AnimatedIconShake  = animated_icon.Shake
+	AnimatedIconNudge  = animated_icon.Nudge
 )
 
 func AnimatedIcon(p AnimatedIconProps) ui.Element { return animated_icon.AnimatedIcon(p) }
@@ -157,7 +159,9 @@ func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element { return badge.B
 func GlyphBadge(label string, size float32) ui.Element          { return visual.GlyphBadge(label, size) }
 func Icon(icon *ui.SVG, size float32) ui.Element                { return visual.Icon(icon, size) }
 func SubtleIcon(icon *ui.SVG, size float32) ui.Element          { return visual.SubtleIcon(icon, size) }
-func IconBadge(icon *ui.SVG, size float32) ui.Element           { return visual.IconBadge(icon, size) }
+func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
+	return visual.IconBadge(icon, size, attrs...)
+}
 
 // Card
 

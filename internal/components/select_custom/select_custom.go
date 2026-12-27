@@ -128,7 +128,6 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 					style.TextColor(style.Palette.Text),
 					style.When(func() bool { return p.Value.Get() == opt.Value },
 						style.TextColor(style.Palette.Accent),
-						style.FontWeight(style.Semibold),
 					),
 				))
 				ui.Show(func() bool { return p.Value.Get() == opt.Value }, func() {
