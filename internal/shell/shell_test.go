@@ -316,6 +316,42 @@ func TestToolIDFromLocation(t *testing.T) {
 	}
 }
 
+func rectsNear(a, b ui.Rect) bool {
+	return absDiff(a.X, b.X) < 0.5 && absDiff(a.Y, b.Y) < 0.5 && absDiff(a.W, b.W) < 0.5 && absDiff(a.H, b.H) < 0.5
+}
+
+func absDiff(a, b float32) float32 {
+	if a > b {
+		return a - b
+	}
+	return b - a
+}
+
+func TestSidebarSliderMovesToActiveItem(t *testing.T) {
+	s, tt := openShellTester(t)
+	waitUI(t, tt, "slider on home", func() bool {
+		slider, ok1 := tt.Find("导航选中背景")
+		home, ok2 := tt.Find("首页")
+		return ok1 && ok2 && rectsNear(slider, home)
+	})
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "settings route", func() bool { return s.router.Path() == "/settings" })
+	if !tt.Animating() {
+		t.Fatal("slider should animate to the new active item")
+	}
+	tt.Advance(2 * time.Second)
+	slider, ok1 := tt.Find("导航选中背景")
+	settings, ok2 := tt.Find("设置")
+	if !ok1 || !ok2 || !rectsNear(slider, settings) {
+		t.Fatalf("slider did not settle on settings: slider=%+v settings=%+v ok=%v/%v", slider, settings, ok1, ok2)
+	}
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("slider should settle")
+	}
+}
+
 func TestSidebarIconAnimatesOnHover(t *testing.T) {
 	_, tt := openShellTester(t)
 	before, ok := tt.Find("首页")

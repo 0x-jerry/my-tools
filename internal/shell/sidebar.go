@@ -9,38 +9,40 @@ import (
 
 func (s *Shell) sidebar() {
 	defs := s.registry.List()
+	items := []components.NavItemProps{
+		{
+			Label:    "首页",
+			Icon:     components.LayoutGridCirclesIcon(),
+			Selected: func() bool { return s.router.Path() == "/" },
+			OnClick:  func() { s.router.Push("/") },
+		},
+	}
+	for _, def := range defs {
+		def := def
+		items = append(items, components.NavItemProps{
+			Label:    def.Name,
+			Icon:     toolIcon(def),
+			Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
+			OnClick:  func() { s.router.Push("/tools/" + def.ID) },
+		})
+	}
+	footer := []components.NavItemProps{
+		{
+			Label:    "设置",
+			Icon:     components.SettingsIcon(),
+			Selected: func() bool { return s.router.Path() == "/settings" },
+			OnClick:  func() { s.router.Push("/settings") },
+		},
+		{
+			Label:    "关于",
+			Icon:     components.InfoIcon(),
+			Selected: func() bool { return s.router.Path() == "/about" },
+			OnClick:  func() { s.router.Push("/about") },
+		},
+	}
 	components.Sidebar(components.SidebarProps{
-		Children: func() {
-			components.NavItem(components.NavItemProps{
-				Label:    "首页",
-				Icon:     components.LayoutGridCirclesIcon(),
-				Selected: func() bool { return s.router.Path() == "/" },
-				OnClick:  func() { s.router.Push("/") },
-			})
-			for _, def := range defs {
-				def := def
-				components.NavItem(components.NavItemProps{
-					Label:    def.Name,
-					Icon:     toolIcon(def),
-					Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
-					OnClick:  func() { s.router.Push("/tools/" + def.ID) },
-				})
-			}
-		},
-		Footer: func() {
-			components.NavItem(components.NavItemProps{
-				Label:    "设置",
-				Icon:     components.SettingsIcon(),
-				Selected: func() bool { return s.router.Path() == "/settings" },
-				OnClick:  func() { s.router.Push("/settings") },
-			})
-			components.NavItem(components.NavItemProps{
-				Label:    "关于",
-				Icon:     components.InfoIcon(),
-				Selected: func() bool { return s.router.Path() == "/about" },
-				OnClick:  func() { s.router.Push("/about") },
-			})
-		},
+		Items:  items,
+		Footer: footer,
 	})
 }
 

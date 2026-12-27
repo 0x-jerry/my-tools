@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	Radius         = float32(6)
+	Radius         = float32(4)
 	Spacing        = float32(4)
 	FontSize       = float32(13)
 	SidebarWidth   = float32(248)
@@ -91,6 +91,18 @@ func Install(c *ui.Context) {
 func T() *ui.Theme {
 	return ui.Untrack(func() *ui.Theme { return ui.Current().Theme() })
 }
+
+var (
+	sidebarSlider    = style.LightDark(style.Hex("#E6EAEF"), style.Palette.SurfaceHover)
+	sidebarActive    = style.LightDark(style.Hex("#E1E6EA"), style.Palette.Surface)
+	sidebarIndicator = style.LightDark(style.Hex("#0067C0"), style.Hex("#4CC2FF"))
+)
+
+func SidebarSlider() style.Color { return sidebarSlider }
+
+func SidebarActive() style.Color { return sidebarActive }
+
+func SidebarIndicator() style.Color { return sidebarIndicator }
 
 func SurfaceSubtle() style.Color { return style.Palette.Background }
 

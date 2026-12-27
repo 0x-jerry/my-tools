@@ -202,21 +202,23 @@ func TestVisualComponentsRenderAndNavigate(t *testing.T) {
 	view := func() {
 		ui.Themed(LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			Screen(func() {
-				Sidebar(SidebarProps{Children: func() {
-					Brand("My Tools")
-					NavItem(NavItemProps{
-						Label:    "首页",
-						Glyph:    "⌂",
-						Selected: func() bool { return path.Get() == "/" },
-						OnClick:  func() { clicks.Add(1); path.Set("/") },
-					})
-					NavItem(NavItemProps{
-						Label:    "生词本",
-						Glyph:    "Aa",
-						Selected: func() bool { return path.Get() == "/vocab" },
-						OnClick:  func() { clicks.Add(1); path.Set("/vocab") },
-					})
-				}})
+				Sidebar(SidebarProps{
+					Header: func() { Brand("My Tools") },
+					Items: []NavItemProps{
+						{
+							Label:    "首页",
+							Glyph:    "⌂",
+							Selected: func() bool { return path.Get() == "/" },
+							OnClick:  func() { clicks.Add(1); path.Set("/") },
+						},
+						{
+							Label:    "生词本",
+							Glyph:    "Aa",
+							Selected: func() bool { return path.Get() == "/vocab" },
+							OnClick:  func() { clicks.Add(1); path.Set("/vocab") },
+						},
+					},
+				})
 				Column(Layout{Fill: true, Grow: true, Padding: SpaceLarge, Gap: SpaceMedium}, func() {
 					PageHeader(PageHeaderProps{Title: "你的本机工具箱", Subtitle: "选择下面的工具开始使用。"})
 					Row(Layout{Gap: SpaceSmall}, func() {

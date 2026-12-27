@@ -196,6 +196,12 @@ func TestReduceMotionJumpsEffect(t *testing.T) {
 			t.Fatalf("effect %v: reduced motion should not animate", effect)
 		}
 		end, _ := iconBounds(tt)
+		if effect == Rotate {
+			if end.W <= start.W || end.H <= start.H {
+				t.Fatalf("effect %v: reduced motion did not jump to tilted: %+v -> %+v", effect, start, end)
+			}
+			continue
+		}
 		if abs32(end.W-start.W) > 0.05 || abs32(end.H-start.H) > 0.05 {
 			t.Fatalf("effect %v: reduced motion changed bounds: %+v -> %+v", effect, start, end)
 		}
