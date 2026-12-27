@@ -30,7 +30,7 @@ type Shell struct {
 
 	window       *mygo.Window
 	tray         *mygo.Tray
-	quickAdd     *mygo.Window
+	trayWindow   *mygo.Window
 	quit         func()
 	quitApproved bool
 	hooksAdded   bool

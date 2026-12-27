@@ -70,7 +70,7 @@ func (s *Shell) EnableTray(icon []byte) error {
 }
 
 func (s *Shell) toggleTrayView() {
-	if s.quickAdd != nil {
+	if s.trayWindow != nil {
 		s.closeQuickAdd()
 		return
 	}
@@ -91,20 +91,20 @@ func (s *Shell) toggleTrayView() {
 			s.requestQuit()
 		},
 	}))
-	s.quickAdd = panel
+	s.trayWindow = panel
 	panel.OnClosed(func() {
-		if s.quickAdd == panel {
-			s.quickAdd = nil
+		if s.trayWindow == panel {
+			s.trayWindow = nil
 		}
 	})
 }
 
 func (s *Shell) closeQuickAdd() {
-	panel := s.quickAdd
+	panel := s.trayWindow
 	if panel == nil {
 		return
 	}
-	s.quickAdd = nil
+	s.trayWindow = nil
 	panel.Close()
 }
 
