@@ -25,7 +25,7 @@ func SearchInput(p SearchInputProps) ui.Element {
 	}
 	box := ui.Box().Style(style.Of(
 		style.Position(style.Relative),
-		style.Height(31),
+		style.Height(theme.ControlHeight),
 		style.Width(width),
 		style.Background(style.Palette.Surface),
 		style.BorderWidth(1),
@@ -42,7 +42,7 @@ func SearchInput(p SearchInputProps) ui.Element {
 		ui.Box().Style(style.Of(
 			style.Position(style.Absolute),
 			style.Left(9),
-			style.Top(9),
+			style.Top(8),
 			style.Width(14),
 			style.Height(14),
 			style.TextColor(theme.TextSubtle()),
@@ -60,7 +60,7 @@ func SearchInput(p SearchInputProps) ui.Element {
 		out.OnFocus(func(in bool) { focused.Set(in) })
 		out.Style(style.Of(
 			style.Width(style.Fill),
-			style.Height(31),
+			style.Height(theme.ControlHeight),
 			style.PaddingLeft(28),
 			style.PaddingRight(9),
 			style.Background(style.Transparent),

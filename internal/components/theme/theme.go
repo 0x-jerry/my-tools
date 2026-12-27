@@ -10,6 +10,7 @@ import (
 const (
 	SidebarWidth    = float32(248)
 	TitleBarHeight  = float32(40)
+	ControlHeight   = float32(30)
 	DefaultFontSize = float32(14)
 )
 

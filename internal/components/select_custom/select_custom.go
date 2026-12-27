@@ -39,7 +39,7 @@ func selectedOptionLabel(options []SelectOption, value string) string {
 func CustomSelect(p CustomSelectProps) ui.Element {
 	open := ui.NewSignal(false)
 	sel := ui.SelectBaseOpen(p.Value, open)
-	height := float32(36)
+	height := theme.ControlHeight
 	paddingX := float32(10)
 	fontSize := float32(12.5)
 	if p.Compact {

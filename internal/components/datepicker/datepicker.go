@@ -77,13 +77,13 @@ func DatePicker(p DatePickerProps) ui.Element {
 
 	wrapper := ui.Box().Style(style.Of(
 		style.Position(style.Relative),
-		style.Height(31),
+		style.Height(theme.ControlHeight),
 		style.Align(style.Start),
 	))
 	var trigger ui.Element
 	wrapper.Children(func() {
 		trigger = ui.Button("").Label(label).Style(style.Of(
-			style.Height(31),
+			style.Height(theme.ControlHeight),
 			style.PaddingLeft(9),
 			style.PaddingRight(9),
 			style.Gap(6),

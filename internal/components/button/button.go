@@ -28,7 +28,7 @@ type ButtonProps struct {
 
 func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 	common := []style.Attr{
-		style.Height(31),
+		style.Height(theme.ControlHeight),
 		style.PaddingX(10),
 		style.Radius(5),
 		style.BorderWidth(1),

@@ -29,7 +29,7 @@ func inputStyle(t *ui.Theme) style.Attr {
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius-1),
 		style.PaddingX(10),
-		style.Height(36),
+		style.Height(theme.ControlHeight),
 		style.FontSize(theme.TextSize(12.5)),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(
@@ -83,7 +83,7 @@ func selectStyle(t *ui.Theme) style.Attr {
 		style.Radius(t.Radius-1),
 		style.PaddingY(6),
 		style.PaddingX(10),
-		style.MinHeight(36),
+		style.Height(theme.ControlHeight),
 		style.MinWidth(180),
 		style.FontSize(theme.TextSize(12.5)),
 		style.Cursor(style.CursorPointer),
