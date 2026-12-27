@@ -20,7 +20,7 @@ func Selected() string {
 }
 
 func M() locales.Messages {
-	if tag := selected.Get(); tag != "" {
+	if tag := selected.Peek(); tag != "" {
 		return locales.In(tag)
 	}
 	if tag := ui.Current().Locale(); tag != "" {

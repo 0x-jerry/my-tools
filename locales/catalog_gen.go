@@ -322,6 +322,18 @@ func (msgs Messages) AboutDescription() string {
 	return Catalog.Format(msgs.locale, "aboutDescription", nil)
 }
 
+// CopyAppIdentifier says "复制应用标识符"
+// in the language the app shows.
+func CopyAppIdentifier() string {
+	return Catalog.Say("copyAppIdentifier", nil)
+}
+
+// CopyAppIdentifier says "复制应用标识符"
+// in the language of msgs.
+func (msgs Messages) CopyAppIdentifier() string {
+	return Catalog.Format(msgs.locale, "copyAppIdentifier", nil)
+}
+
 // UpdatesHeading says "软件更新"
 // in the language the app shows.
 func UpdatesHeading() string {

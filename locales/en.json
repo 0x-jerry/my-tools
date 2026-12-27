@@ -27,6 +27,7 @@
   "aboutSubtitle": "App information, licenses, and diagnostic logs.",
   "versionLabel": "Version {version}",
   "aboutDescription": "A local desktop toolkit. All data stays on this computer—no account, no cloud sync.",
+  "copyAppIdentifier": "Copy app identifier",
   "updatesHeading": "Software updates",
   "updatesDescription": "Check for a new version. When one is available, download and install it right in the app.",
   "checkUpdates": "Check for updates",

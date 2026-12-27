@@ -13,6 +13,11 @@ import (
 func (s *Shell) view() {
 	c := ui.Current()
 	components.Install(c)
+	ui.Watch(s.confirmOpen.Get, func(open, prev bool) {
+		if prev && !open {
+			ui.Current().Post(s.confirmClosed)
+		}
+	})
 	ui.DynamicOn(components.SelectedLanguage, func(string) {
 		components.Screen(func() {
 			components.TitleBar(func() {

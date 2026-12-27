@@ -28,6 +28,9 @@ type Shell struct {
 	confirmAction func()
 	skipPrompt    bool
 
+	pendingVocab    string
+	hasPendingVocab bool
+
 	window       *mygo.Window
 	tray         *mygo.Tray
 	trayWindow   *mygo.Window

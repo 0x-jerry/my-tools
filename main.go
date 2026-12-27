@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	_ "embed"
 	"log"
+	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/plugins/updater"
@@ -13,6 +15,8 @@ import (
 
 	"my-tools/internal/audio"
 	"my-tools/internal/data"
+	"my-tools/internal/deeplink"
+	"my-tools/internal/desktop"
 	"my-tools/internal/logging"
 	"my-tools/internal/settings"
 	"my-tools/internal/shell"
@@ -28,6 +32,7 @@ func newToolRegistry() (*tool.Registry, error) {
 }
 
 func main() {
+	desktop.DetachConsole(os.Args[1:])
 	stopLogging := func() {}
 	if dir, pathErr := mygo.App.Path(mygo.PathLogs); pathErr != nil {
 		log.Printf("logging disabled: %v", pathErr)
@@ -35,9 +40,20 @@ func main() {
 		log.Printf("logging disabled: %v", logErr)
 	} else {
 		stopLogging = stop
-		defer stopLogging()
 	}
+	if desktop.IsNativeMessaging(os.Args[1:]) {
+		code := desktop.RunNativeMessaging()
+		stopLogging()
+		os.Exit(code)
+	}
+	defer stopLogging()
 	log.Printf("%s %s starting", mygo.App.Name(), mygo.App.Version())
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+	links := &pendingLinks{}
+	mygo.App.OnOpenURL(links.open)
+	mygo.App.OnSecondInstance(func([]string, string) { links.secondInstance() })
 
 	userDataDir, userDataErr := mygo.App.Path(mygo.PathUserData)
 	if userDataErr != nil {
@@ -96,6 +112,10 @@ func main() {
 			Content:        ui.View(appShell.View()),
 		})
 		appShell.AttachWindow(win)
+		if err := mygo.App.RegisterURLScheme("mytools"); err != nil {
+			log.Printf("register URL scheme: %v", err)
+		}
+		links.attach(appShell)
 		if err := appShell.EnableTray(trayIcon); err != nil {
 			log.Printf("tray: %v", err)
 		}
@@ -112,4 +132,63 @@ func main() {
 		log.Printf("close tools: %v", err)
 	}
 	log.Printf("%s stopped", mygo.App.Name())
+}
+
+type pendingLinks struct {
+	mu       sync.Mutex
+	shell    *shell.Shell
+	word     string
+	hasWord  bool
+	activate bool
+}
+
+func (p *pendingLinks) open(raw string) {
+	word, ok := deeplink.ParseVocabAdd(raw)
+	if !ok {
+		log.Printf("deep link: ignoring unsupported URL")
+		return
+	}
+	log.Printf("deep link: opening vocab draft for %q", word)
+	p.mu.Lock()
+	p.word = word
+	p.hasWord = true
+	p.mu.Unlock()
+	mygo.App.WhenReady(p.flush)
+}
+
+func (p *pendingLinks) secondInstance() {
+	p.mu.Lock()
+	p.activate = true
+	p.mu.Unlock()
+	mygo.App.WhenReady(p.flush)
+}
+
+func (p *pendingLinks) attach(s *shell.Shell) {
+	p.mu.Lock()
+	p.shell = s
+	p.mu.Unlock()
+	p.flush()
+}
+
+func (p *pendingLinks) flush() {
+	p.mu.Lock()
+	s := p.shell
+	if s == nil {
+		p.mu.Unlock()
+		return
+	}
+	activate := p.activate
+	p.activate = false
+	word := p.word
+	hasWord := p.hasWord
+	p.word = ""
+	p.hasWord = false
+	p.mu.Unlock()
+
+	if activate {
+		s.Activate()
+	}
+	if hasWord {
+		s.OpenVocabDraft(word)
+	}
 }

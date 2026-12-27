@@ -1,12 +1,17 @@
 package about
 
 import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
 	"my-tools/internal/components"
 )
 
 // PageProps describes what the about page shows and the actions it runs.
 type PageProps struct {
 	Version         string
+	Identifier      string
 	OnCheckUpdates  func()
 	OnOpenLogFolder func()
 }
@@ -17,6 +22,23 @@ func Page(p PageProps) {
 	version := p.Version
 	if version == "" {
 		version = m.DevVersion()
+	}
+	copied := ui.NewSignal(false)
+	var resetCopy *time.Timer
+	copyIdentifier := func() {
+		c := ui.Current()
+		c.WriteClipboardThen(p.Identifier, func(err error) {
+			if err != nil {
+				return
+			}
+			copied.Set(true)
+			if resetCopy != nil {
+				resetCopy.Stop()
+			}
+			resetCopy = time.AfterFunc(1500*time.Millisecond, func() {
+				c.Post(func() { copied.Set(false) })
+			})
+		})
 	}
 	components.PageScroll(func() {
 		components.PageHeader(components.PageHeaderProps{
@@ -29,9 +51,10 @@ func Page(p PageProps) {
 		}, func() {
 			components.Card(func() {
 				components.Row(components.Layout{
-					Fill:  true,
-					Gap:   components.SpaceMedium,
-					GapPX: 14,
+					Fill:     true,
+					Gap:      components.SpaceMedium,
+					GapPX:    14,
+					AlignTop: true,
 				}, func() {
 					components.BrandMark(56)
 					components.Column(components.Layout{
@@ -41,6 +64,23 @@ func Page(p PageProps) {
 						components.Text("My Tools", components.TextTitle)
 						components.Badge(m.VersionLabel(version), components.BadgeNeutral)
 					})
+					if p.Identifier != "" {
+						components.Row(components.Layout{GapPX: 4}, func() {
+							components.Text(p.Identifier, components.TextCaption)
+							ui.DynamicOn(copied.Get, func(ok bool) {
+								icon := components.CopyIcon()
+								if ok {
+									icon = components.CopyCheckIcon()
+								}
+								components.IconButton(components.IconButtonProps{
+									Label:   m.CopyAppIdentifier(),
+									Icon:    icon,
+									Size:    26,
+									OnClick: copyIdentifier,
+								})
+							})
+						})
+					}
 				})
 				components.Divider()
 				components.Text(m.AboutDescription(), components.TextMuted)

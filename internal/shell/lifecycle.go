@@ -68,6 +68,11 @@ func (s *Shell) requestQuit() {
 	mygo.App.Quit()
 }
 
+// Activate brings the main window back from the tray or minimized state.
+func (s *Shell) Activate() {
+	s.showMain()
+}
+
 func (s *Shell) showMain() {
 	s.closeTray()
 	w := s.window

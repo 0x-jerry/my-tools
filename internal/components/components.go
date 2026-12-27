@@ -128,6 +128,8 @@ func GridIcon() *ui.SVG              { return icons.GridIcon() }
 func LayoutGridCirclesIcon() *ui.SVG { return icons.LayoutGridCirclesIcon() }
 func CertificateIcon() *ui.SVG       { return icons.CertificateIcon() }
 func ComponentIcon() *ui.SVG         { return icons.ComponentIcon() }
+func CopyIcon() *ui.SVG              { return icons.CopyIcon() }
+func CopyCheckIcon() *ui.SVG         { return icons.CopyCheckIcon() }
 func ScrollTextIcon() *ui.SVG        { return icons.ScrollTextIcon() }
 func InfoIcon() *ui.SVG              { return icons.InfoIcon() }
 func DocumentIcon() *ui.SVG          { return icons.DocumentIcon() }

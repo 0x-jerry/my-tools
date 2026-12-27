@@ -30,6 +30,7 @@ mygo.json                        app name, identifier, version, build output
 internal/data/                   SQLite connection and migration loader
 internal/data/migrations/        migrations named <owner>_<4-digit>_<desc>.sql
 internal/audio/                  remote audio download/decode, system speech (SAPI)
+internal/desktop/                console detach, Chromium native messaging host, hidden app launch
 internal/tool/                   tool.Definition, Registry, Controller, Env
 internal/tools/all.go            built-in tool list
 internal/tools/vocab/            vocab model, SQLite store, controller
@@ -89,6 +90,14 @@ No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-rel
 ## Auto updates
 
 `mygo.json` configures `updates` with the shared Ed25519 public key (`mygo keygen` output in `$APPDATA/mygo/update-keys/mygo-update.pub`, same key as q-toolbar) and GitHub repo `0x-jerry/my-tools`. `main.go` registers `mygo.Use(updater.Plugin)`: background check after ~10s then daily, update window + install/relaunch. Development builds have updates disabled. Release uploads need CI secret `MYGO_UPDATER_PRIVATE_KEY` matching that public key. `mygo build -upload` signs manifests and uploads to the draft release for `mygo.json`'s version (tag must match `v<version>`); `.github/workflows/release.yml` runs on `v*` tags. `CHANGELOG.md` is optional; without a matching version section the update window shows no release notes.
+
+## Deep links
+
+`mytools://tool/vocab?action=add&word=xxxx` opens the vocab page with a new unsaved draft for the decoded word. `internal/deeplink` parses and allowlists the URL; the shell only receives the parsed word. Windows console-subsystem dev/debug runs detach their console when started with a `mytools:` argument, so protocol launches do not leave a terminal; release builds are GUI binaries. `Shell.OpenVocabDraft` foregrounds the window, reuses the quick-add dirty-confirm flow, and queues one latest word while a confirm dialog or its follow-up confirm is open. The app requests the single-instance lock so a second launch forwards its URLs to the first instance; `mygo.json` declares the scheme and startup also calls `RegisterURLScheme` for portable/dev builds. Deep links never save entries.
+
+## Native messaging
+
+The Chromium native messaging host name is `app.mytools.desktop`. `internal/nativemsg` reads 4-byte little-endian framed JSON and accepts `{"tool":"vocab","data":{"action":"add","word":"xxxx"}}`, replying `{"ok":true}` or an error object. The app enters host mode before logging, locking or opening the database when Chromium supplies its `chrome-extension://` origin argument (Windows) or with `--native-messaging`. Host mode never touches the UI directly: it starts its own executable with the equivalent deep link and hidden window, so a running instance receives it through the normal single-instance and dirty-confirm flow. Installing the native host manifest is external because it requires the extension ID.
 
 ## Adding a tool
 

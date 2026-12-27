@@ -27,6 +27,7 @@
   "aboutSubtitle": "应用信息、许可证与诊断日志。",
   "versionLabel": "版本 {version}",
   "aboutDescription": "本地桌面工具集，所有数据都保存在这台电脑上，无需账号，也不依赖云同步。",
+  "copyAppIdentifier": "复制应用标识符",
   "updatesHeading": "软件更新",
   "updatesDescription": "检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。",
   "checkUpdates": "检查更新",

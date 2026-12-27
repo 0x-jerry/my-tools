@@ -8,6 +8,31 @@ import (
 	"my-tools/internal/tools/vocab"
 )
 
+// OpenVocabDraft opens a new draft for a term from outside the vocabulary page.
+func (s *Shell) OpenVocabDraft(raw string) {
+	term := strings.TrimSpace(raw)
+	if term == "" {
+		return
+	}
+	s.showMain()
+	if s.confirmOpen.Peek() || s.hasPendingVocab {
+		s.pendingVocab = term
+		s.hasPendingVocab = true
+		return
+	}
+	s.openVocabDraft(term)
+}
+
+func (s *Shell) confirmClosed() {
+	if s.confirmOpen.Peek() || !s.hasPendingVocab {
+		return
+	}
+	term := s.pendingVocab
+	s.pendingVocab = ""
+	s.hasPendingVocab = false
+	s.openVocabDraft(term)
+}
+
 // openVocabDraft sends a term from the quick-add panel to the vocabulary page.
 func (s *Shell) openVocabDraft(raw string) {
 	term := strings.TrimSpace(raw)

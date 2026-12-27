@@ -3,6 +3,7 @@
   "identifier": "app.mytools.desktop",
   "version": "0.1.6",
   "out": "build",
+  "urlSchemes": ["mytools"],
   "i18n": { "dir": "locales", "source": "zh-Hans" },
   "updates": {
     "publicKey": "Oj0SKg8aAPudTFootILFpnF2x2OZYb/L3N/IVIu1pPc=",
