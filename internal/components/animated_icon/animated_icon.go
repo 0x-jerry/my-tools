@@ -15,7 +15,7 @@ type Effect string
 const (
 	// Scale enlarges the icon around its center, then shrinks it back.
 	Scale Effect = "scale"
-	// Rotate spins the icon a full turn.
+	// Rotate turns the icon 120 degrees.
 	Rotate Effect = "rotate"
 	// Shake rocks the icon to one side, then the other, then straightens it.
 	Shake Effect = "shake"
@@ -76,7 +76,7 @@ func AnimatedIcon(p Props) ui.Element {
 		motion = ui.NewAnimated(0, ui.Animation{})
 		frames = []ui.Keyframe{
 			{At: 0, Value: 0},
-			{At: 420 * time.Millisecond, Value: 360, Ease: ui.EaseInOut},
+			{At: 300 * time.Millisecond, Value: 120, Ease: ui.EaseInOut},
 		}
 	case Shake:
 		motion = ui.NewAnimated(0, ui.Animation{})
@@ -90,8 +90,8 @@ func AnimatedIcon(p Props) ui.Element {
 		motion = ui.NewAnimated(1, ui.Animation{})
 		frames = []ui.Keyframe{
 			{At: 0, Value: 1},
-			{At: 100 * time.Millisecond, Value: 1.15, Ease: ui.EaseOut},
-			{At: 220 * time.Millisecond, Value: 1, Ease: ui.EaseInOut},
+			{At: 120 * time.Millisecond, Value: 1.2, Ease: ui.EaseOut},
+			{At: 220 * time.Millisecond, Value: 1, Ease: ui.EaseIn},
 		}
 		start = 1
 	}

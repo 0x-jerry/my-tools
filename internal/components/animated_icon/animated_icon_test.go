@@ -98,7 +98,7 @@ func TestScaleEffectPulsesAroundCenterAndKeepsLayout(t *testing.T) {
 	}
 }
 
-func TestRotateEffectSpinsFullTurnAndReplays(t *testing.T) {
+func TestRotateEffectTiltsAndReplays(t *testing.T) {
 	hovered := ui.NewSignal(false)
 	tt := ui.NewTester(effectHarness(Rotate, hovered), 300, 120)
 	start, ok := iconBounds(tt)
@@ -114,7 +114,7 @@ func TestRotateEffectSpinsFullTurnAndReplays(t *testing.T) {
 	tt.Advance(160 * time.Millisecond)
 	mid, ok := iconBounds(tt)
 	if !ok || mid.W <= start.W || mid.H <= start.H {
-		t.Fatalf("icon did not rotate mid-turn: %+v -> %+v", start, mid)
+		t.Fatalf("icon did not tilt mid-animation: %+v -> %+v", start, mid)
 	}
 	sc, mc := center(start), center(mid)
 	if abs32(sc.X-mc.X) > 0.05 || abs32(sc.Y-mc.Y) > 0.05 {
@@ -125,8 +125,8 @@ func TestRotateEffectSpinsFullTurnAndReplays(t *testing.T) {
 		t.Fatal("rotate effect should settle")
 	}
 	end, _ := iconBounds(tt)
-	if abs32(end.W-start.W) > 0.05 || abs32(end.H-start.H) > 0.05 {
-		t.Fatalf("icon did not return upright: %+v -> %+v", start, end)
+	if end.W <= start.W || end.H <= start.H {
+		t.Fatalf("icon did not stay tilted: %+v -> %+v", start, end)
 	}
 
 	tt.MoveTo(ui.Point{X: 280, Y: 100})
@@ -139,6 +139,10 @@ func TestRotateEffectSpinsFullTurnAndReplays(t *testing.T) {
 	tt.Advance(2 * time.Second)
 	if tt.Animating() || tt.FrameRequested() {
 		t.Fatal("replayed rotate effect should settle")
+	}
+	end, _ = iconBounds(tt)
+	if end.W <= start.W || end.H <= start.H {
+		t.Fatalf("icon did not stay tilted after replay: %+v -> %+v", start, end)
 	}
 }
 
