@@ -29,6 +29,7 @@ var (
 	Info         = strokeIcon(`<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/>`)
 	Grid         = strokeIcon(`<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>`)
 	Document     = strokeIcon(`<path d="M7 3.5h6l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M13 3.5V8h4M9 12h6M9 15.5h6"/>`)
+	Settings     = strokeIcon(`<path d="M4 7h9M19 7h1M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>`)
 	Database     = strokeIcon(`<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>`)
 )
 
@@ -42,6 +43,8 @@ func GridIcon() *ui.SVG { return Grid }
 func InfoIcon() *ui.SVG { return Info }
 
 func DocumentIcon() *ui.SVG { return Document }
+
+func SettingsIcon() *ui.SVG { return Settings }
 
 func DatabaseIcon() *ui.SVG { return Database }
 

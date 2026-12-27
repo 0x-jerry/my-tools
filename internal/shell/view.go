@@ -7,6 +7,7 @@ import (
 
 	"my-tools/internal/components"
 	aboutview "my-tools/internal/shell/views/about"
+	settingsview "my-tools/internal/shell/views/settings"
 	vocabview "my-tools/internal/shell/views/vocab"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
@@ -82,6 +83,12 @@ func (s *Shell) sidebar() {
 		},
 		Footer: func() {
 			components.NavItem(components.NavItemProps{
+				Label:    "设置",
+				Icon:     components.SettingsIcon(),
+				Selected: func() bool { return s.router.Path() == "/settings" },
+				OnClick:  func() { s.router.Push("/settings") },
+			})
+			components.NavItem(components.NavItemProps{
 				Label:    "关于",
 				Icon:     components.InfoIcon(),
 				Selected: func() bool { return s.router.Path() == "/about" },
@@ -103,6 +110,9 @@ func (s *Shell) page(r *ui.Route) {
 	case r.Match("/"):
 		r.Title("首页")
 		s.home()
+	case r.Match("/settings"):
+		r.Title("设置")
+		settingsview.Page(s.settings)()
 	case r.Match("/about"):
 		r.Title("关于")
 		aboutview.About()

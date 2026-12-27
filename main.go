@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
+	_ "embed"
 	"log"
 	"net/http"
 	"path/filepath"
@@ -15,10 +16,14 @@ import (
 	"my-tools/internal/data"
 	"my-tools/internal/dictionary"
 	"my-tools/internal/logging"
+	"my-tools/internal/settings"
 	"my-tools/internal/shell"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools"
 )
+
+//go:embed resources/icon.png
+var trayIcon []byte
 
 func newToolRegistry() (*tool.Registry, error) {
 	return tool.NewRegistry(tools.All()...)
@@ -46,6 +51,19 @@ func main() {
 	}
 	log.Printf("%s %s starting", mygo.App.Name(), mygo.App.Version())
 
+	userDataDir, userDataErr := mygo.App.Path(mygo.PathUserData)
+	if userDataErr != nil {
+		log.Printf("user data unavailable: %v", userDataErr)
+	}
+	settingsStore := settings.NewStore(userDataDir)
+	prefs, err := settingsStore.Load()
+	if err != nil {
+		log.Printf("settings: %v", err)
+		prefs = settings.DefaultPreferences()
+	}
+	shell.ApplyTheme(prefs.Theme)
+	settingsCtrl := settings.NewController(settingsStore, prefs)
+
 	registry, err := newToolRegistry()
 	if err != nil {
 		log.Fatal(err)
@@ -63,16 +81,16 @@ func main() {
 			Dictionary: dictRegistry,
 			Audio:      audio.NewPlayer(),
 		}
-		if dir, pathErr := mygo.App.Path(mygo.PathUserData); pathErr != nil {
+		if userDataErr != nil {
 			env.DB = func(context.Context) (*sql.DB, error) {
-				return nil, pathErr
+				return nil, userDataErr
 			}
 		} else {
-			env.DataDir = dir
-			database = data.NewDatabase(filepath.Join(dir, "my-tools.db"))
+			env.DataDir = userDataDir
+			database = data.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
 			env.DB = database.Get
 		}
-		appShell := shell.New(registry, env)
+		appShell := shell.New(registry, env, settingsCtrl, shell.ApplyTheme)
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:          "My Tools",
 			Width:          1200,
@@ -85,6 +103,9 @@ func main() {
 			Content:        ui.View(appShell.View()),
 		})
 		appShell.AttachWindow(win)
+		if err := appShell.EnableTray(trayIcon); err != nil {
+			log.Printf("tray: %v", err)
+		}
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)

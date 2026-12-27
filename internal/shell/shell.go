@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	appsettings "my-tools/internal/settings"
 	"my-tools/internal/tool"
 )
 
@@ -22,27 +23,42 @@ type Shell struct {
 	env      tool.Env
 	confirm  ConfirmFunc
 	router   *ui.Router
+	settings *appsettings.Controller
 
 	confirmOpen   *ui.Signal[bool]
 	confirmReq    components.ConfirmRequest
 	confirmAction func()
 	skipPrompt    bool
-	allowClose    bool
+
+	window       *mygo.Window
+	tray         *mygo.Tray
+	quickAdd     *mygo.Window
+	quit         func()
+	quitApproved bool
+	hooksAdded   bool
 
 	mu     sync.Mutex
 	opened map[string]tool.Controller
 }
 
 // New creates the shell with the given tool registry and environment.
-func New(registry *tool.Registry, env tool.Env) *Shell {
+func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Controller, applyTheme func(appsettings.Theme)) *Shell {
 	if env.Ctx == nil {
 		env.Ctx = context.Background()
+	}
+	if settingsCtrl == nil {
+		settingsCtrl = appsettings.NewController(appsettings.NewStore(""), appsettings.DefaultPreferences())
 	}
 	s := &Shell{
 		registry:    registry,
 		env:         env,
+		settings:    settingsCtrl,
 		confirmOpen: ui.NewSignal(false),
 		opened:      make(map[string]tool.Controller),
+		quit:        mygo.App.Quit,
+	}
+	if applyTheme != nil {
+		settingsCtrl.Watch(func() { applyTheme(settingsCtrl.Theme()) })
 	}
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
@@ -56,40 +72,6 @@ func (s *Shell) View() func() {
 	return s.view
 }
 
-// AttachWindow registers the close guard on a window.
-func (s *Shell) AttachWindow(w *mygo.Window) {
-	if w == nil {
-		return
-	}
-	w.OnClose(s.OnWindowClose)
-}
-
-// OnWindowClose prevents closing when the active tool has unsaved changes
-// and the user declines to discard them.
-func (s *Shell) OnWindowClose(ev *mygo.CloseEvent) {
-	if ev == nil {
-		return
-	}
-	approved := s.allowClose
-	s.allowClose = false
-	if approved || !s.dirtyAt(s.router.Path()) {
-		return
-	}
-	ev.PreventDefault()
-	s.confirm(components.ConfirmRequest{
-		Title:   "关闭应用",
-		Message: "有未保存的修改，确定关闭吗？",
-	}, func() {
-		s.allowClose = true
-		if ev.Window != nil {
-			ev.Window.Close()
-		}
-	})
-}
-
-// SessionEnding reports whether the OS is forcing the session closed. The
-// CloseEvent does not expose this directly, so callers only guard normal
-// closes; see CloseEvent.Quitting.
 func (s *Shell) beforeNavigate(ev ui.NavigationEvent) bool {
 	if s.skipPrompt {
 		return true

@@ -57,7 +57,7 @@ func openShellTester(t *testing.T, defs ...tool.Definition) (*Shell, *ui.Tester)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(reg, tool.Env{Ctx: context.Background()})
+	s := New(reg, tool.Env{Ctx: context.Background()}, nil, nil)
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	return s, tt
@@ -211,7 +211,7 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := New(reg, tool.Env{Ctx: context.Background()})
+	s := New(reg, tool.Env{Ctx: context.Background()}, nil, nil)
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	if err := tt.Click("打开"); err != nil {
@@ -239,28 +239,47 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	ev := &mygo.CloseEvent{}
 	s.OnWindowClose(ev)
 	if !ev.DefaultPrevented() {
-		t.Fatal("window close was not prevented")
+		t.Fatal("normal window close was not prevented")
 	}
-	waitUI(t, tt, "close prompt", func() bool { return tt.HasText("关闭应用") })
+	if tt.HasText("退出应用") {
+		t.Fatalf("closing to tray prompted for quit: %v", tt.Texts())
+	}
+	quitEv := &mygo.CloseEvent{Quitting: true}
+	s.OnWindowClose(quitEv)
+	if quitEv.DefaultPrevented() {
+		t.Fatal("quit window close was prevented")
+	}
+
+	quits := 0
+	s.quit = func() { quits++ }
+	qev := &mygo.QuitEvent{}
+	s.OnBeforeQuit(qev)
+	if !qev.DefaultPrevented() {
+		t.Fatal("dirty quit was not prevented")
+	}
+	waitUI(t, tt, "quit prompt", func() bool { return tt.HasText("退出应用") })
 	if err := tt.Click("取消"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "close prompt closed", func() bool { return !tt.HasText("关闭应用") })
-
-	ev2 := &mygo.CloseEvent{}
-	s.OnWindowClose(ev2)
-	if !ev2.DefaultPrevented() {
-		t.Fatal("second window close was not prevented")
+	waitUI(t, tt, "quit prompt closed", func() bool { return !tt.HasText("退出应用") })
+	if quits != 0 {
+		t.Fatalf("canceled quit still ran: %d", quits)
 	}
-	waitUI(t, tt, "second close prompt", func() bool { return tt.HasText("关闭应用") })
+
+	qev2 := &mygo.QuitEvent{}
+	s.OnBeforeQuit(qev2)
+	if !qev2.DefaultPrevented() {
+		t.Fatal("second dirty quit was not prevented")
+	}
+	waitUI(t, tt, "second quit prompt", func() bool { return tt.HasText("退出应用") })
 	if err := tt.Click("确定"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "second close prompt closed", func() bool { return !tt.HasText("关闭应用") })
-	ev3 := &mygo.CloseEvent{}
-	s.OnWindowClose(ev3)
-	if ev3.DefaultPrevented() {
-		t.Fatal("window close prevented after confirming")
+	waitUI(t, tt, "quit ran", func() bool { return quits == 1 })
+	qev3 := &mygo.QuitEvent{}
+	s.OnBeforeQuit(qev3)
+	if qev3.DefaultPrevented() {
+		t.Fatal("approved quit was prevented")
 	}
 
 	ctrl.dirty.Store(true)

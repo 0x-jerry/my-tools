@@ -108,7 +108,7 @@ func newVocabHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...dicti
 		DB:         func(context.Context) (*sql.DB, error) { return db, nil },
 		Dictionary: dictReg,
 		Audio:      h.audio,
-	})
+	}, nil, nil)
 	s.confirm = func(req components.ConfirmRequest, onConfirm func()) {
 		allowed := true
 		if h.confirm != nil {

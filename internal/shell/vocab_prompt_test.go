@@ -182,7 +182,7 @@ func TestVocabLazyDatabaseAndNoLookup(t *testing.T) {
 		Ctx:        ctx,
 		DB:         db.Get,
 		Dictionary: dictReg,
-	})
+	}, nil, nil)
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 	if _, err := os.Stat(path); !os.IsNotExist(err) {

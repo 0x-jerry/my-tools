@@ -7,6 +7,18 @@ import (
 )
 
 // Card renders a raised content panel.
+// FlyoutSurface fills a frameless flyout with the main window background.
+func FlyoutSurface(children func()) ui.Element {
+	return ui.Column().Style(style.Of(
+		style.Width(style.Fill),
+		style.Height(style.Fill),
+		style.Background(style.Palette.Background),
+		style.TextColor(style.Palette.Text),
+		style.Padding(14, 16, 12, 16),
+		style.Gap(10),
+	)).Children(children)
+}
+
 func Card(children func()) ui.Element {
 	t := theme.T()
 	return ui.Column().Style(style.Of(

@@ -69,6 +69,7 @@ func BookIcon() *ui.SVG         { return icons.BookIcon() }
 func GridIcon() *ui.SVG         { return icons.GridIcon() }
 func InfoIcon() *ui.SVG         { return icons.InfoIcon() }
 func DocumentIcon() *ui.SVG     { return icons.DocumentIcon() }
+func SettingsIcon() *ui.SVG     { return icons.SettingsIcon() }
 func DatabaseIcon() *ui.SVG     { return icons.DatabaseIcon() }
 func PlusIcon() *ui.SVG         { return icons.PlusIcon() }
 func TrashIcon() *ui.SVG        { return icons.TrashIcon() }
@@ -114,8 +115,9 @@ func IconBadge(icon *ui.SVG, size float32) ui.Element           { return visual.
 
 // Card
 
-func Card(children func()) ui.Element     { return card.Card(children) }
-func CardFill(children func()) ui.Element { return card.CardFill(children) }
+func FlyoutSurface(children func()) ui.Element { return card.FlyoutSurface(children) }
+func Card(children func()) ui.Element          { return card.Card(children) }
+func CardFill(children func()) ui.Element      { return card.CardFill(children) }
 func SideCard(width func() float32, children func()) ui.Element {
 	return card.SideCard(width, children)
 }

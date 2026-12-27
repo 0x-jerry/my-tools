@@ -1,0 +1,91 @@
+package settings
+
+import "sync"
+
+// Controller owns the current preferences and persists changes before
+// publishing them.
+type Controller struct {
+	mu       sync.Mutex
+	store    *Store
+	prefs    Preferences
+	message  string
+	watchers map[int]func()
+	nextID   int
+}
+
+func NewController(store *Store, initial Preferences) *Controller {
+	prefs, _ := normalizePreferences(initial)
+	return &Controller{
+		store:    store,
+		prefs:    prefs,
+		watchers: make(map[int]func()),
+	}
+}
+
+func (c *Controller) Theme() Theme {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.Theme
+}
+
+func (c *Controller) Message() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.message
+}
+
+// Watch registers a change callback and returns a function that removes
+// only this callback. Callbacks run on the goroutine that calls SetTheme.
+func (c *Controller) Watch(fn func()) func() {
+	if fn == nil {
+		return func() {}
+	}
+	c.mu.Lock()
+	c.nextID++
+	id := c.nextID
+	c.watchers[id] = fn
+	c.mu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			c.mu.Lock()
+			delete(c.watchers, id)
+			c.mu.Unlock()
+		})
+	}
+}
+
+func (c *Controller) SetTheme(theme Theme) error {
+	if !theme.valid() {
+		c.mu.Lock()
+		c.message = "无效的主题选项"
+		c.mu.Unlock()
+		c.notify()
+		return ErrInvalidTheme
+	}
+	c.mu.Lock()
+	err := c.store.Save(Preferences{Theme: theme})
+	if err != nil {
+		c.message = "保存设置失败：" + err.Error()
+		c.mu.Unlock()
+		c.notify()
+		return err
+	}
+	c.prefs = Preferences{Theme: theme}
+	c.message = ""
+	c.mu.Unlock()
+	c.notify()
+	return nil
+}
+
+func (c *Controller) notify() {
+	c.mu.Lock()
+	fns := make([]func(), 0, len(c.watchers))
+	for _, fn := range c.watchers {
+		fns = append(fns, fn)
+	}
+	c.mu.Unlock()
+	for _, fn := range fns {
+		fn()
+	}
+}

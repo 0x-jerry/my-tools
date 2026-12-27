@@ -269,10 +269,16 @@ func (c *Controller) loadEntriesLocked() (all, filtered []Entry, dates []string,
 
 // NewDraft clears the editor for a new entry.
 func (c *Controller) NewDraft() {
+	c.BeginDraft("")
+}
+
+// BeginDraft starts a new entry with term and schedules its lookup. It does
+// not write to the store.
+func (c *Controller) BeginDraft(raw string) {
 	c.mu.Lock()
 	c.cancelPendingLocked()
 	c.state.SelectedID = 0
-	c.state.Term = ""
+	c.state.Term = raw
 	c.state.AdapterID = c.defaultAdapterID()
 	c.adapterManual = false
 	c.baseline = nil
@@ -282,6 +288,12 @@ func (c *Controller) NewDraft() {
 	c.state.PreviewAdapterName = ""
 	c.state.PreviewError = ""
 	c.state.Message = ""
+	if term := strings.TrimSpace(raw); term != "" {
+		if def := c.registry.DefaultFor(term); def != nil {
+			c.state.AdapterID = def.ID()
+		}
+	}
+	c.startForCurrentLocked(c.debounce)
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()
