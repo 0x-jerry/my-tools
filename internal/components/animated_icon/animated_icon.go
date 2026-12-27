@@ -57,7 +57,7 @@ type Props struct {
 
 // AnimatedIcon renders an icon whose hover effect runs as keyframes. Scale
 // changes the layout size so the mask stays sharp; Rotate and Shake turn the
-// icon through its pose, and Nudge moves it through its pose.
+// icon through its pose; Nudge moves it through its pose.
 func AnimatedIcon(p Props) ui.Element {
 	size := p.Size
 	if size <= 0 {

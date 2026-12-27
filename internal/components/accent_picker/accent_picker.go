@@ -23,11 +23,11 @@ type preset struct {
 }
 
 var presets = []preset{
-	{Name: "蓝色", Hex: "#4DABF7"},
-	{Name: "绿色", Hex: "#69DB7C"},
-	{Name: "红色", Hex: "#FF8787"},
-	{Name: "黄色", Hex: "#FFD43B"},
-	{Name: "紫色", Hex: "#B197FC"},
+	{Name: "蓝色", Hex: "#2563eb"},
+	{Name: "绿色", Hex: "#2f6b4f"},
+	{Name: "红色", Hex: "#f97316"},
+	{Name: "黄色", Hex: "#d97b66"},
+	{Name: "紫色", Hex: "#7c3aed"},
 }
 
 func parseAccent(hex string) style.Color {

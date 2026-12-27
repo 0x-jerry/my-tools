@@ -40,7 +40,7 @@ func TestAccentPickerSelectsPresetAndCustom(t *testing.T) {
 	if err := tt.Click("蓝色"); err != nil {
 		t.Fatal(err)
 	}
-	waitPickerUI(t, tt, "blue accent", func() bool { return value.Get() == "#4DABF7" })
+	waitPickerUI(t, tt, "blue accent", func() bool { return value.Get() == "#2563eb" })
 	if info, ok := tt.AccessByRole(ui.RoleRadio, "蓝色"); !ok || !info.Checked {
 		t.Fatalf("blue not checked: %+v", info)
 	}
@@ -58,7 +58,7 @@ func TestAccentPickerSelectsPresetAndCustom(t *testing.T) {
 	if err := tt.Click("绿色"); err != nil {
 		t.Fatal(err)
 	}
-	waitPickerUI(t, tt, "green accent", func() bool { return value.Get() == "#69DB7C" })
+	waitPickerUI(t, tt, "green accent", func() bool { return value.Get() == "#2f6b4f" })
 	if info, ok := tt.AccessByRole(ui.RoleRadio, "绿色"); !ok || !info.Checked {
 		t.Fatalf("green not checked: %+v", info)
 	}

@@ -70,6 +70,7 @@ func SideCard(width func() float32, children func()) ui.Element {
 func CardHeader(children func()) ui.Element {
 	el := ui.Row().Style(style.Of(
 		style.Width(style.Fill),
+		style.Height(58),
 		style.Padding(15, 16, 13, 18),
 		style.Gap(12),
 		style.Align(style.Center),

@@ -105,10 +105,16 @@ func Pagination(p PaginationProps) ui.Element {
 					style.Align(style.Center),
 					style.Justify(style.Center),
 					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
 					style.When(selected,
 						style.Background(style.Palette.Accent),
 						style.BorderColor(style.Palette.Accent),
+						style.Hover(
+							style.Background(style.Palette.AccentHover),
+							style.BorderColor(style.Palette.AccentHover),
+						),
+					),
+					style.When(func() bool { return !selected() },
+						style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
 					),
 				))
 				btn.OnClick(func() { p.OnPage(n) })

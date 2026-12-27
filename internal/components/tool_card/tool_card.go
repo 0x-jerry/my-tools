@@ -26,7 +26,6 @@ func ToolCard(p ToolCardProps) ui.Element {
 	hovered := ui.NewSignal(false)
 	card := ui.Column().Style(style.Of(
 		style.Width(style.Fill),
-		style.MinHeight(184),
 		style.Padding(16),
 		style.Gap(14),
 		style.Background(style.Palette.Surface),
@@ -43,8 +42,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 	card.Children(func() {
 		ui.Row().Style(style.Of(
 			style.Width(style.Fill),
-			style.Align(style.Start),
-			style.Justify(style.SpaceBetween),
+			style.Align(style.Center),
 			style.Gap(10),
 		)).Children(func() {
 			if p.Icon != nil {
@@ -65,10 +63,10 @@ func ToolCard(p ToolCardProps) ui.Element {
 			} else {
 				visual.GlyphBadge(p.Glyph, 46)
 			}
-		})
-		ui.Column().Style(style.Of(style.Gap(4), style.Grow(1))).Children(func() {
-			text.Text(p.Name, text.TextHeading)
-			text.Text(p.Summary, text.TextMuted)
+			ui.Column().Style(style.Of(style.Gap(4), style.Grow(1))).Children(func() {
+				text.Text(p.Name, text.TextHeading)
+				text.Text(p.Summary, text.TextMuted)
+			})
 		})
 		ui.Row().Style(style.Of(
 			style.Width(style.Fill),
@@ -109,12 +107,22 @@ func ToolCard(p ToolCardProps) ui.Element {
 				style.Background(style.Transparent),
 				style.BorderWidth(0),
 				style.Radius(4),
-				style.TextColor(style.Palette.Accent),
+				style.TextColor(func() style.Color {
+					if hovered.Get() {
+						return style.Palette.Accent
+					}
+					return style.Palette.Text
+				}),
 			))
 			open.Children(func() {
 				ui.Text("打开").Style(style.Of(
 					style.FontSize(12),
-					style.TextColor(style.Palette.Accent),
+					style.TextColor(func() style.Color {
+						if hovered.Get() {
+							return style.Palette.Accent
+						}
+						return style.Palette.Text
+					}),
 				))
 				animatedicon.AnimatedIcon(animatedicon.Props{
 					Icon:    icons.ArrowRight,

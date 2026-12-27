@@ -96,7 +96,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			style.FontWeight(style.Medium),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.BorderColor(style.Palette.BorderStrong), style.TextColor(style.Palette.Text)),
-			style.When(func() bool { return p.Value.Get() != "" || open.Get() },
+			style.When(open.Get,
 				style.BorderColor(theme.AccentBorder()),
 				style.TextColor(style.Palette.Accent),
 				style.Background(style.Palette.Surface),
@@ -112,8 +112,11 @@ func DatePicker(p DatePickerProps) ui.Element {
 		})
 		trigger.Children(func() {
 			color := func() style.Color {
-				if p.Value.Get() != "" || open.Get() {
+				if open.Get() {
 					return style.Palette.Accent
+				}
+				if p.Value.Get() != "" {
+					return style.Palette.Text
 				}
 				return style.Palette.TextMuted
 			}
@@ -136,7 +139,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			ui.Icon(icons.ChevronDown).Style(style.Of(
 				style.Width(11),
 				style.Height(11),
-				style.TextColor(style.Palette.TextMuted),
+				style.TextColor(color),
 				style.When(clearVisible, style.Opacity(0)),
 			))
 		})
@@ -248,6 +251,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 		ui.Box().Style(style.Of(
 			style.Width(style.Fill),
 			style.Columns(style.Repeat(7, style.Fr(1))),
+			style.Gap(4),
 			style.MarginTop(8),
 			style.Height(24),
 		)).Children(func() {
@@ -265,12 +269,12 @@ func DatePicker(p DatePickerProps) ui.Element {
 		grid := ui.Box().Style(style.Of(
 			style.Width(style.Fill),
 			style.Columns(style.Repeat(7, style.Fr(1))),
-			style.GapY(2),
+			style.Gap(4),
 		))
 		grid.Children(func() {
 			ui.For(cells, func(c calendarDay) string { return c.key }, func(c calendarDay) {
 				if c.blank {
-					ui.Box().Style(style.Of(style.Height(34)))
+					ui.Box().Style(style.Of(style.Width(style.Fill), style.AspectRatio(1)))
 					return
 				}
 				cell := c
@@ -282,7 +286,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 				}
 				btn := ui.ButtonBase().Label(label).Style(style.Of(
 					style.Width(style.Fill),
-					style.Height(34),
+					style.AspectRatio(1),
 					style.Radius(6),
 					style.BorderWidth(1),
 					style.BorderColor(style.Transparent),
@@ -290,10 +294,16 @@ func DatePicker(p DatePickerProps) ui.Element {
 					style.Align(style.Center),
 					style.Justify(style.Center),
 					style.Cursor(style.CursorPointer),
-					style.Hover(style.Background(style.Palette.SurfaceHover)),
 					style.When(selected,
 						style.Background(style.Palette.Accent),
 						style.BorderColor(style.Palette.Accent),
+						style.Hover(
+							style.Background(style.Palette.AccentHover),
+							style.BorderColor(style.Palette.AccentHover),
+						),
+					),
+					style.When(func() bool { return !selected() },
+						style.Hover(style.Background(style.Palette.SurfaceHover)),
 					),
 					style.When(func() bool { return isToday && !selected() },
 						style.BorderColor(style.Palette.BorderStrong),
@@ -304,7 +314,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 					ui.Box().Style(style.Of(
 						style.Position(style.Relative),
 						style.Width(style.Fill),
-						style.Height(34),
+						style.Height(style.Fill),
 						style.Align(style.Center),
 						style.Justify(style.Center),
 					)).Children(func() {

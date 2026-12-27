@@ -90,13 +90,13 @@ func TestSettingsPageSelectsAccentColor(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitFor(t, tt, "saved accent", func() bool {
-		return ctrl.Accent() == appsettings.AccentColor("#4DABF7")
+		return ctrl.Accent() == appsettings.AccentColor("#2563EB")
 	})
 	if info, ok := tt.AccessByRole(ui.RoleRadio, "蓝色"); !ok || !info.Checked {
 		t.Fatalf("accent option not checked: %+v", info)
 	}
 	saved, err := store.Load()
-	if err != nil || saved.Accent != appsettings.AccentColor("#4DABF7") {
+	if err != nil || saved.Accent != appsettings.AccentColor("#2563EB") {
 		t.Fatalf("saved = %+v, %v", saved, err)
 	}
 }

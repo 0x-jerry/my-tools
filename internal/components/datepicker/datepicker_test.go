@@ -52,6 +52,9 @@ func TestDatePickerOpenSelectClearAndMonthNavigation(t *testing.T) {
 
 	markedLabel := today + "，有新增词条"
 	waitFor(t, tt, "marked today label", func() bool { return tt.HasText(markedLabel) })
+	if b, ok := tt.Find(markedLabel); !ok || b.W-b.H > 0.5 || b.H-b.W > 0.5 {
+		t.Fatalf("day cell is not square: %+v, found=%v", b, ok)
+	}
 	if err := tt.Click(markedLabel); err != nil {
 		t.Fatal(err)
 	}
