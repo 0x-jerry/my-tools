@@ -66,6 +66,9 @@ func TestVocabPageUnsavedPrompts(t *testing.T) {
 		}
 		ids[term] = id
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
 	_ = rows.Close()
 
 	// Select apple, make it dirty, and try to switch to banana.

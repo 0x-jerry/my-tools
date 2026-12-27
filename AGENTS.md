@@ -36,7 +36,7 @@ internal/tools/vocab/dictionary/ Adapter interface, registry, HTTP helpers, adap
 internal/components/             only place for styling, themes and reusable controls
 internal/components/<name>/      per-component subpackages; barrel in components.go
 internal/shell/                  window frame, router, page switching, confirm, sidebar
-internal/shell/views/<tool>/     per-tool views built only from components
+internal/shell/views/<tool>/     per-tool views and page tests built only from components
 ```
 
 ## Architecture rules
@@ -45,7 +45,7 @@ internal/shell/views/<tool>/     per-tool views built only from components
 - UI code belongs only in `internal/components` and `internal/shell`. Non-UI packages (`internal/tool`, `internal/data`, `internal/tools/*`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`.
 - `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or `internal/tools/vocab/dictionary` (tests may). `internal/shell/architecture_test.go` enforces these boundaries by scanning imports of production files.
 - Controllers are the only place that answers "can this preview be saved" and "will this lose unsaved changes". Controllers do not depend on MyGo. Async lookup completion posts back to the UI goroutine via `Context.Post` and unregisters callbacks in `ui.OnCleanup`.
-- Shell pages are built per tool in `internal/shell/views/<tool>/` and registered in `internal/shell/view.go`'s `pageBuilders`.
+- Shell pages are built per tool in `internal/shell/views/<tool>/` and registered in `internal/shell/pages.go`'s `pageBuilders`.
 - `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). `ConfirmHandler` is asynchronous: `func(components.ConfirmRequest, func())`.
 
 ## UI conventions
@@ -70,7 +70,7 @@ internal/shell/views/<tool>/     per-tool views built only from components
 
 ## Dictionary adapters
 
-`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`:
+`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
 
 - `freedict-en`: `dictionaryapi.dev` English words.
 - `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
@@ -93,14 +93,15 @@ No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-rel
 3. Add migrations under `internal/data/migrations/`.
 4. Add the definition to `internal/tools/all.go` (controls home/sidebar order).
 5. Add views under `internal/shell/views/<id>/` using only `internal/components`; builders receive controller, `ConfirmFunc`, and `tool.AudioPlayer`.
-6. Register the view builder in `internal/shell/view.go`'s `pageBuilders`.
+6. Register the view builder in `internal/shell/pages.go`'s `pageBuilders`.
 7. Extend `tool.Env` and `main.go` only if the tool needs a new shared dependency.
-8. Add controller tests with in-memory SQLite and page tests with `ui.NewTester`.
+8. Add controller tests with in-memory SQLite in `internal/tools/<id>/` and page tests with `ui.NewTester` in `internal/shell/views/<id>/`.
 
 ## Testing and code style
 
 - Tests must never hit real dictionary sites or open real audio output. Use `httptest` + fixtures for HTTP adapters and fake players/audio for playback. Never call PowerShell TTS in tests.
 - Keep tests deterministic: disable transitions with `s.router.Transition = ui.PageNone`, drive async UI with `waitUI`/`tt.Frame()`.
+- Vocab page tests live in `internal/shell/views/vocab/` with a direct-view harness; tests that depend on `Shell` internals (quick-add, lazy DB open, open retry, remount) stay in `internal/shell/`.
 - App views: communicate in Chinese; no `python`.
 - Comments are rare and explain only non-obvious "why"; no TODO/FIXME/changelog comments.
 - Keep every file <= 400 lines; split by domain before crossing the limit. Avoid speculative abstractions and `utils`/`helpers`/`manager`/`common` modules.

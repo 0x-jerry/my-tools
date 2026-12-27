@@ -27,15 +27,12 @@ func Tool() tool.Definition {
 			if err != nil {
 				return nil, err
 			}
-			closeFn := client.CloseIdleConnections
 			ctrl, err := NewController(env.Ctx, NewStore(db), registry)
 			if err != nil {
-				if closeFn != nil {
-					closeFn()
-				}
+				client.CloseIdleConnections()
 				return nil, err
 			}
-			ctrl.close = closeFn
+			ctrl.close = client.CloseIdleConnections
 			return ctrl, nil
 		},
 	}
