@@ -13,6 +13,7 @@ func Page(ctrl *appsettings.Controller) func() {
 		theme := ui.NewSignal(string(ctrl.Theme()))
 		lightTheme := ui.NewSignal(string(ctrl.LightTheme()))
 		darkTheme := ui.NewSignal(string(ctrl.DarkTheme()))
+		accent := ui.NewSignal(string(ctrl.Accent()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
 		unwatch := ctrl.Watch(func() {
@@ -25,6 +26,9 @@ func Page(ctrl *appsettings.Controller) func() {
 			}
 			if value := string(prefs.DarkTheme); value != darkTheme.Peek() {
 				darkTheme.Set(value)
+			}
+			if value := string(prefs.Accent); value != accent.Peek() {
+				accent.Set(value)
 			}
 			if value := string(prefs.UpdateFrequency); value != frequency.Peek() {
 				frequency.Set(value)
@@ -58,6 +62,14 @@ func Page(ctrl *appsettings.Controller) func() {
 				darkTheme.Set(string(ctrl.DarkTheme()))
 			}
 		})
+		ui.Watch(accent.Get, func(value, _ string) {
+			if string(ctrl.Accent()) == value {
+				return
+			}
+			if err := ctrl.SetAccent(appsettings.AccentColor(value)); err != nil {
+				accent.Set(string(ctrl.Accent()))
+			}
+		})
 		ui.Watch(frequency.Get, func(value, _ string) {
 			if string(ctrl.UpdateFrequency()) == value {
 				return
@@ -82,6 +94,7 @@ func Page(ctrl *appsettings.Controller) func() {
 					}, func() {
 						appearanceRow(theme)
 						themePickerRow(lightTheme, darkTheme)
+						accentRow(accent)
 					})
 				})
 				components.Card(func() {
@@ -159,6 +172,18 @@ func themePickerRow(lightTheme, darkTheme *ui.Signal[string]) {
 			Value:   darkTheme,
 			Label:   "深色主题选择",
 			Options: darkThemeOptions(),
+		})
+	})
+}
+
+func accentRow(accent *ui.Signal[string]) {
+	components.Row(components.Layout{
+		FillWidth: true,
+	}, func() {
+		components.Spacer()
+		components.AccentPicker(components.AccentPickerProps{
+			Value: accent,
+			Label: "主题色选择",
 		})
 	})
 }

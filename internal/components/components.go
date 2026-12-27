@@ -5,6 +5,7 @@ package components
 import (
 	"github.com/egoist/mygo/ui"
 
+	accent_picker "my-tools/internal/components/accent_picker"
 	"my-tools/internal/components/alert"
 	animated_icon "my-tools/internal/components/animated_icon"
 	"my-tools/internal/components/badge"
@@ -52,11 +53,16 @@ func Themes() []ThemeDefinition { return theme.All() }
 func ThemeByID(id string) (ThemeDefinition, bool) { return theme.ByID(id) }
 
 func SelectThemes(lightID, darkID string) { theme.Select(lightID, darkID) }
+func SelectAccent(hex string)             { theme.SelectAccentHex(hex) }
 
 type ThemeOption = theme_picker.Option
 type ThemePickerProps = theme_picker.Props
 
 func ThemePicker(p ThemePickerProps) ui.Element { return theme_picker.Picker(p) }
+
+type AccentPickerProps = accent_picker.Props
+
+func AccentPicker(p AccentPickerProps) ui.Element { return accent_picker.Picker(p) }
 
 // Layout
 

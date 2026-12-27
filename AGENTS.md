@@ -57,7 +57,7 @@ internal/shell/views/<tool>/     per-tool views and page tests built only from c
 - Keep styles inside `internal/components`; theme tokens live in `internal/components/theme`.
 - Window is 1200x820 min 1200x700, title bar height 40.
 - Confirm dialog: `internal/components/confirm/confirm.go`; replace native confirms through the shell's dialog. `ConfirmFunc` is `components.ConfirmHandler`.
-- Themes: each selectable palette is one file in `internal/components/theme` with an `ID` and a `Theme() *ui.Theme`; `theme.go` holds the registry/installer. `system` follows MyGo's appearance source; the light and dark palettes are selected independently as a pair. Tests touching the global selection must reset it to light/dark defaults.
+- Themes: each selectable palette is one file in `internal/components/theme` with an `ID` and a `Theme() *ui.Theme`; `theme.go` holds the registry/installer. `system` follows MyGo's appearance source; the light and dark palettes are selected independently as a pair, and an optional custom accent overrides the desktop accent. Tests touching the global selection must reset it to light/dark defaults with no custom accent.
 - Pronounce button is inline (`AlignSelf(Start)`), height 24.
 - Icons live in `internal/components/icons/` using Lucide SVG paths (24x24, stroke-width 2), one icon per file (`home.go`, `book.go`, ...). Shared `strokeIcon`/`IconElement` helpers stay in `icons.go`; custom app icon in `app_icon.go`.
 

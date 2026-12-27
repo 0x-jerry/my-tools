@@ -26,7 +26,7 @@ type Props struct {
 // Picker renders selectable theme preview tiles.
 func Picker(p Props) ui.Element {
 	t := theme.T()
-	prefs := ui.Current().Preferences()
+	prefs := ui.Untrack(func() ui.Preferences { return ui.Current().Preferences() })
 	group := ui.Row().Role(ui.RoleRadioGroup).Label(p.Label).Style(style.Of(
 		style.Gap(12),
 		style.Align(style.Center),
@@ -88,6 +88,12 @@ func previewTile(palette *ui.Theme, prefs ui.Preferences, selected func() bool) 
 	} else {
 		palette = theme.T()
 	}
+	accent := func() style.Color {
+		if custom := theme.SelectedAccent(); custom.IsSet() {
+			return custom
+		}
+		return palette.Accent
+	}
 	preview := ui.Box().Style(style.Of(
 		style.Position(style.Relative),
 		style.Width(style.Fill),
@@ -113,7 +119,7 @@ func previewTile(palette *ui.Theme, prefs ui.Preferences, selected func() bool) 
 				style.BorderWidth(0, 1, 0, 0),
 				style.BorderColor(palette.Border),
 			)).Children(func() {
-				ui.Box().Style(style.Of(style.Width(8), style.Height(3), style.Radius(2), style.Background(palette.Accent)))
+				ui.Box().Style(style.Of(style.Width(8), style.Height(3), style.Radius(2), style.Background(func() style.Color { return accent() })))
 				ui.Box().Style(style.Of(style.Width(10), style.Height(3), style.Radius(2), style.Background(palette.TextMuted)))
 				ui.Box().Style(style.Of(style.Width(6), style.Height(3), style.Radius(2), style.Background(palette.Border)))
 			})
@@ -145,7 +151,7 @@ func previewTile(palette *ui.Theme, prefs ui.Preferences, selected func() bool) 
 						style.Width(30),
 						style.Height(4),
 						style.Radius(2),
-						style.Background(palette.Accent),
+						style.Background(func() style.Color { return accent() }),
 					))
 					ui.Box().Style(style.Of(
 						style.Width(style.Fill),

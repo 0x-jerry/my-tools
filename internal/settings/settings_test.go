@@ -15,7 +15,7 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load missing: %v", err)
 	}
-	if got.Theme != ThemeSystem || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.UpdateFrequency != UpdateFrequencyDaily {
+	if got.Theme != ThemeSystem || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.Accent != "" || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("defaults = %+v", got)
 	}
 	if err := store.Save(Preferences{Theme: ThemeDark}); err != nil {
@@ -60,6 +60,13 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	if err == nil || got.Theme != ThemeSystem || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("unknown frequency load = %+v, %v", got, err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"accent":"red"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = store.Load()
+	if err == nil || got.Theme != ThemeSystem || got.Accent != "" {
+		t.Fatalf("invalid accent load = %+v, %v", got, err)
+	}
 }
 
 func TestStoreLightAndDarkTheme(t *testing.T) {
@@ -75,12 +82,21 @@ func TestStoreLightAndDarkTheme(t *testing.T) {
 	if err := ctrl.SetDarkTheme(DarkThemeStandard); err != nil {
 		t.Fatalf("set dark theme: %v", err)
 	}
-	if ctrl.Theme() != ThemeLight || ctrl.LightTheme() != LightThemeBeige || ctrl.DarkTheme() != DarkThemeStandard {
-		t.Fatalf("themes = %q/%q/%q", ctrl.Theme(), ctrl.LightTheme(), ctrl.DarkTheme())
+	if err := ctrl.SetAccent("#4dabf7"); err != nil {
+		t.Fatalf("set accent: %v", err)
+	}
+	if ctrl.Theme() != ThemeLight || ctrl.LightTheme() != LightThemeBeige || ctrl.DarkTheme() != DarkThemeStandard || ctrl.Accent() != AccentColor("#4DABF7") {
+		t.Fatalf("themes = %q/%q/%q/%q", ctrl.Theme(), ctrl.LightTheme(), ctrl.DarkTheme(), ctrl.Accent())
 	}
 	got, err := store.Load()
-	if err != nil || got.Theme != ThemeLight || got.LightTheme != LightThemeBeige || got.DarkTheme != DarkThemeStandard {
+	if err != nil || got.Theme != ThemeLight || got.LightTheme != LightThemeBeige || got.DarkTheme != DarkThemeStandard || got.Accent != AccentColor("#4DABF7") {
 		t.Fatalf("reload = %+v, %v", got, err)
+	}
+	if err := ctrl.SetAccent(AccentColor("blue")); !errors.Is(err, ErrInvalidAccent) {
+		t.Fatalf("invalid accent err = %v", err)
+	}
+	if ctrl.Accent() != AccentColor("#4DABF7") {
+		t.Fatalf("invalid accent changed state: %q", ctrl.Accent())
 	}
 	if err := ctrl.SetLightTheme(LightTheme("sepia")); !errors.Is(err, ErrInvalidLightTheme) {
 		t.Fatalf("invalid light err = %v", err)

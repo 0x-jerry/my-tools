@@ -55,6 +55,24 @@ type Selection struct {
 
 var selected = ui.NewSignal(Selection{Light: IDLight, Dark: IDDark})
 
+var selectedAccent = ui.NewSignal(style.Color{})
+
+// SelectAccentHex selects an optional #RRGGBB accent color; empty follows the desktop.
+func SelectAccentHex(hex string) {
+	accent := style.Color{}
+	if hex != "" {
+		if parsed, err := style.ParseHex(hex); err == nil {
+			accent = style.RGB(parsed.R, parsed.G, parsed.B)
+		}
+	}
+	selectedAccent.Set(accent)
+}
+
+// SelectedAccent returns the custom accent color, or the zero color when unset.
+func SelectedAccent() style.Color {
+	return selectedAccent.Get()
+}
+
 // Select chooses which themes are installed in the window's appearance pair.
 func Select(lightID, darkID string) {
 	if def, ok := ByID(lightID); !ok || def.Theme().Dark {

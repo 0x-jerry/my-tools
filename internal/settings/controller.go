@@ -1,6 +1,9 @@
 package settings
 
-import "sync"
+import (
+	"strings"
+	"sync"
+)
 
 // Controller owns the current preferences and persists changes before
 // publishing them.
@@ -44,6 +47,12 @@ func (c *Controller) DarkTheme() DarkTheme {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.prefs.DarkTheme
+}
+
+func (c *Controller) Accent() AccentColor {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.Accent
 }
 
 func (c *Controller) UpdateFrequency() UpdateFrequency {
@@ -109,6 +118,17 @@ func (c *Controller) SetDarkTheme(theme DarkTheme) error {
 	c.mu.Lock()
 	next := c.prefs
 	next.DarkTheme = theme
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetAccent(accent AccentColor) error {
+	if !accent.valid() {
+		c.fail("无效的主题色选项")
+		return ErrInvalidAccent
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.Accent = AccentColor(strings.ToUpper(string(accent)))
 	return c.saveLocked(next)
 }
 

@@ -10,6 +10,7 @@ import (
 // ApplyTheme maps saved preferences to MyGo's app-wide appearance and palettes.
 func ApplyTheme(prefs settings.Preferences) {
 	components.SelectThemes(lightThemeID(prefs.LightTheme), darkThemeID(prefs.DarkTheme))
+	components.SelectAccent(string(prefs.Accent))
 	mygo.Theme.SetSource(themeSource(prefs.Theme))
 }
 

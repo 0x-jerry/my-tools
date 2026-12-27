@@ -55,6 +55,13 @@ func TestSettingsPageShowsThreeThemePaletteOptions(t *testing.T) {
 	if lightGroup.UnclippedBounds.X+lightGroup.UnclippedBounds.W >= darkGroup.UnclippedBounds.X {
 		t.Fatalf("light themes should be left of dark themes: light=%+v dark=%+v", lightGroup.UnclippedBounds, darkGroup.UnclippedBounds)
 	}
+	accentGroup, ok := tt.AccessByRole(ui.RoleRadioGroup, "主题色选择")
+	if !ok || accentGroup.UnclippedBounds.W <= 0 {
+		t.Fatal("accent color selector not found")
+	}
+	if accentGroup.UnclippedBounds.Y <= lightGroup.UnclippedBounds.Y {
+		t.Fatalf("accent colors should be below theme choices: accent=%+v light=%+v", accentGroup.UnclippedBounds, lightGroup.UnclippedBounds)
+	}
 	for label, want := range map[string]bool{
 		"浅色标准": true,
 		"浅色米色": false,
@@ -67,6 +74,30 @@ func TestSettingsPageShowsThreeThemePaletteOptions(t *testing.T) {
 		if info.UnclippedBounds.W < 100 || info.UnclippedBounds.H < 60 {
 			t.Fatalf("%s preview tile too small: %+v", label, info.UnclippedBounds)
 		}
+	}
+}
+
+func TestSettingsPageSelectsAccentColor(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("米色") && tt.HasText("标准")
+	})
+	if err := tt.Click("蓝色"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "saved accent", func() bool {
+		return ctrl.Accent() == appsettings.AccentColor("#4DABF7")
+	})
+	if info, ok := tt.AccessByRole(ui.RoleRadio, "蓝色"); !ok || !info.Checked {
+		t.Fatalf("accent option not checked: %+v", info)
+	}
+	saved, err := store.Load()
+	if err != nil || saved.Accent != appsettings.AccentColor("#4DABF7") {
+		t.Fatalf("saved = %+v, %v", saved, err)
 	}
 }
 

@@ -3,6 +3,7 @@ package settings
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -32,10 +33,14 @@ const (
 	DarkThemeStandard DarkTheme = "dark"
 )
 
+// AccentColor is an optional custom accent color as #RRGGBB.
+type AccentColor string
+
 var (
 	ErrInvalidTheme      = errors.New("settings: invalid theme")
 	ErrInvalidLightTheme = errors.New("settings: invalid light theme")
 	ErrInvalidDarkTheme  = errors.New("settings: invalid dark theme")
+	ErrInvalidAccent     = errors.New("settings: invalid accent color")
 )
 
 // UpdateFrequency selects how often the app checks for updates in the background.
@@ -54,6 +59,7 @@ type Preferences struct {
 	Theme           Theme           `json:"theme"`
 	LightTheme      LightTheme      `json:"lightTheme,omitempty"`
 	DarkTheme       DarkTheme       `json:"darkTheme,omitempty"`
+	Accent          AccentColor     `json:"accent,omitempty"`
 	UpdateFrequency UpdateFrequency `json:"updateFrequency,omitempty"`
 }
 
@@ -76,6 +82,22 @@ func (t LightTheme) valid() bool {
 
 func (t DarkTheme) valid() bool {
 	return t == DarkThemeStandard
+}
+
+func (c AccentColor) valid() bool {
+	if c == "" {
+		return true
+	}
+	if len(c) != 7 || c[0] != '#' {
+		return false
+	}
+	for i := 1; i < len(c); i++ {
+		d := c[i]
+		if !('0' <= d && d <= '9' || 'A' <= d && d <= 'F' || 'a' <= d && d <= 'f') {
+			return false
+		}
+	}
+	return true
 }
 
 func (f UpdateFrequency) valid() bool {
@@ -119,6 +141,10 @@ func normalizePreferences(p Preferences) (Preferences, error) {
 	if !p.DarkTheme.valid() {
 		return DefaultPreferences(), fmt.Errorf("unknown dark theme %q", p.DarkTheme)
 	}
+	if !p.Accent.valid() {
+		return DefaultPreferences(), fmt.Errorf("unknown accent color %q", p.Accent)
+	}
+	p.Accent = AccentColor(strings.ToUpper(string(p.Accent)))
 	if p.UpdateFrequency == "" {
 		p.UpdateFrequency = UpdateFrequencyDaily
 	}

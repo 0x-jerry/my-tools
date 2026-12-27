@@ -35,7 +35,11 @@ func TestThemeDefinitions(t *testing.T) {
 func resetSelection(t *testing.T) {
 	t.Helper()
 	Select(IDLight, IDDark)
-	t.Cleanup(func() { Select(IDLight, IDDark) })
+	SelectAccentHex("")
+	t.Cleanup(func() {
+		Select(IDLight, IDDark)
+		SelectAccentHex("")
+	})
 }
 
 func TestInstallAnimatesThemeChange(t *testing.T) {
@@ -239,5 +243,32 @@ func TestBeigeThemeRapidSwitchSettlesOnLatest(t *testing.T) {
 	tt.Advance(3 * time.Second)
 	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
 		t.Fatalf("rapid switch settled on %+v", got)
+	}
+}
+
+func TestInstallCustomAccentColor(t *testing.T) {
+	resetSelection(t)
+	SelectAccentHex("#ff8787")
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.Palette.Accent),
+		)).Children(func() {})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	want := style.RGB(0xff, 0x87, 0x87)
+	if got := ctx.Theme().Accent; got != want {
+		t.Fatalf("accent = %v, want %v", got, want)
+	}
+	SelectAccentHex("")
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme().Accent; got == want {
+		t.Fatalf("cleared accent stayed %v", got)
 	}
 }
