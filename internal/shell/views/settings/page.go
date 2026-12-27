@@ -11,10 +11,14 @@ import (
 func Page(ctrl *appsettings.Controller) func() {
 	return func() {
 		theme := ui.NewSignal(string(ctrl.Theme()))
+		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
 		unwatch := ctrl.Watch(func() {
 			if value := string(ctrl.Theme()); value != theme.Peek() {
 				theme.Set(value)
+			}
+			if value := string(ctrl.UpdateFrequency()); value != frequency.Peek() {
+				frequency.Set(value)
 			}
 			if value := ctrl.Message(); value != message.Peek() {
 				message.Set(value)
@@ -29,7 +33,14 @@ func Page(ctrl *appsettings.Controller) func() {
 				theme.Set(string(ctrl.Theme()))
 			}
 		})
-
+		ui.Watch(frequency.Get, func(value, _ string) {
+			if string(ctrl.UpdateFrequency()) == value {
+				return
+			}
+			if err := ctrl.SetUpdateFrequency(appsettings.UpdateFrequency(value)); err != nil {
+				frequency.Set(string(ctrl.UpdateFrequency()))
+			}
+		})
 		components.PageScroll(func() {
 			components.PageHeader(components.PageHeaderProps{
 				Title:    "设置",
@@ -40,25 +51,58 @@ func Page(ctrl *appsettings.Controller) func() {
 				Gap:       components.SpaceMedium,
 			}, func() {
 				components.Card(func() {
-					components.Text("外观", components.TextHeading)
-					components.Text("主题会立即应用并保存，下次启动继续使用。", components.TextMuted)
-					components.Field(components.FieldProps{
-						Label: "主题",
-						Children: func() {
+					components.Row(components.Layout{
+						FillWidth: true,
+						Gap:       components.SpaceLarge,
+					}, func() {
+						components.Column(components.Layout{
+							Grow: true,
+							Gap:  components.SpaceSmall,
+						}, func() {
+							components.Text("外观", components.TextHeading)
+							components.Text("主题会立即应用并保存，下次启动继续使用。", components.TextMuted)
+						})
+						components.Segmented(components.SegmentedProps{
+							Value: theme,
+							Label: "主题选择",
+							Options: []components.SegmentedOption{
+								{Value: string(appsettings.ThemeSystem), Label: "跟随系统"},
+								{Value: string(appsettings.ThemeLight), Label: "浅色"},
+								{Value: string(appsettings.ThemeDark), Label: "深色"},
+							},
+						})
+					})
+				})
+				components.Card(func() {
+					components.Row(components.Layout{
+						FillWidth: true,
+						Gap:       components.SpaceLarge,
+					}, func() {
+						components.Column(components.Layout{
+							Grow: true,
+							Gap:  components.SpaceSmall,
+						}, func() {
+							components.Text("更新", components.TextHeading)
+							components.Text("自动检查更新会在后台运行；频率修改后下次启动生效。", components.TextMuted)
+						})
+						components.Column(components.Layout{
+							Gap: components.SpaceSmall,
+						}, func() {
 							components.CustomSelect(components.CustomSelectProps{
-								Value: theme,
-								Label: "主题选择",
+								Value:    frequency,
+								Label:    "更新频率选择",
+								MinWidth: 180,
 								Options: []components.SelectOption{
-									{Value: string(appsettings.ThemeSystem), Label: "跟随系统"},
-									{Value: string(appsettings.ThemeLight), Label: "浅色"},
-									{Value: string(appsettings.ThemeDark), Label: "深色"},
+									{Value: string(appsettings.UpdateFrequencyDaily), Label: "每天"},
+									{Value: string(appsettings.UpdateFrequencyWeekly), Label: "每周"},
+									{Value: string(appsettings.UpdateFrequencyMonthly), Label: "每月"},
 								},
 							})
-						},
+						})
 					})
-					ui.Show(func() bool { return message.Get() != "" }, func() {
-						components.Alert(func() string { return message.Get() }, components.AlertError)
-					})
+				})
+				ui.Show(func() bool { return message.Get() != "" }, func() {
+					components.Alert(func() string { return message.Get() }, components.AlertError)
 				})
 			})
 		})

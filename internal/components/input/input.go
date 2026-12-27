@@ -116,6 +116,89 @@ func Select(p SelectProps) ui.Element {
 	return el.Style(selectStyle(t))
 }
 
+// SegmentedOption is one choice of a Segmented control.
+type SegmentedOption struct {
+	Value string
+	Label string
+}
+
+// SegmentedProps describes a segmented control bound to a string signal.
+type SegmentedProps struct {
+	Value   *ui.Signal[string]
+	Label   string
+	Options []SegmentedOption
+}
+
+func segmentedIndex(options []SegmentedOption, value string) int {
+	for i, option := range options {
+		if option.Value == value {
+			return i
+		}
+	}
+	return 0
+}
+
+// Segmented renders a segmented control for string choices.
+func Segmented(p SegmentedProps) ui.Element {
+	labels := make([]string, len(p.Options))
+	for i, option := range p.Options {
+		labels[i] = option.Label
+	}
+	selected := ui.NewSignal(segmentedIndex(p.Options, p.Value.Peek()))
+	ui.Watch(selected.Get, func(index, _ int) {
+		if index < 0 || index >= len(p.Options) {
+			return
+		}
+		if value := p.Options[index].Value; value != p.Value.Peek() {
+			p.Value.Set(value)
+		}
+	})
+	ui.WatchFunc(p.Value.Get, func(value, _ string) {
+		if want := segmentedIndex(p.Options, value); want != selected.Peek() {
+			selected.Set(want)
+		}
+	}, nil)
+	t := theme.T()
+	parts := ui.SegmentedBase(selected)
+	parts.Group.Label(p.Label).Style(style.Of(
+		style.Direction(style.Horizontal),
+		style.Align(style.Stretch),
+		style.Padding(2),
+		style.Gap(2),
+		style.Radius(t.Radius),
+		style.NoShrink(true),
+		style.Background(style.Palette.Background),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+	))
+	parts.Group.Children(func() {
+		for _, label := range labels {
+			parts.Segment().Style(style.Of(
+				style.Direction(style.Horizontal),
+				style.Align(style.Center),
+				style.Justify(style.Center),
+				style.Padding(4, 12),
+				style.Radius(t.Radius-2),
+				style.NoShrink(true),
+				style.BorderWidth(1),
+				style.BorderColor(style.Transparent),
+				style.Background(style.Transparent),
+				style.TextColor(style.Palette.TextMuted),
+				style.Hover(style.TextColor(style.Palette.Text)),
+				style.Checked(
+					style.Background(style.Palette.Surface),
+					style.BorderColor(style.Palette.Border),
+					style.TextColor(style.Palette.Text),
+					style.FontWeight(style.Medium),
+				),
+			)).Label(label).Children(func() {
+				ui.Text(label).Style(style.Of(style.SingleLine(true)))
+			})
+		}
+	})
+	return parts.Group
+}
+
 // FieldProps wraps a control with a visible label and optional error text.
 type FieldProps struct {
 	Label    string

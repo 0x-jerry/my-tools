@@ -15,15 +15,22 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load missing: %v", err)
 	}
-	if got.Theme != ThemeSystem {
-		t.Fatalf("default theme = %q", got.Theme)
+	if got.Theme != ThemeSystem || got.UpdateFrequency != UpdateFrequencyDaily {
+		t.Fatalf("defaults = %+v", got)
 	}
 	if err := store.Save(Preferences{Theme: ThemeDark}); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	got, err = store.Load()
-	if err != nil || got.Theme != ThemeDark {
+	if err != nil || got.Theme != ThemeDark || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("reload = %+v, %v", got, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"dark"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = store.Load()
+	if err != nil || got.Theme != ThemeDark || got.UpdateFrequency != UpdateFrequencyDaily {
+		t.Fatalf("old settings load = %+v, %v", got, err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, fileName), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
@@ -38,6 +45,13 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	got, err = store.Load()
 	if err == nil || got.Theme != ThemeSystem {
 		t.Fatalf("unknown load = %+v, %v", got, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"dark","updateFrequency":"yearly"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = store.Load()
+	if err == nil || got.Theme != ThemeSystem || got.UpdateFrequency != UpdateFrequencyDaily {
+		t.Fatalf("unknown frequency load = %+v, %v", got, err)
 	}
 }
 
@@ -94,5 +108,60 @@ func TestControllerOnlyPublishesSavedTheme(t *testing.T) {
 	}
 	if bad.Theme() != ThemeLight || bad.Message() == "" || badCalls != 1 {
 		t.Fatalf("failed save state theme=%q message=%q calls=%d", bad.Theme(), bad.Message(), badCalls)
+	}
+}
+
+func TestUpdateFrequencyDuration(t *testing.T) {
+	cases := map[UpdateFrequency]int{
+		UpdateFrequencyDaily:   24,
+		UpdateFrequencyWeekly:  7 * 24,
+		UpdateFrequencyMonthly: 30 * 24,
+	}
+	for frequency, hours := range cases {
+		if got := frequency.Duration(); got.Hours() != float64(hours) {
+			t.Errorf("%s duration = %v, want %dh", frequency, got, hours)
+		}
+	}
+}
+
+func TestControllerUpdatePreferencesPreserveAndPublish(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	ctrl := NewController(store, DefaultPreferences())
+	calls := 0
+	off := ctrl.Watch(func() { calls++ })
+	defer off()
+
+	if err := ctrl.SetTheme(ThemeDark); err != nil {
+		t.Fatalf("set theme: %v", err)
+	}
+	if err := ctrl.SetUpdateFrequency(UpdateFrequencyWeekly); err != nil {
+		t.Fatalf("set frequency: %v", err)
+	}
+	if ctrl.Theme() != ThemeDark || ctrl.UpdateFrequency() != UpdateFrequencyWeekly || ctrl.Message() != "" || calls != 2 {
+		t.Fatalf("state theme=%q frequency=%q message=%q calls=%d", ctrl.Theme(), ctrl.UpdateFrequency(), ctrl.Message(), calls)
+	}
+	saved, err := store.Load()
+	if err != nil || saved.Theme != ThemeDark || saved.UpdateFrequency != UpdateFrequencyWeekly {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+
+	if err := ctrl.SetUpdateFrequency(UpdateFrequency("yearly")); !errors.Is(err, ErrInvalidUpdateFrequency) {
+		t.Fatalf("invalid frequency err = %v", err)
+	}
+	if ctrl.UpdateFrequency() != UpdateFrequencyWeekly || ctrl.Message() == "" || calls != 3 {
+		t.Fatalf("invalid state frequency=%q message=%q calls=%d", ctrl.UpdateFrequency(), ctrl.Message(), calls)
+	}
+
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.WriteFile(blocked, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	bad := NewController(NewStore(blocked), Preferences{Theme: ThemeLight, UpdateFrequency: UpdateFrequencyMonthly})
+	if err := bad.SetUpdateFrequency(UpdateFrequencyDaily); err == nil {
+		t.Fatal("expected save failure")
+	}
+	if bad.UpdateFrequency() != UpdateFrequencyMonthly || bad.Theme() != ThemeLight || bad.Message() == "" {
+		t.Fatalf("failed state theme=%q frequency=%q message=%q", bad.Theme(), bad.UpdateFrequency(), bad.Message())
 	}
 }

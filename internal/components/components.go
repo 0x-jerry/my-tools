@@ -164,10 +164,13 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 
 type TextInputProps = input.TextInputProps
 type SelectProps = input.SelectProps
+type SegmentedOption = input.SegmentedOption
+type SegmentedProps = input.SegmentedProps
 type FieldProps = input.FieldProps
 
 func TextInput(p TextInputProps) ui.Element { return input.TextInput(p) }
 func Select(p SelectProps) ui.Element       { return input.Select(p) }
+func Segmented(p SegmentedProps) ui.Element { return input.Segmented(p) }
 func Field(p FieldProps) ui.Element         { return input.Field(p) }
 
 // Alert / Empty

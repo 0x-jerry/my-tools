@@ -14,11 +14,12 @@ type SelectOption struct {
 
 // CustomSelectProps describes a styled select bound to a string signal.
 type CustomSelectProps struct {
-	Value   *ui.Signal[string]
-	Options []SelectOption
-	Label   string
-	Top     bool
-	Compact bool
+	Value    *ui.Signal[string]
+	Options  []SelectOption
+	Label    string
+	Top      bool
+	Compact  bool
+	MinWidth float32
 }
 
 func selectedOptionLabel(options []SelectOption, value string) string {
@@ -45,7 +46,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		paddingX = 7
 		fontSize = 11
 	}
-	trigger := sel.Trigger.Label(p.Label).Style(style.Of(
+	attrs := []style.Attr{
 		style.Width(style.Fill),
 		style.Height(height),
 		style.PaddingX(paddingX),
@@ -61,7 +62,11 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(style.BorderColor(style.Palette.Accent)),
-	))
+	}
+	if p.MinWidth > 0 {
+		attrs = append(attrs, style.MinWidth(p.MinWidth))
+	}
+	trigger := sel.Trigger.Label(p.Label).Style(style.Of(attrs...))
 	trigger.Children(func() {
 		ui.Text(func() string { return selectedOptionLabel(p.Options, p.Value.Get()) }).Style(style.Of(
 			style.Grow(1),
@@ -119,6 +124,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 			item.Children(func() {
 				ui.Text(opt.Label).Style(style.Of(
 					style.FontSize(12),
+					style.NoWrap(true),
 					style.TextColor(style.Palette.Text),
 					style.When(func() bool { return p.Value.Get() == opt.Value },
 						style.TextColor(style.Palette.Accent),

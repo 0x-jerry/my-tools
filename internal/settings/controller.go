@@ -28,6 +28,12 @@ func (c *Controller) Theme() Theme {
 	return c.prefs.Theme
 }
 
+func (c *Controller) UpdateFrequency() UpdateFrequency {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.UpdateFrequency
+}
+
 func (c *Controller) Message() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -35,7 +41,7 @@ func (c *Controller) Message() string {
 }
 
 // Watch registers a change callback and returns a function that removes
-// only this callback. Callbacks run on the goroutine that calls SetTheme.
+// only this callback. Callbacks run on the goroutine that calls a setter.
 func (c *Controller) Watch(fn func()) func() {
 	if fn == nil {
 		return func() {}
@@ -57,21 +63,46 @@ func (c *Controller) Watch(fn func()) func() {
 
 func (c *Controller) SetTheme(theme Theme) error {
 	if !theme.valid() {
-		c.mu.Lock()
-		c.message = "无效的主题选项"
-		c.mu.Unlock()
-		c.notify()
+		c.fail("无效的主题选项")
 		return ErrInvalidTheme
 	}
 	c.mu.Lock()
-	err := c.store.Save(Preferences{Theme: theme})
+	next := c.prefs
+	next.Theme = theme
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetUpdateFrequency(frequency UpdateFrequency) error {
+	if !frequency.valid() {
+		c.fail("无效的更新频率选项")
+		return ErrInvalidUpdateFrequency
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.UpdateFrequency = frequency
+	return c.saveLocked(next)
+}
+
+func (c *Controller) fail(message string) {
+	c.mu.Lock()
+	c.message = message
+	c.mu.Unlock()
+	c.notify()
+}
+
+// saveLocked persists next and publishes it. c.mu must be held.
+func (c *Controller) saveLocked(next Preferences) error {
+	normalized, err := normalizePreferences(next)
+	if err == nil {
+		err = c.store.Save(normalized)
+	}
 	if err != nil {
 		c.message = "保存设置失败：" + err.Error()
 		c.mu.Unlock()
 		c.notify()
 		return err
 	}
-	c.prefs = Preferences{Theme: theme}
+	c.prefs = normalized
 	c.message = ""
 	c.mu.Unlock()
 	c.notify()

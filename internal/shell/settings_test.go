@@ -31,10 +31,6 @@ func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
 	waitUI(t, tt, "settings page", func() bool {
 		return tt.HasText("外观") && tt.HasText("跟随系统")
 	})
-	if err := tt.Click("主题选择"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, tt, "dark option", func() bool { return tt.HasText("深色") })
 	if err := tt.Click("深色"); err != nil {
 		t.Fatal(err)
 	}

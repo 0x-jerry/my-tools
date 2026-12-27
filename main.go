@@ -28,8 +28,6 @@ func newToolRegistry() (*tool.Registry, error) {
 }
 
 func main() {
-	mygo.Use(updater.Plugin)
-
 	stopLogging := func() {}
 	if dir, pathErr := mygo.App.Path(mygo.PathLogs); pathErr != nil {
 		log.Printf("logging disabled: %v", pathErr)
@@ -51,6 +49,9 @@ func main() {
 		log.Printf("settings: %v", err)
 		prefs = settings.DefaultPreferences()
 	}
+	mygo.Use(updater.New(updater.Options{
+		Interval: prefs.UpdateFrequency.Duration(),
+	}))
 	shell.ApplyTheme(prefs.Theme)
 	settingsCtrl := settings.NewController(settingsStore, prefs)
 

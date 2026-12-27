@@ -45,16 +45,12 @@ func TestSettingsPageChangesThemeAndPersists(t *testing.T) {
 	waitFor(t, tt, "settings page", func() bool {
 		return tt.HasText("设置") && tt.HasText("跟随系统")
 	})
-	if err := tt.Click("主题选择"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "theme options", func() bool { return tt.HasText("深色") && tt.HasText("浅色") })
 	if err := tt.Click("深色"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, tt, "saved theme", func() bool { return ctrl.Theme() == appsettings.ThemeDark })
-	if !tt.HasText("深色") {
-		t.Fatalf("selected theme not shown: %v", tt.Texts())
+	if info, ok := tt.AccessByRole(ui.RoleRadio, "深色"); !ok || !info.Checked {
+		t.Fatalf("selected theme not shown: %+v", info)
 	}
 	saved, err := store.Load()
 	if err != nil || saved.Theme != appsettings.ThemeDark {
@@ -72,10 +68,6 @@ func TestSettingsPageKeepsThemeOnSaveFailure(t *testing.T) {
 	tt := openPage(t, ctrl)
 
 	waitFor(t, tt, "settings page", func() bool { return tt.HasText("浅色") })
-	if err := tt.Click("主题选择"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "theme options", func() bool { return tt.HasText("深色") })
 	if err := tt.Click("深色"); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +75,96 @@ func TestSettingsPageKeepsThemeOnSaveFailure(t *testing.T) {
 	if ctrl.Theme() != appsettings.ThemeLight {
 		t.Fatalf("theme changed to %q after failed save", ctrl.Theme())
 	}
-	if !tt.HasText("浅色") {
-		t.Fatalf("old theme not shown: %v", tt.Texts())
+	if info, ok := tt.AccessByRole(ui.RoleRadio, "浅色"); !ok || !info.Checked {
+		t.Fatalf("old theme not shown: %+v", info)
+	}
+}
+
+func TestSettingsPageChangesUpdatePreferencesAndPersists(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("更新") && tt.HasText("每天")
+	})
+	if err := tt.Click("更新频率选择"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "frequency options", func() bool { return tt.HasText("每周") && tt.HasText("每月") })
+	if err := tt.Click("每周"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "saved frequency", func() bool {
+		return ctrl.UpdateFrequency() == appsettings.UpdateFrequencyWeekly
+	})
+	saved, err := store.Load()
+	if err != nil || saved.UpdateFrequency != appsettings.UpdateFrequencyWeekly {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+}
+
+func TestSettingsPageKeepsUpdatePreferencesOnSaveFailure(t *testing.T) {
+	dir := t.TempDir()
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.WriteFile(blocked, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ctrl := appsettings.NewController(appsettings.NewStore(blocked), appsettings.Preferences{
+		Theme:           appsettings.ThemeLight,
+		UpdateFrequency: appsettings.UpdateFrequencyMonthly,
+	})
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool { return tt.HasText("每月") })
+	if err := tt.Click("更新频率选择"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "frequency options", func() bool { return tt.HasText("每天") })
+	if err := tt.Click("每天"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "save error", func() bool { return ctrl.Message() != "" && tt.HasText(ctrl.Message()) })
+	if ctrl.UpdateFrequency() != appsettings.UpdateFrequencyMonthly {
+		t.Fatalf("frequency changed to %q after failed save", ctrl.UpdateFrequency())
+	}
+	if !tt.HasText("每月") {
+		t.Fatalf("old frequency not shown: %v", tt.Texts())
+	}
+}
+
+func TestSettingsPageUsesRowLayoutWithControlsOnRight(t *testing.T) {
+	dir := t.TempDir()
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("外观") && tt.HasText("更新") && tt.HasText("每天")
+	})
+	appearance, ok := tt.Find("外观")
+	if !ok {
+		t.Fatal("appearance title not found")
+	}
+	themeGroup, ok := tt.AccessByRole(ui.RoleRadioGroup, "主题选择")
+	if !ok {
+		t.Fatal("theme segmented control not found")
+	}
+	if appearance.X+appearance.W >= themeGroup.UnclippedBounds.X {
+		t.Fatalf("theme control not on the right: title=%+v control=%+v", appearance, themeGroup.UnclippedBounds)
+	}
+	update, ok := tt.Find("更新")
+	if !ok {
+		t.Fatal("update title not found")
+	}
+	frequency, ok := tt.AccessNamed("更新频率选择")
+	if !ok {
+		t.Fatal("frequency select not found")
+	}
+	if update.X+update.W >= frequency.UnclippedBounds.X {
+		t.Fatalf("update control not on the right: title=%+v select=%+v", update, frequency.UnclippedBounds)
+	}
+	if frequency.UnclippedBounds.W < 180 {
+		t.Fatalf("frequency select too narrow: %+v", frequency.UnclippedBounds)
 	}
 }
