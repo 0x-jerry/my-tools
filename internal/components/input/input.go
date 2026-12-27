@@ -1,6 +1,8 @@
 package input
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -160,7 +162,14 @@ func Segmented(p SegmentedProps) ui.Element {
 	}, nil)
 	t := theme.T()
 	parts := ui.SegmentedBase(selected)
+	slideX := ui.NewAnimated(0, ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond}})
+	slideY := ui.NewAnimated(0, ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond}})
+	slideW := ui.NewAnimated(0, ui.Animation{Spring: ui.SpringOptions{Duration: 260 * time.Millisecond}})
+	slideH := ui.NewSignal(float32(0))
+	slideShown := ui.NewSignal(false)
+	var segments []ui.Element
 	parts.Group.Label(p.Label).Style(style.Of(
+		style.Position(style.Relative),
 		style.Direction(style.Horizontal),
 		style.Align(style.Stretch),
 		style.Padding(2),
@@ -172,8 +181,29 @@ func Segmented(p SegmentedProps) ui.Element {
 		style.BorderColor(style.Palette.Border),
 	))
 	parts.Group.Children(func() {
+		ui.Box().Label("分段选中背景").AccessHidden(true).IgnoreInput(true).Style(style.Of(
+			style.Position(style.Absolute),
+			style.Left(0),
+			style.Top(0),
+			style.Background(style.Palette.Surface),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Radius(t.Radius),
+			style.Dynamic(func() style.Attr {
+				opacity := float32(0)
+				if slideShown.Get() {
+					opacity = 1
+				}
+				return style.Of(
+					style.Width(slideW.Get()),
+					style.Height(slideH.Get()),
+					style.Opacity(opacity),
+				)
+			}),
+			ui.LivePose(ui.AnimatedPose{X: slideX, Y: slideY}),
+		))
 		for _, label := range labels {
-			parts.Segment().Style(style.Of(
+			segment := parts.Segment().Style(style.Of(
 				style.Direction(style.Horizontal),
 				style.Align(style.Center),
 				style.Justify(style.Center),
@@ -186,14 +216,64 @@ func Segmented(p SegmentedProps) ui.Element {
 				style.TextColor(style.Palette.TextMuted),
 				style.Hover(style.TextColor(style.Palette.Text)),
 				style.Checked(
-					style.Background(style.Palette.Surface),
-					style.BorderColor(style.Palette.Border),
 					style.TextColor(style.Palette.Text),
 					style.FontWeight(style.Medium),
 				),
 			)).Label(label).Children(func() {
 				ui.Text(label).Style(style.Of(style.SingleLine(true)))
 			})
+			segments = append(segments, segment)
+		}
+	})
+	first := true
+	ui.AfterFrame(func() {
+		if len(segments) == 0 {
+			if slideShown.Peek() {
+				slideShown.Set(false)
+			}
+			return
+		}
+		groupRect := parts.Group.LayoutBounds()
+		if groupRect.W <= 0 || groupRect.H <= 0 {
+			return
+		}
+		index := selected.Peek()
+		if index < 0 || index >= len(segments) {
+			if slideShown.Peek() {
+				slideShown.Set(false)
+			}
+			return
+		}
+		segment := segments[index]
+		if !segment.Valid() {
+			return
+		}
+		box := segment.LayoutBounds()
+		if box.W <= 0 || box.H <= 0 {
+			return
+		}
+		x, y := box.X-groupRect.X-1, box.Y-groupRect.Y-1
+		if slideH.Peek() != box.H {
+			slideH.Set(box.H)
+		}
+		if !slideShown.Peek() {
+			slideShown.Set(true)
+		}
+		if first {
+			slideX.Jump(x)
+			slideY.Jump(y)
+			slideW.Jump(box.W)
+			first = false
+			return
+		}
+		if slideX.Target() != x {
+			slideX.Set(x)
+		}
+		if slideY.Target() != y {
+			slideY.Set(y)
+		}
+		if slideW.Target() != box.W {
+			slideW.Set(box.W)
 		}
 	})
 	return parts.Group
