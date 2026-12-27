@@ -1,7 +1,6 @@
 package pagination
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 
@@ -9,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/select_custom"
 	"my-tools/internal/components/theme"
 )
@@ -50,7 +50,7 @@ func Pagination(p PaginationProps) ui.Element {
 				style.Gap(6),
 				style.Align(style.Center),
 			)).Children(func() {
-				ui.Text("每页").Style(style.Of(
+				ui.Text(language.M().PaginationPerPage()).Style(style.Of(
 					style.FontSize(theme.TextSize(11)),
 					style.TextColor(style.Palette.TextMuted),
 					style.NoWrap(true),
@@ -58,13 +58,13 @@ func Pagination(p PaginationProps) ui.Element {
 				ui.Box().Style(style.Of(style.Width(78))).Children(func() {
 					selectcustom.CustomSelect(selectcustom.CustomSelectProps{
 						Value:   p.PageSize,
-						Label:   "每页条数",
+						Label:   language.M().PaginationPageSizeLabel(),
 						Compact: true,
 						Top:     true,
 						Options: []selectcustom.SelectOption{
-							{Value: "10", Label: "10 条"},
-							{Value: "20", Label: "20 条"},
-							{Value: "50", Label: "50 条"},
+							{Value: "10", Label: language.M().PaginationPageSizeOption(10)},
+							{Value: "20", Label: language.M().PaginationPageSizeOption(20)},
+							{Value: "50", Label: language.M().PaginationPageSizeOption(50)},
 						},
 					})
 				})
@@ -75,7 +75,7 @@ func Pagination(p PaginationProps) ui.Element {
 			style.Align(style.Center),
 		)).Children(func() {
 			button.IconButton(button.IconButtonProps{
-				Label:    "上一页",
+				Label:    language.M().PaginationPrevious(),
 				Icon:     icons.ChevronLeft,
 				Size:     26,
 				Disabled: func() bool { return p.Page.Get() <= 1 },
@@ -94,7 +94,7 @@ func Pagination(p PaginationProps) ui.Element {
 			}, slices.Equal)
 			ui.For(pages, func(n int) int { return n }, func(n int) {
 				selected := func() bool { return p.Page.Get() == n }
-				btn := ui.ButtonBase().Label(fmt.Sprintf("第 %d 页", n)).Style(style.Of(
+				btn := ui.ButtonBase().Label(language.M().PaginationPage(n)).Style(style.Of(
 					style.MinWidth(26),
 					style.Height(26),
 					style.PaddingX(6),
@@ -131,7 +131,7 @@ func Pagination(p PaginationProps) ui.Element {
 				})
 			})
 			button.IconButton(button.IconButtonProps{
-				Label: "下一页",
+				Label: language.M().PaginationNext(),
 				Icon:  icons.ChevronRight,
 				Size:  26,
 				Disabled: func() bool {

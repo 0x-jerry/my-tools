@@ -1,7 +1,6 @@
 package vocab
 
 import (
-	"fmt"
 	"strings"
 	"sync/atomic"
 
@@ -10,6 +9,7 @@ import (
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
+	"my-tools/locales"
 )
 
 type vocabSignals struct {
@@ -36,6 +36,7 @@ type vocabPage struct {
 
 	sig vocabSignals
 
+	adapters        []vocab.AdapterOption
 	adapterOpts     []components.SelectOption
 	lastAudioKey    string
 	ignoreSelection int64
@@ -72,9 +73,7 @@ func newVocabPage(ctrl *vocab.Controller, confirm components.ConfirmHandler, aud
 		audio:   audio,
 		sig:     newVocabSignals(initial),
 	}
-	for _, a := range initial.Adapters {
-		p.adapterOpts = append(p.adapterOpts, components.SelectOption{Value: a.ID, Label: a.Name})
-	}
+	p.adapters = append([]vocab.AdapterOption(nil), initial.Adapters...)
 	p.sig.paged = ui.NewMemoFunc(p.slicePage, pageEqual)
 	return p
 }
@@ -153,21 +152,25 @@ func Vocab(ctrl *vocab.Controller, confirm components.ConfirmHandler, audio tool
 			return w
 		}
 
-		components.Page(func() {
-			components.PageHeader(components.PageHeaderProps{
-				Title:    "生词本",
-				Subtitle: "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
-				Meta:     p.countLabel,
-				MetaIcon: components.NotebookPenIcon(),
-			})
-			components.Row(components.Layout{
-				Fill:    true,
-				Grow:    true,
-				GapPX:   14,
-				Stretch: true,
-			}, func() {
-				p.listCard()
-				p.editorCard(width)
+		ui.DynamicOn(components.SelectedLanguage, func(string) {
+			m := components.Messages()
+			p.adapterOpts = p.adapterOptions(m)
+			components.Page(func() {
+				components.PageHeader(components.PageHeaderProps{
+					Title:    m.VocabTitle(),
+					Subtitle: m.VocabSummary(),
+					Meta:     p.countLabel,
+					MetaIcon: components.NotebookPenIcon(),
+				})
+				components.Row(components.Layout{
+					Fill:    true,
+					Grow:    true,
+					GapPX:   14,
+					Stretch: true,
+				}, func() {
+					p.listCard()
+					p.editorCard(width)
+				})
 			})
 		})
 	}
@@ -209,14 +212,35 @@ func (p *vocabPage) apply(s vocab.State) {
 	p.clampPage()
 }
 
+func (p *vocabPage) adapterOptions(m locales.Messages) []components.SelectOption {
+	options := make([]components.SelectOption, 0, len(p.adapters))
+	for _, a := range p.adapters {
+		options = append(options, components.SelectOption{Value: a.ID, Label: localizedAdapterName(a.ID, a.Name, m)})
+	}
+	return options
+}
+
+func localizedAdapterName(id, name string, m locales.Messages) string {
+	switch id {
+	case "freedict-en":
+		return m.DictFreeDictionary()
+	case "wiktionary-zh":
+		return m.DictHwxnet()
+	case "qianp-zh":
+		return m.DictQianp()
+	}
+	return name
+}
+
 func (p *vocabPage) countLabel() string {
+	m := components.Messages()
 	st := p.sig.snap.Get()
 	total := len(p.sig.allEntries.Get())
 	matched := len(p.sig.entries.Get())
 	if strings.TrimSpace(st.Query) != "" || st.Date != "" {
-		return fmt.Sprintf("%d / %d 条词条", matched, total)
+		return m.VocabCountFiltered(matched, total)
 	}
-	return fmt.Sprintf("%d 条词条", total)
+	return m.VocabCountAll(total)
 }
 
 func (p *vocabPage) selectEntry(id int64, done func()) {
@@ -230,9 +254,10 @@ func (p *vocabPage) selectEntry(id int64, done func()) {
 		}
 	}
 	if p.ctrl.Dirty() {
+		m := components.Messages()
 		p.confirm(components.ConfirmRequest{
-			Title:   "放弃未保存的修改",
-			Message: "当前修改尚未保存，确定切换词条吗？",
+			Title:   m.VocabConfirmDiscardTitle(),
+			Message: m.VocabDiscardSwitch(),
 		}, run)
 		return
 	}
@@ -244,9 +269,10 @@ func (p *vocabPage) newDraft() {
 		p.ctrl.NewDraft()
 		return
 	}
+	m := components.Messages()
 	p.confirm(components.ConfirmRequest{
-		Title:   "放弃未保存的修改",
-		Message: "当前修改尚未保存，确定新增词条吗？",
+		Title:   m.VocabConfirmDiscardTitle(),
+		Message: m.VocabDiscardNew(),
 	}, p.ctrl.NewDraft)
 }
 
@@ -259,9 +285,10 @@ func (p *vocabPage) resetDraft() {
 		p.ctrl.CancelEdit()
 		return
 	}
+	m := components.Messages()
 	p.confirm(components.ConfirmRequest{
-		Title:   "放弃未保存的修改",
-		Message: "确定放弃当前修改吗？",
+		Title:   m.VocabConfirmDiscardTitle(),
+		Message: m.VocabDiscardChanges(),
 	}, p.ctrl.CancelEdit)
 }
 
@@ -269,10 +296,11 @@ func (p *vocabPage) deleteSelected() {
 	if !p.ctrl.State().CanDelete {
 		return
 	}
+	m := components.Messages()
 	p.confirm(components.ConfirmRequest{
-		Title:        "删除词条",
-		Message:      "确定删除这条词条吗？删除后无法恢复。",
-		ConfirmLabel: "确认删除",
+		Title:        m.VocabDeleteTitle(),
+		Message:      m.VocabDeleteMessage(),
+		ConfirmLabel: m.VocabDeleteConfirm(),
 		Danger:       true,
 	}, func() {
 		_ = p.ctrl.DeleteSelected()

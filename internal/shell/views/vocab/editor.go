@@ -7,26 +7,27 @@ import (
 )
 
 func (p *vocabPage) editorCard(width func() float32) {
+	m := components.Messages()
 	components.SideCard(width, func() {
 		components.CardHeader(func() {
 			components.Text(func() string {
 				if p.sig.snap.Get().SelectedID == 0 {
-					return "新增词条"
+					return m.VocabNewEntry()
 				}
-				return "编辑词条"
+				return m.VocabEditEntry()
 			}, components.TextHeading)
 			components.Spacer()
 			ui.Show(func() bool { return p.sig.snap.Get().SelectedID != 0 }, func() {
 				components.Row(components.Layout{GapPX: 4}, func() {
 					components.IconButton(components.IconButtonProps{
-						Label:    "上一个词条",
+						Label:    m.VocabPrevEntry(),
 						Icon:     components.ChevronLeftIcon(),
 						Size:     30,
 						Disabled: func() bool { return !p.canGoPrevious() },
 						OnClick:  func() { p.switchEntry(-1) },
 					})
 					components.IconButton(components.IconButtonProps{
-						Label:    "下一个词条",
+						Label:    m.VocabNextEntry(),
 						Icon:     components.ChevronRightIcon(),
 						Size:     30,
 						Disabled: func() bool { return !p.canGoNext() },
@@ -52,12 +53,12 @@ func (p *vocabPage) editorCard(width func() float32) {
 				GapPX:     12,
 			}, func() {
 				components.Field(components.FieldProps{
-					Label: "词条",
+					Label: m.VocabEntryLabel(),
 					Children: func() {
 						components.TextInput(components.TextInputProps{
 							Value:       p.sig.term,
-							Label:       "词条输入框",
-							Placeholder: "输入英文单词或生僻汉字",
+							Label:       m.VocabEntryInputLabel(),
+							Placeholder: m.VocabEntryPlaceholder(),
 							OnChange: func() {
 								p.ctrl.SetTerm(p.sig.term.Peek())
 							},
@@ -68,7 +69,7 @@ func (p *vocabPage) editorCard(width func() float32) {
 					},
 				})
 				components.Field(components.FieldProps{
-					Label: "字典来源",
+					Label: m.VocabDictionarySource(),
 					Children: func() {
 						components.Row(components.Layout{
 							FillWidth: true,
@@ -81,11 +82,11 @@ func (p *vocabPage) editorCard(width func() float32) {
 								components.CustomSelect(components.CustomSelectProps{
 									Value:   p.sig.adapter,
 									Options: p.adapterOpts,
-									Label:   "选择字典来源",
+									Label:   m.VocabChooseSource(),
 								})
 							})
 							components.Button(components.ButtonProps{
-								Label:    "重新查询",
+								Label:    m.VocabRequery(),
 								Variant:  components.ButtonSecondary,
 								Disabled: func() bool { return !p.sig.snap.Get().CanRequery },
 								OnClick:  func() { p.ctrl.Requery() },
@@ -103,7 +104,7 @@ func (p *vocabPage) editorCard(width func() float32) {
 		components.CardFooter(func() {
 			ui.Show(func() bool { return p.sig.snap.Get().SelectedID != 0 }, func() {
 				components.Button(components.ButtonProps{
-					Label:    "删除",
+					Label:    m.VocabDelete(),
 					Variant:  components.ButtonDanger,
 					Disabled: func() bool { return !p.sig.snap.Get().CanDelete },
 					OnClick:  p.deleteSelected,
@@ -111,20 +112,20 @@ func (p *vocabPage) editorCard(width func() float32) {
 			})
 			components.Spacer()
 			components.Button(components.ButtonProps{
-				Label:   "重置",
+				Label:   m.VocabReset(),
 				Variant: components.ButtonGhost,
 				OnClick: p.resetDraft,
 			})
 			ui.Show(func() bool { return p.sig.snap.Get().SelectedID == 0 }, func() {
 				components.Button(components.ButtonProps{
-					Label:    "保存",
+					Label:    m.VocabSave(),
 					Variant:  components.ButtonPrimary,
 					Disabled: func() bool { return !p.sig.snap.Get().CanSave },
 					OnClick:  p.save,
 				})
 			}, func() {
 				components.Button(components.ButtonProps{
-					Label:    "更新",
+					Label:    m.VocabUpdate(),
 					Variant:  components.ButtonPrimary,
 					Disabled: func() bool { return !p.sig.snap.Get().CanSave },
 					OnClick:  p.save,
@@ -135,8 +136,9 @@ func (p *vocabPage) editorCard(width func() float32) {
 }
 
 func (p *vocabPage) actionHint() string {
+	m := components.Messages()
 	if p.sig.snap.Get().SelectedID == 0 {
-		return "确认无误后点击保存。"
+		return m.VocabHintSave()
 	}
-	return "确认无误后点击更新。"
+	return m.VocabHintUpdate()
 }

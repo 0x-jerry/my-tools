@@ -8,6 +8,7 @@ import (
 )
 
 func (p *vocabPage) listCard() {
+	m := components.Messages()
 	components.CardFill(func() {
 		components.Row(components.Layout{
 			Fill:      true,
@@ -20,7 +21,7 @@ func (p *vocabPage) listCard() {
 			PadLeft:   18,
 			GapPX:     10,
 		}, func() {
-			components.Text("词条库", components.TextHeading)
+			components.Text(m.VocabListHeading(), components.TextHeading)
 			components.Row(components.Layout{
 				Wrap:  true,
 				GapPX: 8,
@@ -28,8 +29,8 @@ func (p *vocabPage) listCard() {
 				size := ui.Current().Size()
 				components.SearchInput(components.SearchInputProps{
 					Value:       p.sig.query,
-					Label:       "搜索输入框",
-					Placeholder: "搜索词、读音或释义",
+					Label:       m.VocabSearchLabel(),
+					Placeholder: m.VocabSearchPlaceholder(),
 					Width: func() float32 {
 						if size.Get().Width < 1280 {
 							return 150
@@ -44,10 +45,10 @@ func (p *vocabPage) listCard() {
 				components.DatePicker(components.DatePickerProps{
 					Value: p.sig.date,
 					Dates: func() []string { return p.sig.dates.Get() },
-					Label: "按日期筛选",
+					Label: m.DateFilterLabel(),
 				})
 				components.Button(components.ButtonProps{
-					Label:   "新增",
+					Label:   m.VocabNewButton(),
 					Variant: components.ButtonSecondary,
 					Icon:    components.PlusIcon(),
 					OnClick: p.newDraft,
@@ -69,13 +70,14 @@ func (p *vocabPage) listCard() {
 }
 
 func (p *vocabPage) entryList() {
+	m := components.Messages()
 	components.List(components.ListProps[vocab.Entry, int64]{
 		Items:     p.sig.paged.Get,
 		Key:       func(e vocab.Entry) int64 { return e.ID },
 		Selected:  p.sig.selected,
 		RowLabel:  func(e vocab.Entry) string { return e.Term },
-		Label:     "词条列表",
-		EmptyText: "没有符合条件的词条，试试其他日期或关键词。",
+		Label:     m.VocabListLabel(),
+		EmptyText: m.VocabListEmpty(),
 		OnActivate: func(e vocab.Entry) {
 			if !p.ctrl.Dirty() {
 				p.selectEntry(e.ID, nil)

@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	animatedicon "my-tools/internal/components/animated_icon"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/theme"
 )
 
@@ -40,7 +41,7 @@ func Sidebar(p SidebarProps) ui.Element {
 		style.Gap(6),
 	))
 	root.Children(func() {
-		ui.Box().Label("导航选中背景").AccessHidden(true).IgnoreInput(true).Style(style.Of(
+		ui.Box().Label(language.M().SidebarSelectedBg()).AccessHidden(true).IgnoreInput(true).Style(style.Of(
 			style.Position(style.Absolute),
 			style.Left(0),
 			style.Top(0),
@@ -59,7 +60,7 @@ func Sidebar(p SidebarProps) ui.Element {
 			}),
 			ui.LivePose(ui.AnimatedPose{X: slideX, Y: slideY}),
 		)).Children(func() {
-			ui.Box().Label("导航选中标记").IgnoreInput(true).AccessHidden(true).Style(style.Of(
+			ui.Box().Label(language.M().SidebarSelectedMark()).IgnoreInput(true).AccessHidden(true).Style(style.Of(
 				style.Position(style.Absolute),
 				style.Left(0),
 				style.Top(10),

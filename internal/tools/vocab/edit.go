@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"my-tools/internal/tools/vocab/dictionary"
+	"my-tools/locales"
 )
 
 func (c *Controller) applyEntryLocked(e Entry) {
@@ -100,11 +101,11 @@ func (c *Controller) Save() (Entry, error) {
 		}
 		switch {
 		case errors.Is(err, ErrTermExists):
-			c.state.Message = "该词已存在"
+			c.state.Message = locales.VocabErrTermExists()
 		case errors.Is(err, ErrNoDefinitions):
-			c.state.Message = "保存失败：" + ErrNoDefinitions.Error()
+			c.state.Message = locales.VocabSaveFailed(ErrNoDefinitions.Error())
 		default:
-			c.state.Message = "保存失败：" + err.Error()
+			c.state.Message = locales.VocabSaveFailed(err.Error())
 		}
 		c.refreshDerivedLocked()
 		c.mu.Unlock()
@@ -134,7 +135,7 @@ func (c *Controller) Save() (Entry, error) {
 func (c *Controller) reloadAfterSaveLocked(savedID int64) {
 	all, filtered, dates, err := c.loadEntriesLocked()
 	if err != nil {
-		c.state.Message = "已保存，但刷新列表失败：" + err.Error()
+		c.state.Message = locales.VocabSavedRefreshFailed(err.Error())
 		return
 	}
 	c.state.AllEntries = all
@@ -148,7 +149,7 @@ func (c *Controller) reloadAfterSaveLocked(savedID int64) {
 	c.state.Date = ""
 	all, filtered, dates, err = c.loadEntriesLocked()
 	if err != nil {
-		c.state.Message = "已保存，但刷新列表失败：" + err.Error()
+		c.state.Message = locales.VocabSavedRefreshFailed(err.Error())
 		return
 	}
 	c.state.AllEntries = all
@@ -177,7 +178,7 @@ func (c *Controller) DeleteSelected() error {
 	err := c.store.Delete(c.ctx, id)
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		log.Printf("vocab: delete entry id=%d: %v", id, err)
-		c.state.Message = "删除失败：" + err.Error()
+		c.state.Message = locales.VocabDeleteFailed(err.Error())
 		c.refreshDerivedLocked()
 		c.mu.Unlock()
 		c.fire()

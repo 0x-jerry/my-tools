@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"my-tools/locales"
 )
 
 // FreeDictionary implements the English adapter backed by
@@ -25,7 +27,7 @@ func NewFreeDictionary(client *http.Client) *FreeDictionary {
 }
 
 func (a *FreeDictionary) ID() string   { return "freedict-en" }
-func (a *FreeDictionary) Name() string { return "Free Dictionary（英文）" }
+func (a *FreeDictionary) Name() string { return locales.DictFreeDictionary() }
 
 func (a *FreeDictionary) Supports(term string) bool {
 	return hasLatin(term) && !hasHan(term)

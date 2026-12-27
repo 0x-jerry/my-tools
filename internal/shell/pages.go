@@ -29,21 +29,22 @@ var pageBuilders = map[string]pageBuilder{
 }
 
 func (s *Shell) page(r *ui.Route) {
+	m := components.Messages()
 	switch {
 	case r.Match("/"):
-		r.Title("首页")
+		r.Title(m.NavHome())
 		s.home()
 	case r.Match("/settings"):
-		r.Title("设置")
+		r.Title(m.NavSettings())
 		settingsview.Page(s.settings)()
 	case r.Match("/about"):
-		r.Title("关于")
+		r.Title(m.NavAbout())
 		aboutview.About()
 	case r.Match("/tools/{id}"):
 		s.toolPage(r, r.Param("id"))
 	default:
-		r.Title("页面不存在")
-		s.notFoundPage("页面不存在", "没有找到这个页面。")
+		r.Title(m.PageNotFoundTitle())
+		s.notFoundPage(m.PageNotFoundTitle(), m.PageNotFoundMessage())
 	}
 }
 
@@ -52,10 +53,11 @@ func (s *Shell) home() {
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
 		def := def
+		name, summary, tags := localizedTool(def)
 		tools = append(tools, homeview.Tool{
-			Name:    def.Name,
-			Summary: def.Summary,
-			Tags:    def.Tags,
+			Name:    name,
+			Summary: summary,
+			Tags:    tags,
 			Icon:    toolIcon(def),
 			OnOpen:  func() { s.router.Push("/tools/" + def.ID) },
 		})
@@ -66,11 +68,13 @@ func (s *Shell) home() {
 func (s *Shell) toolPage(r *ui.Route, id string) {
 	def, ok := s.registry.Lookup(id)
 	if !ok {
-		r.Title("工具不存在")
-		s.notFoundPage("工具不存在", "没有找到这个工具。")
+		m := components.Messages()
+		r.Title(m.ToolNotFoundTitle())
+		s.notFoundPage(m.ToolNotFoundTitle(), m.ToolNotFoundMessage())
 		return
 	}
-	r.Title(def.Name)
+	name, _, _ := localizedTool(def)
+	r.Title(name)
 	if _, ok := pageBuilders[id]; !ok {
 		s.noViewPage(def)
 		return
@@ -128,6 +132,7 @@ func (s *Shell) centeredPage(children func()) {
 }
 
 func (s *Shell) notFoundPage(title, message string) {
+	m := components.Messages()
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.InfoIcon(),
@@ -137,7 +142,7 @@ func (s *Shell) notFoundPage(title, message string) {
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
 			components.Spacer()
 			components.Button(components.ButtonProps{
-				Label:   "回首页",
+				Label:   m.BackHome(),
 				Variant: components.ButtonPrimary,
 				OnClick: func() { s.router.Push("/") },
 			})
@@ -147,17 +152,19 @@ func (s *Shell) notFoundPage(title, message string) {
 }
 
 func (s *Shell) noViewPage(def tool.Definition) {
+	m := components.Messages()
+	name, summary, _ := localizedTool(def)
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    toolIcon(def),
-			Title:   def.Name,
-			Message: def.Summary,
+			Title:   name,
+			Message: summary,
 		})
-		components.Alert("工具没有界面", components.AlertInfo)
+		components.Alert(m.ToolNoView(), components.AlertInfo)
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
 			components.Spacer()
 			components.Button(components.ButtonProps{
-				Label:   "回首页",
+				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
 				OnClick: func() { s.router.Push("/") },
 			})
@@ -167,25 +174,40 @@ func (s *Shell) noViewPage(def tool.Definition) {
 }
 
 func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func()) {
+	m := components.Messages()
+	name, _, _ := localizedTool(def)
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.InfoIcon(),
-			Title:   def.Name,
-			Message: "打开失败：" + message,
+			Title:   name,
+			Message: m.ToolOpenFailed(message),
 		})
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
 			components.Spacer()
 			components.Button(components.ButtonProps{
-				Label:   "重试",
+				Label:   m.Retry(),
 				Variant: components.ButtonPrimary,
 				OnClick: retry,
 			})
 			components.Button(components.ButtonProps{
-				Label:   "回首页",
+				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
 				OnClick: func() { s.router.Push("/") },
 			})
 			components.Spacer()
 		})
 	})
+}
+
+func localizedTool(def tool.Definition) (string, string, []string) {
+	if def.ID == "vocab" {
+		m := components.Messages()
+		return m.VocabTitle(), m.VocabSummary(), []string{
+			m.VocabTagPronunciation(),
+			m.VocabTagDefinitions(),
+			m.VocabTagExamples(),
+			m.VocabTagDictionaries(),
+		}
+	}
+	return def.Name, def.Summary, def.Tags
 }

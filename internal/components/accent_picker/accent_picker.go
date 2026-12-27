@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/theme"
 )
 
@@ -18,16 +19,16 @@ type Props struct {
 }
 
 type preset struct {
-	Name string
+	Name func() string
 	Hex  string
 }
 
 var presets = []preset{
-	{Name: "蓝色", Hex: "#2563eb"},
-	{Name: "绿色", Hex: "#2f6b4f"},
-	{Name: "红色", Hex: "#f97316"},
-	{Name: "黄色", Hex: "#d97b66"},
-	{Name: "紫色", Hex: "#7c3aed"},
+	{func() string { return language.M().AccentBlue() }, "#2563eb"},
+	{func() string { return language.M().AccentGreen() }, "#2f6b4f"},
+	{func() string { return language.M().AccentRed() }, "#f97316"},
+	{func() string { return language.M().AccentYellow() }, "#d97b66"},
+	{func() string { return language.M().AccentPurple() }, "#7c3aed"},
 }
 
 func parseAccent(hex string) style.Color {
@@ -71,7 +72,7 @@ func isPreset(hex string) bool {
 func Picker(p Props) ui.Element {
 	label := p.Label
 	if label == "" {
-		label = "主题色选择"
+		label = language.M().AccentSelectLabel()
 	}
 	t := theme.T()
 	fallback := t.Resolve(t.Accent)
@@ -100,7 +101,7 @@ func Picker(p Props) ui.Element {
 			option := option
 			selected := func() bool { return strings.EqualFold(p.Value.Get(), option.Hex) }
 			swatchColor := parseAccent(option.Hex)
-			btn := ui.ButtonBase().Role(ui.RoleRadio).Label(option.Name).Checked(selected)
+			btn := ui.ButtonBase().Role(ui.RoleRadio).Label(option.Name()).Checked(selected)
 			btn.OnClick(func() {
 				open.Set(false)
 				if !selected() {
@@ -125,7 +126,7 @@ func Picker(p Props) ui.Element {
 			value := p.Value.Get()
 			return value != "" && !isPreset(value) && parseAccent(value).IsSet()
 		}
-		custom := ui.ButtonBase().Role(ui.RoleRadio).Label("自定义主题色").Checked(customSelected)
+		custom := ui.ButtonBase().Role(ui.RoleRadio).Label(language.M().AccentCustom()).Checked(customSelected)
 		custom.OnClick(func() { open.Set(!open.Peek()) })
 		customRing := func() style.Color {
 			if c := parseAccent(p.Value.Peek()); c.IsSet() {

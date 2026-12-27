@@ -1,23 +1,31 @@
 package vocab
 
 import (
-	"errors"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"my-tools/internal/tools/vocab/dictionary"
+	"my-tools/locales"
 )
 
+type messageError struct {
+	message func() string
+}
+
+func (e *messageError) Error() string {
+	return e.message()
+}
+
 var (
-	ErrTermExists     = errors.New("该词已存在")
-	ErrNotFound       = errors.New("词条不存在")
-	ErrEmptyTerm      = errors.New("请输入单词或汉字")
-	ErrTermTooLong    = errors.New("词条不能超过 200 个字符")
-	ErrNoDefinitions  = errors.New("词条至少需要一条释义")
-	ErrInvalidEntry   = errors.New("词条内容无效")
-	ErrPreviewMissing = errors.New("请先查询到有效释义")
-	ErrNoChanges      = errors.New("没有需要保存的修改")
+	ErrTermExists     = &messageError{locales.VocabErrTermExists}
+	ErrNotFound       = &messageError{locales.VocabErrNotFound}
+	ErrEmptyTerm      = &messageError{locales.VocabErrEmptyTerm}
+	ErrTermTooLong    = &messageError{locales.VocabErrTermTooLong}
+	ErrNoDefinitions  = &messageError{locales.VocabErrNoDefinitions}
+	ErrInvalidEntry   = &messageError{locales.VocabErrInvalidEntry}
+	ErrPreviewMissing = &messageError{locales.VocabErrPreviewMissing}
+	ErrNoChanges      = &messageError{locales.VocabErrNoChanges}
 )
 
 const maxTermRunes = 200

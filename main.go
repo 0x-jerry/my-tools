@@ -53,6 +53,12 @@ func main() {
 		Interval: prefs.UpdateFrequency.Duration(),
 	}))
 	shell.ApplyTheme(prefs)
+	shell.ApplyLanguage(prefs)
+	if prefs.Language == "" || prefs.Language == settings.LanguageSystem {
+		mygo.App.SetLocale("")
+	} else {
+		mygo.App.SetLocale(string(prefs.Language))
+	}
 	settingsCtrl := settings.NewController(settingsStore, prefs)
 
 	registry, err := newToolRegistry()
@@ -74,7 +80,10 @@ func main() {
 			database = data.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
 			env.DB = database.Get
 		}
-		appShell := shell.New(registry, env, settingsCtrl, shell.ApplyTheme)
+		appShell := shell.New(registry, env, settingsCtrl, func(prefs settings.Preferences) {
+			shell.ApplyTheme(prefs)
+			shell.ApplyLanguage(prefs)
+		})
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:          "My Tools",
 			Width:          1200,

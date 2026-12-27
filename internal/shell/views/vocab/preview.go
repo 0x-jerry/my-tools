@@ -8,18 +8,21 @@ import (
 )
 
 func (p *vocabPage) preview() {
+	m := components.Messages()
 	snap := p.sig.snap
 	ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewIdle }, func() {
-		components.PreviewPlaceholder("输入词条并重新查询后，这里会显示释义与例句。")
+		components.PreviewPlaceholder(m.VocabPreviewPlaceholder())
 	})
 	ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewQuerying }, func() {
 		components.Alert(func() string {
-			return "正在通过 " + snap.Get().PreviewAdapterName + " 查询…"
+			s := snap.Get()
+			return m.VocabPreviewQuerying(localizedAdapterName(s.PreviewAdapterID, s.PreviewAdapterName, m))
 		}, components.AlertInfo)
 	})
 	ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewNotFound }, func() {
 		components.Alert(func() string {
-			return "未收录：" + snap.Get().PreviewAdapterName + " 没有找到这个词条，可以切换来源或重试。"
+			s := snap.Get()
+			return m.VocabPreviewNotFound(localizedAdapterName(s.PreviewAdapterID, s.PreviewAdapterName, m))
 		}, components.AlertInfo)
 	})
 	ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewError }, func() {
@@ -31,7 +34,10 @@ func (p *vocabPage) preview() {
 		components.PreviewPanel(func() {
 			components.PreviewTitleRow(
 				func() string { return snap.Get().Preview.Term },
-				func() string { return snap.Get().PreviewAdapterName },
+				func() string {
+					s := snap.Get()
+					return localizedAdapterName(s.PreviewAdapterID, s.PreviewAdapterName, m)
+				},
 			)
 			p.audioRow()
 			ui.Show(func() bool { return p.sig.audioErr.Get() != "" }, func() {
@@ -40,7 +46,7 @@ func (p *vocabPage) preview() {
 				}, components.TextError)
 			})
 			components.Divider()
-			components.PreviewSection("释义", func() {
+			components.PreviewSection(m.VocabPreviewDefinitions(), func() {
 				components.Column(components.Layout{
 					FillWidth: true,
 					GapPX:     7,
@@ -56,7 +62,7 @@ func (p *vocabPage) preview() {
 			})
 			ui.Show(func() bool { return len(snap.Get().Preview.Examples) > 0 }, func() {
 				components.Divider()
-				components.PreviewSection("例句", func() {
+				components.PreviewSection(m.VocabPreviewExamples(), func() {
 					components.Column(components.Layout{
 						FillWidth: true,
 						GapPX:     7,
@@ -74,17 +80,18 @@ func (p *vocabPage) preview() {
 }
 
 func (p *vocabPage) audioRow() {
+	m := components.Messages()
 	snap := p.sig.snap
 	ui.Show(func() bool { return snap.Get().Preview.Term != "" }, func() {
 		components.PronounceButton(components.PronounceButtonProps{
 			Label: func() string {
-				return "播放 " + snap.Get().Preview.Term + " 发音"
+				return m.VocabPlayTerm(snap.Get().Preview.Term)
 			},
 			Text: func() string {
 				if phonetic := snap.Get().Preview.Phonetic; phonetic != "" {
 					return phonetic
 				}
-				return "播放发音"
+				return m.VocabPlayAudio()
 			},
 			OnClick: p.playAudio,
 		})

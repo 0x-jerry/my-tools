@@ -3,6 +3,8 @@ package settings
 import (
 	"strings"
 	"sync"
+
+	"my-tools/locales"
 )
 
 // Controller owns the current preferences and persists changes before
@@ -73,6 +75,12 @@ func (c *Controller) UpdateFrequency() UpdateFrequency {
 	return c.prefs.UpdateFrequency
 }
 
+func (c *Controller) Language() Language {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.Language
+}
+
 func (c *Controller) Message() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -102,7 +110,7 @@ func (c *Controller) Watch(fn func()) func() {
 
 func (c *Controller) SetTheme(theme Theme) error {
 	if !theme.valid() {
-		c.fail("无效的主题选项")
+		c.fail(locales.SettingsErrorInvalidTheme())
 		return ErrInvalidTheme
 	}
 	c.mu.Lock()
@@ -113,7 +121,7 @@ func (c *Controller) SetTheme(theme Theme) error {
 
 func (c *Controller) SetLightTheme(theme LightTheme) error {
 	if !theme.valid() {
-		c.fail("无效的浅色主题选项")
+		c.fail(locales.SettingsErrorInvalidLightTheme())
 		return ErrInvalidLightTheme
 	}
 	c.mu.Lock()
@@ -124,7 +132,7 @@ func (c *Controller) SetLightTheme(theme LightTheme) error {
 
 func (c *Controller) SetDarkTheme(theme DarkTheme) error {
 	if !theme.valid() {
-		c.fail("无效的深色主题选项")
+		c.fail(locales.SettingsErrorInvalidDarkTheme())
 		return ErrInvalidDarkTheme
 	}
 	c.mu.Lock()
@@ -135,7 +143,7 @@ func (c *Controller) SetDarkTheme(theme DarkTheme) error {
 
 func (c *Controller) SetAccent(accent AccentColor) error {
 	if !accent.valid() {
-		c.fail("无效的主题色选项")
+		c.fail(locales.SettingsErrorInvalidAccent())
 		return ErrInvalidAccent
 	}
 	c.mu.Lock()
@@ -147,7 +155,7 @@ func (c *Controller) SetAccent(accent AccentColor) error {
 func (c *Controller) SetFont(font string) error {
 	font = strings.TrimSpace(font)
 	if !validFontFamily(font) {
-		c.fail("无效的字体选项")
+		c.fail(locales.SettingsErrorInvalidFont())
 		return ErrInvalidFont
 	}
 	c.mu.Lock()
@@ -158,7 +166,7 @@ func (c *Controller) SetFont(font string) error {
 
 func (c *Controller) SetFontSize(size int) error {
 	if !validFontSize(size) {
-		c.fail("无效的字体大小选项")
+		c.fail(locales.SettingsErrorInvalidFontSize())
 		return ErrInvalidFontSize
 	}
 	c.mu.Lock()
@@ -169,12 +177,23 @@ func (c *Controller) SetFontSize(size int) error {
 
 func (c *Controller) SetUpdateFrequency(frequency UpdateFrequency) error {
 	if !frequency.valid() {
-		c.fail("无效的更新频率选项")
+		c.fail(locales.SettingsErrorInvalidUpdateFrequency())
 		return ErrInvalidUpdateFrequency
 	}
 	c.mu.Lock()
 	next := c.prefs
 	next.UpdateFrequency = frequency
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetLanguage(language Language) error {
+	if !language.valid() {
+		c.fail(locales.SettingsErrorInvalidLanguage())
+		return ErrInvalidLanguage
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.Language = language
 	return c.saveLocked(next)
 }
 
@@ -192,7 +211,7 @@ func (c *Controller) saveLocked(next Preferences) error {
 		err = c.store.Save(normalized)
 	}
 	if err != nil {
-		c.message = "保存设置失败：" + err.Error()
+		c.message = locales.SettingsErrorSaveFailed(err.Error())
 		c.mu.Unlock()
 		c.notify()
 		return err

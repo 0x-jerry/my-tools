@@ -1,8 +1,6 @@
 package home
 
 import (
-	"fmt"
-
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -24,18 +22,19 @@ type PageProps struct {
 
 // Page renders the home page.
 func Page(p PageProps) {
+	m := components.Messages()
 	tools := p.Tools
 	components.PageScroll(func() {
 		components.PageHeader(components.PageHeaderProps{
-			Title:    "首页",
-			Subtitle: "选择下面的工具开始使用。所有数据都保存在这台电脑上。",
+			Title:    m.HomeTitle(),
+			Subtitle: m.HomeSubtitle(),
 			Meta: func() string {
-				return fmt.Sprintf("%d 个工具", len(tools))
+				return m.HomeToolCount(len(tools))
 			},
 			MetaIcon: components.LayoutGridCirclesIcon(),
 		})
 		if len(tools) == 0 {
-			components.Alert("还没有注册任何工具。", components.AlertInfo)
+			components.Alert(m.HomeEmpty(), components.AlertInfo)
 			return
 		}
 		components.ToolGrid(func() {

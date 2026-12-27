@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
 )
@@ -185,7 +186,7 @@ func Segmented(p SegmentedProps) ui.Element {
 		style.BorderColor(style.Palette.Border),
 	))
 	parts.Group.Children(func() {
-		ui.Box().Label("分段选中背景").AccessHidden(true).IgnoreInput(true).Style(style.Of(
+		ui.Box().Label(language.M().SegmentedSelectedBg()).AccessHidden(true).IgnoreInput(true).Style(style.Of(
 			style.Position(style.Absolute),
 			style.Left(0),
 			style.Top(0),

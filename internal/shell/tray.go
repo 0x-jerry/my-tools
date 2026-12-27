@@ -13,34 +13,36 @@ import (
 func (s *Shell) view() {
 	c := ui.Current()
 	components.Install(c)
-	components.Screen(func() {
-		components.TitleBar(func() {
-			components.Brand("My Tools")
-		})
-		components.Row(components.Layout{
-			Fill:    true,
-			Grow:    true,
-			Stretch: true,
-			GapPX:   0,
-		}, func() {
-			s.sidebar()
-			components.Column(components.Layout{
-				FillWidth:  true,
-				FillHeight: true,
-				GapPX:      0,
+	ui.DynamicOn(components.SelectedLanguage, func(string) {
+		components.Screen(func() {
+			components.TitleBar(func() {
+				components.Brand("My Tools")
+			})
+			components.Row(components.Layout{
+				Fill:    true,
+				Grow:    true,
+				Stretch: true,
+				GapPX:   0,
 			}, func() {
-				s.router.View(func(r *ui.Route) {
-					s.page(r)
+				s.sidebar()
+				components.Column(components.Layout{
+					FillWidth:  true,
+					FillHeight: true,
+					GapPX:      0,
+				}, func() {
+					s.router.View(func(r *ui.Route) {
+						s.page(r)
+					})
 				})
 			})
 		})
-	})
-	components.ConfirmDialog(components.ConfirmDialogProps{
-		Open:    s.confirmOpen,
-		Request: func() components.ConfirmRequest { return s.confirmReq },
-		OnConfirm: func() {
-			s.confirmed()
-		},
+		components.ConfirmDialog(components.ConfirmDialogProps{
+			Open:    s.confirmOpen,
+			Request: func() components.ConfirmRequest { return s.confirmReq },
+			OnConfirm: func() {
+				s.confirmed()
+			},
+		})
 	})
 }
 

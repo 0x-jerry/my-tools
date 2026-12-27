@@ -55,9 +55,13 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		opened:      make(map[string]tool.Controller),
 		quit:        mygo.App.Quit,
 	}
-	if applyTheme != nil {
-		settingsCtrl.Watch(func() { applyTheme(settingsCtrl.Preferences()) })
-	}
+	components.SelectLanguage(string(settingsCtrl.Language()))
+	settingsCtrl.Watch(func() {
+		components.SelectLanguage(string(settingsCtrl.Language()))
+		if applyTheme != nil {
+			applyTheme(settingsCtrl.Preferences())
+		}
+	})
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
 	s.router.Transition = ui.PageFade

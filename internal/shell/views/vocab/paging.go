@@ -1,9 +1,9 @@
 package vocab
 
 import (
-	"fmt"
 	"strconv"
 
+	"my-tools/internal/components"
 	"my-tools/internal/tools/vocab"
 )
 
@@ -92,9 +92,10 @@ func pageEqual(a, b []vocab.Entry) bool {
 }
 
 func (p *vocabPage) pageSummary() string {
+	m := components.Messages()
 	total := len(p.sig.entries.Get())
 	if total == 0 {
-		return "共 0 条"
+		return m.VocabPageSummaryEmpty()
 	}
 	size := p.pageSizeValue()
 	start := (p.currentPage()-1)*size + 1
@@ -102,5 +103,5 @@ func (p *vocabPage) pageSummary() string {
 	if end > total {
 		end = total
 	}
-	return fmt.Sprintf("第 %d-%d 条，共 %d 条", start, end, total)
+	return m.VocabPageSummary(start, end, total)
 }

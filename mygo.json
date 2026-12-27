@@ -3,6 +3,7 @@
   "identifier": "app.mytools.desktop",
   "version": "0.1.5",
   "out": "build",
+  "i18n": { "dir": "locales", "source": "zh-Hans" },
   "updates": {
     "publicKey": "Oj0SKg8aAPudTFootILFpnF2x2OZYb/L3N/IVIu1pPc=",
     "github": "0x-jerry/my-tools"

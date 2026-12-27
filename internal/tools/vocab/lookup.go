@@ -3,12 +3,12 @@ package vocab
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"strings"
 	"time"
 
 	"my-tools/internal/tools/vocab/dictionary"
+	"my-tools/locales"
 )
 
 // SetTerm updates the term input and schedules an automatic lookup.
@@ -101,7 +101,7 @@ func (c *Controller) lookup(seq uint64, ctx context.Context, term, adapterID str
 		name   = adapterID
 	)
 	if !ok {
-		err = fmt.Errorf("未知的字典适配器 %q", adapterID)
+		err = errors.New(locales.VocabLookupUnknownAdapter(adapterID))
 	} else {
 		name = adapter.Name()
 		result, err = adapter.Lookup(ctx, term)
@@ -122,7 +122,7 @@ func (c *Controller) lookup(seq uint64, ctx context.Context, term, adapterID str
 		if len(result.Definitions) == 0 {
 			log.Printf("vocab: lookup adapter=%s: empty result", adapterID)
 			c.state.PreviewStatus = PreviewError
-			c.state.PreviewError = name + "：没有返回可用的释义"
+			c.state.PreviewError = locales.VocabLookupEmpty(name)
 		} else {
 			log.Printf("vocab: lookup adapter=%s: definitions=%d", adapterID, len(result.Definitions))
 			c.state.PreviewStatus = PreviewSuccess
@@ -135,11 +135,11 @@ func (c *Controller) lookup(seq uint64, ctx context.Context, term, adapterID str
 		log.Printf("vocab: lookup adapter=%s: %v", adapterID, err)
 		c.state.PreviewStatus = PreviewError
 		if ctx.Err() != nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
-			c.state.PreviewError = name + "：" + err.Error()
+			c.state.PreviewError = locales.VocabLookupError(name, err.Error())
 		} else if ctx.Err() != nil {
-			c.state.PreviewError = name + "：" + ctx.Err().Error()
+			c.state.PreviewError = locales.VocabLookupError(name, ctx.Err().Error())
 		} else {
-			c.state.PreviewError = name + "：" + err.Error()
+			c.state.PreviewError = locales.VocabLookupError(name, err.Error())
 		}
 	}
 	c.refreshDerivedLocked()

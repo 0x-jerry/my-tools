@@ -20,6 +20,7 @@ import (
 	"my-tools/internal/components/expandable_card"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/input"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/layout"
 	"my-tools/internal/components/list"
 	"my-tools/internal/components/pagination"
@@ -32,6 +33,7 @@ import (
 	theme_picker "my-tools/internal/components/theme_picker"
 	tool_card "my-tools/internal/components/tool_card"
 	"my-tools/internal/components/visual"
+	"my-tools/locales"
 )
 
 // Theme
@@ -57,6 +59,17 @@ func SelectThemes(lightID, darkID string) { theme.Select(lightID, darkID) }
 func SelectAccent(hex string)             { theme.SelectAccentHex(hex) }
 func SelectFont(family string)            { theme.SelectFont(family) }
 func SelectFontSize(size float32)         { theme.SelectFontSize(size) }
+
+// Language
+
+func Messages() locales.Messages { return language.M() }
+func SelectLanguage(tag string) {
+	if tag == "system" {
+		tag = ""
+	}
+	language.Set(tag)
+}
+func SelectedLanguage() string { return language.Selected() }
 
 type ThemeOption = theme_picker.Option
 type ThemePickerProps = theme_picker.Props

@@ -8,10 +8,11 @@ import (
 )
 
 func (s *Shell) sidebar() {
+	m := components.Messages()
 	defs := s.registry.List()
 	items := []components.NavItemProps{
 		{
-			Label:    "首页",
+			Label:    m.NavHome(),
 			Icon:     components.LayoutGridCirclesIcon(),
 			Selected: func() bool { return s.router.Path() == "/" },
 			OnClick:  func() { s.router.Push("/") },
@@ -19,8 +20,9 @@ func (s *Shell) sidebar() {
 	}
 	for _, def := range defs {
 		def := def
+		name, _, _ := localizedTool(def)
 		items = append(items, components.NavItemProps{
-			Label:    def.Name,
+			Label:    name,
 			Icon:     toolIcon(def),
 			Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
 			OnClick:  func() { s.router.Push("/tools/" + def.ID) },
@@ -28,13 +30,13 @@ func (s *Shell) sidebar() {
 	}
 	footer := []components.NavItemProps{
 		{
-			Label:    "设置",
+			Label:    m.NavSettings(),
 			Icon:     components.SettingsIcon(),
 			Selected: func() bool { return s.router.Path() == "/settings" },
 			OnClick:  func() { s.router.Push("/settings") },
 		},
 		{
-			Label:    "关于",
+			Label:    m.NavAbout(),
 			Icon:     components.InfoIcon(),
 			Selected: func() bool { return s.router.Path() == "/about" },
 			OnClick:  func() { s.router.Push("/about") },

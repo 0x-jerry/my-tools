@@ -11,6 +11,7 @@ import (
 
 // Page builds the settings page for one controller.
 func Page(ctrl *appsettings.Controller) func() {
+	components.SelectLanguage(string(ctrl.Language()))
 	return func() {
 		theme := ui.NewSignal(string(ctrl.Theme()))
 		lightTheme := ui.NewSignal(string(ctrl.LightTheme()))
@@ -18,6 +19,7 @@ func Page(ctrl *appsettings.Controller) func() {
 		accent := ui.NewSignal(string(ctrl.Accent()))
 		font := ui.NewSignal(ctrl.Font())
 		fontSize := ui.NewSignal(strconv.Itoa(ctrl.FontSize()))
+		language := ui.NewSignal(string(ctrl.Language()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
 		unwatch := ctrl.Watch(func() {
@@ -43,6 +45,10 @@ func Page(ctrl *appsettings.Controller) func() {
 			if value := string(prefs.UpdateFrequency); value != frequency.Peek() {
 				frequency.Set(value)
 			}
+			if value := string(prefs.Language); value != language.Peek() {
+				language.Set(value)
+			}
+			components.SelectLanguage(string(prefs.Language))
 			if value := ctrl.Message(); value != message.Peek() {
 				message.Set(value)
 			}
@@ -105,61 +111,75 @@ func Page(ctrl *appsettings.Controller) func() {
 				frequency.Set(string(ctrl.UpdateFrequency()))
 			}
 		})
-		components.PageScroll(func() {
-			components.PageHeader(components.PageHeaderProps{
-				Title:    "设置",
-				Subtitle: "调整应用的外观与行为。",
-			})
-			components.Column(components.Layout{
-				FillWidth: true,
-				Gap:       components.SpaceMedium,
-			}, func() {
-				components.Card(func() {
-					components.Column(components.Layout{
-						FillWidth: true,
-						Gap:       components.SpaceMedium,
-					}, func() {
-						appearanceRow(theme)
-						themePickerRow(lightTheme, darkTheme)
-						accentRow(accent)
-					})
+		ui.Watch(language.Get, func(value, _ string) {
+			if string(ctrl.Language()) == value {
+				return
+			}
+			if err := ctrl.SetLanguage(appsettings.Language(value)); err != nil {
+				language.Set(string(ctrl.Language()))
+			}
+		})
+		ui.DynamicOn(components.SelectedLanguage, func(string) {
+			m := components.Messages()
+			components.PageScroll(func() {
+				components.PageHeader(components.PageHeaderProps{
+					Title:    m.SettingsTitle(),
+					Subtitle: m.SettingsSubtitle(),
 				})
-				components.Card(func() {
-					fontRow(font)
-				})
-				components.Card(func() {
-					fontSizeRow(fontSize)
-				})
-				components.Card(func() {
-					components.Row(components.Layout{
-						FillWidth: true,
-						Gap:       components.SpaceLarge,
-					}, func() {
+				components.Column(components.Layout{
+					FillWidth: true,
+					Gap:       components.SpaceMedium,
+				}, func() {
+					components.Card(func() {
 						components.Column(components.Layout{
-							Grow: true,
-							Gap:  components.SpaceSmall,
+							FillWidth: true,
+							Gap:       components.SpaceMedium,
 						}, func() {
-							components.Text("更新", components.TextHeading)
-							components.Text("自动检查更新会在后台运行；频率修改后下次启动生效。", components.TextMuted)
+							appearanceRow(theme)
+							themePickerRow(lightTheme, darkTheme)
+							accentRow(accent)
 						})
-						components.Column(components.Layout{
-							Gap: components.SpaceSmall,
+					})
+					components.Card(func() {
+						fontRow(font)
+					})
+					components.Card(func() {
+						fontSizeRow(fontSize)
+					})
+					components.Card(func() {
+						languageRow(language)
+					})
+					components.Card(func() {
+						components.Row(components.Layout{
+							FillWidth: true,
+							Gap:       components.SpaceLarge,
 						}, func() {
-							components.CustomSelect(components.CustomSelectProps{
-								Value:    frequency,
-								Label:    "更新频率选择",
-								MinWidth: 180,
-								Options: []components.SelectOption{
-									{Value: string(appsettings.UpdateFrequencyDaily), Label: "每天"},
-									{Value: string(appsettings.UpdateFrequencyWeekly), Label: "每周"},
-									{Value: string(appsettings.UpdateFrequencyMonthly), Label: "每月"},
-								},
+							components.Column(components.Layout{
+								Grow: true,
+								Gap:  components.SpaceSmall,
+							}, func() {
+								components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
+								components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+							})
+							components.Column(components.Layout{
+								Gap: components.SpaceSmall,
+							}, func() {
+								components.CustomSelect(components.CustomSelectProps{
+									Value:    frequency,
+									Label:    m.UpdatesFrequencySelectLabel(),
+									MinWidth: 180,
+									Options: []components.SelectOption{
+										{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
+										{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
+										{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
+									},
+								})
 							})
 						})
 					})
-				})
-				ui.Show(func() bool { return message.Get() != "" }, func() {
-					components.Alert(func() string { return message.Get() }, components.AlertError)
+					ui.Show(func() bool { return message.Get() != "" }, func() {
+						components.Alert(func() string { return message.Get() }, components.AlertError)
+					})
 				})
 			})
 		})
@@ -167,6 +187,7 @@ func Page(ctrl *appsettings.Controller) func() {
 }
 
 func appearanceRow(theme *ui.Signal[string]) {
+	m := components.Messages()
 	components.Row(components.Layout{
 		FillWidth: true,
 		Gap:       components.SpaceLarge,
@@ -175,22 +196,23 @@ func appearanceRow(theme *ui.Signal[string]) {
 			Grow: true,
 			Gap:  components.SpaceSmall,
 		}, func() {
-			components.Text("外观", components.TextHeading)
-			components.Text("主题会立即应用并保存，下次启动继续使用。", components.TextMuted)
+			components.Text(m.AppearanceHeading(), components.TextHeading)
+			components.Text(m.AppearanceDescription(), components.TextMuted)
 		})
 		components.Segmented(components.SegmentedProps{
 			Value: theme,
-			Label: "主题选择",
+			Label: m.ThemeSelectLabel(),
 			Options: []components.SegmentedOption{
-				{Value: string(appsettings.ThemeSystem), Label: "跟随系统"},
-				{Value: string(appsettings.ThemeLight), Label: "浅色"},
-				{Value: string(appsettings.ThemeDark), Label: "深色"},
+				{Value: string(appsettings.ThemeSystem), Label: m.ThemeSystem()},
+				{Value: string(appsettings.ThemeLight), Label: m.ThemeLight()},
+				{Value: string(appsettings.ThemeDark), Label: m.ThemeDark()},
 			},
 		})
 	})
 }
 
 func themePickerRow(lightTheme, darkTheme *ui.Signal[string]) {
+	m := components.Messages()
 	components.Row(components.Layout{
 		FillWidth: true,
 		Gap:       components.SpaceLarge,
@@ -198,12 +220,12 @@ func themePickerRow(lightTheme, darkTheme *ui.Signal[string]) {
 	}, func() {
 		components.ThemePicker(components.ThemePickerProps{
 			Value:   lightTheme,
-			Label:   "浅色主题选择",
+			Label:   m.LightThemeSelectLabel(),
 			Options: lightThemeOptions(),
 		})
 		components.ThemePicker(components.ThemePickerProps{
 			Value:   darkTheme,
-			Label:   "深色主题选择",
+			Label:   m.DarkThemeSelectLabel(),
 			Options: darkThemeOptions(),
 		})
 	})
@@ -216,40 +238,33 @@ func accentRow(accent *ui.Signal[string]) {
 		components.Spacer()
 		components.AccentPicker(components.AccentPickerProps{
 			Value: accent,
-			Label: "主题色选择",
+			Label: components.Messages().AccentSelectLabel(),
 		})
 	})
 }
 
 func lightThemeOptions() []components.ThemeOption {
-	return themeOptions(false, map[string]string{
-		components.ThemeIDLight: "标准",
-		components.ThemeIDBeige: "米色",
-	}, "浅色")
+	m := components.Messages()
+	return themeOptions(false, []components.ThemeOption{
+		{Value: components.ThemeIDLight, Label: m.ThemeStandard(), Name: m.ThemeNameLightStandard()},
+		{Value: components.ThemeIDBeige, Label: m.ThemeBeige(), Name: m.ThemeNameLightBeige()},
+	})
 }
 
 func darkThemeOptions() []components.ThemeOption {
-	return themeOptions(true, map[string]string{
-		components.ThemeIDDark: "标准",
-	}, "深色")
+	m := components.Messages()
+	return themeOptions(true, []components.ThemeOption{
+		{Value: components.ThemeIDDark, Label: m.ThemeStandard(), Name: m.ThemeNameDarkStandard()},
+	})
 }
 
-func themeOptions(dark bool, labels map[string]string, prefix string) []components.ThemeOption {
-	var options []components.ThemeOption
-	for _, def := range components.Themes() {
-		if def.Theme().Dark != dark {
+func themeOptions(dark bool, options []components.ThemeOption) []components.ThemeOption {
+	for i := range options {
+		def, ok := components.ThemeByID(options[i].Value)
+		if !ok || def.Theme().Dark != dark {
 			continue
 		}
-		label, ok := labels[def.ID]
-		if !ok {
-			continue
-		}
-		options = append(options, components.ThemeOption{
-			Value: def.ID,
-			Label: label,
-			Name:  prefix + label,
-			Theme: def.Theme(),
-		})
+		options[i].Theme = def.Theme()
 	}
 	return options
 }

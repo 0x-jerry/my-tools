@@ -16,6 +16,7 @@ type Props struct {
 // View renders the quick-add form.
 func View(p Props) func() {
 	return func() {
+		m := components.Messages()
 		term := ui.NewSignal("")
 		submit := func() {
 			value := strings.TrimSpace(term.Peek())
@@ -31,7 +32,7 @@ func View(p Props) func() {
 				GapPX:     7,
 			}, func() {
 				components.Icon(components.NotebookPenIcon(), 24)
-				components.Text("生词本", components.TextHeading)
+				components.Text(m.VocabTitle(), components.TextHeading)
 			})
 			components.Row(components.Layout{
 				FillWidth: true,
@@ -43,13 +44,13 @@ func View(p Props) func() {
 				}, func() {
 					components.TextInput(components.TextInputProps{
 						Value:       term,
-						Label:       "快捷新增词条",
-						Placeholder: "请输入生词",
+						Label:       m.QuickAddLabel(),
+						Placeholder: m.QuickAddPlaceholder(),
 						OnSubmit:    submit,
 					})
 				})
 				components.Button(components.ButtonProps{
-					Label:   "添加",
+					Label:   m.QuickAddSubmit(),
 					Variant: components.ButtonPrimary,
 					Disabled: func() bool {
 						return strings.TrimSpace(term.Get()) == ""

@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+
+	"my-tools/locales"
 )
 
 // HwxnetZH implements the Chinese adapter backed by zd.hwxnet.com search HTML.
@@ -27,7 +29,7 @@ func NewHwxnetZH(client *http.Client) *HwxnetZH {
 
 // ID stays wiktionary-zh so previously saved entries keep resolving their source.
 func (a *HwxnetZH) ID() string   { return "wiktionary-zh" }
-func (a *HwxnetZH) Name() string { return "在线新华字典" }
+func (a *HwxnetZH) Name() string { return locales.DictHwxnet() }
 
 func (a *HwxnetZH) Supports(term string) bool {
 	return hasHan(term)

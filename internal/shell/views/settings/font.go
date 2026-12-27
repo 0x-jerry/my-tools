@@ -10,6 +10,7 @@ import (
 )
 
 func fontRow(font *ui.Signal[string]) {
+	m := components.Messages()
 	components.Row(components.Layout{
 		FillWidth: true,
 		Gap:       components.SpaceLarge,
@@ -18,15 +19,15 @@ func fontRow(font *ui.Signal[string]) {
 			Grow: true,
 			Gap:  components.SpaceSmall,
 		}, func() {
-			components.Text("字体", components.TextHeading)
-			components.Text("选择界面文字使用的字体，修改后立即应用并保存。", components.TextMuted)
+			components.Text(m.FontHeading(), components.TextHeading)
+			components.Text(m.FontDescription(), components.TextMuted)
 		})
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
 			components.CustomSelect(components.CustomSelectProps{
 				Value:    font,
-				Label:    "字体选择",
+				Label:    m.FontSelectLabel(),
 				MinWidth: 220,
 				Options:  fontOptions(font.Peek()),
 			})
@@ -35,6 +36,7 @@ func fontRow(font *ui.Signal[string]) {
 }
 
 func fontSizeRow(fontSize *ui.Signal[string]) {
+	m := components.Messages()
 	components.Row(components.Layout{
 		FillWidth: true,
 		Gap:       components.SpaceLarge,
@@ -43,15 +45,15 @@ func fontSizeRow(fontSize *ui.Signal[string]) {
 			Grow: true,
 			Gap:  components.SpaceSmall,
 		}, func() {
-			components.Text("字体大小", components.TextHeading)
-			components.Text("调整界面文字大小（像素），修改后立即应用并保存。", components.TextMuted)
+			components.Text(m.FontSizeHeading(), components.TextHeading)
+			components.Text(m.FontSizeDescription(), components.TextMuted)
 		})
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
 			components.CustomSelect(components.CustomSelectProps{
 				Value:    fontSize,
-				Label:    "字体大小选择",
+				Label:    m.FontSizeSelectLabel(),
 				MinWidth: 110,
 				Options:  fontSizeOptions(),
 			})
@@ -60,7 +62,7 @@ func fontSizeRow(fontSize *ui.Signal[string]) {
 }
 
 func fontOptions(current string) []components.SelectOption {
-	options := []components.SelectOption{{Value: "", Label: "系统默认"}}
+	options := []components.SelectOption{{Value: "", Label: components.Messages().FontSystemDefault()}}
 	seen := map[string]bool{"": true}
 	for _, family := range ui.FontFamilies() {
 		if family.Name == "" || seen[family.Name] {
@@ -90,4 +92,34 @@ func fontSizeOptions() []components.SelectOption {
 		options = append(options, components.SelectOption{Value: value, Label: value})
 	}
 	return options
+}
+
+func languageRow(language *ui.Signal[string]) {
+	m := components.Messages()
+	components.Row(components.Layout{
+		FillWidth: true,
+		Gap:       components.SpaceLarge,
+	}, func() {
+		components.Column(components.Layout{
+			Grow: true,
+			Gap:  components.SpaceSmall,
+		}, func() {
+			components.Text(m.LanguageHeading(), components.TextHeading)
+			components.Text(m.LanguageDescription(), components.TextMuted)
+		})
+		components.Column(components.Layout{
+			Gap: components.SpaceSmall,
+		}, func() {
+			components.CustomSelect(components.CustomSelectProps{
+				Value:    language,
+				Label:    m.LanguageSelectLabel(),
+				MinWidth: 150,
+				Options: []components.SelectOption{
+					{Value: string(appsettings.LanguageSystem), Label: m.LanguageSystem()},
+					{Value: string(appsettings.LanguageChinese), Label: m.LanguageChinese()},
+					{Value: string(appsettings.LanguageEnglish), Label: m.LanguageEnglish()},
+				},
+			})
+		})
+	})
 }

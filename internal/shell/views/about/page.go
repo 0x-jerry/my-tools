@@ -13,14 +13,15 @@ type PageProps struct {
 
 // Page renders the about page.
 func Page(p PageProps) {
+	m := components.Messages()
 	version := p.Version
 	if version == "" {
-		version = "开发版本"
+		version = m.DevVersion()
 	}
 	components.PageScroll(func() {
 		components.PageHeader(components.PageHeaderProps{
-			Title:    "关于",
-			Subtitle: "应用信息、许可证与诊断日志。",
+			Title:    m.AboutTitle(),
+			Subtitle: m.AboutSubtitle(),
 		})
 		components.Column(components.Layout{
 			FillWidth: true,
@@ -38,11 +39,11 @@ func Page(p PageProps) {
 						Grow:  true,
 					}, func() {
 						components.Text("My Tools", components.TextTitle)
-						components.Badge("版本 "+version, components.BadgeNeutral)
+						components.Badge(m.VersionLabel(version), components.BadgeNeutral)
 					})
 				})
 				components.Divider()
-				components.Text("本地桌面工具集，所有数据都保存在这台电脑上，无需账号，也不依赖云同步。", components.TextMuted)
+				components.Text(m.AboutDescription(), components.TextMuted)
 			})
 			components.Card(func() {
 				components.Row(components.Layout{
@@ -52,11 +53,11 @@ func Page(p PageProps) {
 				}, func() {
 					components.SubtleIcon(components.RotateIcon(), 40)
 					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
-						components.Text("软件更新", components.TextHeading)
-						components.Text("检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。", components.TextMuted)
+						components.Text(m.UpdatesHeading(), components.TextHeading)
+						components.Text(m.UpdatesDescription(), components.TextMuted)
 					})
 					components.Button(components.ButtonProps{
-						Label:   "检查更新",
+						Label:   m.CheckUpdates(),
 						Variant: components.ButtonPrimary,
 						Icon:    components.RotateIcon(),
 						OnClick: p.OnCheckUpdates,
@@ -65,9 +66,9 @@ func Page(p PageProps) {
 			})
 			components.ExpandableCard(components.ExpandableCardProps{
 				Icon:        components.CertificateIcon(),
-				Title:       "许可证",
-				Description: "My Tools 以 MIT 许可证发布。",
-				ActionLabel: "查看许可证",
+				Title:       m.LicenseTitle(),
+				Description: m.LicenseDescription(),
+				ActionLabel: m.LicenseAction(),
 				Lines: []string{
 					"MIT License",
 					"Copyright (c) 2026 Jerry",
@@ -78,14 +79,14 @@ func Page(p PageProps) {
 			})
 			components.ExpandableCard(components.ExpandableCardProps{
 				Icon:        components.ComponentIcon(),
-				Title:       "第三方组件",
-				Description: "列出应用使用的主要开源组件及其许可证。",
-				ActionLabel: "查看组件",
+				Title:       m.ThirdPartyTitle(),
+				Description: m.ThirdPartyDescription(),
+				ActionLabel: m.ThirdPartyAction(),
 				Lines: []string{
-					"MyGo — MIT 许可证",
-					"modernc.org/sqlite — BSD-3-Clause（内含 SQLite，公有领域）",
-					"golang.org/x/net — BSD-3-Clause",
-					"go-mp3 — MIT 许可证",
+					m.ThirdPartyMygo(),
+					m.ThirdPartySqlite(),
+					m.ThirdPartyXnet(),
+					m.ThirdPartyMp3(),
 				},
 			})
 			components.Card(func() {
@@ -96,11 +97,11 @@ func Page(p PageProps) {
 				}, func() {
 					components.SubtleIcon(components.ScrollTextIcon(), 40)
 					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
-						components.Text("日志", components.TextHeading)
-						components.Text("日志仅保存在本机，不含密码等敏感信息；反馈问题时可附上日志。", components.TextMuted)
+						components.Text(m.LogsTitle(), components.TextHeading)
+						components.Text(m.LogsDescription(), components.TextMuted)
 					})
 					components.Button(components.ButtonProps{
-						Label:   "打开日志文件夹",
+						Label:   m.OpenLogFolder(),
 						Variant: components.ButtonSecondary,
 						OnClick: p.OnOpenLogFolder,
 					})

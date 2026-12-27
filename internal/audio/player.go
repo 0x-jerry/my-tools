@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -18,6 +17,8 @@ import (
 
 	mygoaudio "github.com/egoist/mygo/audio"
 	_ "github.com/egoist/mygo/audio/mp3"
+
+	"my-tools/locales"
 )
 
 const maxAudioBytes = 5 << 20
@@ -42,22 +43,22 @@ func NewPlayer() *Player {
 func (p *Player) Play(ctx context.Context, rawURL string) error {
 	u, err := url.Parse(rawURL)
 	if err != nil {
-		return errors.New("无效的发音地址")
+		return errors.New(locales.AudioInvalidURL())
 	}
 	switch strings.ToLower(u.Scheme) {
 	case "speech":
 		text := strings.TrimPrefix(u.Path, "/")
 		if strings.TrimSpace(u.Host) == "" || text == "" {
-			return errors.New("无效的发音地址")
+			return errors.New(locales.AudioInvalidURL())
 		}
 		return p.playSpeech(ctx, u.Host, text)
 	case "http", "https":
 		if u.Host == "" {
-			return errors.New("无效的发音地址")
+			return errors.New(locales.AudioInvalidURL())
 		}
 		return p.playHTTP(ctx, u.String())
 	default:
-		return errors.New("无效的发音地址")
+		return errors.New(locales.AudioInvalidURL())
 	}
 }
 
@@ -72,18 +73,18 @@ func (p *Player) playHTTP(ctx context.Context, target string) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("下载发音失败：HTTP %d", resp.StatusCode)
+		return errors.New(locales.AudioDownloadFailed(resp.StatusCode))
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAudioBytes+1))
 	if err != nil {
 		return err
 	}
 	if len(data) > maxAudioBytes {
-		return errors.New("发音文件过大")
+		return errors.New(locales.AudioTooLarge())
 	}
 	sound, err := mygoaudio.DecodeSound(data)
 	if err != nil {
-		return fmt.Errorf("无法解码发音：%w", err)
+		return errors.New(locales.AudioDecodeFailed(err.Error()))
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -151,11 +152,11 @@ $synth.Speak($env:MYTOOLS_SPEECH_TEXT)`
 
 func speakWindows(ctx context.Context, lang, text string) error {
 	if runtime.GOOS != "windows" {
-		return errors.New("当前系统不支持语音朗读")
+		return errors.New(locales.AudioSpeechUnsupported())
 	}
 	exe, err := exec.LookPath("powershell.exe")
 	if err != nil {
-		return fmt.Errorf("找不到 Windows 语音服务：%w", err)
+		return errors.New(locales.AudioSpeechServiceMissing(err.Error()))
 	}
 	cmd := exec.CommandContext(ctx, exe, "-NoProfile", "-NonInteractive", "-Command", windowsSpeechScript)
 	hideCommandWindow(cmd)
@@ -173,10 +174,10 @@ func speakWindows(ctx context.Context, lang, text string) error {
 		detail := strings.TrimSpace(stderr.String())
 		if detail != "" {
 			log.Printf("audio: speech failed: %s", detail)
-			return fmt.Errorf("语音朗读失败：%s", detail)
+			return errors.New(locales.AudioSpeechFailed(detail))
 		}
 		log.Printf("audio: speech failed: %v", err)
-		return fmt.Errorf("语音朗读失败：%w", err)
+		return errors.New(locales.AudioSpeechFailed(err.Error()))
 	}
 	return nil
 }

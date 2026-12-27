@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components/button"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
 )
@@ -50,7 +51,7 @@ func Dialog(p DialogProps) {
 
 		confirmLabel := req.ConfirmLabel
 		if confirmLabel == "" {
-			confirmLabel = "确定"
+			confirmLabel = language.M().ConfirmOk()
 		}
 		variant := button.ButtonPrimary
 		if req.Danger {
@@ -63,7 +64,7 @@ func Dialog(p DialogProps) {
 			style.PaddingTop(6),
 		)).Children(func() {
 			button.Button(button.ButtonProps{
-				Label:   "取消",
+				Label:   language.M().ConfirmCancel(),
 				Variant: button.ButtonSecondary,
 				OnClick: func() { p.Open.Set(false) },
 			})

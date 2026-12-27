@@ -6,6 +6,7 @@ import (
 	"my-tools/internal/components/badge"
 	"my-tools/internal/components/card"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
 )
@@ -28,7 +29,7 @@ func PreviewTitleRow(term func() string, source func() string) ui.Element {
 	))
 	row.Children(func() {
 		text.Text(term, text.TextDisplay)
-		badge.Badge(func() string { return "来源：" + source() }, badge.BadgeNeutral)
+		badge.Badge(func() string { return language.M().PreviewSource(source()) }, badge.BadgeNeutral)
 	})
 	return row
 }

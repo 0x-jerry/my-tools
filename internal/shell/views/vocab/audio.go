@@ -3,6 +3,7 @@ package vocab
 import (
 	"context"
 
+	"my-tools/internal/components"
 	"my-tools/internal/tools/vocab"
 )
 
@@ -12,7 +13,7 @@ func (p *vocabPage) playAudio() {
 		return
 	}
 	if p.audio == nil {
-		p.sig.audioErr.Set("播放失败：未配置音频服务")
+		p.sig.audioErr.Set(components.Messages().VocabAudioUnavailable())
 		return
 	}
 	primary := st.Preview.AudioURL
@@ -34,7 +35,7 @@ func (p *vocabPage) playAudio() {
 		}
 		p.post(func() {
 			if err != nil {
-				p.sig.audioErr.Set("播放失败：" + err.Error())
+				p.sig.audioErr.Set(components.Messages().VocabAudioFailed(err.Error()))
 				return
 			}
 			p.sig.audioErr.Set("")

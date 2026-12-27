@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"my-tools/internal/tools/vocab/dictionary"
+	"my-tools/locales"
 )
 
 const defaultDebounce = 300 * time.Millisecond
@@ -254,7 +255,7 @@ func (c *Controller) SetDate(date string) {
 func (c *Controller) reloadEntriesLocked() bool {
 	all, filtered, dates, err := c.loadEntriesLocked()
 	if err != nil {
-		c.state.Message = "加载失败：" + err.Error()
+		c.state.Message = locales.VocabLoadFailed(err.Error())
 		return false
 	}
 	c.state.AllEntries = all

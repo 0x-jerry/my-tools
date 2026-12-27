@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/html"
+
+	"my-tools/locales"
 )
 
 // QianpZH implements the Chinese adapter backed by zidian.qianp.com HTML.
@@ -27,7 +29,7 @@ func NewQianpZH(client *http.Client) *QianpZH {
 }
 
 func (a *QianpZH) ID() string   { return "qianp-zh" }
-func (a *QianpZH) Name() string { return "千篇国学字典" }
+func (a *QianpZH) Name() string { return locales.DictQianp() }
 
 func (a *QianpZH) Supports(term string) bool {
 	return hasHan(term)

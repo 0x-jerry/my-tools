@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	animatedicon "my-tools/internal/components/animated_icon"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
 	"my-tools/internal/components/visual"
@@ -35,7 +36,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 		style.Hover(style.BorderColor(theme.AccentBorder())),
 		style.Cursor(style.CursorPointer),
 		theme.CardShadow(),
-	)).Label("打开 " + p.Name).OnHover(hovered.Set)
+	)).Label(language.M().ToolOpenLabel(p.Name)).OnHover(hovered.Set)
 	if p.OnOpen != nil {
 		card = card.OnClick(p.OnOpen)
 	}
@@ -115,7 +116,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 				}),
 			))
 			open.Children(func() {
-				ui.Text("打开").Style(style.Of(
+				ui.Text(language.M().ToolOpen()).Style(style.Of(
 					style.FontSize(theme.TextSize(12)),
 					style.TextColor(func() style.Color {
 						if hovered.Get() {

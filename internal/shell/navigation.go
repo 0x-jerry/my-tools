@@ -16,9 +16,10 @@ func (s *Shell) beforeNavigate(ev ui.NavigationEvent) bool {
 	if !s.dirtyAt(ev.From) {
 		return true
 	}
+	m := components.Messages()
 	s.confirm(components.ConfirmRequest{
-		Title:   "离开工具",
-		Message: "有未保存的修改，确定离开吗？",
+		Title:   m.LeaveToolTitle(),
+		Message: m.LeaveToolMessage(),
 	}, func() {
 		s.skipPrompt = true
 		defer func() { s.skipPrompt = false }()

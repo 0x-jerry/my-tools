@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/theme"
 )
 
@@ -43,11 +44,11 @@ func parseDateKey(raw string) (time.Time, bool) {
 func DatePicker(p DatePickerProps) ui.Element {
 	label := p.Label
 	if label == "" {
-		label = "按日期筛选"
+		label = language.M().DateFilterLabel()
 	}
 	placeholder := p.Placeholder
 	if placeholder == "" {
-		placeholder = "全部日期"
+		placeholder = language.M().DateFilterPlaceholder()
 	}
 	now := time.Now()
 	todayKey := localDateKey(now.Year(), now.Month(), now.Day())
@@ -144,7 +145,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			))
 		})
 		ui.Show(clearVisible, func() {
-			clearBtn := ui.ButtonBase().Label("清除日期").Style(style.Of(
+			clearBtn := ui.ButtonBase().Label(language.M().DateClearLabel()).Style(style.Of(
 				style.Position(style.Absolute),
 				style.Top(6),
 				style.Right(6),
@@ -221,7 +222,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			style.Gap(8),
 		)).Children(func() {
 			button.IconButton(button.IconButtonProps{
-				Label: "上个月",
+				Label: language.M().DatePrevMonth(),
 				Icon:  icons.ChevronLeft,
 				Size:  26,
 				OnClick: func() {
@@ -231,13 +232,13 @@ func DatePicker(p DatePickerProps) ui.Element {
 				},
 			})
 			ui.Text(func() string {
-				return fmt.Sprintf("%d年%d月", viewYear.Get(), viewMonth.Get())
+				return language.M().DateMonthTitle(fmt.Sprintf("%d", viewYear.Get()), fmt.Sprintf("%d", viewMonth.Get()))
 			}).Style(style.Of(
 				style.FontSize(theme.TextSize(12)),
 				style.TextColor(style.Palette.Text),
 			))
 			button.IconButton(button.IconButtonProps{
-				Label: "下个月",
+				Label: language.M().DateNextMonth(),
 				Icon:  icons.ChevronRight,
 				Size:  26,
 				OnClick: func() {
@@ -247,7 +248,15 @@ func DatePicker(p DatePickerProps) ui.Element {
 				},
 			})
 		})
-		weekdays := []string{"一", "二", "三", "四", "五", "六", "日"}
+		weekdays := []string{
+			language.M().DateWeekdayMon(),
+			language.M().DateWeekdayTue(),
+			language.M().DateWeekdayWed(),
+			language.M().DateWeekdayThu(),
+			language.M().DateWeekdayFri(),
+			language.M().DateWeekdaySat(),
+			language.M().DateWeekdaySun(),
+		}
 		ui.Box().Style(style.Of(
 			style.Width(style.Fill),
 			style.Columns(style.Repeat(7, style.Fr(1))),
@@ -282,7 +291,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 				isToday := cell.date == todayKey
 				label := cell.date
 				if cell.marked {
-					label += "，有新增词条"
+					label = language.M().DateMarked(label)
 				}
 				btn := ui.ButtonBase().Label(label).Style(style.Of(
 					style.Width(style.Fill),
@@ -393,8 +402,8 @@ func DatePicker(p DatePickerProps) ui.Element {
 					))
 				})
 			}
-			footerAction("清除筛选日期", "清除日期", false, func() bool { return p.Value.Get() == "" }, clearDate)
-			footerAction("今天", "今天", true, nil, func() { selectDate(todayKey) })
+			footerAction(language.M().DateFooterClearLabel(), language.M().DateClearLabel(), false, func() bool { return p.Value.Get() == "" }, clearDate)
+			footerAction(language.M().DateToday(), language.M().DateToday(), true, nil, func() { selectDate(todayKey) })
 		})
 	}, ui.Placement{Side: ui.SideBottom, Align: style.End, Offset: 6})
 

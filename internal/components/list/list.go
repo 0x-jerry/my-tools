@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/empty"
+	"my-tools/internal/components/language"
 	"my-tools/internal/components/theme"
 )
 
@@ -25,7 +26,7 @@ type ListProps[T any, K comparable] struct {
 func List[T any, K comparable](p ListProps[T, K]) ui.Element {
 	fallback := p.EmptyText
 	if fallback == "" {
-		fallback = "暂无内容"
+		fallback = language.M().ListEmpty()
 	}
 	root := ui.Box().Style(style.Of(
 		style.Width(style.Fill),

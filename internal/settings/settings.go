@@ -33,6 +33,15 @@ const (
 	DarkThemeStandard DarkTheme = "dark"
 )
 
+// Language selects the interface language.
+type Language string
+
+const (
+	LanguageSystem  Language = "system"
+	LanguageChinese Language = "zh-Hans"
+	LanguageEnglish Language = "en"
+)
+
 // AccentColor is an optional custom accent color as #RRGGBB.
 type AccentColor string
 
@@ -41,6 +50,7 @@ var (
 	ErrInvalidLightTheme = errors.New("settings: invalid light theme")
 	ErrInvalidDarkTheme  = errors.New("settings: invalid dark theme")
 	ErrInvalidAccent     = errors.New("settings: invalid accent color")
+	ErrInvalidLanguage   = errors.New("settings: invalid language")
 )
 
 const (
@@ -73,6 +83,7 @@ type Preferences struct {
 	Font            string          `json:"font,omitempty"`
 	FontSize        int             `json:"fontSize,omitempty"`
 	UpdateFrequency UpdateFrequency `json:"updateFrequency,omitempty"`
+	Language        Language        `json:"language,omitempty"`
 }
 
 func DefaultPreferences() Preferences {
@@ -82,7 +93,12 @@ func DefaultPreferences() Preferences {
 		DarkTheme:       DarkThemeStandard,
 		FontSize:        DefaultFontSize,
 		UpdateFrequency: UpdateFrequencyDaily,
+		Language:        LanguageSystem,
 	}
+}
+
+func (l Language) valid() bool {
+	return l == LanguageSystem || l == LanguageChinese || l == LanguageEnglish
 }
 
 func (t Theme) valid() bool {
@@ -181,6 +197,12 @@ func normalizePreferences(p Preferences) (Preferences, error) {
 	}
 	if !p.UpdateFrequency.valid() {
 		return DefaultPreferences(), fmt.Errorf("unknown update frequency %q", p.UpdateFrequency)
+	}
+	if p.Language == "" {
+		p.Language = LanguageSystem
+	}
+	if !p.Language.valid() {
+		return DefaultPreferences(), fmt.Errorf("unknown language %q", p.Language)
 	}
 	return p, nil
 }
