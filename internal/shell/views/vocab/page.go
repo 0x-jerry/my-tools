@@ -158,7 +158,7 @@ func Vocab(ctrl *vocab.Controller, confirm components.ConfirmHandler, audio tool
 				Title:    "生词本",
 				Subtitle: "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
 				Meta:     p.countLabel,
-				MetaIcon: components.BookIcon(),
+				MetaIcon: components.NotebookPenIcon(),
 			})
 			components.Row(components.Layout{
 				Fill:    true,

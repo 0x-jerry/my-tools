@@ -50,7 +50,7 @@ func Page(p PageProps) {
 					Gap:   components.SpaceMedium,
 					GapPX: 12,
 				}, func() {
-					components.Icon(components.RotateIcon(), 40)
+					components.SubtleIcon(components.RotateIcon(), 40)
 					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
 						components.Text("软件更新", components.TextHeading)
 						components.Text("检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。", components.TextMuted)
@@ -64,7 +64,7 @@ func Page(p PageProps) {
 				})
 			})
 			components.ExpandableCard(components.ExpandableCardProps{
-				Icon:        components.DocumentIcon(),
+				Icon:        components.CertificateIcon(),
 				Title:       "许可证",
 				Description: "My Tools 以 MIT 许可证发布。",
 				ActionLabel: "查看许可证",
@@ -77,7 +77,7 @@ func Page(p PageProps) {
 				},
 			})
 			components.ExpandableCard(components.ExpandableCardProps{
-				Icon:        components.DocumentIcon(),
+				Icon:        components.ComponentIcon(),
 				Title:       "第三方组件",
 				Description: "列出应用使用的主要开源组件及其许可证。",
 				ActionLabel: "查看组件",
@@ -94,10 +94,10 @@ func Page(p PageProps) {
 					Gap:   components.SpaceMedium,
 					GapPX: 12,
 				}, func() {
-					components.Icon(components.DatabaseIcon(), 40)
+					components.SubtleIcon(components.ScrollTextIcon(), 40)
 					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
 						components.Text("日志", components.TextHeading)
-						components.Text("诊断日志保存在这台电脑上，不包含密码或其他敏感信息。反馈问题时可以附上日志；公开发布前请先检查其中的路径和用户名。", components.TextMuted)
+						components.Text("日志仅保存在本机，不含密码等敏感信息；反馈问题时可附上日志。", components.TextMuted)
 					})
 					components.Button(components.ButtonProps{
 						Label:   "打开日志文件夹",

@@ -31,7 +31,7 @@ func View(p Props) func() {
 				FillWidth: true,
 				GapPX:     7,
 			}, func() {
-				components.Icon(components.BookIcon(), 24)
+				components.Icon(components.NotebookPenIcon(), 24)
 				components.Text("生词本", components.TextHeading)
 			})
 			components.Row(components.Layout{

@@ -30,7 +30,7 @@ func ExpandableCard(p Props) ui.Element {
 			Gap:   layout.SpaceMedium,
 			GapPX: 12,
 		}, func() {
-			visual.Icon(p.Icon, 40)
+			visual.SubtleIcon(p.Icon, 40)
 			layout.Column(layout.Layout{GapPX: 4, Grow: true}, func() {
 				text.Text(p.Title, text.TextHeading)
 				text.Text(p.Description, text.TextMuted)

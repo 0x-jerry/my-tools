@@ -32,7 +32,7 @@ func Page(p PageProps) {
 			Meta: func() string {
 				return fmt.Sprintf("%d 个工具", len(tools))
 			},
-			MetaIcon: components.GridIcon(),
+			MetaIcon: components.LayoutGridCirclesIcon(),
 		})
 		if len(tools) == 0 {
 			components.Alert("还没有注册任何工具。", components.AlertInfo)

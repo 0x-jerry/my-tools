@@ -65,18 +65,23 @@ type PageHeaderProps = chrome.PageHeaderProps
 
 // Icons
 
-func HomeIcon() *ui.SVG         { return icons.HomeIcon() }
-func BookIcon() *ui.SVG         { return icons.BookIcon() }
-func GridIcon() *ui.SVG         { return icons.GridIcon() }
-func InfoIcon() *ui.SVG         { return icons.InfoIcon() }
-func DocumentIcon() *ui.SVG     { return icons.DocumentIcon() }
-func SettingsIcon() *ui.SVG     { return icons.SettingsIcon() }
-func DatabaseIcon() *ui.SVG     { return icons.DatabaseIcon() }
-func PlusIcon() *ui.SVG         { return icons.PlusIcon() }
-func TrashIcon() *ui.SVG        { return icons.TrashIcon() }
-func RotateIcon() *ui.SVG       { return icons.RotateIcon() }
-func ChevronLeftIcon() *ui.SVG  { return icons.ChevronLeftIcon() }
-func ChevronRightIcon() *ui.SVG { return icons.ChevronRightIcon() }
+func HomeIcon() *ui.SVG              { return icons.HomeIcon() }
+func BookIcon() *ui.SVG              { return icons.BookIcon() }
+func NotebookPenIcon() *ui.SVG       { return icons.NotebookPenIcon() }
+func GridIcon() *ui.SVG              { return icons.GridIcon() }
+func LayoutGridCirclesIcon() *ui.SVG { return icons.LayoutGridCirclesIcon() }
+func CertificateIcon() *ui.SVG       { return icons.CertificateIcon() }
+func ComponentIcon() *ui.SVG         { return icons.ComponentIcon() }
+func ScrollTextIcon() *ui.SVG        { return icons.ScrollTextIcon() }
+func InfoIcon() *ui.SVG              { return icons.InfoIcon() }
+func DocumentIcon() *ui.SVG          { return icons.DocumentIcon() }
+func SettingsIcon() *ui.SVG          { return icons.SettingsIcon() }
+func DatabaseIcon() *ui.SVG          { return icons.DatabaseIcon() }
+func PlusIcon() *ui.SVG              { return icons.PlusIcon() }
+func TrashIcon() *ui.SVG             { return icons.TrashIcon() }
+func RotateIcon() *ui.SVG            { return icons.RotateIcon() }
+func ChevronLeftIcon() *ui.SVG       { return icons.ChevronLeftIcon() }
+func ChevronRightIcon() *ui.SVG      { return icons.ChevronRightIcon() }
 
 // Text
 
@@ -112,6 +117,7 @@ const (
 func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element { return badge.Badge(v, tone...) }
 func GlyphBadge(label string, size float32) ui.Element          { return visual.GlyphBadge(label, size) }
 func Icon(icon *ui.SVG, size float32) ui.Element                { return visual.Icon(icon, size) }
+func SubtleIcon(icon *ui.SVG, size float32) ui.Element          { return visual.SubtleIcon(icon, size) }
 func IconBadge(icon *ui.SVG, size float32) ui.Element           { return visual.IconBadge(icon, size) }
 
 // Card

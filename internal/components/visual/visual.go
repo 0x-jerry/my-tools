@@ -33,15 +33,25 @@ func GlyphBadge(label string, size float32) ui.Element {
 
 // Icon renders a line icon alone in a square slot, without a tile background.
 func Icon(icon *ui.SVG, size float32) ui.Element {
+	return iconSlot(icon, size)
+}
+
+// SubtleIcon is Icon in a lighter tone for decorative section icons.
+func SubtleIcon(icon *ui.SVG, size float32) ui.Element {
+	return iconSlot(icon, size, style.TextColor(style.Palette.TextMuted))
+}
+
+func iconSlot(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 	if size <= 0 {
 		size = 40
 	}
-	return ui.Box().Style(style.Of(
+	base := []style.Attr{
 		style.Width(size),
 		style.Height(size),
 		style.Align(style.Center),
 		style.Justify(style.Center),
-	)).Children(func() {
+	}
+	return ui.Box().Style(style.Of(append(base, attrs...)...)).Children(func() {
 		icons.IconElement(icon, size*0.55)
 	})
 }

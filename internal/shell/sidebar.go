@@ -13,7 +13,7 @@ func (s *Shell) sidebar() {
 		Children: func() {
 			components.NavItem(components.NavItemProps{
 				Label:    "首页",
-				Icon:     components.HomeIcon(),
+				Icon:     components.LayoutGridCirclesIcon(),
 				Selected: func() bool { return s.router.Path() == "/" },
 				OnClick:  func() { s.router.Push("/") },
 			})
@@ -46,7 +46,7 @@ func (s *Shell) sidebar() {
 
 func toolIcon(def tool.Definition) *ui.SVG {
 	if def.ID == "vocab" {
-		return components.BookIcon()
+		return components.NotebookPenIcon()
 	}
 	return components.GridIcon()
 }
