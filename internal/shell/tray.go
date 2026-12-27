@@ -71,7 +71,7 @@ func (s *Shell) EnableTray(icon []byte) error {
 
 func (s *Shell) toggleTrayView() {
 	if s.trayWindow != nil {
-		s.closeQuickAdd()
+		s.closeTray()
 		return
 	}
 	if s.tray == nil {
@@ -79,15 +79,15 @@ func (s *Shell) toggleTrayView() {
 	}
 	panel := mygo.NewFlyout(trayview.FlyoutOptions(s.tray, trayview.Actions{
 		OnOpenApp: func() {
-			s.closeQuickAdd()
+			s.closeTray()
 			s.showMain()
 		},
 		OnAdd: func(term string) {
-			s.closeQuickAdd()
+			s.closeTray()
 			s.openVocabDraft(term)
 		},
 		OnQuit: func() {
-			s.closeQuickAdd()
+			s.closeTray()
 			s.requestQuit()
 		},
 	}))
@@ -99,7 +99,7 @@ func (s *Shell) toggleTrayView() {
 	})
 }
 
-func (s *Shell) closeQuickAdd() {
+func (s *Shell) closeTray() {
 	panel := s.trayWindow
 	if panel == nil {
 		return
@@ -109,7 +109,7 @@ func (s *Shell) closeQuickAdd() {
 }
 
 func (s *Shell) destroyTray() {
-	s.closeQuickAdd()
+	s.closeTray()
 	if s.tray != nil {
 		s.tray.Destroy()
 		s.tray = nil

@@ -60,7 +60,7 @@ func (s *Shell) onQuitCanceled() {
 }
 
 func (s *Shell) requestQuit() {
-	s.closeQuickAdd()
+	s.closeTray()
 	if s.quit != nil {
 		s.quit()
 		return
@@ -69,7 +69,7 @@ func (s *Shell) requestQuit() {
 }
 
 func (s *Shell) showMain() {
-	s.closeQuickAdd()
+	s.closeTray()
 	w := s.window
 	if w == nil {
 		return
