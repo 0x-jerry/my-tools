@@ -22,6 +22,9 @@ func TestHwxnetLookup(t *testing.T) {
 	defer srv.Close()
 	a := NewHwxnetZH(srv.Client())
 	a.baseURL = srv.URL
+	if got := a.SourceURL(" 酆 "); got != srv.URL+"/search.do?keyword=%E9%85%86" {
+		t.Fatalf("SourceURL = %q", got)
+	}
 	res, err := a.Lookup(context.Background(), " 酆 ")
 	if err != nil {
 		t.Fatal(err)

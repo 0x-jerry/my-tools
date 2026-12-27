@@ -21,7 +21,7 @@ func TestDictionaryRegistryOrder(t *testing.T) {
 	for _, a := range reg.All() {
 		ids = append(ids, a.ID())
 	}
-	want := []string{"freedict-en", "wiktionary-zh", "qianp-zh"}
+	want := []string{"freedict-en", "wiktionary-zh"}
 	if len(ids) != len(want) {
 		t.Fatalf("adapters = %v", ids)
 	}
@@ -43,7 +43,7 @@ func TestToolOpensWithDefaultDictionaryRegistry(t *testing.T) {
 	if !ok {
 		t.Fatalf("controller = %T", ctrl)
 	}
-	if got := len(c.State().Adapters); got != 3 {
+	if got := len(c.State().Adapters); got != 2 {
 		t.Fatalf("adapters = %d", got)
 	}
 	if err := c.Close(); err != nil {

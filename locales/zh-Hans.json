@@ -104,6 +104,7 @@
   "toolOpenLabel": "打开 {name}",
   "toolOpen": "打开",
   "previewSource": "来源：{source}",
+  "previewOpenSource": "打开来源页面",
   "paginationPerPage": "每页",
   "paginationPageSizeLabel": "每页条数",
   "paginationPageSizeOption": "{count} 条",
@@ -235,6 +236,5 @@
   "audioSpeechFailed": "语音朗读失败：{detail}",
   "dictFreeDictionary": "Free Dictionary（英文）",
   "dictHwxnet": "在线新华字典",
-  "dictQianp": "千篇国学字典",
   "mygo.colorName": "{color, select, red {红} orange {橙} yellow {黄} green {绿} teal {青} blue {蓝} indigo {靛} purple {紫} pink {粉} brown {棕} gray {灰} black {黑} other {{color}}}"
 }

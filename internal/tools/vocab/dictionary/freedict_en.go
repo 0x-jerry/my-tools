@@ -33,6 +33,18 @@ func (a *FreeDictionary) Supports(term string) bool {
 	return hasLatin(term) && !hasHan(term)
 }
 
+func (a *FreeDictionary) entryURL(term string) string {
+	return strings.TrimRight(a.baseURL, "/") + "/api/v2/entries/en/" + url.PathEscape(term)
+}
+
+func (a *FreeDictionary) SourceURL(term string) string {
+	term = strings.TrimSpace(term)
+	if term == "" {
+		return ""
+	}
+	return a.entryURL(term)
+}
+
 type freeEntry struct {
 	Word      string `json:"word"`
 	Phonetic  string `json:"phonetic"`
@@ -54,7 +66,7 @@ func (a *FreeDictionary) Lookup(ctx context.Context, term string) (Result, error
 	if term == "" {
 		return Result{}, ErrNotFound
 	}
-	target := strings.TrimRight(a.baseURL, "/") + "/api/v2/entries/en/" + url.PathEscape(term)
+	target := a.entryURL(term)
 	body, err := fetch(ctx, a.client, target, "application/json")
 	if err != nil {
 		return Result{}, err

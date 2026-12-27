@@ -10,6 +10,5 @@ func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
 	return dictionary.NewRegistry(
 		dictionary.NewFreeDictionary(client),
 		dictionary.NewHwxnetZH(client),
-		dictionary.NewQianpZH(client),
 	)
 }

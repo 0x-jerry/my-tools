@@ -11,6 +11,21 @@ import (
 	"my-tools/locales"
 )
 
+// PreviewSourceURL returns the source page for the current preview.
+func (c *Controller) PreviewSourceURL() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	term := strings.TrimSpace(c.state.Preview.Term)
+	if c.state.PreviewStatus != PreviewSuccess || c.state.PreviewAdapterID == "" || term == "" {
+		return ""
+	}
+	adapter, ok := c.registry.Lookup(c.state.PreviewAdapterID)
+	if !ok {
+		return ""
+	}
+	return adapter.SourceURL(term)
+}
+
 // SetTerm updates the term input and schedules an automatic lookup.
 func (c *Controller) SetTerm(raw string) {
 	c.mu.Lock()

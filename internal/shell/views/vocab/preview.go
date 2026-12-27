@@ -1,11 +1,20 @@
 package vocab
 
 import (
+	"log"
+
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
 	"my-tools/internal/tools/vocab"
 )
+
+var openSourceURL = func(url string) {
+	if err := mygo.Shell.OpenExternal(url); err != nil {
+		log.Printf("vocab: open source page: %v", err)
+	}
+}
 
 func (p *vocabPage) preview() {
 	m := components.Messages()
@@ -32,13 +41,15 @@ func (p *vocabPage) preview() {
 	})
 	ui.Show(func() bool { return snap.Get().PreviewStatus == vocab.PreviewSuccess }, func() {
 		components.PreviewPanel(func() {
-			components.PreviewTitleRow(
-				func() string { return snap.Get().Preview.Term },
-				func() string {
+			components.PreviewTitleRow(components.PreviewTitleRowProps{
+				Term: func() string { return snap.Get().Preview.Term },
+				Source: func() string {
 					s := snap.Get()
 					return localizedAdapterName(s.PreviewAdapterID, s.PreviewAdapterName, m)
 				},
-			)
+				SourceURL:    p.ctrl.PreviewSourceURL,
+				OnOpenSource: openSourceURL,
+			})
 			p.audioRow()
 			ui.Show(func() bool { return p.sig.audioErr.Get() != "" }, func() {
 				components.Text(func() string {

@@ -283,10 +283,10 @@ func ConfirmDialog(p ConfirmDialogProps) { confirm.Dialog(p) }
 type FormNoteProps = preview.FormNoteProps
 type PronounceButtonProps = preview.PronounceButtonProps
 
-func PreviewPanel(children func()) ui.Element { return preview.PreviewPanel(children) }
-func PreviewTitleRow(term, source func() string) ui.Element {
-	return preview.PreviewTitleRow(term, source)
-}
+type PreviewTitleRowProps = preview.PreviewTitleRowProps
+
+func PreviewPanel(children func()) ui.Element           { return preview.PreviewPanel(children) }
+func PreviewTitleRow(p PreviewTitleRowProps) ui.Element { return preview.PreviewTitleRow(p) }
 func PreviewSection(title string, children func()) ui.Element {
 	return preview.PreviewSection(title, children)
 }

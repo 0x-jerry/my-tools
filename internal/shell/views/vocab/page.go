@@ -226,8 +226,6 @@ func localizedAdapterName(id, name string, m locales.Messages) string {
 		return m.DictFreeDictionary()
 	case "wiktionary-zh":
 		return m.DictHwxnet()
-	case "qianp-zh":
-		return m.DictQianp()
 	}
 	return name
 }

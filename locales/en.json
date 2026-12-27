@@ -104,6 +104,7 @@
   "toolOpenLabel": "Open {name}",
   "toolOpen": "Open",
   "previewSource": "Source: {source}",
+  "previewOpenSource": "Open source page",
   "paginationPerPage": "Per page",
   "paginationPageSizeLabel": "Rows per page",
   "paginationPageSizeOption": "{count}",
@@ -235,6 +236,5 @@
   "audioSpeechFailed": "Speech playback failed: {detail}",
   "dictFreeDictionary": "Free Dictionary (English)",
   "dictHwxnet": "Online Xinhua Dictionary",
-  "dictQianp": "Qianp Chinese Dictionary",
   "mygo.colorName": "{color, select, red {Red swatch} orange {Orange swatch} yellow {Yellow swatch} green {Green swatch} teal {Teal swatch} blue {Blue swatch} indigo {Indigo swatch} purple {Purple swatch} pink {Pink swatch} brown {Brown swatch} gray {Gray swatch} black {Black swatch} other {{color}}}"
 }

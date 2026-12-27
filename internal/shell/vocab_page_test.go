@@ -47,6 +47,12 @@ func (a *fakeAdapter) Lookup(ctx context.Context, term string) (dictionary.Resul
 		Examples: []string{a.name + " example for " + term},
 	}, nil
 }
+func (a *fakeAdapter) SourceURL(term string) string {
+	if term == "" {
+		return ""
+	}
+	return "https://example.test/" + a.id + "/" + term
+}
 
 func openVocabDB(t *testing.T) *sql.DB {
 	t.Helper()

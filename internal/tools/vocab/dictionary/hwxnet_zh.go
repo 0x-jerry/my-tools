@@ -35,14 +35,26 @@ func (a *HwxnetZH) Supports(term string) bool {
 	return hasHan(term)
 }
 
+func (a *HwxnetZH) searchURL(term string) string {
+	q := url.Values{}
+	q.Set("keyword", term)
+	return strings.TrimRight(a.baseURL, "/") + "/search.do?" + q.Encode()
+}
+
+func (a *HwxnetZH) SourceURL(term string) string {
+	term = strings.TrimSpace(term)
+	if term == "" {
+		return ""
+	}
+	return a.searchURL(term)
+}
+
 func (a *HwxnetZH) Lookup(ctx context.Context, term string) (Result, error) {
 	term = strings.TrimSpace(term)
 	if term == "" {
 		return Result{}, ErrNotFound
 	}
-	q := url.Values{}
-	q.Set("keyword", term)
-	target := strings.TrimRight(a.baseURL, "/") + "/search.do?" + q.Encode()
+	target := a.searchURL(term)
 	body, err := fetch(ctx, a.client, target, "text/html")
 	if err != nil {
 		return Result{}, err

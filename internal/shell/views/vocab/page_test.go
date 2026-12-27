@@ -95,6 +95,28 @@ func TestVocabPageSaveSearchAndDelete(t *testing.T) {
 	}
 }
 
+func TestVocabPageOpenSource(t *testing.T) {
+	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
+	h := newVocabPageHarness(t, en)
+	var opened string
+	oldOpen := openSourceURL
+	openSourceURL = func(url string) { opened = url }
+	t.Cleanup(func() { openSourceURL = oldOpen })
+	if err := h.tt.Focus("词条输入框"); err != nil {
+		t.Fatal(err)
+	}
+	h.tt.Type("apple")
+	waitUI(t, h.tt, "preview", func() bool {
+		return h.ctrl.State().PreviewStatus == vocab.PreviewSuccess && h.tt.HasText("apple")
+	})
+	if err := h.tt.Click("打开来源页面"); err != nil {
+		t.Fatal(err)
+	}
+	if opened != "https://example.test/fake-en/apple" {
+		t.Fatalf("opened URL = %q", opened)
+	}
+}
+
 func TestVocabPageConflictEditAndCancel(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabPageHarness(t, en)

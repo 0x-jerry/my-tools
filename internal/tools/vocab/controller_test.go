@@ -34,6 +34,12 @@ func (f *fakeAdapter) Lookup(ctx context.Context, term string) (dictionary.Resul
 	}
 	return f.lookup(ctx, term)
 }
+func (f *fakeAdapter) SourceURL(term string) string {
+	if term == "" {
+		return ""
+	}
+	return "https://example.test/" + f.id + "/" + term
+}
 
 // ResultFor builds a deterministic result for a fake adapter.
 func ResultFor(term, source string) dictionary.Result {
@@ -194,6 +200,22 @@ func TestControllerDefaultAdapterAndAutoQuery(t *testing.T) {
 	st = waitState(t, c, func(s State) bool { return s.PreviewStatus == PreviewSuccess })
 	if st.AdapterID != zh.ID() || st.Preview.Definitions[0].Meaning != "wiktionary-zh meaning of 龘" {
 		t.Fatalf("zh state = %#v", st)
+	}
+}
+
+func TestControllerPreviewSourceURL(t *testing.T) {
+	en, zh := makeAdapters()
+	env := newTestEnv(t, en, zh)
+	c := env.ctrl
+	if got := c.PreviewSourceURL(); got != "" {
+		t.Fatalf("idle source URL = %q", got)
+	}
+	c.SetTerm("apple")
+	waitState(t, c, func(s State) bool {
+		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == en.ID()
+	})
+	if got := c.PreviewSourceURL(); got != "https://example.test/freedict-en/apple" {
+		t.Fatalf("source URL = %q", got)
 	}
 }
 

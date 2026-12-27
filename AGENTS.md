@@ -73,11 +73,12 @@ internal/shell/views/<tool>/     per-tool views and page tests built only from c
 
 ## Dictionary adapters
 
-`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
+`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`, `SourceURL(term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
 
 - `freedict-en`: `dictionaryapi.dev` English words.
 - `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
-- `qianp-zh`: display name `千篇国学字典`, `zidian.qianp.com/zi/<char>` HTML; handles the site's `Bot: retry` JS cookie challenge (token/secret -> `t` and `r=secret-100`) and sends `Accept-Language`.
+
+The preview source badge has a trailing external-link button that opens the adapter's `SourceURL` for the previewed term in the default browser.
 
 `DefaultFor(term)` returns the first adapter whose `Supports` is true, otherwise the first registered adapter. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `normalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
 

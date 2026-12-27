@@ -19,12 +19,13 @@ import (
 )
 
 type fakeAdapter struct {
-	id      string
-	name    string
-	lookup  func(ctx context.Context, term string) (dictionary.Result, error)
-	calls   atomic.Int32
-	mu      sync.Mutex
-	queried []string
+	id        string
+	name      string
+	lookup    func(ctx context.Context, term string) (dictionary.Result, error)
+	sourceURL func(term string) string
+	calls     atomic.Int32
+	mu        sync.Mutex
+	queried   []string
 }
 
 func (a *fakeAdapter) ID() string   { return a.id }
@@ -48,6 +49,15 @@ func (a *fakeAdapter) Lookup(ctx context.Context, term string) (dictionary.Resul
 		},
 		Examples: []string{a.name + " example for " + term},
 	}, nil
+}
+func (a *fakeAdapter) SourceURL(term string) string {
+	if a.sourceURL != nil {
+		return a.sourceURL(term)
+	}
+	if term == "" {
+		return ""
+	}
+	return "https://example.test/" + a.id + "/" + term
 }
 
 type fakeAudio struct {

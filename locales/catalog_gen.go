@@ -1246,6 +1246,18 @@ func (msgs Messages) PreviewSource(source string) string {
 	return Catalog.Format(msgs.locale, "previewSource", map[string]any{"source": source})
 }
 
+// PreviewOpenSource says "打开来源页面"
+// in the language the app shows.
+func PreviewOpenSource() string {
+	return Catalog.Say("previewOpenSource", nil)
+}
+
+// PreviewOpenSource says "打开来源页面"
+// in the language of msgs.
+func (msgs Messages) PreviewOpenSource() string {
+	return Catalog.Format(msgs.locale, "previewOpenSource", nil)
+}
+
 // PaginationPerPage says "每页"
 // in the language the app shows.
 func PaginationPerPage() string {
@@ -2444,16 +2456,4 @@ func DictHwxnet() string {
 // in the language of msgs.
 func (msgs Messages) DictHwxnet() string {
 	return Catalog.Format(msgs.locale, "dictHwxnet", nil)
-}
-
-// DictQianp says "千篇国学字典"
-// in the language the app shows.
-func DictQianp() string {
-	return Catalog.Say("dictQianp", nil)
-}
-
-// DictQianp says "千篇国学字典"
-// in the language of msgs.
-func (msgs Messages) DictQianp() string {
-	return Catalog.Format(msgs.locale, "dictQianp", nil)
 }

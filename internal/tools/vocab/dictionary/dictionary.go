@@ -33,6 +33,7 @@ type Adapter interface {
 	Name() string
 	Supports(term string) bool
 	Lookup(ctx context.Context, term string) (Result, error)
+	SourceURL(term string) string
 }
 
 const (

@@ -3,7 +3,6 @@ package preview
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"my-tools/internal/components/badge"
 	"my-tools/internal/components/card"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/language"
@@ -16,8 +15,16 @@ func PreviewPanel(children func()) ui.Element {
 	return card.Panel(children)
 }
 
+// PreviewTitleRowProps describes the title row and its source badge.
+type PreviewTitleRowProps struct {
+	Term         func() string
+	Source       func() string
+	SourceURL    func() string
+	OnOpenSource func(url string)
+}
+
 // PreviewTitleRow renders the large term and its source badge.
-func PreviewTitleRow(term func() string, source func() string) ui.Element {
+func PreviewTitleRow(p PreviewTitleRowProps) ui.Element {
 	row := ui.Row().Style(style.Of(
 		style.Width(style.Fill),
 		style.MinHeight(28),
@@ -28,8 +35,42 @@ func PreviewTitleRow(term func() string, source func() string) ui.Element {
 		style.Wrap(true),
 	))
 	row.Children(func() {
-		text.Text(term, text.TextDisplay)
-		badge.Badge(func() string { return language.M().PreviewSource(source()) }, badge.BadgeNeutral)
+		text.Text(p.Term, text.TextDisplay)
+		badgeBtn := ui.ButtonBase().Label(language.M().PreviewOpenSource()).Style(style.Of(
+			style.Align(style.Center),
+			style.Gap(4),
+			style.FontSize(theme.TextSize(10.5)),
+			style.LineHeight(1),
+			style.TextColor(style.Palette.TextMuted),
+			style.Background(theme.SurfaceSubtle()),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderSoft()),
+			style.Radius(999),
+			style.AlignSelf(style.Start),
+			style.PaddingX(7),
+			style.PaddingY(4),
+			style.NoWrap(true),
+			style.Cursor(style.CursorPointer),
+			style.Hover(
+				style.BorderColor(style.Palette.BorderStrong),
+				style.TextColor(style.Palette.Accent),
+			),
+			style.Pressed(style.Background(style.Palette.SurfacePressed)),
+			style.Disabled(style.Cursor(style.CursorDefault), style.Opacity(0.6)),
+		))
+		badgeBtn.Disabled(func() bool { return p.SourceURL == nil || p.SourceURL() == "" })
+		badgeBtn.OnClick(func() {
+			if p.OnOpenSource == nil || p.SourceURL == nil {
+				return
+			}
+			if url := p.SourceURL(); url != "" {
+				p.OnOpenSource(url)
+			}
+		})
+		badgeBtn.Children(func() {
+			ui.Text(func() string { return language.M().PreviewSource(p.Source()) })
+			icons.IconElement(icons.ExternalLink, 11)
+		})
 	})
 	return row
 }

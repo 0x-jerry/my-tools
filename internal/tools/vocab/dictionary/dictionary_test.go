@@ -35,6 +35,12 @@ func TestFreeDictionaryLookup(t *testing.T) {
 
 	a := NewFreeDictionary(srv.Client())
 	a.baseURL = srv.URL
+	if got := a.SourceURL(" record "); got != srv.URL+"/api/v2/entries/en/record" {
+		t.Fatalf("SourceURL = %q", got)
+	}
+	if a.SourceURL("  ") != "" {
+		t.Fatal("empty term should have no source URL")
+	}
 	res, err := a.Lookup(context.Background(), " record ")
 	if err != nil {
 		t.Fatal(err)
@@ -226,6 +232,12 @@ func (s *stubAdapter) Lookup(ctx context.Context, term string) (Result, error) {
 		return s.lookup(ctx, term)
 	}
 	return Result{}, nil
+}
+func (s *stubAdapter) SourceURL(term string) string {
+	if term == "" {
+		return ""
+	}
+	return "https://example.test/" + s.id + "/" + term
 }
 
 func TestRegistry(t *testing.T) {
