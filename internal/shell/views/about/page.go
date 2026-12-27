@@ -1,8 +1,6 @@
 package about
 
 import (
-	"github.com/egoist/mygo/ui"
-
 	"my-tools/internal/components"
 )
 
@@ -19,8 +17,6 @@ func Page(p PageProps) {
 	if version == "" {
 		version = "开发版本"
 	}
-	licenseOpen := ui.NewSignal(false)
-	noticesOpen := ui.NewSignal(false)
 	components.PageScroll(func() {
 		components.PageHeader(components.PageHeaderProps{
 			Title:    "关于",
@@ -67,58 +63,30 @@ func Page(p PageProps) {
 					})
 				})
 			})
-			components.Card(func() {
-				components.Row(components.Layout{
-					Fill:  true,
-					Gap:   components.SpaceMedium,
-					GapPX: 12,
-				}, func() {
-					components.Icon(components.DocumentIcon(), 40)
-					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
-						components.Text("许可证", components.TextHeading)
-						components.Text("My Tools 以 MIT 许可证发布。", components.TextMuted)
-					})
-					components.Button(components.ButtonProps{
-						Label:   "查看许可证",
-						Variant: components.ButtonSecondary,
-						OnClick: func() { licenseOpen.Set(!licenseOpen.Peek()) },
-					})
-				})
-				ui.Show(licenseOpen.Get, func() {
-					components.Panel(func() {
-						components.Text("MIT License", components.TextMuted)
-						components.Text("Copyright (c) 2026 Jerry", components.TextMuted)
-						components.Text("Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:", components.TextMuted)
-						components.Text("The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.", components.TextMuted)
-						components.Text("THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.", components.TextMuted)
-					})
-				})
+			components.ExpandableCard(components.ExpandableCardProps{
+				Icon:        components.DocumentIcon(),
+				Title:       "许可证",
+				Description: "My Tools 以 MIT 许可证发布。",
+				ActionLabel: "查看许可证",
+				Lines: []string{
+					"MIT License",
+					"Copyright (c) 2026 Jerry",
+					"Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:",
+					"The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.",
+					"THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
+				},
 			})
-			components.Card(func() {
-				components.Row(components.Layout{
-					Fill:  true,
-					Gap:   components.SpaceMedium,
-					GapPX: 12,
-				}, func() {
-					components.Icon(components.DocumentIcon(), 40)
-					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
-						components.Text("第三方组件", components.TextHeading)
-						components.Text("列出应用使用的主要开源组件及其许可证。", components.TextMuted)
-					})
-					components.Button(components.ButtonProps{
-						Label:   "查看组件",
-						Variant: components.ButtonSecondary,
-						OnClick: func() { noticesOpen.Set(!noticesOpen.Peek()) },
-					})
-				})
-				ui.Show(noticesOpen.Get, func() {
-					components.Panel(func() {
-						components.Text("MyGo — MIT 许可证", components.TextMuted)
-						components.Text("modernc.org/sqlite — BSD-3-Clause（内含 SQLite，公有领域）", components.TextMuted)
-						components.Text("golang.org/x/net — BSD-3-Clause", components.TextMuted)
-						components.Text("go-mp3 — MIT 许可证", components.TextMuted)
-					})
-				})
+			components.ExpandableCard(components.ExpandableCardProps{
+				Icon:        components.DocumentIcon(),
+				Title:       "第三方组件",
+				Description: "列出应用使用的主要开源组件及其许可证。",
+				ActionLabel: "查看组件",
+				Lines: []string{
+					"MyGo — MIT 许可证",
+					"modernc.org/sqlite — BSD-3-Clause（内含 SQLite，公有领域）",
+					"golang.org/x/net — BSD-3-Clause",
+					"go-mp3 — MIT 许可证",
+				},
 			})
 			components.Card(func() {
 				components.Row(components.Layout{

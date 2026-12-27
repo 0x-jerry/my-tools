@@ -18,6 +18,12 @@ type Actions struct {
 // View renders the tray window shell around the quick-add form.
 func View(p Actions) func() {
 	return func() {
+		version := mygo.App.Version()
+		if version == "" {
+			version = "开发版本"
+		} else {
+			version = "版本 " + version
+		}
 		components.Install(ui.Current())
 		components.FlyoutSurface(func() {
 			components.Row(components.Layout{
@@ -38,7 +44,7 @@ func View(p Actions) func() {
 				FillWidth: true,
 				Between:   true,
 			}, func() {
-				components.Spacer()
+				components.Text(version, components.TextMuted)
 				components.Button(components.ButtonProps{
 					Label:   "退出",
 					Variant: components.ButtonGhost,

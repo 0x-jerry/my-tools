@@ -4,6 +4,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -11,6 +12,9 @@ import (
 )
 
 func TestTrayWindowActions(t *testing.T) {
+	oldVersion := mygo.App.Version()
+	mygo.App.SetVersion("9.9.9")
+	t.Cleanup(func() { mygo.App.SetVersion(oldVersion) })
 	var opened, quit atomic.Int32
 	var added atomic.Value
 	view := func() {
@@ -26,7 +30,7 @@ func TestTrayWindowActions(t *testing.T) {
 		})
 	}
 	tt := ui.NewTester(view, 320, 220)
-	if !tt.HasText("My Tools") || !tt.HasText("生词本") {
+	if !tt.HasText("My Tools") || !tt.HasText("生词本") || !tt.HasText("版本 9.9.9") {
 		t.Fatalf("tray text missing: %v", tt.Texts())
 	}
 	if err := tt.Focus("快捷新增词条"); err != nil {

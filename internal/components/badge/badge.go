@@ -41,7 +41,6 @@ func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element {
 	fg, bg, border := badgeColors(choice)
 	return ui.Text(v).Style(style.Of(
 		style.FontSize(10.5),
-		style.FontWeight(style.Semibold),
 		style.LineHeight(1),
 		style.TextColor(fg),
 		style.Background(bg),

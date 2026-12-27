@@ -14,6 +14,7 @@ import (
 	"my-tools/internal/components/datepicker"
 	"my-tools/internal/components/empty"
 	entry_row "my-tools/internal/components/entry_row"
+	"my-tools/internal/components/expandable_card"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/input"
 	"my-tools/internal/components/layout"
@@ -187,18 +188,20 @@ func EntryRow(p EntryRowProps) ui.Element                    { return entry_row.
 // Composite controls
 
 type ToolCardProps = tool_card.ToolCardProps
+type ExpandableCardProps = expandable_card.Props
 type SearchInputProps = search.SearchInputProps
 type SelectOption = select_custom.SelectOption
 type CustomSelectProps = select_custom.CustomSelectProps
 type DatePickerProps = datepicker.DatePickerProps
 type PaginationProps = pagination.PaginationProps
 
-func ToolCard(p ToolCardProps) ui.Element         { return tool_card.ToolCard(p) }
-func ToolGrid(children func()) ui.Element         { return tool_card.ToolGrid(children) }
-func SearchInput(p SearchInputProps) ui.Element   { return search.SearchInput(p) }
-func CustomSelect(p CustomSelectProps) ui.Element { return select_custom.CustomSelect(p) }
-func DatePicker(p DatePickerProps) ui.Element     { return datepicker.DatePicker(p) }
-func Pagination(p PaginationProps) ui.Element     { return pagination.Pagination(p) }
+func ToolCard(p ToolCardProps) ui.Element             { return tool_card.ToolCard(p) }
+func ToolGrid(children func()) ui.Element             { return tool_card.ToolGrid(children) }
+func ExpandableCard(p ExpandableCardProps) ui.Element { return expandable_card.ExpandableCard(p) }
+func SearchInput(p SearchInputProps) ui.Element       { return search.SearchInput(p) }
+func CustomSelect(p CustomSelectProps) ui.Element     { return select_custom.CustomSelect(p) }
+func DatePicker(p DatePickerProps) ui.Element         { return datepicker.DatePicker(p) }
+func Pagination(p PaginationProps) ui.Element         { return pagination.Pagination(p) }
 
 // Confirmation
 
