@@ -12,3 +12,22 @@ func strokeIcon(body string) *ui.SVG {
 func IconElement(svg *ui.SVG, size float32) ui.Element {
 	return ui.Icon(svg).Style(style.Of(style.Width(size), style.Height(size)))
 }
+
+type CustomAnimationProps struct {
+	Size    float32
+	Label   string
+	Hovered func() bool
+}
+
+type CustomAnimation func(CustomAnimationProps) ui.Element
+
+var customAnimations = map[*ui.SVG]CustomAnimation{}
+
+func registerCustomAnimation(svg *ui.SVG, fn CustomAnimation) {
+	customAnimations[svg] = fn
+}
+
+func CustomAnimationFor(svg *ui.SVG) (CustomAnimation, bool) {
+	fn, ok := customAnimations[svg]
+	return fn, ok
+}

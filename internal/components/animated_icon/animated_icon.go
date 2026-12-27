@@ -42,7 +42,8 @@ type Props struct {
 	Label string
 	Size  float32
 	// Effect is the hover animation; when empty it is looked up in
-	// iconEffectMap, defaulting to Scale.
+	// iconEffectMap, defaulting to Scale. Icons with a custom animation
+	// ignore Effect.
 	Effect Effect
 	// Hovered reports the hover state that triggers Effect; nil uses the
 	// icon's own hover.
@@ -56,6 +57,13 @@ func AnimatedIcon(p Props) ui.Element {
 	size := p.Size
 	if size <= 0 {
 		size = 20
+	}
+	if custom, ok := icons.CustomAnimationFor(p.Icon); ok {
+		return custom(icons.CustomAnimationProps{
+			Size:    size,
+			Label:   p.Label,
+			Hovered: p.Hovered,
+		})
 	}
 	effect := resolveEffect(p.Icon, p.Effect)
 	var (

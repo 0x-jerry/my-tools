@@ -316,7 +316,7 @@ func TestToolIDFromLocation(t *testing.T) {
 	}
 }
 
-func TestSidebarIconScalesOnHover(t *testing.T) {
+func TestSidebarIconAnimatesOnHover(t *testing.T) {
 	_, tt := openShellTester(t)
 	before, ok := tt.Find("首页")
 	if !ok {

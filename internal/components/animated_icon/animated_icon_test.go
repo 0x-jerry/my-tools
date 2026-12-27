@@ -216,3 +216,86 @@ func TestResolveEffect(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomAnimationTakesPrecedence(t *testing.T) {
+	hovered := ui.NewSignal(false)
+	view := func() {
+		ui.Row().Group().Label("触发").OnHover(hovered.Set).Style(style.Of(
+			style.Width(200),
+			style.Height(40),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			style.Gap(10),
+		)).Children(func() {
+			AnimatedIcon(Props{
+				Icon:    icons.LayoutGridCircles,
+				Label:   "图标",
+				Size:    20,
+				Effect:  Shake,
+				Hovered: hovered.Get,
+			})
+			ui.Text("菜单文字")
+		})
+	}
+	tt := ui.NewTester(view, 300, 120)
+	before, ok := tt.Find("菜单文字")
+	if !ok {
+		t.Fatal("label not found")
+	}
+	start, ok := iconBounds(tt)
+	if !ok || start.W != 20 || start.H != 20 {
+		t.Fatalf("initial icon bounds = %+v, found=%v", start, ok)
+	}
+	if err := tt.Hover("触发"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Animating() {
+		t.Fatal("hover should start the custom animation")
+	}
+	tt.Advance(250 * time.Millisecond)
+	if !tt.Animating() {
+		t.Fatal("custom animation should still run after generic effects finish")
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("custom animation should settle")
+	}
+	after, _ := tt.Find("菜单文字")
+	if before != after {
+		t.Fatalf("label moved: %+v -> %+v", before, after)
+	}
+	end, ok := iconBounds(tt)
+	if !ok || end.W != start.W || end.H != start.H {
+		t.Fatalf("icon slot changed: %+v -> %+v", start, end)
+	}
+}
+
+func TestCustomAnimationLookup(t *testing.T) {
+	if _, ok := icons.CustomAnimationFor(icons.LayoutGridCircles); !ok {
+		t.Fatal("LayoutGridCircles should have a custom animation")
+	}
+	if _, ok := icons.CustomAnimationFor(icons.Home); ok {
+		t.Fatal("Home should not have a custom animation")
+	}
+}
+
+func TestCustomAnimationReduceMotion(t *testing.T) {
+	hovered := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		ui.Row().Label("触发").OnHover(hovered.Set).Children(func() {
+			AnimatedIcon(Props{
+				Icon:    icons.LayoutGridCircles,
+				Label:   "图标",
+				Size:    20,
+				Hovered: hovered.Get,
+			})
+		})
+	}, 120, 80)
+	tt.SetReduceMotion(true)
+	if err := tt.Hover("触发"); err != nil {
+		t.Fatal(err)
+	}
+	if tt.Animating() {
+		t.Fatal("reduced motion should not animate the custom animation")
+	}
+}
