@@ -3,8 +3,6 @@ package tool
 import (
 	"context"
 	"database/sql"
-
-	"my-tools/internal/dictionary"
 )
 
 // AudioPlayer plays a remote pronunciation without involving the UI.
@@ -14,11 +12,10 @@ type AudioPlayer interface {
 
 // Env is what a tool receives when it is opened.
 type Env struct {
-	Ctx        context.Context
-	DataDir    string
-	DB         func(context.Context) (*sql.DB, error)
-	Dictionary *dictionary.Registry
-	Audio      AudioPlayer
+	Ctx     context.Context
+	DataDir string
+	DB      func(context.Context) (*sql.DB, error)
+	Audio   AudioPlayer
 }
 
 // Controller is the non-UI handle of an opened tool.

@@ -10,9 +10,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/dictionary"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 func TestQuickAddOpensVocabDraftWithoutSaving(t *testing.T) {
@@ -87,14 +87,13 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 		},
 	}
 	registerTestPage(t, "dirty", fakeViewBuilder("脏工具页面", nil))
-	reg, err := tool.NewRegistry(vocab.Tool, dirtyDef)
+	reg, err := tool.NewRegistry(vocab.NewToolWithRegistry(dictReg), dirtyDef)
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{
-		Ctx:        context.Background(),
-		DB:         func(context.Context) (*sql.DB, error) { return db, nil },
-		Dictionary: dictReg,
+		Ctx: context.Background(),
+		DB:  func(context.Context) (*sql.DB, error) { return db, nil },
 	}, nil, nil)
 	s.router.Transition = ui.PageNone
 	allow := false

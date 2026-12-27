@@ -11,9 +11,9 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/internal/data"
-	"my-tools/internal/dictionary"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 type fakeAdapter struct {
@@ -98,16 +98,15 @@ func newVocabHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...dicti
 	if err != nil {
 		t.Fatal(err)
 	}
-	reg, err := tool.NewRegistry(vocab.Tool)
+	reg, err := tool.NewRegistry(vocab.NewToolWithRegistry(dictReg))
 	if err != nil {
 		t.Fatal(err)
 	}
 	h := &vocabHarness{db: db, audio: &fakeAudio{}}
 	s := New(reg, tool.Env{
-		Ctx:        ctx,
-		DB:         func(context.Context) (*sql.DB, error) { return db, nil },
-		Dictionary: dictReg,
-		Audio:      h.audio,
+		Ctx:   ctx,
+		DB:    func(context.Context) (*sql.DB, error) { return db, nil },
+		Audio: h.audio,
 	}, nil, nil)
 	s.confirm = func(req components.ConfirmRequest, onConfirm func()) {
 		allowed := true

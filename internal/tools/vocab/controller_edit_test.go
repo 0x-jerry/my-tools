@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 func TestControllerPreviewStatesAndValidation(t *testing.T) {

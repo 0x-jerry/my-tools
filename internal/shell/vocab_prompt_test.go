@@ -10,9 +10,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/data"
-	"my-tools/internal/dictionary"
 	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 func TestVocabPageUnsavedPrompts(t *testing.T) {
@@ -174,14 +174,13 @@ func TestVocabLazyDatabaseAndNoLookup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reg, err := tool.NewRegistry(vocab.Tool)
+	reg, err := tool.NewRegistry(vocab.NewToolWithRegistry(dictReg))
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{
-		Ctx:        ctx,
-		DB:         db.Get,
-		Dictionary: dictReg,
+		Ctx: ctx,
+		DB:  db.Get,
 	}, nil, nil)
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)

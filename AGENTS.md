@@ -28,11 +28,11 @@ main.go                          registry wiring, lazy DB, window, lifecycle
 mygo.json                        app name, identifier, version, build output
 internal/data/                   SQLite connection and migration loader
 internal/data/migrations/        migrations named <owner>_<4-digit>_<desc>.sql
-internal/dictionary/             Adapter interface, registry, HTTP helpers, adapters
 internal/audio/                  remote audio download/decode, system speech (SAPI)
 internal/tool/                   tool.Definition, Registry, Controller, Env
 internal/tools/all.go            built-in tool list
 internal/tools/vocab/            vocab model, SQLite store, controller
+internal/tools/vocab/dictionary/ Adapter interface, registry, HTTP helpers, adapters
 internal/components/             only place for styling, themes and reusable controls
 internal/components/<name>/      per-component subpackages; barrel in components.go
 internal/shell/                  window frame, router, page switching, confirm, sidebar
@@ -42,8 +42,8 @@ internal/shell/views/<tool>/     per-tool views built only from components
 ## Architecture rules
 
 - `internal/components` is the only source of styles/theming (light/dark, follows system preference). Pages must not import `github.com/egoist/mygo/style` or hand-style elements; add/reuse components instead.
-- UI code belongs only in `internal/components` and `internal/shell`. Non-UI packages (`internal/tool`, `internal/data`, `internal/dictionary`, `internal/tools/*`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`.
-- `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or `internal/dictionary` (tests may). `internal/shell/architecture_test.go` enforces these boundaries by scanning imports of production files.
+- UI code belongs only in `internal/components` and `internal/shell`. Non-UI packages (`internal/tool`, `internal/data`, `internal/tools/*`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`.
+- `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or `internal/tools/vocab/dictionary` (tests may). `internal/shell/architecture_test.go` enforces these boundaries by scanning imports of production files.
 - Controllers are the only place that answers "can this preview be saved" and "will this lose unsaved changes". Controllers do not depend on MyGo. Async lookup completion posts back to the UI goroutine via `Context.Post` and unregisters callbacks in `ui.OnCleanup`.
 - Shell pages are built per tool in `internal/shell/views/<tool>/` and registered in `internal/shell/view.go`'s `pageBuilders`.
 - `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). `ConfirmHandler` is asynchronous: `func(components.ConfirmRequest, func())`.
@@ -70,7 +70,7 @@ internal/shell/views/<tool>/     per-tool views built only from components
 
 ## Dictionary adapters
 
-`internal/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `main.go`'s `newDictionaryRegistry()`:
+`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`:
 
 - `freedict-en`: `dictionaryapi.dev` English words.
 - `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.

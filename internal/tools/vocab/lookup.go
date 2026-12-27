@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 // SetTerm updates the term input and schedules an automatic lookup.

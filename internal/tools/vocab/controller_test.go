@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"my-tools/internal/data"
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 type fakeAdapter struct {

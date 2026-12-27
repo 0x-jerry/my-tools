@@ -6,7 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 var (

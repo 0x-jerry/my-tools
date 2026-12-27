@@ -10,8 +10,8 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/internal/dictionary"
 	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 func TestVocabPagePreviousNextWithDirtyGuard(t *testing.T) {

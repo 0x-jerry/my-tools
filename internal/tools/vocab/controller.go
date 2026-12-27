@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 const defaultDebounce = 300 * time.Millisecond
@@ -20,6 +20,7 @@ type Controller struct {
 	ctx      context.Context
 	now      func() time.Time
 	debounce time.Duration
+	close    func()
 
 	mu            sync.Mutex
 	state         State
@@ -86,6 +87,18 @@ func (c *Controller) SetDebounce(d time.Duration) {
 	c.mu.Lock()
 	c.debounce = d
 	c.mu.Unlock()
+}
+
+// Close releases resources owned by the controller.
+func (c *Controller) Close() error {
+	c.mu.Lock()
+	closeFn := c.close
+	c.close = nil
+	c.mu.Unlock()
+	if closeFn != nil {
+		closeFn()
+	}
+	return nil
 }
 
 // State returns a copy of the current snapshot.

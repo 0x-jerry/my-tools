@@ -5,7 +5,7 @@ import (
 	"log"
 	"strings"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 func (c *Controller) applyEntryLocked(e Entry) {

@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	_ "embed"
 	"log"
-	"net/http"
 	"path/filepath"
 
 	"github.com/egoist/mygo"
@@ -14,7 +13,6 @@ import (
 
 	"my-tools/internal/audio"
 	"my-tools/internal/data"
-	"my-tools/internal/dictionary"
 	"my-tools/internal/logging"
 	"my-tools/internal/settings"
 	"my-tools/internal/shell"
@@ -27,14 +25,6 @@ var trayIcon []byte
 
 func newToolRegistry() (*tool.Registry, error) {
 	return tool.NewRegistry(tools.All()...)
-}
-
-func newDictionaryRegistry(client *http.Client) (*dictionary.Registry, error) {
-	return dictionary.NewRegistry(
-		dictionary.NewFreeDictionary(client),
-		dictionary.NewHwxnetZH(client),
-		dictionary.NewQianpZH(client),
-	)
 }
 
 func main() {
@@ -68,18 +58,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	dictClient := &http.Client{}
-	dictRegistry, err := newDictionaryRegistry(dictClient)
-	if err != nil {
-		log.Fatal(err)
-	}
-
 	var database *data.Database
 	mygo.App.WhenReady(func() {
 		env := tool.Env{
-			Ctx:        context.Background(),
-			Dictionary: dictRegistry,
-			Audio:      audio.NewPlayer(),
+			Ctx:   context.Background(),
+			Audio: audio.NewPlayer(),
 		}
 		if userDataErr != nil {
 			env.DB = func(context.Context) (*sql.DB, error) {
@@ -118,6 +101,5 @@ func main() {
 	if err := registry.Close(); err != nil {
 		log.Printf("close tools: %v", err)
 	}
-	dictClient.CloseIdleConnections()
 	log.Printf("%s stopped", mygo.App.Name())
 }

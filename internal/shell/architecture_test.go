@@ -60,8 +60,8 @@ func TestArchitectureImports(t *testing.T) {
 					importPath == "net/http" ||
 					importPath == "my-tools/internal/data" ||
 					strings.HasPrefix(importPath, "my-tools/internal/data/") ||
-					importPath == "my-tools/internal/dictionary" ||
-					strings.HasPrefix(importPath, "my-tools/internal/dictionary/") {
+					importPath == "my-tools/internal/tools/vocab/dictionary" ||
+					strings.HasPrefix(importPath, "my-tools/internal/tools/vocab/dictionary/") {
 					t.Errorf("%s imports forbidden package %q", path, importPath)
 				}
 			}

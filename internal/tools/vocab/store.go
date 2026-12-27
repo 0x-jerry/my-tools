@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"my-tools/internal/dictionary"
+	"my-tools/internal/tools/vocab/dictionary"
 )
 
 // Store is the SQLite persistence layer for the vocabulary tool.
