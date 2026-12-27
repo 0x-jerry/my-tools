@@ -37,7 +37,6 @@ internal/components/             only place for styling, themes and reusable con
 internal/components/<name>/      per-component subpackages; barrel in components.go
 internal/shell/                  window frame, router, page switching, confirm, sidebar
 internal/shell/views/<tool>/     per-tool views built only from components
-ui/                              Vite/Vue reference prototype only; not built by the app
 ```
 
 ## Architecture rules
@@ -105,5 +104,5 @@ No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-rel
 - App views: communicate in Chinese; no `python`.
 - Comments are rare and explain only non-obvious "why"; no TODO/FIXME/changelog comments.
 - Keep every file <= 400 lines; split by domain before crossing the limit. Avoid speculative abstractions and `utils`/`helpers`/`manager`/`common` modules.
-- Do not touch generated/registry config files unnecessarily. `ui/` is reference only; read the vue skill before editing Vue files.
-- `.agents/*-plan.md`, `/build/`, `/.tmp/`, `/ui/node_modules/`, `/ui/dist/` are gitignored.
+- Do not touch generated/registry config files unnecessarily.
+- `.agents/*-plan.md`, `/build/`, `/.tmp/` are gitignored.

@@ -6,6 +6,3 @@
 mygo_windows_*.syso
 /.tmp/
 
-# ui
-/ui/node_modules/
-/ui/dist/
