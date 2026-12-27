@@ -6,12 +6,13 @@ import (
 	"time"
 )
 
-// Theme selects the app's light or dark appearance.
+// Theme selects the app's appearance.
 type Theme string
 
 const (
 	ThemeSystem Theme = "system"
 	ThemeLight  Theme = "light"
+	ThemeBeige  Theme = "beige"
 	ThemeDark   Theme = "dark"
 )
 
@@ -42,7 +43,7 @@ func DefaultPreferences() Preferences {
 }
 
 func (t Theme) valid() bool {
-	return t == ThemeSystem || t == ThemeLight || t == ThemeDark
+	return t == ThemeSystem || t == ThemeLight || t == ThemeBeige || t == ThemeDark
 }
 
 func (f UpdateFrequency) valid() bool {

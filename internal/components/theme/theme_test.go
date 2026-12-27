@@ -8,7 +8,38 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
+func TestThemeDefinitions(t *testing.T) {
+	defs := All()
+	if len(defs) != 3 {
+		t.Fatalf("themes = %d, want 3", len(defs))
+	}
+	seen := map[string]bool{}
+	for _, def := range defs {
+		if def.ID == "" || seen[def.ID] {
+			t.Fatalf("invalid theme metadata: %+v", def)
+		}
+		seen[def.ID] = true
+		if got, ok := ByID(def.ID); !ok || got.ID != def.ID {
+			t.Fatalf("ByID(%q) = %+v, %v", def.ID, got, ok)
+		}
+		palette := def.Theme()
+		if !palette.Background.IsSet() || !palette.Text.IsSet() || !palette.Accent.IsSet() {
+			t.Fatalf("%s palette incomplete", def.ID)
+		}
+		if palette.Dark != (def.ID == IDDark) {
+			t.Fatalf("%s palette dark = %v", def.ID, palette.Dark)
+		}
+	}
+}
+
+func resetSelection(t *testing.T) {
+	t.Helper()
+	Select(IDLight)
+	t.Cleanup(func() { Select(IDLight) })
+}
+
 func TestInstallAnimatesThemeChange(t *testing.T) {
+	resetSelection(t)
 	var ctx *ui.Context
 	tt := ui.NewTester(func() {
 		ctx = ui.Current()
@@ -48,5 +79,165 @@ func TestInstallAnimatesThemeChange(t *testing.T) {
 	dark := ctx.Theme()
 	if !dark.Dark || dark.Background != DarkTheme().Background {
 		t.Fatalf("final theme = %+v, want dark background %v", dark, DarkTheme().Background)
+	}
+}
+
+func TestInstallBeigeTheme(t *testing.T) {
+	resetSelection(t)
+	Select(IDBeige)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.Palette.Background),
+		)).Children(func() {})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	if tt.Animating() {
+		t.Fatal("startup beige installation should not animate")
+	}
+	got := ctx.Theme()
+	if got.Dark || got.Background != BeigeTheme().Background {
+		t.Fatalf("initial beige theme = %+v", got)
+	}
+}
+
+func TestBeigeThemeTransitions(t *testing.T) {
+	resetSelection(t)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.Palette.Background),
+		)).Children(func() {})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	Select(IDBeige)
+	tt.Frame()
+	if !tt.Animating() {
+		t.Fatal("switch to beige should animate")
+	}
+	tt.Advance(100 * time.Millisecond)
+	mid := ctx.Theme().Background
+	if mid == LightTheme().Background || mid == BeigeTheme().Background {
+		t.Fatalf("midway background should be between light and beige, got %v", mid)
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() {
+		t.Fatal("beige transition should settle")
+	}
+	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
+		t.Fatalf("final beige theme = %+v", got)
+	}
+
+	Select(IDLight)
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme(); got.Dark || got.Background != LightTheme().Background {
+		t.Fatalf("left beige theme = %+v", got)
+	}
+
+	tt.SetDark(true)
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme(); !got.Dark || got.Background != DarkTheme().Background {
+		t.Fatalf("dark theme = %+v", got)
+	}
+	tt.SetDark(false)
+	Select(IDBeige)
+	tt.Frame()
+	tt.Advance(3 * time.Second)
+	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
+		t.Fatalf("beige after dark = %+v", got)
+	}
+}
+
+func TestBeigeTransitionDoesNotFlashTarget(t *testing.T) {
+	resetSelection(t)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.Palette.Background),
+		)).Children(func() {})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	tt.SetDark(true)
+	tt.Advance(2 * time.Second)
+
+	Select(IDBeige)
+	if tt.Animating() {
+		t.Fatal("changing the light variant while dark should not animate")
+	}
+	if got := ctx.Theme().Background; got != DarkTheme().Background {
+		t.Fatalf("dark background changed before source switch: %v", got)
+	}
+	tt.SetDark(false)
+	if !tt.Animating() {
+		t.Fatal("switching from dark to beige should animate")
+	}
+	tt.Advance(100 * time.Millisecond)
+	if got := ctx.Theme().Background; got == DarkTheme().Background || got == BeigeTheme().Background {
+		t.Fatalf("dark to beige midpoint = %v", got)
+	}
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme().Background; got != BeigeTheme().Background {
+		t.Fatalf("final beige background = %v", got)
+	}
+
+	tt.SetDark(true)
+	Select(IDLight)
+	if got := ctx.Theme().Background; got == DarkTheme().Background {
+		t.Fatalf("beige to dark jumped to target while animating: %v", got)
+	}
+	tt.Frame()
+	tt.Advance(100 * time.Millisecond)
+	if got := ctx.Theme().Background; got == DarkTheme().Background || got == BeigeTheme().Background {
+		t.Fatalf("beige to dark midpoint = %v", got)
+	}
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme().Background; got != DarkTheme().Background {
+		t.Fatalf("final dark background = %v", got)
+	}
+}
+
+func TestBeigeThemeRapidSwitchSettlesOnLatest(t *testing.T) {
+	resetSelection(t)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+			style.Background(style.Palette.Background),
+		)).Children(func() {})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+
+	Select(IDBeige)
+	tt.Frame()
+	tt.Advance(50 * time.Millisecond)
+	Select(IDLight)
+	tt.Frame()
+	Select(IDBeige)
+	tt.Frame()
+	tt.Advance(3 * time.Second)
+	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
+		t.Fatalf("rapid switch settled on %+v", got)
 	}
 }

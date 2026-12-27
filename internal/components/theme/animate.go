@@ -12,7 +12,22 @@ const themeFade = 220 * time.Millisecond
 func installTheme(c *ui.Context) {
 	k := ui.NewAnimated(0, ui.Animation{Duration: themeFade, Ease: ui.EaseInOut})
 	var shown, from, to *ui.Theme
-	animating, ready := false, false
+	var palettes map[string]*ui.Theme
+	var prefs ui.Preferences
+	var applied string
+	animating, ready, prefsReady, pairDirty := false, false, false, false
+
+	applyPair := func(id string) {
+		lightID, darkID := IDLight, IDDark
+		if def, ok := ByID(id); ok {
+			if def.Theme().Dark {
+				darkID = def.ID
+			} else {
+				lightID = def.ID
+			}
+		}
+		c.SetThemes(palettes[lightID], palettes[darkID])
+	}
 
 	ui.Watch(func() *ui.Theme { return c.Theme() }, func(current, _ *ui.Theme) {
 		if !ready || current == nil || current == shown || animating {
@@ -31,6 +46,12 @@ func installTheme(c *ui.Context) {
 		if v >= 1-1e-4 {
 			shown = to
 			animating = false
+			if pairDirty {
+				pairDirty = false
+				latest := selected.Peek()
+				applyPair(latest)
+				applied = latest
+			}
 			c.SetTheme(nil)
 			return
 		}
@@ -39,11 +60,32 @@ func installTheme(c *ui.Context) {
 
 	ui.Effect(func() {
 		p := c.Preferences()
-		c.SetThemes(LightTheme().WithPreferences(p), DarkTheme().WithPreferences(p))
-		if !animating {
-			shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
+		id := selected.Get()
+		if !prefsReady || p != prefs {
+			prefs = p
+			prefsReady = true
+			palettes = make(map[string]*ui.Theme, len(registry))
+			for _, def := range registry {
+				palettes[def.ID] = def.Theme().WithPreferences(p)
+			}
 		}
-		ready = true
+		if animating {
+			pairDirty = true
+			return
+		}
+		pairDirty = false
+		applyPair(id)
+		if !ready {
+			ready = true
+			applied = id
+			shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
+			return
+		}
+		if id != applied {
+			applied = id
+			return
+		}
+		shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
 	})
 }
 

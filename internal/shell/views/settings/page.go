@@ -62,14 +62,16 @@ func Page(ctrl *appsettings.Controller) func() {
 							components.Text("外观", components.TextHeading)
 							components.Text("主题会立即应用并保存，下次启动继续使用。", components.TextMuted)
 						})
+						options := []components.SegmentedOption{
+							{Value: string(appsettings.ThemeSystem), Label: "跟随系统"},
+						}
+						for _, def := range components.Themes() {
+							options = append(options, components.SegmentedOption{Value: def.ID, Label: themeLabel(def.ID)})
+						}
 						components.Segmented(components.SegmentedProps{
-							Value: theme,
-							Label: "主题选择",
-							Options: []components.SegmentedOption{
-								{Value: string(appsettings.ThemeSystem), Label: "跟随系统"},
-								{Value: string(appsettings.ThemeLight), Label: "浅色"},
-								{Value: string(appsettings.ThemeDark), Label: "深色"},
-							},
+							Value:   theme,
+							Label:   "主题选择",
+							Options: options,
 						})
 					})
 				})
@@ -106,5 +108,18 @@ func Page(ctrl *appsettings.Controller) func() {
 				})
 			})
 		})
+	}
+}
+
+func themeLabel(id string) string {
+	switch appsettings.Theme(id) {
+	case appsettings.ThemeLight:
+		return "浅色"
+	case appsettings.ThemeBeige:
+		return "米色"
+	case appsettings.ThemeDark:
+		return "深色"
+	default:
+		return id
 	}
 }

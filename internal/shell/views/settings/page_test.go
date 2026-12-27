@@ -58,6 +58,28 @@ func TestSettingsPageChangesThemeAndPersists(t *testing.T) {
 	}
 }
 
+func TestSettingsPageSelectsBeigeTheme(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("跟随系统") && tt.HasText("浅色") && tt.HasText("米色") && tt.HasText("深色")
+	})
+	if err := tt.Click("米色"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "saved beige theme", func() bool { return ctrl.Theme() == appsettings.ThemeBeige })
+	if info, ok := tt.AccessByRole(ui.RoleRadio, "米色"); !ok || !info.Checked {
+		t.Fatalf("selected theme not shown: %+v", info)
+	}
+	saved, err := store.Load()
+	if err != nil || saved.Theme != appsettings.ThemeBeige {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+}
+
 func TestSettingsPageKeepsThemeOnSaveFailure(t *testing.T) {
 	dir := t.TempDir()
 	blocked := filepath.Join(dir, "blocked")

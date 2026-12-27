@@ -35,7 +35,22 @@ import (
 
 func LightTheme() *ui.Theme { return theme.LightTheme() }
 func DarkTheme() *ui.Theme  { return theme.DarkTheme() }
+func BeigeTheme() *ui.Theme { return theme.BeigeTheme() }
 func Install(c *ui.Context) { theme.Install(c) }
+
+type ThemeDefinition = theme.ThemeDef
+
+const (
+	ThemeIDLight = theme.IDLight
+	ThemeIDBeige = theme.IDBeige
+	ThemeIDDark  = theme.IDDark
+)
+
+func Themes() []ThemeDefinition { return theme.All() }
+
+func ThemeByID(id string) (ThemeDefinition, bool) { return theme.ByID(id) }
+
+func SelectTheme(id string) { theme.Select(id) }
 
 // Layout
 

@@ -55,6 +55,22 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	}
 }
 
+func TestStoreBeigeTheme(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	ctrl := NewController(store, DefaultPreferences())
+	if err := ctrl.SetTheme(ThemeBeige); err != nil {
+		t.Fatalf("set beige: %v", err)
+	}
+	if ctrl.Theme() != ThemeBeige {
+		t.Fatalf("theme = %q", ctrl.Theme())
+	}
+	got, err := store.Load()
+	if err != nil || got.Theme != ThemeBeige {
+		t.Fatalf("reload = %+v, %v", got, err)
+	}
+}
+
 func TestStoreSaveFailureKeepsFile(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(dir)

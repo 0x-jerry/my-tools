@@ -9,16 +9,25 @@ import (
 )
 
 func TestThemesShareMetricsAndDifferInPalette(t *testing.T) {
-	light, dark := LightTheme(), DarkTheme()
-	if light.Dark || !dark.Dark {
-		t.Fatalf("Dark flags: light=%v dark=%v", light.Dark, dark.Dark)
+	defs := Themes()
+	if len(defs) != 3 || defs[0].ID != ThemeIDLight || defs[1].ID != ThemeIDBeige || defs[2].ID != ThemeIDDark {
+		t.Fatalf("themes = %+v", defs)
+	}
+	light, beige, dark := LightTheme(), BeigeTheme(), DarkTheme()
+	if light.Dark || beige.Dark || !dark.Dark {
+		t.Fatalf("Dark flags: light=%v beige=%v dark=%v", light.Dark, beige.Dark, dark.Dark)
 	}
 	if light.Background == dark.Background || light.Text == dark.Text || light.Surface == dark.Surface {
 		t.Fatal("light and dark palettes should differ")
 	}
-	if light.Radius != dark.Radius || light.Spacing != dark.Spacing || light.FontSize != dark.FontSize {
-		t.Fatalf("metrics differ: light=(%v,%v,%v) dark=(%v,%v,%v)",
-			light.Radius, light.Spacing, light.FontSize, dark.Radius, dark.Spacing, dark.FontSize)
+	if beige.Background == light.Background || beige.Surface == light.Surface || beige.Text == light.Text {
+		t.Fatal("beige palette should differ from light")
+	}
+	for name, other := range map[string]*ui.Theme{"beige": beige, "dark": dark} {
+		if light.Radius != other.Radius || light.Spacing != other.Spacing || light.FontSize != other.FontSize {
+			t.Fatalf("metrics differ: light=(%v,%v,%v) %s=(%v,%v,%v)",
+				light.Radius, light.Spacing, light.FontSize, name, other.Radius, other.Spacing, other.FontSize)
+		}
 	}
 }
 
@@ -27,12 +36,13 @@ type testItem struct {
 	Name string
 }
 
-func TestComponentsRenderAndInteractInBothThemes(t *testing.T) {
+func TestComponentsRenderAndInteractInThemes(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
 		theme *ui.Theme
 	}{
 		{"light", LightTheme()},
+		{"beige", BeigeTheme()},
 		{"dark", DarkTheme()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
