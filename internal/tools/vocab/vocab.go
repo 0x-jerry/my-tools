@@ -5,27 +5,10 @@ import (
 
 	"my-tools/internal/data"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab/dictionary"
 )
 
-// NewToolWithRegistry builds a vocab tool definition backed by registry.
-func NewToolWithRegistry(registry *dictionary.Registry) tool.Definition {
-	return newTool(func() (*dictionary.Registry, func(), error) {
-		return registry, nil, nil
-	})
-}
-
 // Tool is the vocab tool definition registered by internal/tools.
-var Tool = newTool(func() (*dictionary.Registry, func(), error) {
-	client := &http.Client{}
-	registry, err := newDictionaryRegistry(client)
-	if err != nil {
-		return nil, nil, err
-	}
-	return registry, client.CloseIdleConnections, nil
-})
-
-func newTool(makeRegistry func() (*dictionary.Registry, func(), error)) tool.Definition {
+func Tool() tool.Definition {
 	return tool.Definition{
 		ID:      "vocab",
 		Name:    "生词本",
@@ -39,13 +22,12 @@ func newTool(makeRegistry func() (*dictionary.Registry, func(), error)) tool.Def
 			if err := data.Migrate(env.Ctx, db, "vocab"); err != nil {
 				return nil, err
 			}
-			registry, closeFn, err := makeRegistry()
+			client := &http.Client{}
+			registry, err := newDictionaryRegistry(client)
 			if err != nil {
-				if closeFn != nil {
-					closeFn()
-				}
 				return nil, err
 			}
+			closeFn := client.CloseIdleConnections
 			ctrl, err := NewController(env.Ctx, NewStore(db), registry)
 			if err != nil {
 				if closeFn != nil {

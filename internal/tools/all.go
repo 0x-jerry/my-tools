@@ -9,6 +9,6 @@ import (
 // order.
 func All() []tool.Definition {
 	return []tool.Definition{
-		vocab.Tool,
+		vocab.Tool(),
 	}
 }

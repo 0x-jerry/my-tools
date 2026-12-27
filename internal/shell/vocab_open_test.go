@@ -87,7 +87,7 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 		},
 	}
 	registerTestPage(t, "dirty", fakeViewBuilder("脏工具页面", nil))
-	reg, err := tool.NewRegistry(vocab.NewToolWithRegistry(dictReg), dirtyDef)
+	reg, err := tool.NewRegistry(vocabTestTool(dictReg), dirtyDef)
 	if err != nil {
 		t.Fatal(err)
 	}

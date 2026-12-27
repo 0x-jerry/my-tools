@@ -35,7 +35,7 @@ func TestDictionaryRegistryOrder(t *testing.T) {
 func TestToolOpensWithDefaultDictionaryRegistry(t *testing.T) {
 	db := data.NewDatabase(filepath.Join(t.TempDir(), "vocab.db"))
 	t.Cleanup(func() { _ = db.Close() })
-	ctrl, err := Tool.Open(tool.Env{Ctx: context.Background(), DB: db.Get})
+	ctrl, err := Tool().Open(tool.Env{Ctx: context.Background(), DB: db.Get})
 	if err != nil {
 		t.Fatal(err)
 	}

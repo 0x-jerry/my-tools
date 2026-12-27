@@ -1,4 +1,4 @@
-package shell
+package vocab
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 func TestVocabPagePreviousNextWithDirtyGuard(t *testing.T) {
 	now := time.Now()
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
-	h := newVocabHarnessWithSeed(t, func(db *sql.DB) {
+	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
 		seedVocabEntry(t, db, "alpha", now.Add(-3*time.Minute))
 		seedVocabEntry(t, db, "beta", now.Add(-2*time.Minute))
 		seedVocabEntry(t, db, "gamma", now.Add(-1*time.Minute))
@@ -80,7 +80,7 @@ func TestVocabPagePreviousNextWithDirtyGuard(t *testing.T) {
 func TestVocabPageSaveHiddenEntryClearsFiltersAndPage(t *testing.T) {
 	now := time.Now()
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
-	h := newVocabHarnessWithSeed(t, func(db *sql.DB) {
+	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
 		for i := 0; i < 12; i++ {
 			seedVocabEntry(t, db, fmt.Sprintf("word%02d", i), now.Add(time.Duration(i)*time.Minute))
 		}
@@ -136,7 +136,7 @@ func TestVocabPageAudioPlaybackAndFailureDoesNotBlockSave(t *testing.T) {
 		}
 		return result, nil
 	}}
-	h := newVocabHarness(t, en)
+	h := newVocabPageHarness(t, en)
 	if err := h.tt.Focus("词条输入框"); err != nil {
 		t.Fatal(err)
 	}

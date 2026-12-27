@@ -1,4 +1,4 @@
-package shell
+package vocab
 
 import (
 	"database/sql"
@@ -13,7 +13,7 @@ func TestVocabPageDateFilterAndSearchCount(t *testing.T) {
 	day2 := day1.AddDate(0, 0, 1)
 	day1Key := testDateKey(day1)
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
-	h := newVocabHarnessWithSeed(t, func(db *sql.DB) {
+	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
 		seedVocabEntry(t, db, "alpha", day1)
 		seedVocabEntry(t, db, "beta", day2)
 	}, en)
@@ -63,7 +63,7 @@ func TestVocabPageDateFilterAndSearchCount(t *testing.T) {
 func TestVocabPagePaginationAndPageSize(t *testing.T) {
 	now := time.Now()
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
-	h := newVocabHarnessWithSeed(t, func(db *sql.DB) {
+	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
 		for i := 0; i < 30; i++ {
 			seedVocabEntry(t, db, fmt.Sprintf("word%02d", i), now.Add(time.Duration(i)*time.Minute))
 		}
