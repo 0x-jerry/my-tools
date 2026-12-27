@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -312,5 +313,31 @@ func TestToolIDFromLocation(t *testing.T) {
 		if id != tc.id || ok != tc.ok {
 			t.Errorf("toolIDFromLocation(%q) = (%q,%v), want (%q,%v)", tc.in, id, ok, tc.id, tc.ok)
 		}
+	}
+}
+
+func TestSidebarIconScalesOnHover(t *testing.T) {
+	_, tt := openShellTester(t)
+	before, ok := tt.Find("首页")
+	if !ok {
+		t.Fatal("sidebar item not found")
+	}
+	if err := tt.Hover("首页"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Animating() {
+		t.Fatal("hovering the menu item should animate its icon")
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("menu icon scale should settle")
+	}
+	after, _ := tt.Find("首页")
+	if before != after {
+		t.Fatalf("sidebar item moved: %+v -> %+v", before, after)
+	}
+	tt.MoveTo(ui.Point{X: 900, Y: 650})
+	if tt.Animating() {
+		t.Fatal("leaving the menu item should not animate again")
 	}
 }

@@ -3,7 +3,7 @@ package sidebar
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"my-tools/internal/components/icons"
+	animatedicon "my-tools/internal/components/animated_icon"
 	"my-tools/internal/components/theme"
 )
 
@@ -48,7 +48,12 @@ func NavItem(p NavItemProps) ui.Element {
 	if selected == nil {
 		selected = func() bool { return false }
 	}
-	el := ui.Button("")
+	el := ui.Button("").Group()
+	var hovered *ui.Signal[bool]
+	if p.Icon != nil {
+		hovered = ui.NewSignal(false)
+		el = el.OnHover(hovered.Set)
+	}
 	el.Label(p.Label)
 	if p.OnClick != nil {
 		el = el.OnClick(p.OnClick)
@@ -77,7 +82,11 @@ func NavItem(p NavItemProps) ui.Element {
 	))
 	return el.Children(func() {
 		if p.Icon != nil {
-			icons.IconElement(p.Icon, 20)
+			animatedicon.AnimatedIcon(animatedicon.Props{
+				Icon:    p.Icon,
+				Size:    20,
+				Hovered: hovered.Get,
+			})
 		} else if p.Glyph != "" {
 			ui.Text(p.Glyph).Style(style.Of(
 				style.Width(20),

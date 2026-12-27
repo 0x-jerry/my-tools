@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components/alert"
+	animated_icon "my-tools/internal/components/animated_icon"
 	"my-tools/internal/components/badge"
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/card"
@@ -64,6 +65,17 @@ func PageHeader(p PageHeaderProps) ui.Element     { return chrome.PageHeader(p) 
 type PageHeaderProps = chrome.PageHeaderProps
 
 // Icons
+
+type AnimatedIconProps = animated_icon.Props
+type AnimatedIconEffect = animated_icon.Effect
+
+const (
+	AnimatedIconScale  = animated_icon.Scale
+	AnimatedIconRotate = animated_icon.Rotate
+	AnimatedIconShake  = animated_icon.Shake
+)
+
+func AnimatedIcon(p AnimatedIconProps) ui.Element { return animated_icon.AnimatedIcon(p) }
 
 func HomeIcon() *ui.SVG              { return icons.HomeIcon() }
 func BookIcon() *ui.SVG              { return icons.BookIcon() }
