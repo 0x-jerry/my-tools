@@ -24,7 +24,7 @@ func GlyphBadge(label string, size float32) ui.Element {
 		style.Justify(style.Center),
 	)).Children(func() {
 		ui.Text(label).Style(style.Of(
-			style.FontSize(size*0.35),
+			style.FontSize(theme.TextSize(size*0.35)),
 			style.FontWeight(style.Bold),
 			style.TextColor(style.Palette.Accent),
 		))

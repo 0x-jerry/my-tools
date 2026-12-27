@@ -25,56 +25,56 @@ func Style(t *ui.Theme, variant TextVariant) style.Attr {
 	switch variant {
 	case TextDisplay:
 		return style.Of(
-			style.FontSize(25),
+			style.FontSize(theme.TextSize(25)),
 			style.LineHeight(1),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextTitle:
 		return style.Of(
-			style.FontSize(20),
+			style.FontSize(theme.TextSize(20)),
 			style.LineHeight(1.3),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextHeading:
 		return style.Of(
-			style.FontSize(15),
+			style.FontSize(theme.TextSize(15)),
 			style.LineHeight(1.35),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextStrong:
 		return style.Of(
-			style.FontSize(12.5),
+			style.FontSize(theme.TextSize(12.5)),
 			style.LineHeight(1.35),
 			style.TextColor(style.Palette.Text),
 		)
 	case TextMuted:
 		return style.Of(
-			style.FontSize(12),
+			style.FontSize(theme.TextSize(12)),
 			style.LineHeight(1.55),
 			style.TextColor(style.Palette.TextMuted),
 		)
 	case TextCaption:
 		return style.Of(
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.LineHeight(1.45),
 			style.TextColor(style.Palette.TextMuted),
 		)
 	case TextOverline:
 		return style.Of(
-			style.FontSize(10.5),
+			style.FontSize(theme.TextSize(10.5)),
 			style.LetterSpacing(0.8),
 			style.LineHeight(1.3),
 			style.TextColor(theme.TextSubtle()),
 		)
 	case TextError:
 		return style.Of(
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.LineHeight(1.45),
 			style.TextColor(style.Palette.Danger),
 		)
 	default:
 		return style.Of(
-			style.FontSize(13),
+			style.FontSize(theme.TextSize(13)),
 			style.LineHeight(1.5),
 			style.TextColor(style.Palette.Text),
 		)
@@ -103,7 +103,7 @@ func Quote[V ui.StringValue](v V) ui.Element {
 		style.Padding(8, 10, 8, 12),
 	)).Children(func() {
 		ui.Text(v).Style(style.Of(
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.LineHeight(1.5),
 			style.TextColor(style.Palette.Text),
 		))

@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/empty"
+	"my-tools/internal/components/theme"
 )
 
 // ListProps describes a virtualized list bound to an item signal.
@@ -43,7 +44,7 @@ func List[T any, K comparable](p ListProps[T, K]) ui.Element {
 					style.Padding(12),
 				)).Children(func() {
 					ui.Text(fallback).Style(style.Of(
-						style.FontSize(12),
+						style.FontSize(theme.TextSize(12)),
 						style.TextColor(style.Palette.TextMuted),
 						style.TextAlign(style.Center),
 					))

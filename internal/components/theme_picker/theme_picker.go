@@ -68,7 +68,7 @@ func Picker(p Props) ui.Element {
 			tile.Children(func() {
 				previewTile(option.Theme, prefs, selected)
 				ui.Text(option.Label).Style(style.Of(
-					style.FontSize(12),
+					style.FontSize(theme.TextSize(12)),
 					style.LineHeight(1.2),
 					style.TextColor(style.Palette.TextMuted),
 					style.When(selected,

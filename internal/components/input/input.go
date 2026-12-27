@@ -29,7 +29,7 @@ func inputStyle(t *ui.Theme) style.Attr {
 		style.Radius(t.Radius-1),
 		style.PaddingX(10),
 		style.Height(36),
-		style.FontSize(12.5),
+		style.FontSize(theme.TextSize(12.5)),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(
 			style.Background(style.Palette.Surface),
@@ -84,7 +84,7 @@ func selectStyle(t *ui.Theme) style.Attr {
 		style.PaddingX(10),
 		style.MinHeight(36),
 		style.MinWidth(180),
-		style.FontSize(12.5),
+		style.FontSize(theme.TextSize(12.5)),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(style.Palette.SurfaceHover), style.BorderColor(style.Palette.BorderStrong)),
 		style.Pressed(style.Background(style.Palette.SurfacePressed)),
@@ -298,7 +298,7 @@ func Field(p FieldProps) ui.Element {
 	)).Children(func() {
 		if p.Label != "" {
 			ui.Text(p.Label).Style(style.Of(
-				style.FontSize(11.5),
+				style.FontSize(theme.TextSize(11.5)),
 				style.TextColor(style.Palette.TextMuted),
 			))
 		}

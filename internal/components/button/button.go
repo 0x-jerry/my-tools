@@ -32,7 +32,7 @@ func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 		style.PaddingX(10),
 		style.Radius(5),
 		style.BorderWidth(1),
-		style.FontSize(12),
+		style.FontSize(theme.TextSize(12)),
 		style.FontWeight(style.Medium),
 		style.Gap(5),
 		style.Align(style.Center),

@@ -54,7 +54,7 @@ func Brand(title string) ui.Element {
 	)).Children(func() {
 		BrandMark(22)
 		ui.Text(title).Style(style.Of(
-			style.FontSize(13),
+			style.FontSize(theme.TextSize(13)),
 			style.LetterSpacing(-0.2),
 			style.TextColor(style.Palette.Text),
 			style.NoWrap(true),
@@ -130,7 +130,7 @@ func PageHeader(p PageHeaderProps) ui.Element {
 					))
 				}
 				ui.Text(p.Meta).Style(style.Of(
-					style.FontSize(12),
+					style.FontSize(theme.TextSize(12)),
 					style.FontWeight(style.Medium),
 					style.TextColor(style.Palette.Text),
 					style.NoWrap(true),

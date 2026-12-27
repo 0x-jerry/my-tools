@@ -43,6 +43,12 @@ var (
 	ErrInvalidAccent     = errors.New("settings: invalid accent color")
 )
 
+const (
+	DefaultFontSize = 14
+	MinFontSize     = 12
+	MaxFontSize     = 18
+)
+
 // UpdateFrequency selects how often the app checks for updates in the background.
 type UpdateFrequency string
 
@@ -52,7 +58,11 @@ const (
 	UpdateFrequencyMonthly UpdateFrequency = "monthly"
 )
 
-var ErrInvalidUpdateFrequency = errors.New("settings: invalid update frequency")
+var (
+	ErrInvalidFont            = errors.New("settings: invalid font")
+	ErrInvalidFontSize        = errors.New("settings: invalid font size")
+	ErrInvalidUpdateFrequency = errors.New("settings: invalid update frequency")
+)
 
 // Preferences are the settings saved between launches.
 type Preferences struct {
@@ -60,6 +70,8 @@ type Preferences struct {
 	LightTheme      LightTheme      `json:"lightTheme,omitempty"`
 	DarkTheme       DarkTheme       `json:"darkTheme,omitempty"`
 	Accent          AccentColor     `json:"accent,omitempty"`
+	Font            string          `json:"font,omitempty"`
+	FontSize        int             `json:"fontSize,omitempty"`
 	UpdateFrequency UpdateFrequency `json:"updateFrequency,omitempty"`
 }
 
@@ -68,6 +80,7 @@ func DefaultPreferences() Preferences {
 		Theme:           ThemeSystem,
 		LightTheme:      LightThemeStandard,
 		DarkTheme:       DarkThemeStandard,
+		FontSize:        DefaultFontSize,
 		UpdateFrequency: UpdateFrequencyDaily,
 	}
 }
@@ -98,6 +111,14 @@ func (c AccentColor) valid() bool {
 		}
 	}
 	return true
+}
+
+func validFontFamily(font string) bool {
+	return !strings.ContainsAny(font, "\r\n\t")
+}
+
+func validFontSize(size int) bool {
+	return size >= MinFontSize && size <= MaxFontSize
 }
 
 func (f UpdateFrequency) valid() bool {
@@ -145,6 +166,16 @@ func normalizePreferences(p Preferences) (Preferences, error) {
 		return DefaultPreferences(), fmt.Errorf("unknown accent color %q", p.Accent)
 	}
 	p.Accent = AccentColor(strings.ToUpper(string(p.Accent)))
+	p.Font = strings.TrimSpace(p.Font)
+	if !validFontFamily(p.Font) {
+		return DefaultPreferences(), fmt.Errorf("invalid font %q", p.Font)
+	}
+	if p.FontSize == 0 {
+		p.FontSize = DefaultFontSize
+	}
+	if !validFontSize(p.FontSize) {
+		return DefaultPreferences(), fmt.Errorf("unknown font size %d", p.FontSize)
+	}
 	if p.UpdateFrequency == "" {
 		p.UpdateFrequency = UpdateFrequencyDaily
 	}

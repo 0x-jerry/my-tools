@@ -62,7 +62,7 @@ func DefinitionRow(part, meaning string) ui.Element {
 				style.Height(19),
 				style.PaddingX(6),
 				style.LineHeight(19.0/10),
-				style.FontSize(10),
+				style.FontSize(theme.TextSize(10)),
 				style.TextAlign(style.Center),
 				style.TextColor(style.Palette.Accent),
 				style.Background(theme.AccentSoft()),
@@ -74,7 +74,7 @@ func DefinitionRow(part, meaning string) ui.Element {
 		ui.Text(meaning).Style(style.Of(
 			style.Grow(1),
 			style.MinWidth(0),
-			style.FontSize(12),
+			style.FontSize(theme.TextSize(12)),
 			style.LineHeight(1.5),
 			style.TextColor(style.Palette.Text),
 		))
@@ -97,7 +97,7 @@ func PreviewPlaceholder(message string) ui.Element {
 	))
 	col.Children(func() {
 		ui.Text(message).Style(style.Of(
-			style.FontSize(12),
+			style.FontSize(theme.TextSize(12)),
 			style.TextColor(style.Palette.TextMuted),
 			style.TextAlign(style.Center),
 		))
@@ -130,7 +130,7 @@ func FormNote(p FormNoteProps) ui.Element {
 		))
 		ui.Text(p.Text).Style(style.Of(
 			style.Grow(1),
-			style.FontSize(11),
+			style.FontSize(theme.TextSize(11)),
 			style.LineHeight(1.45),
 			style.TextColor(style.Palette.TextMuted),
 		))
@@ -159,7 +159,7 @@ func PronounceButton(p PronounceButtonProps) ui.Element {
 		style.BorderColor(style.Palette.Border),
 		style.Radius(5),
 		style.TextColor(style.Palette.Accent),
-		style.FontSize(11.5),
+		style.FontSize(theme.TextSize(11.5)),
 		style.FontWeight(style.Medium),
 		style.Cursor(style.CursorPointer),
 		style.Hover(
@@ -180,7 +180,7 @@ func PronounceButton(p PronounceButtonProps) ui.Element {
 	btn.Children(func() {
 		icons.IconElement(icons.Volume, 13)
 		ui.Text(p.Text).Style(style.Of(
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.FontWeight(style.Medium),
 			style.TextColor(style.Palette.Accent),
 			style.NoWrap(true),

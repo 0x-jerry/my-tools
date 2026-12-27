@@ -36,9 +36,13 @@ func resetSelection(t *testing.T) {
 	t.Helper()
 	Select(IDLight, IDDark)
 	SelectAccentHex("")
+	SelectFont("")
+	SelectFontSize(DefaultFontSize)
 	t.Cleanup(func() {
 		Select(IDLight, IDDark)
 		SelectAccentHex("")
+		SelectFont("")
+		SelectFontSize(DefaultFontSize)
 	})
 }
 
@@ -284,6 +288,45 @@ func TestBeigeThemeRapidSwitchSettlesOnLatest(t *testing.T) {
 	tt.Advance(3 * time.Second)
 	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
 		t.Fatalf("rapid switch settled on %+v", got)
+	}
+}
+
+func TestSelectFontAndSizeUpdatesInstalledTheme(t *testing.T) {
+	resetSelection(t)
+	var ctx *ui.Context
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		)).Children(func() {
+			ui.Text("内容").Style(style.Of(style.FontSize(TextSize(14))))
+		})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	before, ok := tt.Find("内容")
+	if !ok {
+		t.Fatal("text not found")
+	}
+	SelectFont("Inter")
+	SelectFontSize(18)
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme(); got.Font != "Inter" || got.FontSize != 18 {
+		t.Fatalf("theme font = %q/%v, want Inter/18", got.Font, got.FontSize)
+	}
+	after, ok := tt.Find("内容")
+	if !ok || after.H <= before.H {
+		t.Fatalf("text did not grow with font size: before=%+v after=%+v", before, after)
+	}
+	SelectFont("")
+	SelectFontSize(DefaultFontSize)
+	tt.Frame()
+	tt.Advance(2 * time.Second)
+	if got := ctx.Theme(); got.Font != "" || got.FontSize != DefaultFontSize {
+		t.Fatalf("reset font = %q/%v", got.Font, got.FontSize)
 	}
 }
 

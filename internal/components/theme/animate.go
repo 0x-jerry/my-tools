@@ -15,6 +15,8 @@ func installTheme(c *ui.Context) {
 	var palettes map[string]*ui.Theme
 	var prefs ui.Preferences
 	var accent style.Color
+	var font string
+	var fontSize float32
 	var applied Selection
 	animating, ready, prefsReady, pairDirty := false, false, false, false
 
@@ -63,17 +65,26 @@ func installTheme(c *ui.Context) {
 	ui.Effect(func() {
 		p := c.Preferences()
 		customAccent := selectedAccent.Get()
+		selectedFamily := selectedFont.Get()
+		selectedSize := selectedFontSize.Get()
 		sel := selected.Get()
-		if !prefsReady || p != prefs || customAccent != accent {
+		if !prefsReady || p != prefs || customAccent != accent || selectedFamily != font || selectedSize != fontSize {
 			prefs = p
 			accent = customAccent
+			font = selectedFamily
+			fontSize = selectedSize
 			prefsReady = true
 			if customAccent.IsSet() {
 				p.Accent = customAccent
 			}
 			palettes = make(map[string]*ui.Theme, len(registry))
 			for _, def := range registry {
-				palettes[def.ID] = def.Theme().WithPreferences(p)
+				palette := def.Theme().WithPreferences(p)
+				palette.Font = font
+				if fontSize > 0 && fontSize != DefaultFontSize {
+					palette.FontSize *= fontSize / DefaultFontSize
+				}
+				palettes[def.ID] = palette
 			}
 		}
 		if animating {

@@ -60,7 +60,7 @@ func EntryRow(p EntryRowProps) ui.Element {
 		ui.Text(p.Term).Style(style.Of(
 			style.Width(termWidth),
 			style.SingleLine(true),
-			style.FontSize(12.5),
+			style.FontSize(theme.TextSize(12.5)),
 			style.LetterSpacing(-0.01),
 			style.TextColor(func() style.Color {
 				if selected() {
@@ -72,14 +72,14 @@ func EntryRow(p EntryRowProps) ui.Element {
 		ui.Text(p.Phonetic).Style(style.Of(
 			style.Width(phoneticWidth),
 			style.SingleLine(true),
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.TextColor(style.Palette.TextMuted),
 		))
 		ui.Text(p.Meaning).Style(style.Of(
 			style.Grow(1),
 			style.MinWidth(0),
 			style.SingleLine(true),
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.TextColor(style.Palette.TextMuted),
 		))
 	})

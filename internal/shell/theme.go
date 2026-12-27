@@ -11,6 +11,8 @@ import (
 func ApplyTheme(prefs settings.Preferences) {
 	components.SelectThemes(lightThemeID(prefs.LightTheme), darkThemeID(prefs.DarkTheme))
 	components.SelectAccent(string(prefs.Accent))
+	components.SelectFont(prefs.Font)
+	components.SelectFontSize(float32(prefs.FontSize))
 	mygo.Theme.SetSource(themeSource(prefs.Theme))
 }
 

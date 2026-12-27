@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"strconv"
+
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -14,6 +16,8 @@ func Page(ctrl *appsettings.Controller) func() {
 		lightTheme := ui.NewSignal(string(ctrl.LightTheme()))
 		darkTheme := ui.NewSignal(string(ctrl.DarkTheme()))
 		accent := ui.NewSignal(string(ctrl.Accent()))
+		font := ui.NewSignal(ctrl.Font())
+		fontSize := ui.NewSignal(strconv.Itoa(ctrl.FontSize()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
 		unwatch := ctrl.Watch(func() {
@@ -29,6 +33,12 @@ func Page(ctrl *appsettings.Controller) func() {
 			}
 			if value := string(prefs.Accent); value != accent.Peek() {
 				accent.Set(value)
+			}
+			if value := prefs.Font; value != font.Peek() {
+				font.Set(value)
+			}
+			if value := strconv.Itoa(prefs.FontSize); value != fontSize.Peek() {
+				fontSize.Set(value)
 			}
 			if value := string(prefs.UpdateFrequency); value != frequency.Peek() {
 				frequency.Set(value)
@@ -70,6 +80,23 @@ func Page(ctrl *appsettings.Controller) func() {
 				accent.Set(string(ctrl.Accent()))
 			}
 		})
+		ui.Watch(font.Get, func(value, _ string) {
+			if ctrl.Font() == value {
+				return
+			}
+			if err := ctrl.SetFont(value); err != nil {
+				font.Set(ctrl.Font())
+			}
+		})
+		ui.Watch(fontSize.Get, func(value, _ string) {
+			size, err := strconv.Atoi(value)
+			if err != nil || ctrl.FontSize() == size {
+				return
+			}
+			if err := ctrl.SetFontSize(size); err != nil {
+				fontSize.Set(strconv.Itoa(ctrl.FontSize()))
+			}
+		})
 		ui.Watch(frequency.Get, func(value, _ string) {
 			if string(ctrl.UpdateFrequency()) == value {
 				return
@@ -96,6 +123,12 @@ func Page(ctrl *appsettings.Controller) func() {
 						themePickerRow(lightTheme, darkTheme)
 						accentRow(accent)
 					})
+				})
+				components.Card(func() {
+					fontRow(font)
+				})
+				components.Card(func() {
+					fontSizeRow(fontSize)
 				})
 				components.Card(func() {
 					components.Row(components.Layout{

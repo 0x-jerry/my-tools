@@ -89,7 +89,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 						style.PaddingX(7),
 						style.PaddingY(4),
 						style.LineHeight(1),
-						style.FontSize(10.5),
+						style.FontSize(theme.TextSize(10.5)),
 						style.Background(theme.SurfaceSubtle()),
 						style.BorderWidth(1),
 						style.BorderColor(theme.BorderSoft()),
@@ -116,7 +116,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 			))
 			open.Children(func() {
 				ui.Text("打开").Style(style.Of(
-					style.FontSize(12),
+					style.FontSize(theme.TextSize(12)),
 					style.TextColor(func() style.Color {
 						if hovered.Get() {
 							return style.Palette.Accent

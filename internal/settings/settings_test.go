@@ -15,7 +15,7 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load missing: %v", err)
 	}
-	if got.Theme != ThemeSystem || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.Accent != "" || got.UpdateFrequency != UpdateFrequencyDaily {
+	if got.Theme != ThemeSystem || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.Accent != "" || got.Font != "" || got.FontSize != DefaultFontSize || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("defaults = %+v", got)
 	}
 	if err := store.Save(Preferences{Theme: ThemeDark}); err != nil {
@@ -162,6 +162,46 @@ func TestControllerOnlyPublishesSavedTheme(t *testing.T) {
 	}
 	if bad.Theme() != ThemeLight || bad.Message() == "" || badCalls != 1 {
 		t.Fatalf("failed save state theme=%q message=%q calls=%d", bad.Theme(), bad.Message(), badCalls)
+	}
+}
+
+func TestStoreFontPreferences(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	ctrl := NewController(store, DefaultPreferences())
+	if ctrl.Font() != "" || ctrl.FontSize() != DefaultFontSize {
+		t.Fatalf("font defaults = %q/%d", ctrl.Font(), ctrl.FontSize())
+	}
+	if err := ctrl.SetFont("  Inter  "); err != nil {
+		t.Fatalf("set font: %v", err)
+	}
+	if err := ctrl.SetFontSize(16); err != nil {
+		t.Fatalf("set font size: %v", err)
+	}
+	if ctrl.Font() != "Inter" || ctrl.FontSize() != 16 {
+		t.Fatalf("font = %q/%d", ctrl.Font(), ctrl.FontSize())
+	}
+	saved, err := store.Load()
+	if err != nil || saved.Font != "Inter" || saved.FontSize != 16 {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+	if err := ctrl.SetFontSize(MinFontSize - 1); !errors.Is(err, ErrInvalidFontSize) {
+		t.Fatalf("invalid size err = %v", err)
+	}
+	if err := ctrl.SetFontSize(MaxFontSize + 1); !errors.Is(err, ErrInvalidFontSize) {
+		t.Fatalf("invalid size err = %v", err)
+	}
+	if err := ctrl.SetFont("bad\nfont"); !errors.Is(err, ErrInvalidFont) {
+		t.Fatalf("invalid font err = %v", err)
+	}
+	if ctrl.Font() != "Inter" || ctrl.FontSize() != 16 {
+		t.Fatalf("invalid values changed state: %q/%d", ctrl.Font(), ctrl.FontSize())
+	}
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"font":"Inter","fontSize":20}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Load(); err == nil {
+		t.Fatalf("out of range font size loaded: %+v", got)
 	}
 }
 

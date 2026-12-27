@@ -221,6 +221,42 @@ func TestSettingsPageKeepsUpdatePreferencesOnSaveFailure(t *testing.T) {
 	}
 }
 
+func TestSettingsPageChangesFontAndFontSize(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.Preferences{
+		Theme:    appsettings.ThemeSystem,
+		Font:     "测试字体",
+		FontSize: 14,
+	})
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "font settings", func() bool {
+		return tt.HasText("字体") && tt.HasText("字体大小") && tt.HasText("测试字体")
+	})
+	if err := tt.Click("字体选择"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "font options", func() bool { return tt.HasText("系统默认") })
+	if err := tt.Click("系统默认"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "cleared font", func() bool { return ctrl.Font() == "" })
+
+	if err := tt.Click("字体大小选择"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "font size options", func() bool { return tt.HasText("16") })
+	if err := tt.Click("16"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "saved font size", func() bool { return ctrl.FontSize() == 16 })
+	saved, err := store.Load()
+	if err != nil || saved.Font != "" || saved.FontSize != 16 {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+}
+
 func TestSettingsPageUsesRowLayoutWithControlsOnRight(t *testing.T) {
 	dir := t.TempDir()
 	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())

@@ -42,7 +42,7 @@ func Pagination(p PaginationProps) ui.Element {
 			style.Align(style.Center),
 		)).Children(func() {
 			ui.Text(p.Summary).Style(style.Of(
-				style.FontSize(11),
+				style.FontSize(theme.TextSize(11)),
 				style.TextColor(style.Palette.TextMuted),
 				style.NoWrap(true),
 			))
@@ -51,7 +51,7 @@ func Pagination(p PaginationProps) ui.Element {
 				style.Align(style.Center),
 			)).Children(func() {
 				ui.Text("每页").Style(style.Of(
-					style.FontSize(11),
+					style.FontSize(theme.TextSize(11)),
 					style.TextColor(style.Palette.TextMuted),
 					style.NoWrap(true),
 				))
@@ -120,7 +120,7 @@ func Pagination(p PaginationProps) ui.Element {
 				btn.OnClick(func() { p.OnPage(n) })
 				btn.Children(func() {
 					ui.Text(strconv.Itoa(n)).Style(style.Of(
-						style.FontSize(11.5),
+						style.FontSize(theme.TextSize(11.5)),
 						style.TextColor(func() style.Color {
 							if selected() {
 								return style.Palette.AccentText

@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/theme"
 )
 
 // AlertKind chooses the tone of an alert.
@@ -44,7 +45,7 @@ func Alert[V ui.StringValue](message V, kind ...AlertKind) ui.Element {
 			style.TextColor(tone),
 		))
 		ui.Text(message).Style(style.Of(
-			style.FontSize(12),
+			style.FontSize(theme.TextSize(12)),
 			style.LineHeight(1.45),
 			style.TextColor(textColor),
 		))

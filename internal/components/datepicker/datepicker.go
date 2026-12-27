@@ -92,7 +92,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			style.BorderColor(style.Palette.Border),
 			style.Radius(5),
 			style.TextColor(style.Palette.TextMuted),
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.FontWeight(style.Medium),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.BorderColor(style.Palette.BorderStrong), style.TextColor(style.Palette.Text)),
@@ -131,7 +131,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 				}
 				return placeholder
 			}).Style(style.Of(
-				style.FontSize(11.5),
+				style.FontSize(theme.TextSize(11.5)),
 				style.FontWeight(style.Medium),
 				style.NoWrap(true),
 				style.TextColor(color),
@@ -233,7 +233,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 			ui.Text(func() string {
 				return fmt.Sprintf("%d年%d月", viewYear.Get(), viewMonth.Get())
 			}).Style(style.Of(
-				style.FontSize(12),
+				style.FontSize(theme.TextSize(12)),
 				style.TextColor(style.Palette.Text),
 			))
 			button.IconButton(button.IconButtonProps{
@@ -260,7 +260,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 				ui.Text(w).Style(style.Of(
 					style.Height(24),
 					style.LineHeight(24.0/10),
-					style.FontSize(10),
+					style.FontSize(theme.TextSize(10)),
 					style.TextAlign(style.Center),
 					style.TextColor(theme.TextSubtle()),
 				))
@@ -319,7 +319,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 						style.Justify(style.Center),
 					)).Children(func() {
 						ui.Text(fmt.Sprintf("%d", cell.day)).Style(style.Of(
-							style.FontSize(12),
+							style.FontSize(theme.TextSize(12)),
 							style.LineHeight(1),
 							style.TextColor(style.Palette.Text),
 							style.When(selected,
@@ -365,7 +365,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 					style.Radius(4),
 					style.Background(style.Transparent),
 					style.BorderWidth(0),
-					style.FontSize(11.5),
+					style.FontSize(theme.TextSize(11.5)),
 					style.Cursor(style.CursorPointer),
 					style.TextColor(style.Palette.TextMuted),
 					style.Hover(style.TextColor(style.Palette.Text)),
@@ -383,7 +383,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 				el.OnClick(onClick)
 				el.Children(func() {
 					ui.Text(text).Style(style.Of(
-						style.FontSize(11.5),
+						style.FontSize(theme.TextSize(11.5)),
 						style.TextColor(func() style.Color {
 							if primary {
 								return style.Palette.Accent

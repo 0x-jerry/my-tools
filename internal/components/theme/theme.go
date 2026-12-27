@@ -1,13 +1,16 @@
 package theme
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 const (
-	SidebarWidth   = float32(248)
-	TitleBarHeight = float32(40)
+	SidebarWidth    = float32(248)
+	TitleBarHeight  = float32(40)
+	DefaultFontSize = float32(14)
 )
 
 // ThemeDef is one selectable app theme.
@@ -56,6 +59,30 @@ type Selection struct {
 var selected = ui.NewSignal(Selection{Light: IDLight, Dark: IDDark})
 
 var selectedAccent = ui.NewSignal(style.Color{})
+
+var selectedFont = ui.NewSignal("")
+
+var selectedFontSize = ui.NewSignal(DefaultFontSize)
+
+// SelectFont chooses the text font family; empty uses the system font.
+func SelectFont(family string) {
+	selectedFont.Set(strings.TrimSpace(family))
+}
+
+// SelectFontSize chooses the base text size in pixels.
+func SelectFontSize(size float32) {
+	if size <= 0 {
+		size = DefaultFontSize
+	}
+	selectedFontSize.Set(size)
+}
+
+// TextSize scales a base text size with the selected font size, reactively.
+func TextSize(base float32) func() float32 {
+	return func() float32 {
+		return base * selectedFontSize.Get() / DefaultFontSize
+	}
+}
 
 // SelectAccentHex selects an optional #RRGGBB accent color; empty follows the desktop.
 func SelectAccentHex(hex string) {

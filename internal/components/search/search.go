@@ -65,7 +65,7 @@ func SearchInput(p SearchInputProps) ui.Element {
 			style.PaddingRight(9),
 			style.Background(style.Transparent),
 			style.BorderWidth(0),
-			style.FontSize(11.5),
+			style.FontSize(theme.TextSize(11.5)),
 			style.TextColor(style.Palette.Text),
 			style.Radius(5),
 			style.Focused(style.Background(style.Transparent), style.BorderColor(style.Transparent)),

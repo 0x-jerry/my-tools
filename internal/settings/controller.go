@@ -55,6 +55,18 @@ func (c *Controller) Accent() AccentColor {
 	return c.prefs.Accent
 }
 
+func (c *Controller) Font() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.Font
+}
+
+func (c *Controller) FontSize() int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.FontSize
+}
+
 func (c *Controller) UpdateFrequency() UpdateFrequency {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -129,6 +141,29 @@ func (c *Controller) SetAccent(accent AccentColor) error {
 	c.mu.Lock()
 	next := c.prefs
 	next.Accent = AccentColor(strings.ToUpper(string(accent)))
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetFont(font string) error {
+	font = strings.TrimSpace(font)
+	if !validFontFamily(font) {
+		c.fail("无效的字体选项")
+		return ErrInvalidFont
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.Font = font
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetFontSize(size int) error {
+	if !validFontSize(size) {
+		c.fail("无效的字体大小选项")
+		return ErrInvalidFontSize
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.FontSize = size
 	return c.saveLocked(next)
 }
 

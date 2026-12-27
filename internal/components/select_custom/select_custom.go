@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"my-tools/internal/components/icons"
+	"my-tools/internal/components/theme"
 )
 
 // SelectOption is one choice of a CustomSelect.
@@ -57,7 +58,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(5),
-		style.FontSize(fontSize),
+		style.FontSize(theme.TextSize(fontSize)),
 		style.TextColor(style.Palette.Text),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
@@ -93,6 +94,8 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 			style.Radius(6),
 			style.Padding(4),
 			style.Gap(2),
+			style.MaxHeight(300),
+			style.Overflow(style.Scroll),
 			style.Shadow(
 				style.BoxShadow{Y: 1, Blur: 2, Color: style.RGBA(15, 23, 42, 0.07)},
 				style.BoxShadow{Y: 4, Blur: 12, Color: style.RGBA(15, 23, 42, 0.16)},
@@ -112,7 +115,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 				style.BorderWidth(0),
 				style.Background(style.Transparent),
 				style.Radius(4),
-				style.FontSize(12),
+				style.FontSize(theme.TextSize(12)),
 				style.TextColor(style.Palette.Text),
 				style.Cursor(style.CursorPointer),
 				style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
@@ -123,7 +126,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 			))
 			item.Children(func() {
 				ui.Text(opt.Label).Style(style.Of(
-					style.FontSize(12),
+					style.FontSize(theme.TextSize(12)),
 					style.NoWrap(true),
 					style.TextColor(style.Palette.Text),
 					style.When(func() bool { return p.Value.Get() == opt.Value },

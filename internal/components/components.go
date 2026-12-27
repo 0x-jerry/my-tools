@@ -55,6 +55,8 @@ func ThemeByID(id string) (ThemeDefinition, bool) { return theme.ByID(id) }
 
 func SelectThemes(lightID, darkID string) { theme.Select(lightID, darkID) }
 func SelectAccent(hex string)             { theme.SelectAccentHex(hex) }
+func SelectFont(family string)            { theme.SelectFont(family) }
+func SelectFontSize(size float32)         { theme.SelectFontSize(size) }
 
 type ThemeOption = theme_picker.Option
 type ThemePickerProps = theme_picker.Props
