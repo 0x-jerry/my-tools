@@ -27,6 +27,7 @@ import (
 	"my-tools/internal/components/sidebar"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
+	theme_picker "my-tools/internal/components/theme_picker"
 	tool_card "my-tools/internal/components/tool_card"
 	"my-tools/internal/components/visual"
 )
@@ -50,7 +51,12 @@ func Themes() []ThemeDefinition { return theme.All() }
 
 func ThemeByID(id string) (ThemeDefinition, bool) { return theme.ByID(id) }
 
-func SelectTheme(id string) { theme.Select(id) }
+func SelectThemes(lightID, darkID string) { theme.Select(lightID, darkID) }
+
+type ThemeOption = theme_picker.Option
+type ThemePickerProps = theme_picker.Props
+
+func ThemePicker(p ThemePickerProps) ui.Element { return theme_picker.Picker(p) }
 
 // Layout
 

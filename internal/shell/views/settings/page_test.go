@@ -36,6 +36,40 @@ func waitFor(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
 }
 
+func TestSettingsPageShowsThreeThemePaletteOptions(t *testing.T) {
+	dir := t.TempDir()
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
+	tt := openPage(t, ctrl)
+
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("米色") && tt.HasText("标准")
+	})
+	lightGroup, ok := tt.AccessByRole(ui.RoleRadioGroup, "浅色主题选择")
+	if !ok || lightGroup.UnclippedBounds.W <= 0 {
+		t.Fatal("light theme selector not found")
+	}
+	darkGroup, ok := tt.AccessByRole(ui.RoleRadioGroup, "深色主题选择")
+	if !ok || darkGroup.UnclippedBounds.W <= 0 {
+		t.Fatal("dark theme selector not found")
+	}
+	if lightGroup.UnclippedBounds.X+lightGroup.UnclippedBounds.W >= darkGroup.UnclippedBounds.X {
+		t.Fatalf("light themes should be left of dark themes: light=%+v dark=%+v", lightGroup.UnclippedBounds, darkGroup.UnclippedBounds)
+	}
+	for label, want := range map[string]bool{
+		"浅色标准": true,
+		"浅色米色": false,
+		"深色标准": true,
+	} {
+		info, ok := tt.AccessByRole(ui.RoleRadio, label)
+		if !ok || info.Checked != want {
+			t.Fatalf("%s checked = %v (found=%v), want %v", label, info.Checked, ok, want)
+		}
+		if info.UnclippedBounds.W < 100 || info.UnclippedBounds.H < 60 {
+			t.Fatalf("%s preview tile too small: %+v", label, info.UnclippedBounds)
+		}
+	}
+}
+
 func TestSettingsPageChangesThemeAndPersists(t *testing.T) {
 	dir := t.TempDir()
 	store := appsettings.NewStore(dir)
@@ -67,15 +101,15 @@ func TestSettingsPageSelectsBeigeTheme(t *testing.T) {
 	waitFor(t, tt, "settings page", func() bool {
 		return tt.HasText("跟随系统") && tt.HasText("浅色") && tt.HasText("米色") && tt.HasText("深色")
 	})
-	if err := tt.Click("米色"); err != nil {
+	if err := tt.Click("浅色米色"); err != nil {
 		t.Fatal(err)
 	}
-	waitFor(t, tt, "saved beige theme", func() bool { return ctrl.Theme() == appsettings.ThemeBeige })
-	if info, ok := tt.AccessByRole(ui.RoleRadio, "米色"); !ok || !info.Checked {
+	waitFor(t, tt, "saved beige theme", func() bool { return ctrl.LightTheme() == appsettings.LightThemeBeige })
+	if info, ok := tt.AccessByRole(ui.RoleRadio, "浅色米色"); !ok || !info.Checked {
 		t.Fatalf("selected theme not shown: %+v", info)
 	}
 	saved, err := store.Load()
-	if err != nil || saved.Theme != appsettings.ThemeBeige {
+	if err != nil || saved.LightTheme != appsettings.LightThemeBeige {
 		t.Fatalf("saved = %+v, %v", saved, err)
 	}
 }

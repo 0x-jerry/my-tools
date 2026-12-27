@@ -52,7 +52,7 @@ func main() {
 	mygo.Use(updater.New(updater.Options{
 		Interval: prefs.UpdateFrequency.Duration(),
 	}))
-	shell.ApplyTheme(prefs.Theme)
+	shell.ApplyTheme(prefs)
 	settingsCtrl := settings.NewController(settingsStore, prefs)
 
 	registry, err := newToolRegistry()

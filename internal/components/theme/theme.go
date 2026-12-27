@@ -47,14 +47,23 @@ func DarkTheme() *ui.Theme { return mustByID(IDDark).Theme() }
 
 func BeigeTheme() *ui.Theme { return mustByID(IDBeige).Theme() }
 
-var selected = ui.NewSignal(IDLight)
+// Selection is the light and dark theme installed in the appearance pair.
+type Selection struct {
+	Light string
+	Dark  string
+}
 
-// Select chooses which theme is installed in the window's appearance pair.
-func Select(id string) {
-	if _, ok := ByID(id); !ok {
-		id = IDLight
+var selected = ui.NewSignal(Selection{Light: IDLight, Dark: IDDark})
+
+// Select chooses which themes are installed in the window's appearance pair.
+func Select(lightID, darkID string) {
+	if def, ok := ByID(lightID); !ok || def.Theme().Dark {
+		lightID = IDLight
 	}
-	selected.Set(id)
+	if def, ok := ByID(darkID); !ok || !def.Theme().Dark {
+		darkID = IDDark
+	}
+	selected.Set(Selection{Light: lightID, Dark: darkID})
 }
 
 // Install sets the app's light/dark theme pair and follows system

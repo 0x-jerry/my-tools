@@ -15,22 +15,29 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load missing: %v", err)
 	}
-	if got.Theme != ThemeSystem || got.UpdateFrequency != UpdateFrequencyDaily {
+	if got.Theme != ThemeSystem || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("defaults = %+v", got)
 	}
 	if err := store.Save(Preferences{Theme: ThemeDark}); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	got, err = store.Load()
-	if err != nil || got.Theme != ThemeDark || got.UpdateFrequency != UpdateFrequencyDaily {
+	if err != nil || got.Theme != ThemeDark || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("reload = %+v, %v", got, err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"dark"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got, err = store.Load()
-	if err != nil || got.Theme != ThemeDark || got.UpdateFrequency != UpdateFrequencyDaily {
+	if err != nil || got.Theme != ThemeDark || got.LightTheme != LightThemeStandard || got.DarkTheme != DarkThemeStandard || got.UpdateFrequency != UpdateFrequencyDaily {
 		t.Fatalf("old settings load = %+v, %v", got, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"beige"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = store.Load()
+	if err != nil || got.Theme != ThemeLight || got.LightTheme != LightThemeBeige || got.DarkTheme != DarkThemeStandard {
+		t.Fatalf("legacy beige load = %+v, %v", got, err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, fileName), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
@@ -55,19 +62,34 @@ func TestStoreDefaultsRoundTripAndCorruption(t *testing.T) {
 	}
 }
 
-func TestStoreBeigeTheme(t *testing.T) {
+func TestStoreLightAndDarkTheme(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(dir)
 	ctrl := NewController(store, DefaultPreferences())
-	if err := ctrl.SetTheme(ThemeBeige); err != nil {
+	if err := ctrl.SetTheme(ThemeLight); err != nil {
+		t.Fatalf("set theme: %v", err)
+	}
+	if err := ctrl.SetLightTheme(LightThemeBeige); err != nil {
 		t.Fatalf("set beige: %v", err)
 	}
-	if ctrl.Theme() != ThemeBeige {
-		t.Fatalf("theme = %q", ctrl.Theme())
+	if err := ctrl.SetDarkTheme(DarkThemeStandard); err != nil {
+		t.Fatalf("set dark theme: %v", err)
+	}
+	if ctrl.Theme() != ThemeLight || ctrl.LightTheme() != LightThemeBeige || ctrl.DarkTheme() != DarkThemeStandard {
+		t.Fatalf("themes = %q/%q/%q", ctrl.Theme(), ctrl.LightTheme(), ctrl.DarkTheme())
 	}
 	got, err := store.Load()
-	if err != nil || got.Theme != ThemeBeige {
+	if err != nil || got.Theme != ThemeLight || got.LightTheme != LightThemeBeige || got.DarkTheme != DarkThemeStandard {
 		t.Fatalf("reload = %+v, %v", got, err)
+	}
+	if err := ctrl.SetLightTheme(LightTheme("sepia")); !errors.Is(err, ErrInvalidLightTheme) {
+		t.Fatalf("invalid light err = %v", err)
+	}
+	if err := ctrl.SetDarkTheme(DarkTheme("midnight")); !errors.Is(err, ErrInvalidDarkTheme) {
+		t.Fatalf("invalid dark err = %v", err)
+	}
+	if ctrl.LightTheme() != LightThemeBeige || ctrl.DarkTheme() != DarkThemeStandard {
+		t.Fatalf("invalid themes changed state: %q/%q", ctrl.LightTheme(), ctrl.DarkTheme())
 	}
 }
 

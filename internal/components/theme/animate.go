@@ -14,19 +14,19 @@ func installTheme(c *ui.Context) {
 	var shown, from, to *ui.Theme
 	var palettes map[string]*ui.Theme
 	var prefs ui.Preferences
-	var applied string
+	var applied Selection
 	animating, ready, prefsReady, pairDirty := false, false, false, false
 
-	applyPair := func(id string) {
-		lightID, darkID := IDLight, IDDark
-		if def, ok := ByID(id); ok {
-			if def.Theme().Dark {
-				darkID = def.ID
-			} else {
-				lightID = def.ID
-			}
+	applyPair := func(sel Selection) {
+		light, ok := palettes[sel.Light]
+		if !ok {
+			light = palettes[IDLight]
 		}
-		c.SetThemes(palettes[lightID], palettes[darkID])
+		dark, ok := palettes[sel.Dark]
+		if !ok {
+			dark = palettes[IDDark]
+		}
+		c.SetThemes(light, dark)
 	}
 
 	ui.Watch(func() *ui.Theme { return c.Theme() }, func(current, _ *ui.Theme) {
@@ -60,7 +60,7 @@ func installTheme(c *ui.Context) {
 
 	ui.Effect(func() {
 		p := c.Preferences()
-		id := selected.Get()
+		sel := selected.Get()
 		if !prefsReady || p != prefs {
 			prefs = p
 			prefsReady = true
@@ -74,15 +74,15 @@ func installTheme(c *ui.Context) {
 			return
 		}
 		pairDirty = false
-		applyPair(id)
+		applyPair(sel)
 		if !ready {
 			ready = true
-			applied = id
+			applied = sel
 			shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
 			return
 		}
-		if id != applied {
-			applied = id
+		if sel != applied {
+			applied = sel
 			return
 		}
 		shown = ui.Untrack(func() *ui.Theme { return c.Theme() })

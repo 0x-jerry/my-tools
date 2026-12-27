@@ -18,9 +18,9 @@ func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var applied []appsettings.Theme
-	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(theme appsettings.Theme) {
-		applied = append(applied, theme)
+	var applied []appsettings.Preferences
+	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(prefs appsettings.Preferences) {
+		applied = append(applied, prefs)
 	})
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
@@ -35,7 +35,7 @@ func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "theme applied", func() bool { return ctrl.Theme() == appsettings.ThemeDark })
-	if len(applied) != 1 || applied[0] != appsettings.ThemeDark {
+	if len(applied) != 1 || applied[0].Theme != appsettings.ThemeDark {
 		t.Fatalf("applied = %v", applied)
 	}
 	saved, err := store.Load()
@@ -56,9 +56,9 @@ func TestSettingsPageFromSidebarAppliesAndPersistsBeigeTheme(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var applied []appsettings.Theme
-	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(theme appsettings.Theme) {
-		applied = append(applied, theme)
+	var applied []appsettings.Preferences
+	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(prefs appsettings.Preferences) {
+		applied = append(applied, prefs)
 	})
 	s.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
@@ -69,15 +69,15 @@ func TestSettingsPageFromSidebarAppliesAndPersistsBeigeTheme(t *testing.T) {
 	waitUI(t, tt, "settings page", func() bool {
 		return tt.HasText("外观") && tt.HasText("米色")
 	})
-	if err := tt.Click("米色"); err != nil {
+	if err := tt.Click("浅色米色"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "beige theme applied", func() bool { return ctrl.Theme() == appsettings.ThemeBeige })
-	if len(applied) != 1 || applied[0] != appsettings.ThemeBeige {
+	waitUI(t, tt, "beige theme applied", func() bool { return ctrl.LightTheme() == appsettings.LightThemeBeige })
+	if len(applied) != 1 || applied[0].LightTheme != appsettings.LightThemeBeige {
 		t.Fatalf("applied = %v", applied)
 	}
 	saved, err := store.Load()
-	if err != nil || saved.Theme != appsettings.ThemeBeige {
+	if err != nil || saved.LightTheme != appsettings.LightThemeBeige {
 		t.Fatalf("saved = %+v, %v", saved, err)
 	}
 }

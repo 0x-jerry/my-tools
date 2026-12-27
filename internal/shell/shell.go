@@ -40,7 +40,7 @@ type Shell struct {
 }
 
 // New creates the shell with the given tool registry and environment.
-func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Controller, applyTheme func(appsettings.Theme)) *Shell {
+func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Controller, applyTheme func(appsettings.Preferences)) *Shell {
 	if env.Ctx == nil {
 		env.Ctx = context.Background()
 	}
@@ -56,7 +56,7 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		quit:        mygo.App.Quit,
 	}
 	if applyTheme != nil {
-		settingsCtrl.Watch(func() { applyTheme(settingsCtrl.Theme()) })
+		settingsCtrl.Watch(func() { applyTheme(settingsCtrl.Preferences()) })
 	}
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")

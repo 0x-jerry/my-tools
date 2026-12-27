@@ -34,8 +34,8 @@ func TestThemeDefinitions(t *testing.T) {
 
 func resetSelection(t *testing.T) {
 	t.Helper()
-	Select(IDLight)
-	t.Cleanup(func() { Select(IDLight) })
+	Select(IDLight, IDDark)
+	t.Cleanup(func() { Select(IDLight, IDDark) })
 }
 
 func TestInstallAnimatesThemeChange(t *testing.T) {
@@ -84,7 +84,7 @@ func TestInstallAnimatesThemeChange(t *testing.T) {
 
 func TestInstallBeigeTheme(t *testing.T) {
 	resetSelection(t)
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	var ctx *ui.Context
 	tt := ui.NewTester(func() {
 		ctx = ui.Current()
@@ -121,7 +121,7 @@ func TestBeigeThemeTransitions(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	tt.Frame()
 	if !tt.Animating() {
 		t.Fatal("switch to beige should animate")
@@ -139,7 +139,7 @@ func TestBeigeThemeTransitions(t *testing.T) {
 		t.Fatalf("final beige theme = %+v", got)
 	}
 
-	Select(IDLight)
+	Select(IDLight, IDDark)
 	tt.Frame()
 	tt.Advance(2 * time.Second)
 	if got := ctx.Theme(); got.Dark || got.Background != LightTheme().Background {
@@ -153,7 +153,7 @@ func TestBeigeThemeTransitions(t *testing.T) {
 		t.Fatalf("dark theme = %+v", got)
 	}
 	tt.SetDark(false)
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	tt.Frame()
 	tt.Advance(3 * time.Second)
 	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {
@@ -178,7 +178,7 @@ func TestBeigeTransitionDoesNotFlashTarget(t *testing.T) {
 	tt.SetDark(true)
 	tt.Advance(2 * time.Second)
 
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	if tt.Animating() {
 		t.Fatal("changing the light variant while dark should not animate")
 	}
@@ -199,7 +199,7 @@ func TestBeigeTransitionDoesNotFlashTarget(t *testing.T) {
 	}
 
 	tt.SetDark(true)
-	Select(IDLight)
+	Select(IDLight, IDDark)
 	if got := ctx.Theme().Background; got == DarkTheme().Background {
 		t.Fatalf("beige to dark jumped to target while animating: %v", got)
 	}
@@ -229,12 +229,12 @@ func TestBeigeThemeRapidSwitchSettlesOnLatest(t *testing.T) {
 	t.Cleanup(tt.Close)
 	tt.Frame()
 
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	tt.Frame()
 	tt.Advance(50 * time.Millisecond)
-	Select(IDLight)
+	Select(IDLight, IDDark)
 	tt.Frame()
-	Select(IDBeige)
+	Select(IDBeige, IDDark)
 	tt.Frame()
 	tt.Advance(3 * time.Second)
 	if got := ctx.Theme(); got.Dark || got.Background != BeigeTheme().Background {

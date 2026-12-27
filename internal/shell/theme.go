@@ -7,44 +7,30 @@ import (
 	"my-tools/internal/settings"
 )
 
-// ApplyTheme maps the saved preference to MyGo's app-wide appearance.
-func ApplyTheme(theme settings.Theme) {
-	if theme == settings.ThemeSystem {
-		mygo.Theme.SetSource(mygo.ThemeSystem)
-		components.SelectTheme(components.ThemeIDLight)
-		return
-	}
-	id := themeID(theme)
-	source := themeSource(theme)
-	if source == mygo.ThemeLight {
-		components.SelectTheme(id)
-		mygo.Theme.SetSource(source)
-		return
-	}
-	mygo.Theme.SetSource(source)
-	components.SelectTheme(id)
+// ApplyTheme maps saved preferences to MyGo's app-wide appearance and palettes.
+func ApplyTheme(prefs settings.Preferences) {
+	components.SelectThemes(lightThemeID(prefs.LightTheme), darkThemeID(prefs.DarkTheme))
+	mygo.Theme.SetSource(themeSource(prefs.Theme))
 }
 
 func themeSource(theme settings.Theme) mygo.ThemeSource {
-	if theme == settings.ThemeSystem {
-		return mygo.ThemeSystem
-	}
-	def, ok := components.ThemeByID(string(theme))
-	if !ok {
-		return mygo.ThemeSystem
-	}
-	if def.Theme().Dark {
+	switch theme {
+	case settings.ThemeLight:
+		return mygo.ThemeLight
+	case settings.ThemeDark:
 		return mygo.ThemeDark
+	default:
+		return mygo.ThemeSystem
 	}
-	return mygo.ThemeLight
 }
 
-func themeID(theme settings.Theme) string {
-	if theme == settings.ThemeSystem {
-		return components.ThemeIDLight
-	}
-	if _, ok := components.ThemeByID(string(theme)); ok {
-		return string(theme)
+func lightThemeID(theme settings.LightTheme) string {
+	if theme == settings.LightThemeBeige {
+		return components.ThemeIDBeige
 	}
 	return components.ThemeIDLight
+}
+
+func darkThemeID(_ settings.DarkTheme) string {
+	return components.ThemeIDDark
 }

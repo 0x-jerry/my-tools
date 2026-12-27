@@ -120,8 +120,9 @@ func Select(p SelectProps) ui.Element {
 
 // SegmentedOption is one choice of a Segmented control.
 type SegmentedOption struct {
-	Value string
-	Label string
+	Value           string
+	Label           string
+	AccessibleLabel string
 }
 
 // SegmentedProps describes a segmented control bound to a string signal.
@@ -142,9 +143,12 @@ func segmentedIndex(options []SegmentedOption, value string) int {
 
 // Segmented renders a segmented control for string choices.
 func Segmented(p SegmentedProps) ui.Element {
-	labels := make([]string, len(p.Options))
+	options := make([]SegmentedOption, len(p.Options))
 	for i, option := range p.Options {
-		labels[i] = option.Label
+		if option.AccessibleLabel == "" {
+			option.AccessibleLabel = option.Label
+		}
+		options[i] = option
 	}
 	selected := ui.NewSignal(segmentedIndex(p.Options, p.Value.Peek()))
 	ui.Watch(selected.Get, func(index, _ int) {
@@ -202,7 +206,7 @@ func Segmented(p SegmentedProps) ui.Element {
 			}),
 			ui.LivePose(ui.AnimatedPose{X: slideX, Y: slideY}),
 		))
-		for _, label := range labels {
+		for _, option := range options {
 			segment := parts.Segment().Style(style.Of(
 				style.Direction(style.Horizontal),
 				style.Align(style.Center),
@@ -219,8 +223,8 @@ func Segmented(p SegmentedProps) ui.Element {
 					style.TextColor(style.Palette.Text),
 					style.FontWeight(style.Medium),
 				),
-			)).Label(label).Children(func() {
-				ui.Text(label).Style(style.Of(style.SingleLine(true)))
+			)).Label(option.AccessibleLabel).Children(func() {
+				ui.Text(option.Label).Style(style.Of(style.SingleLine(true)))
 			})
 			segments = append(segments, segment)
 		}

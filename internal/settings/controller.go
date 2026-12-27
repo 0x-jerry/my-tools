@@ -22,10 +22,28 @@ func NewController(store *Store, initial Preferences) *Controller {
 	}
 }
 
+func (c *Controller) Preferences() Preferences {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs
+}
+
 func (c *Controller) Theme() Theme {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.prefs.Theme
+}
+
+func (c *Controller) LightTheme() LightTheme {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.LightTheme
+}
+
+func (c *Controller) DarkTheme() DarkTheme {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.DarkTheme
 }
 
 func (c *Controller) UpdateFrequency() UpdateFrequency {
@@ -69,6 +87,28 @@ func (c *Controller) SetTheme(theme Theme) error {
 	c.mu.Lock()
 	next := c.prefs
 	next.Theme = theme
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetLightTheme(theme LightTheme) error {
+	if !theme.valid() {
+		c.fail("无效的浅色主题选项")
+		return ErrInvalidLightTheme
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.LightTheme = theme
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetDarkTheme(theme DarkTheme) error {
+	if !theme.valid() {
+		c.fail("无效的深色主题选项")
+		return ErrInvalidDarkTheme
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.DarkTheme = theme
 	return c.saveLocked(next)
 }
 
