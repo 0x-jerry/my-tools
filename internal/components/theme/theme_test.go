@@ -86,6 +86,47 @@ func TestInstallAnimatesThemeChange(t *testing.T) {
 	}
 }
 
+func TestFirstThemeSwitchDoesNotFlashTarget(t *testing.T) {
+	resetSelection(t)
+	var ctx *ui.Context
+	var seen []style.Color
+	tt := ui.NewTester(func() {
+		ctx = ui.Current()
+		Install(ctx)
+		ui.Watch(func() *ui.Theme { return ctx.Theme() }, func(current, _ *ui.Theme) {
+			if current != nil {
+				seen = append(seen, current.Background)
+			}
+		})
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		)).Children(func() {
+			ui.Button("切换主题").OnClick(func() {
+				Select(IDBeige, IDDark)
+			})
+		})
+	}, 200, 100)
+	t.Cleanup(tt.Close)
+	tt.Frame()
+	seen = seen[:0]
+	if err := tt.Click("切换主题"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Animating() {
+		t.Fatal("theme switch should animate")
+	}
+	if len(seen) == 0 {
+		t.Fatal("theme watcher did not see the change")
+	}
+	if seen[0] == BeigeTheme().Background {
+		t.Fatal("theme switch painted the target before fading")
+	}
+	if seen[0] != LightTheme().Background {
+		t.Fatalf("first frame background = %v, want %v", seen[0], LightTheme().Background)
+	}
+}
+
 func TestInstallBeigeTheme(t *testing.T) {
 	resetSelection(t)
 	Select(IDBeige, IDDark)

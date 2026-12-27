@@ -36,6 +36,7 @@ func installTheme(c *ui.Context) {
 		}
 		from, to = shown, current
 		animating = true
+		c.SetTheme(mixTheme(from, to, 0))
 		k.Jump(0)
 		k.Set(1)
 	})
