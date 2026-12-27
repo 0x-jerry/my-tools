@@ -16,7 +16,6 @@ type Props struct {
 // View renders the quick-add form.
 func View(p Props) func() {
 	return func() {
-		components.Install(ui.Current())
 		term := ui.NewSignal("")
 		submit := func() {
 			value := strings.TrimSpace(term.Peek())

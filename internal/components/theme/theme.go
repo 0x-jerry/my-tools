@@ -79,10 +79,7 @@ func Install(c *ui.Context) {
 	if c == nil {
 		return
 	}
-	ui.Effect(func() {
-		p := c.Preferences()
-		c.SetThemes(LightTheme().WithPreferences(p), DarkTheme().WithPreferences(p))
-	})
+	installTheme(c)
 }
 
 // T returns the current window theme once. Colors stay reactive through
