@@ -131,6 +131,9 @@ func Page(ctrl *appsettings.Controller) func() {
 					Gap:       components.SpaceMedium,
 				}, func() {
 					components.Card(func() {
+						languageRow(language)
+					})
+					components.Card(func() {
 						components.Column(components.Layout{
 							FillWidth: true,
 							Gap:       components.SpaceMedium,
@@ -145,9 +148,6 @@ func Page(ctrl *appsettings.Controller) func() {
 					})
 					components.Card(func() {
 						fontSizeRow(fontSize)
-					})
-					components.Card(func() {
-						languageRow(language)
 					})
 					components.Card(func() {
 						components.Row(components.Layout{
