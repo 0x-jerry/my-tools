@@ -526,6 +526,18 @@ func (msgs Messages) SelectionToolbarConfigPreviewHint() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigPreviewHint", nil)
 }
 
+// SelectionToolbarConfigPreviewShowLabel says "显示名称"
+// in the language the app shows.
+func SelectionToolbarConfigPreviewShowLabel() string {
+	return Catalog.Say("selectionToolbarConfigPreviewShowLabel", nil)
+}
+
+// SelectionToolbarConfigPreviewShowLabel says "显示名称"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigPreviewShowLabel() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigPreviewShowLabel", nil)
+}
+
 // SelectionToolbarConfigSave says "保存"
 // in the language the app shows.
 func SelectionToolbarConfigSave() string {

@@ -29,6 +29,7 @@ type formState struct {
 	items          []*itemForm
 	previewVersion *ui.Signal[int]
 	previewValue   controller.Settings
+	previewLabels  *ui.Signal[bool]
 	saveErr        *ui.Signal[string]
 
 	post     func(func())
@@ -51,6 +52,7 @@ func newState(ctrl *controller.Controller) *formState {
 		itemsVersion:      ui.NewSignal(0),
 		previewValue:      ctrl.Settings(),
 		previewVersion:    ui.NewSignal(0),
+		previewLabels:     ui.NewSignal(false),
 		saveErr:           ui.NewSignal(localizedError(ctrl.SaveError())),
 		editorOpen:        ui.NewSignal(false),
 		editorIcon:        ui.NewSignal(""),

@@ -12,9 +12,10 @@ import (
 
 // CheckboxProps describes a labelled check box bound to a bool signal.
 type CheckboxProps struct {
-	Checked  *ui.Signal[bool]
-	Label    string
-	OnChange func()
+	Checked   *ui.Signal[bool]
+	Label     string
+	HideLabel bool
+	OnChange  func()
 }
 
 func checkboxBox(checked *ui.Signal[bool]) ui.Element {
@@ -79,7 +80,7 @@ func Checkbox(p CheckboxProps) ui.Element {
 	}
 	el.Children(func() {
 		checkboxBox(p.Checked)
-		if p.Label != "" {
+		if p.Label != "" && !p.HideLabel {
 			ui.Text(p.Label).Style(style.Of(
 				style.FontSize(theme.TextSize(12.5)),
 				style.TextColor(style.Palette.Text),

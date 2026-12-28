@@ -147,6 +147,7 @@ func RotateIcon() *ui.SVG            { return icons.RotateIcon() }
 func ChevronLeftIcon() *ui.SVG       { return icons.ChevronLeftIcon() }
 func ChevronRightIcon() *ui.SVG      { return icons.ChevronRightIcon() }
 func MoveRightIcon() *ui.SVG         { return icons.MoveRightIcon() }
+func PencilIcon() *ui.SVG            { return icons.PencilIcon() }
 
 // Text
 
@@ -181,6 +182,7 @@ const (
 
 func Badge[V ui.StringValue](v V, tone ...BadgeTone) ui.Element { return badge.Badge(v, tone...) }
 func GlyphBadge(label string, size float32) ui.Element          { return visual.GlyphBadge(label, size) }
+func Glyph(label string, size float32) ui.Element               { return visual.Glyph(label, size) }
 func Icon(icon *ui.SVG, size float32) ui.Element                { return visual.Icon(icon, size) }
 func SubtleIcon(icon *ui.SVG, size float32) ui.Element          { return visual.SubtleIcon(icon, size) }
 func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {

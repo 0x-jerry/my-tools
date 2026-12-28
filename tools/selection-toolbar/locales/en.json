@@ -40,6 +40,7 @@
   "selectionToolbarConfigPreview": "Toolbar preview",
   "selectionToolbarConfigPreviewEmpty": "No enabled toolbar items",
   "selectionToolbarConfigPreviewHint": "The preview uses the currently saved configuration.",
+  "selectionToolbarConfigPreviewShowLabel": "Show names",
   "selectionToolbarConfigSave": "Save",
   "selectionToolbarErrorShortcutEmpty": "A shortcut is required when the shortcut is enabled",
   "selectionToolbarErrorItemsLimit": "The toolbar can have at most 12 items",

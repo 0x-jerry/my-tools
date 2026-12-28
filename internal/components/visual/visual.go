@@ -7,6 +7,25 @@ import (
 	"my-tools/internal/components/theme"
 )
 
+// Glyph renders a short glyph or initials without a tile background.
+func Glyph(label string, size float32) ui.Element {
+	if size <= 0 {
+		size = 32
+	}
+	return ui.Box().Style(style.Of(
+		style.Width(size),
+		style.Height(size),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+	)).Children(func() {
+		ui.Text(label).Style(style.Of(
+			style.FontSize(theme.TextSize(size*0.55)),
+			style.FontWeight(style.Bold),
+			style.TextColor(style.Palette.Accent),
+		))
+	})
+}
+
 // GlyphBadge renders a soft accent tile holding a short glyph or initials.
 func GlyphBadge(label string, size float32) ui.Element {
 	t := theme.T()

@@ -21,9 +21,25 @@ func Page(ctrl *controller.Controller) func() {
 						renderAddButton(st, m)
 					},
 				})
-				components.PageScroll(func() {
-					renderContentForm(st, m)
+				components.Scroll(components.Layout{
+					FillWidth: true,
+				}, func() {
+					components.Column(components.Layout{
+						FillWidth: true,
+						Gap:       components.SpaceMedium,
+						PadBottom: 8,
+					}, func() {
+						saveErrorAlert(st)
+						renderItems(st, m)
+					})
 				})
+				components.Column(components.Layout{
+					FillWidth: true,
+					PadTop:    12,
+				}, func() {
+					previewCard(st, m)
+				})
+				renderEditorDialog(st, m)
 			})
 		})()
 	}

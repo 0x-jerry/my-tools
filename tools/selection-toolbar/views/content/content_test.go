@@ -3,7 +3,9 @@ package content
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -32,14 +34,7 @@ func openConfigStore(t *testing.T) *controller.ConfigStore {
 	return controller.NewConfigStore(controller.NewSQLiteStore(db), quick)
 }
 
-func openConfig(t *testing.T) (*controller.Controller, *controller.ConfigStore, *ui.Tester) {
-	t.Helper()
-	store := openConfigStore(t)
-	ctrl, err := controller.NewController(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = ctrl.Close() })
+func configTester(ctrl *controller.Controller, width, height float32) *ui.Tester {
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(
 			style.Width(style.Fill),
@@ -49,7 +44,18 @@ func openConfig(t *testing.T) (*controller.Controller, *controller.ConfigStore, 
 			Page(ctrl)()
 		})
 	}
-	return ctrl, store, ui.NewTester(view, 980, 1800)
+	return ui.NewTester(view, width, height)
+}
+
+func openConfig(t *testing.T) (*controller.Controller, *controller.ConfigStore, *ui.Tester) {
+	t.Helper()
+	store := openConfigStore(t)
+	ctrl, err := controller.NewController(context.Background(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ctrl.Close() })
+	return ctrl, store, configTester(ctrl, 980, 1800)
 }
 
 func waitConfig(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
@@ -276,5 +282,109 @@ func TestConfigFormExternalRefreshAndValidationRecovery(t *testing.T) {
 	req := ctrl.LeaveConfirm()
 	if req.Title == "" || req.Message == "" {
 		t.Fatal("leave confirm missing localized text")
+	}
+}
+
+func TestPreviewNamesToggle(t *testing.T) {
+	_, _, tt := openConfig(t)
+	waitConfig(t, tt, "preview", func() bool { return tt.HasText("工具栏预览") })
+
+	box, ok := tt.AccessByRole(ui.RoleCheckBox, "显示名称")
+	if !ok {
+		t.Fatal("preview names checkbox not found")
+	}
+	if box.Checked {
+		t.Fatal("preview names checkbox should default to unchecked")
+	}
+	compact, ok := tt.AccessByRole(ui.RoleButton, "加入生词本")
+	if !ok {
+		t.Fatal("preview toolbar item not found")
+	}
+	if compact.UnclippedBounds.W >= components.ToolbarItemHeight*2 {
+		t.Fatalf("unchecked preview should only show the icon: %+v", compact.UnclippedBounds)
+	}
+
+	if err := tt.Click("显示名称"); err != nil {
+		t.Fatal(err)
+	}
+	waitConfig(t, tt, "names shown", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleCheckBox, "显示名称")
+		return ok && info.Checked
+	})
+	expanded, ok := tt.AccessByRole(ui.RoleButton, "加入生词本")
+	if !ok {
+		t.Fatal("preview toolbar item missing after toggle")
+	}
+	if expanded.UnclippedBounds.W <= compact.UnclippedBounds.W {
+		t.Fatalf("toolbar item did not widen with its name: compact=%+v expanded=%+v",
+			compact.UnclippedBounds, expanded.UnclippedBounds)
+	}
+}
+
+func TestConfigCardsScrollWithFixedPreview(t *testing.T) {
+	store := openConfigStore(t)
+	settings := controller.Defaults()
+	settings.Items = nil
+	for i := range 8 {
+		settings.Items = append(settings.Items, controller.Item{
+			Label:   fmt.Sprintf("项目 %d", i+1),
+			Icon:    "book",
+			Link:    "mytools://tool/vocab?action=add&word={selection}",
+			Enabled: true,
+		})
+	}
+	if err := store.Save(context.Background(), settings); err != nil {
+		t.Fatal(err)
+	}
+	ctrl, err := controller.NewController(context.Background(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ctrl.Close() })
+	tt := configTester(ctrl, 980, 560)
+	waitConfig(t, tt, "items and preview", func() bool {
+		return tt.HasText("工具栏预览") && tt.HasText("项目 8")
+	})
+
+	if tt.HasText("链接模板") {
+		t.Fatal("card should not show the link template row")
+	}
+	up, ok1 := tt.Find("上移 1")
+	down, ok2 := tt.Find("下移 1")
+	edit, ok3 := tt.Find("编辑 1")
+	del, ok4 := tt.Find("删除项目 1")
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		t.Fatalf("row actions missing: up=%v down=%v edit=%v delete=%v", ok1, ok2, ok3, ok4)
+	}
+	for _, action := range []ui.Rect{down, edit, del} {
+		if action.Y != up.Y {
+			t.Fatalf("row actions are not on one line: up=%+v action=%+v", up, action)
+		}
+	}
+	label, ok := tt.Find("项目 1")
+	if !ok || edit.X <= label.X {
+		t.Fatalf("row action not placed to the right of text: label=%+v ok=%v edit=%+v", label, ok, edit)
+	}
+
+	preview, ok := tt.Find("工具栏预览")
+	if !ok {
+		t.Fatal("preview title not found")
+	}
+	first, ok := tt.Find("编辑 1")
+	if !ok {
+		t.Fatal("first card action not found")
+	}
+	tt.Wheel(ui.Point{X: 500, Y: 220}, 0, 200, false, 0)
+	tt.Advance(time.Second)
+	previewAfter, ok := tt.Find("工具栏预览")
+	if !ok {
+		t.Fatal("preview title missing after scroll")
+	}
+	if diff := previewAfter.Y - preview.Y; diff > 0.5 || diff < -0.5 {
+		t.Fatalf("preview moved with scrolling: before=%+v after=%+v", preview, previewAfter)
+	}
+	firstAfter, ok := tt.Find("编辑 1")
+	if !ok || firstAfter.Y >= first.Y {
+		t.Fatalf("middle list did not scroll: before=%+v after=%+v found=%v", first, firstAfter, ok)
 	}
 }

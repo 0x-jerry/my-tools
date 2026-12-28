@@ -40,6 +40,7 @@
   "selectionToolbarConfigPreview": "工具栏预览",
   "selectionToolbarConfigPreviewEmpty": "没有已启用的工具栏项目",
   "selectionToolbarConfigPreviewHint": "预览使用当前已保存的配置。",
+  "selectionToolbarConfigPreviewShowLabel": "显示名称",
   "selectionToolbarConfigSave": "保存",
   "selectionToolbarErrorShortcutEmpty": "启用快捷键时必须设置快捷键",
   "selectionToolbarErrorItemsLimit": "工具栏项目不能超过 12 个",

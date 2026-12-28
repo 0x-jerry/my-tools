@@ -17,88 +17,67 @@ func itemFieldLabel(m locales.Messages, base string, index int) string {
 func renderItemIcon(item *itemForm) {
 	ui.DynamicOn(item.icon.Get, func(name string) {
 		if name != "" && components.IconExists(name) {
-			components.IconBadge(components.IconByName(name), 36)
+			components.Icon(components.IconByName(name), 32)
 			return
 		}
-		components.GlyphBadge(firstRune(item.label.Peek()), 36)
+		components.Glyph(firstRune(item.label.Peek()), 32)
 	})
 }
 
 func renderItem(st *formState, m locales.Messages, index int) {
 	item := st.items[index]
-	components.CardSized(itemCardWidth, func() {
-		components.Column(components.Layout{
+	components.Card(func() {
+		components.Row(components.Layout{
 			FillWidth: true,
 			Gap:       components.SpaceMedium,
 		}, func() {
+			components.Checkbox(components.CheckboxProps{
+				Checked:   item.enabled,
+				Label:     itemFieldLabel(m, m.SelectionToolbarConfigItemEnabled(), index),
+				HideLabel: true,
+				OnChange: func() {
+					st.updateItem(index)
+				},
+			})
+			renderItemIcon(item)
 			components.Row(components.Layout{
-				FillWidth: true,
-				Gap:       components.SpaceMedium,
+				Grow: true,
+				Gap:  components.SpaceMedium,
 			}, func() {
-				renderItemIcon(item)
-				components.Column(components.Layout{
-					Grow: true,
-					Gap:  components.SpaceSmall,
-				}, func() {
-					components.Text(func() string { return item.label.Get() }, components.TextStrong)
+				components.Text(func() string { return item.label.Get() }, components.TextStrong)
+				components.Row(components.Layout{Grow: true}, func() {
 					components.Text(func() string { return item.description.Get() }, components.TextMuted)
 				})
-				components.Checkbox(components.CheckboxProps{
-					Checked: item.enabled,
-					Label:   itemFieldLabel(m, m.SelectionToolbarConfigItemEnabled(), index),
-					OnChange: func() {
-						st.updateItem(index)
-					},
-				})
-			})
-			components.Column(components.Layout{
-				FillWidth: true,
-				Gap:       components.SpaceSmall,
-			}, func() {
-				components.Text(m.SelectionToolbarConfigItemLink(), components.TextCaption)
-				components.Text(func() string { return item.link.Get() }, components.TextMuted)
 			})
 			components.Row(components.Layout{
-				FillWidth: true,
-				Gap:       components.SpaceMedium,
-				Between:   true,
+				Gap: components.SpaceSmall,
 			}, func() {
-				components.Text(func() string {
-					link := controller.BuildLink(item.link.Get(), "示例 text")
-					return m.SelectionToolbarConfigItemExample(link)
-				}, components.TextCaption)
-				components.Row(components.Layout{
-					Gap: components.SpaceSmall,
-				}, func() {
-					components.Button(components.ButtonProps{
-						Label:   itemFieldLabel(m, m.SelectionToolbarConfigEditItem(), index),
-						Variant: components.ButtonGhost,
-						OnClick: func() { st.openEdit(index) },
-					})
-					components.IconButton(components.IconButtonProps{
-						Label:    itemFieldLabel(m, m.SelectionToolbarConfigMoveUp(), index),
-						Icon:     components.ArrowUpIcon(),
-						Disabled: func() bool { return index == 0 },
-						OnClick:  func() { st.moveItem(index, -1) },
-					})
-					components.IconButton(components.IconButtonProps{
-						Label:    itemFieldLabel(m, m.SelectionToolbarConfigMoveDown(), index),
-						Icon:     components.ArrowDownIcon(),
-						Disabled: func() bool { return index >= len(st.items)-1 },
-						OnClick:  func() { st.moveItem(index, 1) },
-					})
-					components.IconButton(components.IconButtonProps{
-						Label:   itemFieldLabel(m, m.SelectionToolbarConfigDelete(), index),
-						Icon:    components.TrashIcon(),
-						OnClick: func() { st.removeItem(index) },
-					})
+				components.IconButton(components.IconButtonProps{
+					Label:    itemFieldLabel(m, m.SelectionToolbarConfigMoveUp(), index),
+					Icon:     components.ArrowUpIcon(),
+					Disabled: func() bool { return index == 0 },
+					OnClick:  func() { st.moveItem(index, -1) },
+				})
+				components.IconButton(components.IconButtonProps{
+					Label:    itemFieldLabel(m, m.SelectionToolbarConfigMoveDown(), index),
+					Icon:     components.ArrowDownIcon(),
+					Disabled: func() bool { return index >= len(st.items)-1 },
+					OnClick:  func() { st.moveItem(index, 1) },
+				})
+				components.IconButton(components.IconButtonProps{
+					Label:   itemFieldLabel(m, m.SelectionToolbarConfigEditItem(), index),
+					Icon:    components.PencilIcon(),
+					OnClick: func() { st.openEdit(index) },
+				})
+				components.IconButton(components.IconButtonProps{
+					Label:   itemFieldLabel(m, m.SelectionToolbarConfigDelete(), index),
+					Icon:    components.TrashIcon(),
+					OnClick: func() { st.removeItem(index) },
 				})
 			})
 		})
 	})
 }
-
-const itemCardWidth = float32(560)
 
 func renderAddButton(st *formState, m locales.Messages) ui.Element {
 	return components.Button(components.ButtonProps{

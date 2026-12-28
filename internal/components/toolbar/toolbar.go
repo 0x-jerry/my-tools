@@ -22,6 +22,7 @@ type ItemProps struct {
 	Description string
 	Icon        *ui.SVG
 	Glyph       string
+	HideLabel   bool
 	Selected    bool
 	OnClick     func()
 }
@@ -68,10 +69,16 @@ func Divider() ui.Element {
 
 // Item renders one toolbar button.
 func Item(p ItemProps) ui.Element {
+	paddingX := float32(10)
+	gap := float32(5)
+	if p.HideLabel {
+		paddingX = 8
+		gap = 0
+	}
 	attrs := []style.Attr{
 		style.Height(ItemHeight),
-		style.PaddingX(10),
-		style.Gap(5),
+		style.PaddingX(paddingX),
+		style.Gap(gap),
 		style.Align(style.Center),
 		style.Justify(style.Center),
 		style.BorderWidth(0),
@@ -94,7 +101,7 @@ func Item(p ItemProps) ui.Element {
 		style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
 		style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
 	}
-	el := ui.Button(p.Label).Label(p.Label).Style(style.Of(attrs...))
+	el := ui.Button("").Label(p.Label).Style(style.Of(attrs...))
 	if p.Description != "" {
 		el = el.Tooltip(p.Description)
 	}
@@ -111,7 +118,9 @@ func Item(p ItemProps) ui.Element {
 				style.TextColor(style.Palette.TextMuted),
 			))
 		}
-		ui.Text(p.Label).Style(style.Of(style.NoWrap(true)))
+		if !p.HideLabel {
+			ui.Text(p.Label).Style(style.Of(style.NoWrap(true)))
+		}
 	})
 	return el
 }

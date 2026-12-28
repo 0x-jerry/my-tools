@@ -14,12 +14,22 @@ func previewCard(st *formState, m locales.Messages) {
 			FillWidth: true,
 			Gap:       components.SpaceMedium,
 		}, func() {
-			components.Column(components.Layout{
+			components.Row(components.Layout{
 				FillWidth: true,
-				Gap:       components.SpaceSmall,
+				Between:   true,
+				Gap:       components.SpaceMedium,
 			}, func() {
-				components.Text(m.SelectionToolbarConfigPreview(), components.TextHeading)
-				components.Text(m.SelectionToolbarConfigPreviewHint(), components.TextMuted)
+				components.Column(components.Layout{
+					Grow: true,
+					Gap:  components.SpaceSmall,
+				}, func() {
+					components.Text(m.SelectionToolbarConfigPreview(), components.TextHeading)
+					components.Text(m.SelectionToolbarConfigPreviewHint(), components.TextMuted)
+				})
+				components.Checkbox(components.CheckboxProps{
+					Checked: st.previewLabels,
+					Label:   m.SelectionToolbarConfigPreviewShowLabel(),
+				})
 			})
 			ui.DynamicOn(st.previewVersion.Get, func(int) {
 				settings := st.previewValue
@@ -32,30 +42,33 @@ func previewCard(st *formState, m locales.Messages) {
 				if len(enabled) > controller.MaxItems {
 					enabled = enabled[:controller.MaxItems]
 				}
-				components.ToolbarSurface(func() {
-					if len(enabled) == 0 {
-						components.ToolbarMessage(m.SelectionToolbarConfigPreviewEmpty())
-						return
-					}
-					components.ToolbarPanel(func() {
-						for i, item := range enabled {
-							if i > 0 {
-								components.ToolbarDivider()
-							}
-							var icon *ui.SVG
-							glyph := ""
-							if item.Icon != "" && components.IconExists(item.Icon) {
-								icon = components.IconByName(item.Icon)
-							} else {
-								glyph = firstRune(item.Label)
-							}
-							components.ToolbarItem(components.ToolbarItemProps{
-								Label:       item.Label,
-								Description: item.Description,
-								Icon:        icon,
-								Glyph:       glyph,
-							})
+				ui.DynamicOn(st.previewLabels.Get, func(showLabels bool) {
+					components.ToolbarSurface(func() {
+						if len(enabled) == 0 {
+							components.ToolbarMessage(m.SelectionToolbarConfigPreviewEmpty())
+							return
 						}
+						components.ToolbarPanel(func() {
+							for i, item := range enabled {
+								if i > 0 {
+									components.ToolbarDivider()
+								}
+								var icon *ui.SVG
+								glyph := ""
+								if item.Icon != "" && components.IconExists(item.Icon) {
+									icon = components.IconByName(item.Icon)
+								} else {
+									glyph = firstRune(item.Label)
+								}
+								components.ToolbarItem(components.ToolbarItemProps{
+									Label:       item.Label,
+									Description: item.Description,
+									Icon:        icon,
+									Glyph:       glyph,
+									HideLabel:   !showLabels,
+								})
+							}
+						})
 					})
 				})
 			})
@@ -66,18 +79,6 @@ func previewCard(st *formState, m locales.Messages) {
 func saveErrorAlert(st *formState) {
 	ui.Show(func() bool { return st.saveErr.Get() != "" }, func() {
 		components.Alert(func() string { return st.saveErr.Get() }, components.AlertError)
-	})
-}
-
-func renderContentForm(st *formState, m locales.Messages) {
-	components.Column(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceMedium,
-	}, func() {
-		saveErrorAlert(st)
-		renderItems(st, m)
-		previewCard(st, m)
-		renderEditorDialog(st, m)
 	})
 }
 
@@ -92,9 +93,4 @@ func mountForm(ctrl *controller.Controller, render func(*formState, locales.Mess
 			render(st, m)
 		})
 	}
-}
-
-// Content builds the toolbar items and preview form for the tool page.
-func Content(ctrl *controller.Controller) func() {
-	return mountForm(ctrl, renderContentForm)
 }
