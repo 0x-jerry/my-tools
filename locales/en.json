@@ -189,6 +189,40 @@
       }
     }
   },
+  "settingsDataHeading": "Data",
+  "settingsDataDescription": "Export or import app data, including the database and settings.",
+  "settingsDataExport": "Export",
+  "settingsDataImport": "Import",
+  "settingsDataExportDialogTitle": "Export data",
+  "settingsDataImportDialogTitle": "Import data",
+  "settingsDataImportConfirmTitle": "Import data",
+  "settingsDataImportConfirmMessage": "Importing will replace the current database and settings and restart the app. Continue?",
+  "settingsDataImportConfirmAction": "Import and restart",
+  "settingsDataExportSuccess": "Exported to {path}",
+  "settingsDataExportFailed": "Failed to export data: {error}",
+  "settingsDataImportFailed": "Failed to import data: {error}",
+  "settingsDataUnavailable": "Data directory is unavailable",
+  "@settingsDataExportSuccess": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDataExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDataImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "toolDisabledMessage": "This tool is disabled. Enable it in Settings and restart the app.",
   "goSettings": "Open settings",
   "copyActionName": "Copy",

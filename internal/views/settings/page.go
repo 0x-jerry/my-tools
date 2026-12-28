@@ -21,6 +21,7 @@ type PageProps struct {
 	Controller *appsettings.Controller
 	Sections   []ToolSection
 	Tools      []ToolToggle
+	Data       *DataActions
 }
 
 // Page builds the settings page for one controller.
@@ -39,6 +40,9 @@ func Page(p PageProps) func() {
 		language := ui.NewSignal(string(ctrl.Language()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
+		dataSuccess := ui.NewSignal("")
+		dataError := ui.NewSignal("")
+		dataBusy := ui.NewSignal(false)
 		section := ui.NewSignal("system")
 		unwatch := ctrl.Watch(func() {
 			prefs := ctrl.Preferences()
@@ -231,6 +235,15 @@ func Page(p PageProps) func() {
 							})
 							if len(tools) > 0 {
 								toolsCard(tools)
+							}
+							if p.Data != nil {
+								dataCard(*p.Data, dataSuccess, dataError, dataBusy)
+								ui.Show(func() bool { return dataSuccess.Get() != "" }, func() {
+									components.Alert(func() string { return dataSuccess.Get() }, components.AlertInfo)
+								})
+								ui.Show(func() bool { return dataError.Get() != "" }, func() {
+									components.Alert(func() string { return dataError.Get() }, components.AlertError)
+								})
 							}
 						})
 						for _, toolSection := range sections {

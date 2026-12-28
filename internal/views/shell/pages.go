@@ -19,10 +19,15 @@ func page(p Props, r *ui.Route) {
 		home(p)
 	case r.Match("/settings"):
 		r.Title(m.NavSettings())
+		var data *settingsview.DataActions
+		if p.ExportData != nil || p.ImportData != nil {
+			data = &settingsview.DataActions{Export: p.ExportData, Import: p.ImportData}
+		}
 		settingsview.Page(settingsview.PageProps{
 			Controller: p.Settings,
 			Sections:   settingsSections(p.Registry),
 			Tools:      toolToggles(p.Registry, p.Settings),
+			Data:       data,
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())

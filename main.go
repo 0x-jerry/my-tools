@@ -14,6 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/audio"
+	"my-tools/internal/backup"
 	"my-tools/internal/controller/settings"
 	"my-tools/internal/controller/shell"
 	"my-tools/internal/database"
@@ -89,6 +90,7 @@ func main() {
 	}
 	var appDB *database.Database
 	var appShell *shell.Shell
+	var dataService *backup.Service
 	mygo.App.WhenReady(func() {
 		env := tool.Env{
 			Ctx:      context.Background(),
@@ -103,11 +105,17 @@ func main() {
 			env.DataDir = userDataDir
 			appDB = database.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
 			env.DB = appDB.Get
+			dataService = backup.New(userDataDir, appDB, func() ([]byte, error) {
+				return settings.MarshalPreferences(settingsCtrl.Preferences())
+			}, settings.ValidatePreferences)
 		}
 		appShell = shell.New(registry, env, settingsCtrl, func(prefs settings.Preferences) {
 			appearance.ApplyTheme(prefs)
 			appearance.ApplyLanguage(prefs)
 		})
+		if dataService != nil {
+			appShell.SetDataService(dataService)
+		}
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:          "My Tools",
 			Width:          1200,
@@ -132,17 +140,23 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
-	if appDB != nil {
-		if err := appDB.Close(); err != nil {
-			log.Printf("close database: %v", err)
-		}
-	}
 	if appShell != nil {
 		if err := appShell.Close(); err != nil {
 			log.Printf("close tools: %v", err)
 		}
 	} else if err := registry.Close(); err != nil {
 		log.Printf("close tools: %v", err)
+	}
+	if appDB != nil {
+		if err := appDB.Close(); err != nil {
+			log.Printf("close database: %v", err)
+		}
+	}
+	if dataService != nil {
+		if err := dataService.ApplyImport(); err != nil {
+			log.Printf("import data: %v", err)
+		}
+		dataService.DiscardImport()
 	}
 	log.Printf("%s stopped", mygo.App.Name())
 }

@@ -189,6 +189,40 @@
       }
     }
   },
+  "settingsDataHeading": "数据",
+  "settingsDataDescription": "导出或导入应用数据（包含数据库和配置）。",
+  "settingsDataExport": "导出",
+  "settingsDataImport": "导入",
+  "settingsDataExportDialogTitle": "导出数据",
+  "settingsDataImportDialogTitle": "导入数据",
+  "settingsDataImportConfirmTitle": "导入数据",
+  "settingsDataImportConfirmMessage": "导入会覆盖当前数据库和配置，并重新启动应用。确定继续吗？",
+  "settingsDataImportConfirmAction": "导入并重启",
+  "settingsDataExportSuccess": "已导出到 {path}",
+  "settingsDataExportFailed": "导出数据失败：{error}",
+  "settingsDataImportFailed": "导入数据失败：{error}",
+  "settingsDataUnavailable": "数据目录不可用",
+  "@settingsDataExportSuccess": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDataExportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@settingsDataImportFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "toolDisabledMessage": "此工具已停用，请到设置中启用并重新启动应用。",
   "goSettings": "前往设置",
   "copyActionName": "复制",

@@ -1750,6 +1750,162 @@ func (msgs Messages) SettingsToolEnableLabel(name string) string {
 	return Catalog.Format(msgs.locale, "settingsToolEnableLabel", map[string]any{"name": name})
 }
 
+// SettingsDataHeading says "数据"
+// in the language the app shows.
+func SettingsDataHeading() string {
+	return Catalog.Say("settingsDataHeading", nil)
+}
+
+// SettingsDataHeading says "数据"
+// in the language of msgs.
+func (msgs Messages) SettingsDataHeading() string {
+	return Catalog.Format(msgs.locale, "settingsDataHeading", nil)
+}
+
+// SettingsDataDescription says "导出或导入应用数据（包含数据库和配置）。"
+// in the language the app shows.
+func SettingsDataDescription() string {
+	return Catalog.Say("settingsDataDescription", nil)
+}
+
+// SettingsDataDescription says "导出或导入应用数据（包含数据库和配置）。"
+// in the language of msgs.
+func (msgs Messages) SettingsDataDescription() string {
+	return Catalog.Format(msgs.locale, "settingsDataDescription", nil)
+}
+
+// SettingsDataExport says "导出"
+// in the language the app shows.
+func SettingsDataExport() string {
+	return Catalog.Say("settingsDataExport", nil)
+}
+
+// SettingsDataExport says "导出"
+// in the language of msgs.
+func (msgs Messages) SettingsDataExport() string {
+	return Catalog.Format(msgs.locale, "settingsDataExport", nil)
+}
+
+// SettingsDataImport says "导入"
+// in the language the app shows.
+func SettingsDataImport() string {
+	return Catalog.Say("settingsDataImport", nil)
+}
+
+// SettingsDataImport says "导入"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImport() string {
+	return Catalog.Format(msgs.locale, "settingsDataImport", nil)
+}
+
+// SettingsDataExportDialogTitle says "导出数据"
+// in the language the app shows.
+func SettingsDataExportDialogTitle() string {
+	return Catalog.Say("settingsDataExportDialogTitle", nil)
+}
+
+// SettingsDataExportDialogTitle says "导出数据"
+// in the language of msgs.
+func (msgs Messages) SettingsDataExportDialogTitle() string {
+	return Catalog.Format(msgs.locale, "settingsDataExportDialogTitle", nil)
+}
+
+// SettingsDataImportDialogTitle says "导入数据"
+// in the language the app shows.
+func SettingsDataImportDialogTitle() string {
+	return Catalog.Say("settingsDataImportDialogTitle", nil)
+}
+
+// SettingsDataImportDialogTitle says "导入数据"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImportDialogTitle() string {
+	return Catalog.Format(msgs.locale, "settingsDataImportDialogTitle", nil)
+}
+
+// SettingsDataImportConfirmTitle says "导入数据"
+// in the language the app shows.
+func SettingsDataImportConfirmTitle() string {
+	return Catalog.Say("settingsDataImportConfirmTitle", nil)
+}
+
+// SettingsDataImportConfirmTitle says "导入数据"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImportConfirmTitle() string {
+	return Catalog.Format(msgs.locale, "settingsDataImportConfirmTitle", nil)
+}
+
+// SettingsDataImportConfirmMessage says "导入会覆盖当前数据库和配置，并重新启动应用。确定继续吗？"
+// in the language the app shows.
+func SettingsDataImportConfirmMessage() string {
+	return Catalog.Say("settingsDataImportConfirmMessage", nil)
+}
+
+// SettingsDataImportConfirmMessage says "导入会覆盖当前数据库和配置，并重新启动应用。确定继续吗？"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImportConfirmMessage() string {
+	return Catalog.Format(msgs.locale, "settingsDataImportConfirmMessage", nil)
+}
+
+// SettingsDataImportConfirmAction says "导入并重启"
+// in the language the app shows.
+func SettingsDataImportConfirmAction() string {
+	return Catalog.Say("settingsDataImportConfirmAction", nil)
+}
+
+// SettingsDataImportConfirmAction says "导入并重启"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImportConfirmAction() string {
+	return Catalog.Format(msgs.locale, "settingsDataImportConfirmAction", nil)
+}
+
+// SettingsDataExportSuccess says "已导出到 {path}"
+// in the language the app shows.
+func SettingsDataExportSuccess(path string) string {
+	return Catalog.Say("settingsDataExportSuccess", map[string]any{"path": path})
+}
+
+// SettingsDataExportSuccess says "已导出到 {path}"
+// in the language of msgs.
+func (msgs Messages) SettingsDataExportSuccess(path string) string {
+	return Catalog.Format(msgs.locale, "settingsDataExportSuccess", map[string]any{"path": path})
+}
+
+// SettingsDataExportFailed says "导出数据失败：{error}"
+// in the language the app shows.
+func SettingsDataExportFailed(error string) string {
+	return Catalog.Say("settingsDataExportFailed", map[string]any{"error": error})
+}
+
+// SettingsDataExportFailed says "导出数据失败：{error}"
+// in the language of msgs.
+func (msgs Messages) SettingsDataExportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "settingsDataExportFailed", map[string]any{"error": error})
+}
+
+// SettingsDataImportFailed says "导入数据失败：{error}"
+// in the language the app shows.
+func SettingsDataImportFailed(error string) string {
+	return Catalog.Say("settingsDataImportFailed", map[string]any{"error": error})
+}
+
+// SettingsDataImportFailed says "导入数据失败：{error}"
+// in the language of msgs.
+func (msgs Messages) SettingsDataImportFailed(error string) string {
+	return Catalog.Format(msgs.locale, "settingsDataImportFailed", map[string]any{"error": error})
+}
+
+// SettingsDataUnavailable says "数据目录不可用"
+// in the language the app shows.
+func SettingsDataUnavailable() string {
+	return Catalog.Say("settingsDataUnavailable", nil)
+}
+
+// SettingsDataUnavailable says "数据目录不可用"
+// in the language of msgs.
+func (msgs Messages) SettingsDataUnavailable() string {
+	return Catalog.Format(msgs.locale, "settingsDataUnavailable", nil)
+}
+
 // ToolDisabledMessage says "此工具已停用，请到设置中启用并重新启动应用。"
 // in the language the app shows.
 func ToolDisabledMessage() string {

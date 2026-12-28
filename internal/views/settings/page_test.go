@@ -341,3 +341,44 @@ func TestSettingsPageHeaderStaysWhileScrolling(t *testing.T) {
 		t.Fatalf("body did not scroll: before=%+v after=%+v found=%v", body, bodyAfter, ok)
 	}
 }
+
+func TestSettingsPageDataCardActions(t *testing.T) {
+	dir := t.TempDir()
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
+	exported := 0
+	imported := 0
+	data := &DataActions{
+		Export: func() (string, error) {
+			exported++
+			return "/tmp/my-tools-backup.zip", nil
+		},
+		Import: func() (func(), error) {
+			imported++
+			return nil, os.ErrInvalid
+		},
+	}
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		).Children(func() {
+			Page(PageProps{Controller: ctrl, Data: data})()
+		})
+	}
+	tt := ui.NewTester(view, 1200, 1400)
+	waitFor(t, tt, "data card", func() bool {
+		return tt.HasText("数据") && tt.HasText("导入") && tt.HasText("导出")
+	})
+	if err := tt.Click("导出"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "export success", func() bool {
+		return exported == 1 && tt.HasText("已导出到 /tmp/my-tools-backup.zip")
+	})
+	if err := tt.Click("导入"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "import error", func() bool {
+		return imported == 1 && tt.HasText("导入数据失败："+os.ErrInvalid.Error())
+	})
+}

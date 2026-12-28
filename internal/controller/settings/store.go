@@ -33,12 +33,40 @@ func (s *Store) Load() (Preferences, error) {
 	if err != nil {
 		return DefaultPreferences(), fmt.Errorf("read settings: %w", err)
 	}
+	p, err := ParsePreferences(data)
+	if err != nil {
+		return DefaultPreferences(), err
+	}
+	return p, nil
+}
+
+// ParsePreferences decodes and validates persisted settings data.
+func ParsePreferences(data []byte) (Preferences, error) {
 	var p Preferences
 	if err := json.Unmarshal(data, &p); err != nil {
 		return DefaultPreferences(), fmt.Errorf("decode settings: %w", err)
 	}
 	migrateLegacyVocab(data, &p)
 	return normalizePreferences(p)
+}
+
+// MarshalPreferences validates and encodes settings data.
+func MarshalPreferences(p Preferences) ([]byte, error) {
+	normalized, err := normalizePreferences(p)
+	if err != nil {
+		return nil, err
+	}
+	data, err := json.MarshalIndent(normalized, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("encode settings: %w", err)
+	}
+	return append(data, '\n'), nil
+}
+
+// ValidatePreferences checks persisted settings data without saving it.
+func ValidatePreferences(data []byte) error {
+	_, err := ParsePreferences(data)
+	return err
 }
 
 func migrateLegacyVocab(data []byte, p *Preferences) {
@@ -80,15 +108,10 @@ func (s *Store) Save(p Preferences) error {
 	if s == nil || s.path == "" {
 		return errors.New("settings directory is unavailable")
 	}
-	normalized, err := normalizePreferences(p)
+	data, err := MarshalPreferences(p)
 	if err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(normalized, "", "  ")
-	if err != nil {
-		return fmt.Errorf("encode settings: %w", err)
-	}
-	data = append(data, '\n')
 	dir := filepath.Dir(s.path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("create settings directory: %w", err)

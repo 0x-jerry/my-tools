@@ -19,6 +19,8 @@ type Props struct {
 	OnConfirm       func()
 	OnConfirmClosed func()
 	LoadTool        func(id string) (tool.Controller, error)
+	ExportData      func() (string, error)
+	ImportData      func() (func(), error)
 }
 
 // View renders the main window frame, pages, and confirm dialog.

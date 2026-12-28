@@ -116,6 +116,14 @@ func (s *Shell) leaveRequest(id string) tool.ConfirmRequest {
 }
 
 func (s *Shell) confirmClosed() {
+	if s.confirmAction != nil {
+		cancel := s.confirmCancel
+		s.confirmAction = nil
+		s.confirmCancel = nil
+		if cancel != nil {
+			cancel()
+		}
+	}
 	if s.confirmOpen.Peek() || len(s.pendingTools) == 0 {
 		return
 	}

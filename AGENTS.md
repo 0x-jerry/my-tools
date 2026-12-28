@@ -103,6 +103,11 @@ internal/views/appearance/       applies saved theme and language to MyGo
 - Vocab saves a snapshot on confirm: term, phonetic, audio_url, definitions_json, examples_json, adapter_id, timestamps. Re-querying does not mutate saved entries until the user confirms update.
 - Vocab search uses SQLite `LIKE` substring matching with `%`/`_` escaped; filters cover term, phonetic, meanings, and date. HTML parsing must use `golang.org/x/net/html`.
 
+## Data export and import
+
+- The system settings Data card exports a zip containing `settings.json` and a consistent `my-tools.db` snapshot (`VACUUM INTO`).
+- Imports are validated and staged before the shell confirm; the staged files replace the live database (and stale WAL/SHM/journal files) after tools and the database close during relaunch. Archives must contain only those two entries and within size limits; imports restart the app.
+
 ## Dictionary adapters
 
 `tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Each adapter lives in its own subpackage under `tools/vocab/dictionary/`. Registered in order in `tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.

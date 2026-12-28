@@ -29,6 +29,7 @@ type Shell struct {
 	confirmOpen   *ui.Signal[bool]
 	confirmReq    tool.ConfirmRequest
 	confirmAction func()
+	confirmCancel func()
 	pendingTools  []pendingTool
 
 	window       *mygo.Window
@@ -44,6 +45,10 @@ type Shell struct {
 	stops        []func()
 	copyText     func(string) error
 	openExternal func(string) error
+	data         DataService
+	pickExport   func() (string, error)
+	pickImport   func() (string, error)
+	relaunch     func()
 }
 
 // New creates the shell with the given tool registry and environment.
@@ -64,6 +69,7 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 			return mygo.Clipboard.Write(transfer.TextData(text))
 		},
 		openExternal: mygo.Shell.OpenExternal,
+		relaunch:     func() { mygo.App.Relaunch() },
 	}
 	s.host = shellHost{shell: s}
 	s.env.Host = s.host
@@ -93,6 +99,8 @@ func (s *Shell) View() func() {
 		OnConfirm:       s.confirmed,
 		OnConfirmClosed: s.confirmClosed,
 		LoadTool:        s.LoadTool,
+		ExportData:      s.exportData,
+		ImportData:      s.importData,
 	})
 }
 
@@ -106,17 +114,24 @@ func (s *Shell) LoadTool(id string) (tool.Controller, error) {
 }
 
 func (s *Shell) showConfirm(req tool.ConfirmRequest, onConfirm func()) {
+	s.showConfirmAction(req, onConfirm, nil)
+}
+
+func (s *Shell) showConfirmAction(req tool.ConfirmRequest, onConfirm, onCancel func()) bool {
 	if s.confirmOpen.Peek() {
-		return
+		return false
 	}
 	s.confirmReq = req
 	s.confirmAction = onConfirm
+	s.confirmCancel = onCancel
 	s.confirmOpen.Set(true)
+	return true
 }
 
 func (s *Shell) confirmed() {
 	action := s.confirmAction
 	s.confirmAction = nil
+	s.confirmCancel = nil
 	if action != nil {
 		action()
 	}

@@ -64,6 +64,59 @@ func (d *Database) Get(ctx context.Context) (*sql.DB, error) {
 	return db, nil
 }
 
+// Snapshot writes a consistent copy of the database to dest.
+func (d *Database) Snapshot(ctx context.Context, dest string) error {
+	if dest == "" {
+		return errors.New("snapshot destination is empty")
+	}
+	if err := os.Remove(dest); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("prepare database snapshot: %w", err)
+	}
+	db, err := d.Get(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := db.ExecContext(ctx, "VACUUM INTO ?", dest); err != nil {
+		return fmt.Errorf("snapshot database: %w", err)
+	}
+	return nil
+}
+
+// ValidateFile checks that path is a readable SQLite database.
+func ValidateFile(path string) error {
+	slash, err := filePathSlash(path)
+	if err != nil {
+		return err
+	}
+	dsn := "file:" + slash + "?mode=ro&immutable=1"
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return fmt.Errorf("open database: %w", err)
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	var result string
+	if err := db.QueryRow("PRAGMA quick_check").Scan(&result); err != nil {
+		return fmt.Errorf("check database: %w", err)
+	}
+	if result != "ok" {
+		return fmt.Errorf("check database: %s", result)
+	}
+	return nil
+}
+
+func filePathSlash(path string) (string, error) {
+	dsn, err := buildDSN(path)
+	if err != nil {
+		return "", err
+	}
+	u, err := url.Parse(dsn)
+	if err != nil {
+		return "", fmt.Errorf("database path: %w", err)
+	}
+	return u.Path, nil
+}
+
 // Close closes the open handle, if any.
 func (d *Database) Close() error {
 	d.mu.Lock()
