@@ -16,6 +16,7 @@ type Platform interface {
 	SelectionStart(onSelect func(selection.Selection))
 	SelectionStop()
 	SetGesture(on bool)
+	SetMouseHook(on bool)
 	ReadSelection(onText func(selection.Selection))
 	OnRelease(fn func(selection.MouseRelease))
 	ClipboardWatch(fn func()) func()
@@ -52,7 +53,8 @@ func (mygoPlatform) SelectionStart(fn func(selection.Selection)) {
 func (mygoPlatform) SelectionStop() {
 	selection.Stop()
 }
-func (mygoPlatform) SetGesture(on bool) { selection.SetGesture(on) }
+func (mygoPlatform) SetGesture(on bool)   { selection.SetGesture(on) }
+func (mygoPlatform) SetMouseHook(on bool) { selection.SetMouseHook(on) }
 func (mygoPlatform) ReadSelection(fn func(selection.Selection)) {
 	selection.ReadSelection(fn)
 }

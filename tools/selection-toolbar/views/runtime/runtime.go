@@ -32,6 +32,7 @@ type Runtime struct {
 	shownAt            time.Time
 	lastClipboard      string
 	registeredShortcut string
+	shortcutTarget     string
 	locale             string
 	clipboardOff       func()
 	unwatch            func()
@@ -67,9 +68,6 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 	platform.OnRelease(func(ev selection.MouseRelease) {
 		platform.Post(func() { r.onRelease(ev) })
 	})
-	r.clipboardOff = platform.ClipboardWatch(func() {
-		platform.Post(r.onClipboard)
-	})
 	r.unwatch = ctrl.Subscribe(func() {
 		platform.Post(r.reload)
 	})
@@ -93,6 +91,7 @@ func (r *Runtime) Stop() {
 		r.platform.UnregisterShortcut(r.registeredShortcut)
 		r.registeredShortcut = ""
 	}
+	r.shortcutTarget = ""
 	r.platform.OnRelease(nil)
 	r.platform.SelectionStop()
 	if r.win != nil {
@@ -150,34 +149,66 @@ func (r *Runtime) reload() {
 	defer func() { r.reloading = false }()
 
 	settings := r.ctrl.Settings()
-	if r.registeredShortcut != "" {
-		r.platform.UnregisterShortcut(r.registeredShortcut)
-		r.registeredShortcut = ""
-	}
-	shortcut := strings.TrimSpace(settings.Shortcut)
-	if settings.ShortcutEnabled && shortcut != "" {
-		acc := shortcut
-		if err := r.platform.RegisterShortcut(acc, func() {
-			r.platform.Post(r.toggleShortcut)
-		}); err != nil {
-			log.Printf("selection-toolbar: shortcut register %q failed: %v", acc, err)
-			r.ctrl.SetShortcutError(err.Error())
-		} else {
-			r.registeredShortcut = acc
-			r.ctrl.SetShortcutError("")
-		}
-	} else {
-		r.ctrl.SetShortcutError("")
-	}
-	r.platform.SetGesture(settings.AutoTrigger)
+	r.syncShortcut(settings)
+	r.syncClipboard(settings)
 	if r.visible && r.win != nil {
 		items := r.displayItems(settings)
 		if len(items) == 0 {
 			r.hide()
-		} else {
-			r.state.Refresh(items, settings.ShowToolbarLabel)
+			return
 		}
+		r.state.Refresh(items, settings.ShowToolbarLabel)
 	}
+	r.syncMouseHook(settings)
+}
+
+func (r *Runtime) syncShortcut(settings controller.Settings) {
+	acc := strings.TrimSpace(settings.Shortcut)
+	if !settings.ShortcutEnabled {
+		acc = ""
+	}
+	if acc == r.shortcutTarget {
+		return
+	}
+	if r.registeredShortcut != "" {
+		r.platform.UnregisterShortcut(r.registeredShortcut)
+		r.registeredShortcut = ""
+	}
+	r.shortcutTarget = acc
+	if acc == "" {
+		r.ctrl.SetShortcutError("")
+		return
+	}
+	if err := r.platform.RegisterShortcut(acc, func() {
+		r.platform.Post(r.toggleShortcut)
+	}); err != nil {
+		log.Printf("selection-toolbar: shortcut register %q failed: %v", acc, err)
+		r.ctrl.SetShortcutError(err.Error())
+		return
+	}
+	r.registeredShortcut = acc
+	r.ctrl.SetShortcutError("")
+}
+
+func (r *Runtime) syncClipboard(settings controller.Settings) {
+	want := settings.AutoTrigger && settings.ListenClipboard
+	if want {
+		if r.clipboardOff == nil {
+			r.clipboardOff = r.platform.ClipboardWatch(func() {
+				r.platform.Post(r.onClipboard)
+			})
+		}
+		return
+	}
+	if r.clipboardOff != nil {
+		r.clipboardOff()
+		r.clipboardOff = nil
+	}
+}
+
+func (r *Runtime) syncMouseHook(settings controller.Settings) {
+	r.platform.SetGesture(settings.AutoTrigger)
+	r.platform.SetMouseHook(settings.AutoTrigger || r.visible)
 }
 
 func (r *Runtime) toggleShortcut() {
@@ -232,8 +263,9 @@ func (r *Runtime) showSelection(result selection.Selection) {
 	}
 	r.anchor = result.Bounds
 	r.hasAnchor = result.HasBounds
-	r.state.Show(items, text, settings.ShowToolbarLabel)
 	r.visible = true
+	r.syncMouseHook(settings)
+	r.state.Show(items, text, settings.ShowToolbarLabel)
 	r.shownAt = time.Now()
 	r.win.Show()
 	r.win.Focus()
@@ -241,12 +273,14 @@ func (r *Runtime) showSelection(result selection.Selection) {
 }
 
 func (r *Runtime) hide() {
+	wasVisible := r.visible
+	r.visible = false
+	if wasVisible && !r.stopped.Load() {
+		r.syncMouseHook(r.ctrl.Settings())
+	}
 	if r.win != nil {
-		if r.visible {
-		}
 		r.win.Hide()
 	}
-	r.visible = false
 }
 
 func (r *Runtime) onRelease(ev selection.MouseRelease) {

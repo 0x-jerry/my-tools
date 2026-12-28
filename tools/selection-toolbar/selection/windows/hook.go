@@ -24,15 +24,20 @@ const (
 	whMouseLL        = 14
 	wmLeftButtonDown = 0x0201
 	wmLeftButtonUp   = 0x0202
+	wmQuit           = 0x0012
+	pmNoRemove       = 0x0000
 )
 
 var (
-	procHook = user32.NewProc("SetWindowsHookExW")
-	procNext = user32.NewProc("CallNextHookEx")
-	procGet  = user32.NewProc("GetMessageW")
-	procXlat = user32.NewProc("TranslateMessage")
-	procDisp = user32.NewProc("DispatchMessageW")
-	procPos  = user32.NewProc("GetCursorPos")
+	procHook   = user32.NewProc("SetWindowsHookExW")
+	procUnhook = user32.NewProc("UnhookWindowsHookEx")
+	procNext   = user32.NewProc("CallNextHookEx")
+	procGet    = user32.NewProc("GetMessageW")
+	procPeek   = user32.NewProc("PeekMessageW")
+	procPost   = user32.NewProc("PostThreadMessageW")
+	procXlat   = user32.NewProc("TranslateMessage")
+	procDisp   = user32.NewProc("DispatchMessageW")
+	procPos    = user32.NewProc("GetCursorPos")
 )
 
 type mousePoint struct{ X, Y int32 }
@@ -53,13 +58,16 @@ type release struct {
 }
 
 var (
-	hookOnce      sync.Once
+	workerOnce    sync.Once
 	enabled       atomic.Bool
 	hookJobs      chan captureRequest
 	hookOnText    func(captureResult)
 	hookState     clickState
 	hookMu        sync.Mutex
 	hookCb        uintptr
+	hookCbOnce    sync.Once
+	hookThreadMu  sync.Mutex
+	hookThread    *hookRun
 	hookOnRelease func(x, y int, at time.Time)
 	releaseJobs   chan release
 	captureGate   gate
@@ -69,15 +77,28 @@ var (
 	gesturesOff atomic.Bool
 )
 
+type hookRun struct {
+	id    uint32
+	ready chan bool
+	done  chan struct{}
+}
+
 // SetGesture turns the mouse trigger on or off. The hook stays installed
 // either way: the toolbar still needs the releases to dismiss itself.
 func SetGesture(on bool) {
 	gesturesOff.Store(!on)
 }
 
-// Start installs a low-level mouse hook that notices drag selections and
-// reports selected text. The hook callback only classifies the gesture; every
-// read runs on another goroutine so a slow app can never stall the mouse.
+func ensureWorker() chan captureRequest {
+	workerOnce.Do(func() {
+		hookJobs = make(chan captureRequest, 4)
+		go worker()
+	})
+	return hookJobs
+}
+
+// Start registers the selection listener and starts the reader worker. The
+// low-level mouse hook is installed separately through SetMouseHook.
 func Start(onSelect func(string, placement.Rect, bool)) {
 	var listener func(captureResult)
 	if onSelect != nil {
@@ -89,11 +110,7 @@ func Start(onSelect func(string, placement.Rect, bool)) {
 	hookOnText = listener
 	hookMu.Unlock()
 	enabled.Store(true)
-	hookOnce.Do(func() {
-		hookJobs = make(chan captureRequest, 4)
-		go worker()
-		go loop()
-	})
+	ensureWorker()
 }
 
 func Stop() {
@@ -102,16 +119,39 @@ func Stop() {
 	hookOnText = nil
 	hookOnRelease = nil
 	hookMu.Unlock()
+	SetMouseHook(false)
+}
+
+// SetMouseHook installs or removes the low-level mouse hook. Removal waits for
+// its message-loop thread to exit so a later install never races it.
+func SetMouseHook(on bool) {
+	hookThreadMu.Lock()
+	defer hookThreadMu.Unlock()
+	if on {
+		if hookThread != nil {
+			return
+		}
+		run := &hookRun{ready: make(chan bool), done: make(chan struct{})}
+		go hookLoop(run)
+		if !<-run.ready {
+			return
+		}
+		hookThread = run
+		return
+	}
+	run := hookThread
+	if run == nil {
+		return
+	}
+	hookThread = nil
+	procPost.Call(uintptr(run.id), wmQuit, 0, 0)
+	<-run.done
 }
 
 // requestCapture queues a read, replacing one already queued: only the newest
 // gesture matters.
 func requestCapture(req captureRequest) {
-	jobs := hookJobs
-	if jobs == nil {
-		log.Printf("selection: capture dropped: hook not started reason=%s", req.reason)
-		return
-	}
+	jobs := ensureWorker()
 	logVerbosef("request queued reason=%s explicit=%v", req.reason, req.explicit())
 	select {
 	case jobs <- req:
@@ -155,25 +195,34 @@ func releaseWorker(jobs <-chan release) {
 	}
 }
 
-func loop() {
+func hookLoop(run *hookRun) {
 	runtime.LockOSThread()
-	thread := windows.GetCurrentThreadId()
 	defer func() {
 		runtime.UnlockOSThread()
+		close(run.done)
 	}()
+	run.id = windows.GetCurrentThreadId()
 
-	hookCb = syscall.NewCallback(mouseProc)
+	hookCbOnce.Do(func() {
+		hookCb = syscall.NewCallback(mouseProc)
+	})
+	var msg windowMessage
+	procPeek.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0, pmNoRemove)
 	h, _, err := procHook.Call(whMouseLL, hookCb, 0, 0)
 	if h == 0 {
 		log.Printf("selection: SetWindowsHookEx failed: %v", err)
+		run.ready <- false
 		return
 	}
+	defer procUnhook.Call(h)
+	run.ready <- true
 
-	var msg windowMessage
 	for {
 		ret, _, callErr := procGet.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if int32(ret) <= 0 {
-			log.Printf("selection: hook message loop end ret=%d err=%v thread=%d", int32(ret), callErr, thread)
+			if int32(ret) < 0 {
+				log.Printf("selection: hook message loop end ret=%d err=%v thread=%d", int32(ret), callErr, run.id)
+			}
 			return
 		}
 		procXlat.Call(uintptr(unsafe.Pointer(&msg)))

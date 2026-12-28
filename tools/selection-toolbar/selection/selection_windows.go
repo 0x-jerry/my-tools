@@ -24,8 +24,9 @@ func Start(onSelect func(Selection)) {
 	})
 }
 
-func Stop()              { windows.Stop() }
-func SetGesture(on bool) { windows.SetGesture(on) }
+func Stop()                { windows.Stop() }
+func SetGesture(on bool)   { windows.SetGesture(on) }
+func SetMouseHook(on bool) { windows.SetMouseHook(on) }
 
 func ReadSelection(onText func(Selection)) {
 	if onText == nil {

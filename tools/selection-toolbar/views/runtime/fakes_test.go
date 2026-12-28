@@ -66,20 +66,24 @@ func (w *fakeWindow) Contains(int, int) bool { return w.contains }
 func (w *fakeWindow) OnBlur(fn func())       { w.blur = fn }
 
 type fakePlatform struct {
-	mu            sync.Mutex
-	win           *fakeWindow
-	selectionFn   func(selection.Selection)
-	selectionStop bool
-	gesture       bool
-	releaseFn     func(selection.MouseRelease)
-	clipboardFn   func()
-	clipboardOff  bool
-	clipboardText string
-	readCalls     int
-	readSelection selection.Selection
-	registerErr   error
-	registered    map[string]func()
-	unregistered  []string
+	mu                  sync.Mutex
+	win                 *fakeWindow
+	selectionFn         func(selection.Selection)
+	selectionStop       bool
+	gesture             bool
+	mouseHook           bool
+	releaseFn           func(selection.MouseRelease)
+	clipboardFn         func()
+	clipboardOff        bool
+	clipboardWatchCalls int
+	clipboardOffCalls   int
+	clipboardText       string
+	readCalls           int
+	readSelection       selection.Selection
+	registerErr         error
+	registered          map[string]func()
+	unregistered        []string
+	registerCalls       int
 }
 
 func newFakePlatform() *fakePlatform {
@@ -92,8 +96,10 @@ func (p *fakePlatform) SelectionStart(fn func(selection.Selection)) {
 func (p *fakePlatform) SelectionStop() {
 	p.selectionStop = true
 	p.selectionFn = nil
+	p.mouseHook = false
 }
-func (p *fakePlatform) SetGesture(on bool) { p.gesture = on }
+func (p *fakePlatform) SetGesture(on bool)   { p.gesture = on }
+func (p *fakePlatform) SetMouseHook(on bool) { p.mouseHook = on }
 func (p *fakePlatform) ReadSelection(fn func(selection.Selection)) {
 	p.readCalls++
 	fn(p.readSelection)
@@ -102,11 +108,18 @@ func (p *fakePlatform) OnRelease(fn func(selection.MouseRelease)) {
 	p.releaseFn = fn
 }
 func (p *fakePlatform) ClipboardWatch(fn func()) func() {
+	p.clipboardWatchCalls++
 	p.clipboardFn = fn
-	return func() { p.clipboardOff = true }
+	p.clipboardOff = false
+	return func() {
+		p.clipboardOff = true
+		p.clipboardOffCalls++
+		p.clipboardFn = nil
+	}
 }
 func (p *fakePlatform) ReadClipboard() string { return p.clipboardText }
 func (p *fakePlatform) RegisterShortcut(acc string, fn func()) error {
+	p.registerCalls++
 	if p.registerErr != nil {
 		return p.registerErr
 	}
