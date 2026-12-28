@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/selection"
 	"my-tools/tools/selection-toolbar/selection/placement"
@@ -34,7 +35,7 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 		t.Fatalf("toolbar anchor = %+v, %v; want %+v", p.win.anchor, p.win.hasAnchor, bounds)
 	}
 	items, _, _, _ := r.state.Snapshot()
-	if len(items) != 1 || items[0].Label != "加入生词本" {
+	if len(items) != 1 || items[0].Label != "测试按钮" {
 		t.Fatalf("items = %+v", items)
 	}
 	if got := r.state.Selection(); got != "hello & world" {
@@ -81,40 +82,41 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	}
 }
 
-func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
+func TestRuntimeInvokesActionFailureAndItemLimit(t *testing.T) {
 	r, ctrl, p, host := newRuntimeTest(t)
 	p.emitSelection(" a&b=c#d\n中文 ")
 	r.state.Open(0)
-	if len(host.opened) != 1 {
-		t.Fatalf("link not opened: %v", host.opened)
+	if len(host.catalog.calls) != 1 {
+		t.Fatalf("action not invoked: %v", host.catalog.calls)
 	}
-	want := "mytools://tool/vocab?action=add&word=a%26b%3Dc%23d%0A%E4%B8%AD%E6%96%87"
-	if host.opened[0] != want {
-		t.Fatalf("link = %q, want %q", host.opened[0], want)
+	if got := host.catalog.calls[0].Selection; got != "a&b=c#d\n中文" {
+		t.Fatalf("selection = %q", got)
 	}
 	if r.visible {
-		t.Fatal("successful open kept toolbar visible")
+		t.Fatal("successful action kept toolbar visible")
 	}
 
-	host.ok = false
+	host.catalog.err = errors.New("disk full")
 	p.emitSelection("keep open")
 	r.state.Open(0)
 	if !r.visible {
-		t.Fatal("failed open hid toolbar")
+		t.Fatal("failed action hid toolbar")
 	}
 	_, _, msg, _ := r.state.Snapshot()
-	if msg == "" || !strings.Contains(msg, "mytools://tool/vocab") {
+	if !strings.Contains(msg, "disk full") {
 		t.Fatalf("failure message = %q", msg)
 	}
 	if p.win.lastH <= 30 {
 		t.Fatalf("error message did not grow window height: %d", p.win.lastH)
 	}
+	host.catalog.err = nil
 
 	ctrl.RemoveItem(0)
 	for i := range controller.MaxItems {
 		ctrl.AddItem(controller.Item{
+			Action:  "tool/test/run",
 			Label:   fmt.Sprintf("item %d", i),
-			Link:    "mytools://tool/other?q={selection}",
+			Config:  []byte(`{}`),
 			Enabled: true,
 		})
 	}
@@ -126,7 +128,7 @@ func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
 	if len(items) != controller.MaxItems {
 		t.Fatalf("items shown = %d, want %d", len(items), controller.MaxItems)
 	}
-	disabled := items[0]
+	disabled := ctrl.Draft().Items[0]
 	disabled.Enabled = false
 	ctrl.UpdateItem(0, disabled)
 	if err := ctrl.Save(); err != nil {
@@ -141,7 +143,7 @@ func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
 func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
 	r, ctrl, p, _ := newRuntimeTest(t)
 	p.emitSelection("reload me")
-	ctrl.UpdateItem(0, controller.Item{Label: "changed", Icon: "link", Link: "mytools://tool/a", Enabled: true})
+	ctrl.UpdateItem(0, controller.Item{Action: "tool/test/run", Label: "changed", Icon: "link", Config: []byte(`{}`), Enabled: true})
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +219,14 @@ func TestRuntimeStopIsIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := newFakePlatform()
-	r, stop := activate(ctrl, &fakeHost{ok: true}, p)
+	ctrl.AddItem(controller.Item{Action: "tool/test/run", Config: []byte(`{}`), Enabled: true})
+	if err := ctrl.Save(); err != nil {
+		t.Fatal(err)
+	}
+	host := &fakeHost{catalog: &fakeCatalog{actions: []tool.ActionInfo{{
+		ID: "tool/test/run", Name: func() string { return "测试动作" },
+	}}}}
+	r, stop := activate(ctrl, host, p)
 	p.emitSelection("x")
 	if !p.win.IsVisible() {
 		t.Fatal("toolbar not visible before stop")

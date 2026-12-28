@@ -10,6 +10,8 @@
   "vocabSettingsErrorInvalidDictionaries": "Invalid dictionary option",
   "vocabTitle": "Vocabulary",
   "vocabSummary": "Enter a word or rare character to look up pronunciation, definitions, and examples, then save it to this device after confirming.",
+  "vocabToolbarAddName": "Add to vocabulary",
+  "vocabToolbarAddDescription": "Start an unsaved entry from the selected text",
   "vocabTagPronunciation": "Pronunciation",
   "vocabTagDefinitions": "Definitions",
   "vocabCountFiltered": "{matched} / {total} entries",

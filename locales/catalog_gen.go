@@ -1773,3 +1773,27 @@ func GoSettings() string {
 func (msgs Messages) GoSettings() string {
 	return Catalog.Format(msgs.locale, "goSettings", nil)
 }
+
+// CopyActionName says "复制"
+// in the language the app shows.
+func CopyActionName() string {
+	return Catalog.Say("copyActionName", nil)
+}
+
+// CopyActionName says "复制"
+// in the language of msgs.
+func (msgs Messages) CopyActionName() string {
+	return Catalog.Format(msgs.locale, "copyActionName", nil)
+}
+
+// CopyActionDescription says "将选中的文字复制到剪贴板"
+// in the language the app shows.
+func CopyActionDescription() string {
+	return Catalog.Say("copyActionDescription", nil)
+}
+
+// CopyActionDescription says "将选中的文字复制到剪贴板"
+// in the language of msgs.
+func (msgs Messages) CopyActionDescription() string {
+	return Catalog.Format(msgs.locale, "copyActionDescription", nil)
+}

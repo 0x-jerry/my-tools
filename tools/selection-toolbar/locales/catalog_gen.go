@@ -334,30 +334,6 @@ func (msgs Messages) SelectionToolbarConfigItemLabel() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLabel", nil)
 }
 
-// SelectionToolbarConfigItemDescription says "描述"
-// in the language the app shows.
-func SelectionToolbarConfigItemDescription() string {
-	return Catalog.Say("selectionToolbarConfigItemDescription", nil)
-}
-
-// SelectionToolbarConfigItemDescription says "描述"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemDescription() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescription", nil)
-}
-
-// SelectionToolbarConfigItemDescriptionPlaceholder says "描述这个按钮的作用"
-// in the language the app shows.
-func SelectionToolbarConfigItemDescriptionPlaceholder() string {
-	return Catalog.Say("selectionToolbarConfigItemDescriptionPlaceholder", nil)
-}
-
-// SelectionToolbarConfigItemDescriptionPlaceholder says "描述这个按钮的作用"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemDescriptionPlaceholder() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescriptionPlaceholder", nil)
-}
-
 // SelectionToolbarConfigItemIcon says "图标"
 // in the language the app shows.
 func SelectionToolbarConfigItemIcon() string {
@@ -392,18 +368,6 @@ func SelectionToolbarConfigIconDefault() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigIconDefault() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigIconDefault", nil)
-}
-
-// SelectionToolbarConfigItemLink says "链接模板"
-// in the language the app shows.
-func SelectionToolbarConfigItemLink() string {
-	return Catalog.Say("selectionToolbarConfigItemLink", nil)
-}
-
-// SelectionToolbarConfigItemLink says "链接模板"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemLink() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLink", nil)
 }
 
 // SelectionToolbarConfigItemEnabled says "启用此项目"
@@ -452,42 +416,6 @@ func SelectionToolbarConfigDelete() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigDelete() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigDelete", nil)
-}
-
-// SelectionToolbarConfigItemExample says "示例：{link}"
-// in the language the app shows.
-func SelectionToolbarConfigItemExample(link string) string {
-	return Catalog.Say("selectionToolbarConfigItemExample", map[string]any{"link": link})
-}
-
-// SelectionToolbarConfigItemExample says "示例：{link}"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemExample(link string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemExample", map[string]any{"link": link})
-}
-
-// SelectionToolbarConfigLinkPlaceholder says "mytools://tool/vocab?action=add&word={selection}"
-// in the language the app shows.
-func SelectionToolbarConfigLinkPlaceholder(selection string) string {
-	return Catalog.Say("selectionToolbarConfigLinkPlaceholder", map[string]any{"selection": selection})
-}
-
-// SelectionToolbarConfigLinkPlaceholder says "mytools://tool/vocab?action=add&word={selection}"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigLinkPlaceholder(selection string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigLinkPlaceholder", map[string]any{"selection": selection})
-}
-
-// SelectionToolbarConfigInsertSelection says "插入 {selection}"
-// in the language the app shows.
-func SelectionToolbarConfigInsertSelection(selection string) string {
-	return Catalog.Say("selectionToolbarConfigInsertSelection", map[string]any{"selection": selection})
-}
-
-// SelectionToolbarConfigInsertSelection says "插入 {selection}"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigInsertSelection(selection string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigInsertSelection", map[string]any{"selection": selection})
 }
 
 // SelectionToolbarConfigPreview says "工具栏预览"
@@ -574,18 +502,6 @@ func (msgs Messages) SelectionToolbarErrorItemsLimit() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemsLimit", nil)
 }
 
-// SelectionToolbarErrorItemLabelEmpty says "名称不能为空"
-// in the language the app shows.
-func SelectionToolbarErrorItemLabelEmpty() string {
-	return Catalog.Say("selectionToolbarErrorItemLabelEmpty", nil)
-}
-
-// SelectionToolbarErrorItemLabelEmpty says "名称不能为空"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorItemLabelEmpty() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemLabelEmpty", nil)
-}
-
 // SelectionToolbarErrorItemLabelLong says "名称过长"
 // in the language the app shows.
 func SelectionToolbarErrorItemLabelLong() string {
@@ -596,42 +512,6 @@ func SelectionToolbarErrorItemLabelLong() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorItemLabelLong() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemLabelLong", nil)
-}
-
-// SelectionToolbarErrorItemDescriptionLong says "描述过长"
-// in the language the app shows.
-func SelectionToolbarErrorItemDescriptionLong() string {
-	return Catalog.Say("selectionToolbarErrorItemDescriptionLong", nil)
-}
-
-// SelectionToolbarErrorItemDescriptionLong says "描述过长"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorItemDescriptionLong() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemDescriptionLong", nil)
-}
-
-// SelectionToolbarErrorItemLinkEmpty says "链接不能为空"
-// in the language the app shows.
-func SelectionToolbarErrorItemLinkEmpty() string {
-	return Catalog.Say("selectionToolbarErrorItemLinkEmpty", nil)
-}
-
-// SelectionToolbarErrorItemLinkEmpty says "链接不能为空"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorItemLinkEmpty() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemLinkEmpty", nil)
-}
-
-// SelectionToolbarErrorItemLinkLong says "链接过长"
-// in the language the app shows.
-func SelectionToolbarErrorItemLinkLong() string {
-	return Catalog.Say("selectionToolbarErrorItemLinkLong", nil)
-}
-
-// SelectionToolbarErrorItemLinkLong says "链接过长"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorItemLinkLong() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemLinkLong", nil)
 }
 
 // SelectionToolbarErrorItemIconLong says "图标名称过长"
@@ -646,49 +526,37 @@ func (msgs Messages) SelectionToolbarErrorItemIconLong() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemIconLong", nil)
 }
 
-// SelectionToolbarErrorTemplateInvalid says "链接必须是合法的 mytools://tool/<工具ID> 地址"
-// in the language the app shows.
-func SelectionToolbarErrorTemplateInvalid() string {
-	return Catalog.Say("selectionToolbarErrorTemplateInvalid", nil)
-}
-
-// SelectionToolbarErrorTemplateInvalid says "链接必须是合法的 mytools://tool/<工具ID> 地址"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorTemplateInvalid() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateInvalid", nil)
-}
-
-// SelectionToolbarErrorPlaceholderUnknown says "链接中只能使用 {selection} 占位符"
+// SelectionToolbarErrorPlaceholderUnknown says "模板中只能使用 {selection} 占位符"
 // in the language the app shows.
 func SelectionToolbarErrorPlaceholderUnknown(selection string) string {
 	return Catalog.Say("selectionToolbarErrorPlaceholderUnknown", map[string]any{"selection": selection})
 }
 
-// SelectionToolbarErrorPlaceholderUnknown says "链接中只能使用 {selection} 占位符"
+// SelectionToolbarErrorPlaceholderUnknown says "模板中只能使用 {selection} 占位符"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorPlaceholderUnknown(selection string) string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorPlaceholderUnknown", map[string]any{"selection": selection})
 }
 
-// SelectionToolbarErrorPlaceholderInvalid says "链接中的占位符格式无效"
+// SelectionToolbarErrorPlaceholderInvalid says "模板中的占位符格式无效"
 // in the language the app shows.
 func SelectionToolbarErrorPlaceholderInvalid() string {
 	return Catalog.Say("selectionToolbarErrorPlaceholderInvalid", nil)
 }
 
-// SelectionToolbarErrorPlaceholderInvalid says "链接中的占位符格式无效"
+// SelectionToolbarErrorPlaceholderInvalid says "模板中的占位符格式无效"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorPlaceholderInvalid() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorPlaceholderInvalid", nil)
 }
 
-// SelectionToolbarErrorPlaceholderLocation says "{selection} 只能出现在查询参数中"
+// SelectionToolbarErrorPlaceholderLocation says "模板中的 {selection} 只能出现在查询参数值中"
 // in the language the app shows.
 func SelectionToolbarErrorPlaceholderLocation(selection string) string {
 	return Catalog.Say("selectionToolbarErrorPlaceholderLocation", map[string]any{"selection": selection})
 }
 
-// SelectionToolbarErrorPlaceholderLocation says "{selection} 只能出现在查询参数中"
+// SelectionToolbarErrorPlaceholderLocation says "模板中的 {selection} 只能出现在查询参数值中"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorPlaceholderLocation(selection string) string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorPlaceholderLocation", map[string]any{"selection": selection})
@@ -718,18 +586,6 @@ func (msgs Messages) SelectionToolbarErrorShortcutRegister(message string) strin
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorShortcutRegister", map[string]any{"message": message})
 }
 
-// SelectionToolbarErrorLinkFailed says "无法打开链接：{target}"
-// in the language the app shows.
-func SelectionToolbarErrorLinkFailed(target string) string {
-	return Catalog.Say("selectionToolbarErrorLinkFailed", map[string]any{"target": target})
-}
-
-// SelectionToolbarErrorLinkFailed says "无法打开链接：{target}"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarErrorLinkFailed(target string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarErrorLinkFailed", map[string]any{"target": target})
-}
-
 // SelectionToolbarToolbarEmpty says "没有可用的工具栏项目"
 // in the language the app shows.
 func SelectionToolbarToolbarEmpty() string {
@@ -740,18 +596,6 @@ func SelectionToolbarToolbarEmpty() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarToolbarEmpty() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarToolbarEmpty", nil)
-}
-
-// SelectionToolbarToolbarLinkFailed says "无法打开链接：{message}"
-// in the language the app shows.
-func SelectionToolbarToolbarLinkFailed(message string) string {
-	return Catalog.Say("selectionToolbarToolbarLinkFailed", map[string]any{"message": message})
-}
-
-// SelectionToolbarToolbarLinkFailed says "无法打开链接：{message}"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarToolbarLinkFailed(message string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarToolbarLinkFailed", map[string]any{"message": message})
 }
 
 // SelectionToolbarConfigItemLabelInput says "名称输入框"
@@ -766,18 +610,6 @@ func (msgs Messages) SelectionToolbarConfigItemLabelInput() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLabelInput", nil)
 }
 
-// SelectionToolbarConfigItemDescriptionInput says "描述输入框"
-// in the language the app shows.
-func SelectionToolbarConfigItemDescriptionInput() string {
-	return Catalog.Say("selectionToolbarConfigItemDescriptionInput", nil)
-}
-
-// SelectionToolbarConfigItemDescriptionInput says "描述输入框"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemDescriptionInput() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescriptionInput", nil)
-}
-
 // SelectionToolbarConfigItemIconSelect says "图标选择"
 // in the language the app shows.
 func SelectionToolbarConfigItemIconSelect() string {
@@ -790,18 +622,6 @@ func (msgs Messages) SelectionToolbarConfigItemIconSelect() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemIconSelect", nil)
 }
 
-// SelectionToolbarConfigItemLinkInput says "链接模板输入框"
-// in the language the app shows.
-func SelectionToolbarConfigItemLinkInput() string {
-	return Catalog.Say("selectionToolbarConfigItemLinkInput", nil)
-}
-
-// SelectionToolbarConfigItemLinkInput says "链接模板输入框"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemLinkInput() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLinkInput", nil)
-}
-
 // SelectionToolbarConfigNewItem says "新项目"
 // in the language the app shows.
 func SelectionToolbarConfigNewItem() string {
@@ -812,4 +632,208 @@ func SelectionToolbarConfigNewItem() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigNewItem() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigNewItem", nil)
+}
+
+// SelectionToolbarDeepLinkName says "打开外部链接"
+// in the language the app shows.
+func SelectionToolbarDeepLinkName() string {
+	return Catalog.Say("selectionToolbarDeepLinkName", nil)
+}
+
+// SelectionToolbarDeepLinkName says "打开外部链接"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarDeepLinkName() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarDeepLinkName", nil)
+}
+
+// SelectionToolbarDeepLinkDescription says "用配置的链接模板和选中文字打开其他应用"
+// in the language the app shows.
+func SelectionToolbarDeepLinkDescription() string {
+	return Catalog.Say("selectionToolbarDeepLinkDescription", nil)
+}
+
+// SelectionToolbarDeepLinkDescription says "用配置的链接模板和选中文字打开其他应用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarDeepLinkDescription() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarDeepLinkDescription", nil)
+}
+
+// SelectionToolbarConfigItemAction says "动作"
+// in the language the app shows.
+func SelectionToolbarConfigItemAction() string {
+	return Catalog.Say("selectionToolbarConfigItemAction", nil)
+}
+
+// SelectionToolbarConfigItemAction says "动作"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemAction() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemAction", nil)
+}
+
+// SelectionToolbarConfigActionSelect says "选择动作"
+// in the language the app shows.
+func SelectionToolbarConfigActionSelect() string {
+	return Catalog.Say("selectionToolbarConfigActionSelect", nil)
+}
+
+// SelectionToolbarConfigActionSelect says "选择动作"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigActionSelect() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigActionSelect", nil)
+}
+
+// SelectionToolbarConfigActionPlaceholder says "选择要执行的动作"
+// in the language the app shows.
+func SelectionToolbarConfigActionPlaceholder() string {
+	return Catalog.Say("selectionToolbarConfigActionPlaceholder", nil)
+}
+
+// SelectionToolbarConfigActionPlaceholder says "选择要执行的动作"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigActionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigActionPlaceholder", nil)
+}
+
+// SelectionToolbarConfigActionUnavailableLabel says "动作不可用"
+// in the language the app shows.
+func SelectionToolbarConfigActionUnavailableLabel() string {
+	return Catalog.Say("selectionToolbarConfigActionUnavailableLabel", nil)
+}
+
+// SelectionToolbarConfigActionUnavailableLabel says "动作不可用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigActionUnavailableLabel() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigActionUnavailableLabel", nil)
+}
+
+// SelectionToolbarConfigItemTemplate says "外部链接模板"
+// in the language the app shows.
+func SelectionToolbarConfigItemTemplate() string {
+	return Catalog.Say("selectionToolbarConfigItemTemplate", nil)
+}
+
+// SelectionToolbarConfigItemTemplate says "外部链接模板"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemTemplate() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemTemplate", nil)
+}
+
+// SelectionToolbarConfigItemTemplateInput says "外部链接模板输入框"
+// in the language the app shows.
+func SelectionToolbarConfigItemTemplateInput() string {
+	return Catalog.Say("selectionToolbarConfigItemTemplateInput", nil)
+}
+
+// SelectionToolbarConfigItemTemplateInput says "外部链接模板输入框"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemTemplateInput() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemTemplateInput", nil)
+}
+
+// SelectionToolbarConfigTemplatePlaceholder says "https://example.com/search?q={selection}"
+// in the language the app shows.
+func SelectionToolbarConfigTemplatePlaceholder(selection string) string {
+	return Catalog.Say("selectionToolbarConfigTemplatePlaceholder", map[string]any{"selection": selection})
+}
+
+// SelectionToolbarConfigTemplatePlaceholder says "https://example.com/search?q={selection}"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigTemplatePlaceholder(selection string) string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigTemplatePlaceholder", map[string]any{"selection": selection})
+}
+
+// SelectionToolbarConfigTemplateHint says "可以是网页或其他应用链接，{selection} 只能放在查询参数值中。"
+// in the language the app shows.
+func SelectionToolbarConfigTemplateHint(selection string) string {
+	return Catalog.Say("selectionToolbarConfigTemplateHint", map[string]any{"selection": selection})
+}
+
+// SelectionToolbarConfigTemplateHint says "可以是网页或其他应用链接，{selection} 只能放在查询参数值中。"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigTemplateHint(selection string) string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigTemplateHint", map[string]any{"selection": selection})
+}
+
+// SelectionToolbarErrorActionInvalid says "动作引用无效"
+// in the language the app shows.
+func SelectionToolbarErrorActionInvalid() string {
+	return Catalog.Say("selectionToolbarErrorActionInvalid", nil)
+}
+
+// SelectionToolbarErrorActionInvalid says "动作引用无效"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorActionInvalid() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorActionInvalid", nil)
+}
+
+// SelectionToolbarErrorConfigInvalid says "动作配置无效"
+// in the language the app shows.
+func SelectionToolbarErrorConfigInvalid() string {
+	return Catalog.Say("selectionToolbarErrorConfigInvalid", nil)
+}
+
+// SelectionToolbarErrorConfigInvalid says "动作配置无效"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorConfigInvalid() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorConfigInvalid", nil)
+}
+
+// SelectionToolbarErrorTemplateEmpty says "请填写外部链接模板"
+// in the language the app shows.
+func SelectionToolbarErrorTemplateEmpty() string {
+	return Catalog.Say("selectionToolbarErrorTemplateEmpty", nil)
+}
+
+// SelectionToolbarErrorTemplateEmpty says "请填写外部链接模板"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorTemplateEmpty() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateEmpty", nil)
+}
+
+// SelectionToolbarErrorTemplateLong says "外部链接模板过长"
+// in the language the app shows.
+func SelectionToolbarErrorTemplateLong() string {
+	return Catalog.Say("selectionToolbarErrorTemplateLong", nil)
+}
+
+// SelectionToolbarErrorTemplateLong says "外部链接模板过长"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorTemplateLong() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateLong", nil)
+}
+
+// SelectionToolbarErrorTemplateInvalid says "外部链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
+// in the language the app shows.
+func SelectionToolbarErrorTemplateInvalid() string {
+	return Catalog.Say("selectionToolbarErrorTemplateInvalid", nil)
+}
+
+// SelectionToolbarErrorTemplateInvalid says "外部链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorTemplateInvalid() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateInvalid", nil)
+}
+
+// SelectionToolbarErrorActionUnavailable says "动作当前不可用"
+// in the language the app shows.
+func SelectionToolbarErrorActionUnavailable() string {
+	return Catalog.Say("selectionToolbarErrorActionUnavailable", nil)
+}
+
+// SelectionToolbarErrorActionUnavailable says "动作当前不可用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorActionUnavailable() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorActionUnavailable", nil)
+}
+
+// SelectionToolbarErrorActionFailed says "动作执行失败：{message}"
+// in the language the app shows.
+func SelectionToolbarErrorActionFailed(message string) string {
+	return Catalog.Say("selectionToolbarErrorActionFailed", map[string]any{"message": message})
+}
+
+// SelectionToolbarErrorActionFailed says "动作执行失败：{message}"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorActionFailed(message string) string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorActionFailed", map[string]any{"message": message})
 }

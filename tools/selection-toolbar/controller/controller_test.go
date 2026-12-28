@@ -95,7 +95,7 @@ func TestSettingsDefaultsAndExplicitFalse(t *testing.T) {
 		settings.ListenClipboard != defaults.ListenClipboard || settings.Shortcut != defaults.Shortcut {
 		t.Fatalf("defaults mismatch: %+v", settings)
 	}
-	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","showToolbarLabel":true,"items":[{"label":" X ","icon":"","link":"mytools://tool/vocab?action=add&word={selection}","enabled":false}]}`)
+	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","showToolbarLabel":true,"items":[{"action":"tool/vocab/add","label":" X ","icon":"","enabled":false}]}`)
 	settings, err := ParseSettings(explicit)
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestSettingsDefaultsAndExplicitFalse(t *testing.T) {
 
 func TestSettingsValidationErrors(t *testing.T) {
 	base := Defaults()
-	base.Items[0].Link = "mytools://tool/vocab?action=add&word={selection}"
+	base.Items = []Item{{Action: "tool/vocab/add", Label: "x", Config: json.RawMessage(`{}`), Enabled: true}}
 	cases := []struct {
 		name string
 		edit func(*Settings)
@@ -126,18 +126,41 @@ func TestSettingsValidationErrors(t *testing.T) {
 		{"items limit", func(s *Settings) {
 			s.Items = make([]Item, MaxItems+1)
 			for i := range s.Items {
-				s.Items[i] = Item{Label: "x", Link: "mytools://tool/a", Enabled: true}
+				s.Items[i] = Item{Action: "tool/vocab/add", Label: "x", Config: json.RawMessage(`{}`), Enabled: true}
 			}
 		}, "items-limit"},
-		{"label empty", func(s *Settings) { s.Items[0].Label = "  " }, "label-empty"},
-		{"description long", func(s *Settings) { s.Items[0].Description = strings.Repeat("a", maxDescriptionRunes+1) }, "description-long"},
-		{"link empty", func(s *Settings) { s.Items[0].Link = " " }, "link-empty"},
-		{"unknown placeholder", func(s *Settings) { s.Items[0].Link = "mytools://tool/vocab?word={other}" }, "placeholder-unknown"},
-		{"placeholder path", func(s *Settings) { s.Items[0].Link = "mytools://tool/{selection}" }, "placeholder-location"},
-		{"placeholder host", func(s *Settings) { s.Items[0].Link = "mytools://{selection}/tool/vocab" }, "placeholder-location"},
-		{"bad scheme", func(s *Settings) { s.Items[0].Link = "https://tool/vocab?word={selection}" }, "template-invalid"},
-		{"fragment", func(s *Settings) { s.Items[0].Link = "mytools://tool/vocab?word={selection}#x" }, "template-invalid"},
-		{"bad tool id", func(s *Settings) { s.Items[0].Link = "mytools://tool/Bad_ID" }, "template-invalid"},
+		{"invalid action", func(s *Settings) { s.Items[0].Action = "vocab.add" }, "action-invalid"},
+		{"label long", func(s *Settings) { s.Items[0].Label = strings.Repeat("a", maxLabelRunes+1) }, "label-long"},
+		{"icon long", func(s *Settings) { s.Items[0].Icon = strings.Repeat("a", maxIconRunes+1) }, "icon-long"},
+		{"unexpected config", func(s *Settings) { s.Items[0].Config = json.RawMessage(`{"x":1}`) }, "config-unexpected"},
+		{"bad config", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = json.RawMessage(`{"template":`)
+		}, "config-invalid"},
+		{"empty template", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = json.RawMessage(`{"template":" "}`)
+		}, "template-empty"},
+		{"unknown placeholder", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = DeepLinkConfig("https://example.com/?q={other}")
+		}, "placeholder-unknown"},
+		{"placeholder path", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = DeepLinkConfig("https://example.com/{selection}")
+		}, "placeholder-location"},
+		{"placeholder key", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = DeepLinkConfig("https://example.com/?{selection}=x")
+		}, "placeholder-location"},
+		{"unsafe scheme", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = DeepLinkConfig("javascript:alert?q={selection}")
+		}, "template-invalid"},
+		{"file scheme", func(s *Settings) {
+			s.Items[0].Action = DeepLinkActionID
+			s.Items[0].Config = DeepLinkConfig("file:///tmp?q={selection}")
+		}, "template-invalid"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -159,22 +182,25 @@ func TestSettingsValidationErrors(t *testing.T) {
 	max := copySettings(base)
 	max.Items = make([]Item, MaxItems)
 	for i := range max.Items {
-		max.Items[i] = Item{Label: "x", Link: "mytools://tool/a", Enabled: true}
+		max.Items[i] = Item{Action: "system/copy", Label: "", Icon: "", Config: json.RawMessage(`{}`), Enabled: true}
 	}
 	if _, err := normalize(max); err != nil {
 		t.Fatalf("max items rejected: %v", err)
 	}
 }
 
-func TestBuildLinkEncodesSelectionInQueryOnly(t *testing.T) {
+func TestBuildExternalURLEncodesSelectionInQueryOnly(t *testing.T) {
 	selection := " a&b=c#d\n中文 "
-	template := "mytools://tool/vocab?action=add&word={selection}&note={selection}"
-	built := BuildLink(template, selection)
+	template := "https://example.com/search?action=add&word={selection}&note={selection}"
+	built, err := BuildExternalURL(template, selection)
+	if err != nil {
+		t.Fatal(err)
+	}
 	parsed, err := url.Parse(built)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if parsed.Scheme != "mytools" || parsed.Host != "tool" || parsed.Path != "/vocab" {
+	if parsed.Scheme != "https" || parsed.Host != "example.com" || parsed.Path != "/search" {
 		t.Fatalf("built link changed target: %s", built)
 	}
 	if parsed.Query().Get("word") != selection || parsed.Query().Get("note") != selection {
@@ -183,11 +209,14 @@ func TestBuildLinkEncodesSelectionInQueryOnly(t *testing.T) {
 	if strings.Contains(built, "a&b") || strings.Contains(built, "#d") {
 		t.Fatalf("selection not escaped: %s", built)
 	}
-	if got := BuildLink("mytools://tool/vocab?action=add", selection); got != "mytools://tool/vocab?action=add" {
+	if got, _ := BuildExternalURL("https://example.com/search?q=fixed", selection); got != "https://example.com/search?q=fixed" {
 		t.Fatalf("static link changed: %s", got)
 	}
-	if got := BuildLink("mytools://tool/vocab?word={selection}", "a b"); !strings.Contains(got, "word=a+b") {
+	if got, _ := BuildExternalURL("app://open?q={selection}", "a b"); !strings.Contains(got, "q=a+b") {
 		t.Fatalf("space encoding = %s", got)
+	}
+	if _, err := BuildExternalURL("file:///tmp/{selection}", selection); err == nil {
+		t.Fatal("file URL accepted")
 	}
 }
 
@@ -206,7 +235,7 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 	ctrl.SetShortcutEnabled(false)
 	ctrl.SetShowToolbarLabel(true)
 	ctrl.SetShortcut("")
-	ctrl.AddItem(Item{Label: "翻译", Icon: "link", Link: "mytools://tool/llm?agent=translate&text={selection}", Enabled: true})
+	ctrl.AddItem(Item{Action: "tool/vocab/add", Label: "翻译", Icon: "link", Config: json.RawMessage(`{}`), Enabled: true})
 	if !ctrl.Dirty() {
 		t.Fatal("edit did not mark dirty")
 	}
@@ -216,7 +245,7 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 	if ctrl.Dirty() || store.saves != 1 {
 		t.Fatalf("save state dirty=%v saves=%d", ctrl.Dirty(), store.saves)
 	}
-	if got := ctrl.Settings(); got.AutoTrigger || got.ShortcutEnabled || !got.ShowToolbarLabel || len(got.Items) != 2 {
+	if got := ctrl.Settings(); got.AutoTrigger || got.ShortcutEnabled || !got.ShowToolbarLabel || len(got.Items) != 1 {
 		t.Fatalf("applied = %+v", got)
 	}
 

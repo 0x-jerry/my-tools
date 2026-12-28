@@ -21,15 +21,21 @@ type entry struct {
 	ctl     Controller
 }
 
+type actionBinding struct {
+	owner  *entry
+	action ToolbarAction
+}
+
 // Registry holds tool definitions and the controllers loaded from them.
 type Registry struct {
 	order   []string
 	entries map[string]*entry
+	actions map[string]actionBinding
 }
 
 // NewRegistry validates definitions and preserves their order.
 func NewRegistry(defs ...Definition) (*Registry, error) {
-	r := &Registry{entries: make(map[string]*entry, len(defs))}
+	r := &Registry{entries: make(map[string]*entry, len(defs)), actions: map[string]actionBinding{}}
 	for _, def := range defs {
 		if !idPattern.MatchString(def.ID) {
 			return nil, fmt.Errorf("tool: invalid ID %q", def.ID)
@@ -46,8 +52,25 @@ func NewRegistry(defs ...Definition) (*Registry, error) {
 		if _, ok := r.entries[def.ID]; ok {
 			return nil, fmt.Errorf("tool: duplicate ID %q", def.ID)
 		}
+		e := &entry{def: def, enabled: true}
+		for _, action := range def.ToolbarActions {
+			if !idPattern.MatchString(action.ID) {
+				return nil, fmt.Errorf("tool %q: invalid toolbar action ID %q", def.ID, action.ID)
+			}
+			if action.Name == nil || action.Name() == "" {
+				return nil, fmt.Errorf("tool %q: toolbar action %q name is required", def.ID, action.ID)
+			}
+			if action.Run == nil {
+				return nil, fmt.Errorf("tool %q: toolbar action %q Run is required", def.ID, action.ID)
+			}
+			id := "tool/" + def.ID + "/" + action.ID
+			if _, ok := r.actions[id]; ok {
+				return nil, fmt.Errorf("tool %q: duplicate toolbar action %q", def.ID, action.ID)
+			}
+			r.actions[id] = actionBinding{owner: e, action: action}
+		}
 		r.order = append(r.order, def.ID)
-		r.entries[def.ID] = &entry{def: def, enabled: true}
+		r.entries[def.ID] = e
 	}
 	return r, nil
 }
@@ -237,6 +260,49 @@ func (r *Registry) Close() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// Actions returns toolbar actions contributed by enabled tools.
+func (r *Registry) Actions() []ActionInfo {
+	if r == nil {
+		return nil
+	}
+	var out []ActionInfo
+	for _, id := range r.order {
+		e := r.entries[id]
+		e.mu.Lock()
+		enabled := e.enabled
+		e.mu.Unlock()
+		if !enabled {
+			continue
+		}
+		for _, action := range e.def.ToolbarActions {
+			out = append(out, ActionInfo{
+				ID:          "tool/" + e.def.ID + "/" + action.ID,
+				Name:        action.Name,
+				Description: action.Description,
+			})
+		}
+	}
+	return out
+}
+
+// InvokeAction runs an enabled tool's toolbar action.
+func (r *Registry) InvokeAction(id string, req ActionRequest, host Host) error {
+	if r == nil {
+		return ErrActionUnavailable
+	}
+	binding, ok := r.actions[id]
+	if !ok {
+		return ErrActionUnavailable
+	}
+	binding.owner.mu.Lock()
+	enabled := binding.owner.enabled
+	binding.owner.mu.Unlock()
+	if !enabled {
+		return ErrActionUnavailable
+	}
+	return binding.action.Run(req, host)
 }
 
 // NativeLink asks a tool to validate a native message and build its deep link.

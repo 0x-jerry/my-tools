@@ -23,6 +23,8 @@ func (h *trayHost) Activate()                              {}
 func (h *trayHost) CloseTray()                             {}
 func (h *trayHost) Audio() tool.AudioPlayer                { return nil }
 func (h *trayHost) OpenLink(string) bool                   { return true }
+func (h *trayHost) OpenExternal(string) error              { return nil }
+func (h *trayHost) ActionCatalog() tool.ActionCatalog      { return nil }
 func (h *trayHost) Settings() *appsettings.Controller      { return h.store }
 
 func openTrayController(t *testing.T) *appsettings.Controller {

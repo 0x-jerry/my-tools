@@ -39,6 +39,14 @@ func (h shellHost) OpenLink(raw string) bool {
 	return h.shell.OpenLink(raw)
 }
 
+func (h shellHost) OpenExternal(raw string) error {
+	return h.shell.openExternalURL(raw)
+}
+
+func (h shellHost) ActionCatalog() tool.ActionCatalog {
+	return actionCatalog{shell: h.shell}
+}
+
 func (h shellHost) Settings() *appsettings.Controller {
 	return h.shell.env.Settings
 }

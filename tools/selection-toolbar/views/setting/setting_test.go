@@ -77,8 +77,8 @@ func TestSettingShowsOnlyTriggerConfigAndSaves(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(settings.Items) != 1 || settings.Items[0].Label != "加入生词本" {
-		t.Fatalf("items not preserved: %+v", settings.Items)
+	if len(settings.Items) != 0 {
+		t.Fatalf("default items should stay empty: %+v", settings.Items)
 	}
 	raw := string(quick.ToolSettings(controller.ToolID))
 	if !strings.Contains(raw, `"autoTrigger":false`) || strings.Contains(raw, "mouseGesture") || strings.Contains(raw, "items") {

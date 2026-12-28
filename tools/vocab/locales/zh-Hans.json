@@ -10,6 +10,8 @@
   "vocabSettingsErrorInvalidDictionaries": "无效的词典选项",
   "vocabTitle": "生词本",
   "vocabSummary": "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
+  "vocabToolbarAddName": "加入生词本",
+  "vocabToolbarAddDescription": "用选中的文字新建一个未保存的词条草稿",
   "vocabTagPronunciation": "读音",
   "vocabTagDefinitions": "释义",
   "vocabCountFiltered": "{matched} / {total} 条词条",

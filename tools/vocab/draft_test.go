@@ -6,8 +6,8 @@ import (
 	"net/url"
 	"testing"
 
-	"my-tools/internal/database"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/dictionary"
@@ -30,10 +30,12 @@ func (h *testHost) OpenTool(id string, apply func(tool.Controller)) {
 	h.openID = id
 	h.openApply = apply
 }
-func (h *testHost) Activate()               {}
-func (h *testHost) CloseTray()              {}
-func (h *testHost) Audio() tool.AudioPlayer { return nil }
-func (h *testHost) OpenLink(string) bool     { return false }
+func (h *testHost) Activate()                         {}
+func (h *testHost) CloseTray()                        {}
+func (h *testHost) Audio() tool.AudioPlayer           { return nil }
+func (h *testHost) OpenLink(string) bool              { return false }
+func (h *testHost) OpenExternal(string) error         { return nil }
+func (h *testHost) ActionCatalog() tool.ActionCatalog { return nil }
 func (h *testHost) Settings() *appsettings.Controller { return nil }
 
 func newTestController(t *testing.T) *controller.Controller {
@@ -99,5 +101,33 @@ func TestVocabLinkHandlerOpensOwnDraft(t *testing.T) {
 	host.openApply(ctrl)
 	if ctrl.State().Term != "apple" {
 		t.Fatalf("term = %q", ctrl.State().Term)
+	}
+}
+
+func TestToolbarAddActionOpensDraftWithSelection(t *testing.T) {
+	ctrl := newTestController(t)
+	def := Tool()
+	if len(def.ToolbarActions) != 1 || def.ToolbarActions[0].ID != "add" {
+		t.Fatalf("actions = %+v", def.ToolbarActions)
+	}
+	action := def.ToolbarActions[0]
+	host := &testHost{}
+	if err := action.Run(tool.ActionRequest{Selection: " a&b "}, host); err != nil {
+		t.Fatal(err)
+	}
+	if host.openID != "vocab" || host.openApply == nil {
+		t.Fatalf("open = %q apply=%v", host.openID, host.openApply != nil)
+	}
+	host.openApply(ctrl)
+	if ctrl.State().Term != "a&b" {
+		t.Fatalf("term = %q", ctrl.State().Term)
+	}
+
+	host = &testHost{}
+	if err := action.Run(tool.ActionRequest{Selection: "   "}, host); err != nil {
+		t.Fatal(err)
+	}
+	if host.openID != "" {
+		t.Fatal("empty selection opened tool")
 	}
 }

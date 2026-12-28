@@ -5,6 +5,7 @@ package vocab
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
@@ -15,6 +16,20 @@ import (
 	"my-tools/tools/vocab/views/setting"
 	"my-tools/tools/vocab/views/tray"
 )
+
+// OpenDraftFromToolbar opens the vocab page with an unsaved draft.
+func OpenDraftFromToolbar(host tool.Host, word string) {
+	if host == nil {
+		return
+	}
+	host.OpenTool(toolID, func(ctrl tool.Controller) {
+		c, ok := ctrl.(*controller.Controller)
+		if !ok {
+			return
+		}
+		OpenDraft(c, word, host)
+	})
+}
 
 // Tool is the vocab tool definition registered by tools.
 func Tool() tool.Definition {
@@ -36,17 +51,23 @@ func Tool() tool.Definition {
 		},
 		DeepLink: func(req tool.LinkRequest, host tool.Host) {
 			word, ok := ParseVocabAdd(req.Query)
-			if !ok || host == nil {
+			if !ok {
 				return
 			}
-			host.OpenTool(toolID, func(ctrl tool.Controller) {
-				c, ok := ctrl.(*controller.Controller)
-				if !ok {
-					return
-				}
-				OpenDraft(c, word, host)
-			})
+			OpenDraftFromToolbar(host, word)
 		},
+		ToolbarActions: []tool.ToolbarAction{{
+			ID:          "add",
+			Name:        locales.VocabToolbarAddName,
+			Description: locales.VocabToolbarAddDescription,
+			Run: func(req tool.ActionRequest, host tool.Host) error {
+				if strings.TrimSpace(req.Selection) == "" {
+					return nil
+				}
+				OpenDraftFromToolbar(host, req.Selection)
+				return nil
+			},
+		}},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {
 			c, ok := ctrl.(*controller.Controller)
 			if !ok {

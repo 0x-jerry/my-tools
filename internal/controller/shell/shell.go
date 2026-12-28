@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	appsettings "my-tools/internal/controller/settings"
@@ -37,10 +38,12 @@ type Shell struct {
 	quitApproved bool
 	hooksAdded   bool
 
-	lifeMu  sync.Mutex
-	started bool
-	closed  bool
-	stops   []func()
+	lifeMu       sync.Mutex
+	started      bool
+	closed       bool
+	stops        []func()
+	copyText     func(string) error
+	openExternal func(string) error
 }
 
 // New creates the shell with the given tool registry and environment.
@@ -57,6 +60,10 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		settings:    settingsCtrl,
 		confirmOpen: ui.NewSignal(false),
 		quit:        mygo.App.Quit,
+		copyText: func(text string) error {
+			return mygo.Clipboard.Write(transfer.TextData(text))
+		},
+		openExternal: mygo.Shell.OpenExternal,
 	}
 	s.host = shellHost{shell: s}
 	s.env.Host = s.host

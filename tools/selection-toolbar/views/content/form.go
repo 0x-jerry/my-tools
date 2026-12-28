@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 	"my-tools/tools/selection-toolbar/views/toolbar"
@@ -28,10 +29,10 @@ func previewCard(st *formState, m locales.Messages) {
 					components.Text(m.SelectionToolbarConfigPreviewHint(), components.TextMuted)
 				})
 				components.Checkbox(components.CheckboxProps{
-					Checked: st.showToolbarLabel,
+					Checked: st.showLabels,
 					Label:   m.SelectionToolbarConfigPreviewShowLabel(),
 					OnChange: func() {
-						st.setShowToolbarLabel(st.showToolbarLabel.Peek())
+						st.setShowToolbarLabel(st.showLabels.Peek())
 					},
 				})
 			})
@@ -46,27 +47,36 @@ func previewCard(st *formState, m locales.Messages) {
 				if len(enabled) > controller.MaxItems {
 					enabled = enabled[:controller.MaxItems]
 				}
-				ui.DynamicOn(st.showToolbarLabel.Get, func(showToolbarLabel bool) {
+				ui.DynamicOn(st.showLabels.Get, func(showToolbarLabel bool) {
 					toolbar.Surface(func() {
-						if len(enabled) == 0 {
+						resolved := make([]previewItem, 0, len(enabled))
+						for _, item := range enabled {
+							info, ok := findAction(st.catalog, item.Action)
+							if !ok {
+								continue
+							}
+							resolved = append(resolved, previewItem{Item: item, Info: info})
+						}
+						if len(resolved) == 0 {
 							toolbar.Message(m.SelectionToolbarConfigPreviewEmpty())
 							return
 						}
 						toolbar.Panel(func() {
-							for i, item := range enabled {
+							for i, item := range resolved {
 								if i > 0 {
 									toolbar.Divider()
 								}
+								label := buttonLabel(item.Info, item.Label)
 								var icon *ui.SVG
 								glyph := ""
 								if item.Icon != "" && components.IconExists(item.Icon) {
 									icon = components.IconByName(item.Icon)
 								} else {
-									glyph = firstRune(item.Label)
+									glyph = firstRune(label)
 								}
 								toolbar.Item(toolbar.ItemProps{
-									Label:       item.Label,
-									Description: item.Label,
+									Label:       label,
+									Description: actionDescription(item.Info),
 									Icon:        icon,
 									Glyph:       glyph,
 									HideLabel:   !showToolbarLabel,
@@ -86,9 +96,9 @@ func saveErrorAlert(st *formState) {
 	})
 }
 
-func mountForm(ctrl *controller.Controller, render func(*formState, locales.Messages)) func() {
+func mountForm(ctrl *controller.Controller, catalog tool.ActionCatalog, render func(*formState, locales.Messages)) func() {
 	return func() {
-		st := newState(ctrl)
+		st := newState(ctrl, catalog)
 		c := ui.Current()
 		st.attach(func(fn func()) { c.Post(fn) })
 		ui.OnCleanup(st.close)

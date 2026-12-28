@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
@@ -40,9 +39,9 @@ func TestToolbarViewEmptyFallbackAndErrors(t *testing.T) {
 	tt := toolbarTester(r)
 	waitToolbar(t, tt, "empty message", func() bool { return tt.HasText("没有可用的工具栏项目") })
 
-	r.state.Show([]controller.Item{
-		{Label: "翻译", Icon: "", Link: "mytools://tool/a", Enabled: true},
-		{Label: "查词", Icon: "book", Link: "mytools://tool/b", Enabled: true},
+	r.state.Show([]toolbar.DisplayItem{
+		{Label: "翻译", Icon: ""},
+		{Label: "查词", Icon: "book"},
 	}, "sel", true)
 	waitToolbar(t, tt, "items and glyph", func() bool {
 		return tt.HasText("翻译") && tt.HasText("翻") && tt.HasText("查词")
@@ -58,16 +57,16 @@ func TestToolbarViewKeyboardClickAndFailureFeedback(t *testing.T) {
 	var opened []int
 	hidden := 0
 	fail := false
-	r.state.SetCallbacks(func(index int, _ controller.Item) string {
+	r.state.SetCallbacks(func(index int, _ toolbar.DisplayItem) string {
 		opened = append(opened, index)
 		if fail {
 			return "失败提示"
 		}
 		return ""
 	}, func() { hidden++ }, nil)
-	r.state.Show([]controller.Item{
-		{Label: "第一项", Link: "mytools://tool/a", Enabled: true},
-		{Label: "第二项", Link: "mytools://tool/b", Enabled: true},
+	r.state.Show([]toolbar.DisplayItem{
+		{Label: "第一项", Action: "tool/a"},
+		{Label: "第二项", Action: "tool/b"},
 	}, "sel", true)
 	tt := toolbarTester(r)
 	waitToolbar(t, tt, "toolbar", func() bool { return tt.HasText("第一项") && tt.HasText("第二项") })
@@ -103,7 +102,7 @@ func TestToolbarViewKeyboardClickAndFailureFeedback(t *testing.T) {
 
 func TestToolbarViewFollowsShowToolbarLabel(t *testing.T) {
 	r := &Runtime{state: NewState()}
-	items := []controller.Item{{Label: "翻译", Link: "mytools://tool/a", Enabled: true}}
+	items := []toolbar.DisplayItem{{Label: "翻译"}}
 	r.state.Show(items, "sel", false)
 	tt := toolbarTester(r)
 	var compact float32

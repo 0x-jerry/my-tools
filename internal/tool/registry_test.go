@@ -290,3 +290,59 @@ func TestRegistryNativeLinkDispatch(t *testing.T) {
 		t.Fatal("unknown tool accepted")
 	}
 }
+
+func TestRegistryToolbarActionsFollowEnabledTools(t *testing.T) {
+	var got ActionRequest
+	def := Definition{
+		ID: "demo", Name: func() string { return "Demo" }, Summary: func() string { return "demo" },
+		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+		ToolbarActions: []ToolbarAction{{
+			ID: "run", Name: func() string { return "Run" }, Description: func() string { return "Run it" },
+			Run: func(req ActionRequest, _ Host) error { got = req; return nil },
+		}},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actions := r.Actions()
+	if len(actions) != 1 || actions[0].ID != "tool/demo/run" || actions[0].Name() != "Run" || actions[0].Description() != "Run it" {
+		t.Fatalf("actions = %+v", actions)
+	}
+	req := ActionRequest{Selection: "x", Config: json.RawMessage(`{"k":1}`)}
+	if err := r.InvokeAction("tool/demo/run", req, nil); err != nil || string(got.Config) != `{"k":1}` || got.Selection != "x" {
+		t.Fatalf("invoke err=%v req=%+v", err, got)
+	}
+	if err := r.SetEnabled("demo", false); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Actions()) != 0 {
+		t.Fatal("disabled action listed")
+	}
+	if err := r.InvokeAction("tool/demo/run", req, nil); !errors.Is(err, ErrActionUnavailable) {
+		t.Fatalf("disabled invoke = %v", err)
+	}
+}
+
+func TestNewRegistryRejectsInvalidToolbarActions(t *testing.T) {
+	base := Definition{ID: "demo", Name: func() string { return "Demo" }, Summary: func() string { return "demo" }, Open: func(Env) (Controller, error) { return &fakeController{}, nil }}
+	with := func(a ToolbarAction) Definition { d := base; d.ToolbarActions = []ToolbarAction{a}; return d }
+	cases := []Definition{
+		with(ToolbarAction{ID: "Bad", Name: func() string { return "x" }, Run: func(ActionRequest, Host) error { return nil }}),
+		with(ToolbarAction{ID: "ok", Run: func(ActionRequest, Host) error { return nil }}),
+		with(ToolbarAction{ID: "ok", Name: func() string { return "x" }}),
+	}
+	for i, def := range cases {
+		if _, err := NewRegistry(def); err == nil {
+			t.Errorf("case %d accepted", i)
+		}
+	}
+	dup := base
+	dup.ToolbarActions = []ToolbarAction{
+		{ID: "same", Name: func() string { return "a" }, Run: func(ActionRequest, Host) error { return nil }},
+		{ID: "same", Name: func() string { return "b" }, Run: func(ActionRequest, Host) error { return nil }},
+	}
+	if _, err := NewRegistry(dup); err == nil {
+		t.Fatal("duplicate action accepted")
+	}
+}

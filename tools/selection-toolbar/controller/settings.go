@@ -5,27 +5,24 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
 	"strings"
 )
 
 const (
-	ToolID              = "selection-toolbar"
-	MaxItems            = 12
-	maxLabelRunes       = 40
-	maxDescriptionRunes = 120
-	maxIconRunes        = 40
-	maxLinkLength       = 2048
+	ToolID        = "selection-toolbar"
+	MaxItems      = 12
+	maxLabelRunes = 40
+	maxIconRunes  = 40
 )
 
 // Item is one button shown by the floating toolbar.
 type Item struct {
-	Label       string `json:"label"`
-	Icon        string `json:"icon"`
-	Description string `json:"description"`
-	Link        string `json:"link"`
-	Enabled     bool   `json:"enabled"`
+	Action  string          `json:"action"`
+	Label   string          `json:"label"`
+	Icon    string          `json:"icon"`
+	Config  json.RawMessage `json:"config"`
+	Enabled bool            `json:"enabled"`
 }
 
 // Settings is the saved configuration of the selection toolbar.
@@ -70,11 +67,11 @@ type settingsWire struct {
 }
 
 type itemWire struct {
-	Label       *string `json:"label"`
-	Icon        *string `json:"icon"`
-	Description *string `json:"description"`
-	Link        *string `json:"link"`
-	Enabled     *bool   `json:"enabled"`
+	Action  *string         `json:"action"`
+	Label   *string         `json:"label"`
+	Icon    *string         `json:"icon"`
+	Config  json.RawMessage `json:"config"`
+	Enabled *bool           `json:"enabled"`
 }
 
 // Defaults returns the initial configuration.
@@ -85,14 +82,7 @@ func Defaults() Settings {
 		ShortcutEnabled:  true,
 		Shortcut:         "Alt+Shift+Space",
 		ShowToolbarLabel: false,
-		Items: []Item{
-			{
-				Label:   "加入生词本",
-				Icon:    "book",
-				Link:    "mytools://tool/vocab?action=add&word={selection}",
-				Enabled: true,
-			},
-		},
+		Items:            []Item{},
 	}
 }
 
@@ -214,18 +204,18 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 	if wire.Items != nil {
 		out.Items = make([]Item, 0, len(wire.Items))
 		for _, item := range wire.Items {
-			next := Item{Enabled: true}
+			next := Item{Enabled: true, Config: json.RawMessage(`{}`)}
+			if item.Action != nil {
+				next.Action = *item.Action
+			}
 			if item.Label != nil {
 				next.Label = *item.Label
 			}
 			if item.Icon != nil {
 				next.Icon = *item.Icon
 			}
-			if item.Description != nil {
-				next.Description = *item.Description
-			}
-			if item.Link != nil {
-				next.Link = *item.Link
+			if len(item.Config) > 0 {
+				next.Config = append(json.RawMessage(nil), item.Config...)
 			}
 			if item.Enabled != nil {
 				next.Enabled = *item.Enabled
@@ -251,107 +241,69 @@ func normalize(settings Settings) (Settings, error) {
 	}
 	for i := range settings.Items {
 		item := &settings.Items[i]
+		item.Action = strings.TrimSpace(item.Action)
 		item.Label = strings.Join(strings.Fields(item.Label), " ")
 		item.Icon = strings.TrimSpace(item.Icon)
-		item.Description = strings.TrimSpace(item.Description)
-		item.Link = strings.TrimSpace(item.Link)
-		if item.Label == "" {
-			return Settings{}, itemError(i, "label", "label-empty")
+		if !validActionID(item.Action) {
+			return Settings{}, itemError(i, "action", "action-invalid")
 		}
 		if len([]rune(item.Label)) > maxLabelRunes {
 			return Settings{}, itemError(i, "label", "label-long")
 		}
-		if len([]rune(item.Description)) > maxDescriptionRunes {
-			return Settings{}, itemError(i, "description", "description-long")
-		}
 		if len([]rune(item.Icon)) > maxIconRunes {
 			return Settings{}, itemError(i, "icon", "icon-long")
 		}
-		if item.Link == "" {
-			return Settings{}, itemError(i, "link", "link-empty")
-		}
-		if len(item.Link) > maxLinkLength {
-			return Settings{}, itemError(i, "link", "link-long")
-		}
-		if err := ValidateTemplate(item.Link); err != nil {
+		config, err := normalizeActionConfig(item.Action, item.Config)
+		if err != nil {
 			if fe, ok := errors.AsType[*FieldError](err); ok {
 				fe.Index = i
-				fe.Field = "link"
+				fe.Field = "config"
 				return Settings{}, fe
 			}
-			return Settings{}, itemErrorWrap(i, err)
+			return Settings{}, itemError(i, "config", err.Error())
 		}
+		item.Config = config
 	}
 	return settings, nil
 }
 
-func itemErrorWrap(index int, err error) error {
-	return &FieldError{Field: "link", Code: err.Error(), Index: index}
+func validActionID(id string) bool {
+	parts := strings.Split(id, "/")
+	if len(parts) == 3 && parts[0] == "tool" {
+		return toolIDPattern.MatchString(parts[1]) && toolIDPattern.MatchString(parts[2])
+	}
+	if len(parts) == 2 && parts[0] == "system" {
+		return toolIDPattern.MatchString(parts[1])
+	}
+	return false
 }
 
-// ValidateTemplate checks that a link template is a safe tool deep link.
-func ValidateTemplate(template string) error {
-	prefix, _, _, err := splitTemplate(template)
-	if err != nil {
-		return err
-	}
-	if err := scanPlaceholders(template); err != nil {
-		return err
-	}
-	if strings.Contains(prefix, "{selection}") {
-		return &FieldError{Field: "link", Code: "placeholder-location", Index: -1}
-	}
-	sample := " a&b=c#d\n中文 "
-	built := BuildLink(template, sample)
-	parsed, err := url.Parse(built)
-	if err != nil || parsed.Scheme != "mytools" || parsed.Host != "tool" || parsed.User != nil || parsed.Port() != "" || parsed.Fragment != "" {
-		return &FieldError{Field: "link", Code: "template-invalid", Index: -1}
-	}
-	id := strings.TrimPrefix(parsed.Path, "/")
-	if !strings.HasPrefix(parsed.Path, "/") || strings.Contains(id, "/") || !toolIDPattern.MatchString(id) {
-		return &FieldError{Field: "link", Code: "template-invalid", Index: -1}
-	}
-	return nil
-}
-
-func splitTemplate(template string) (prefix, query string, hasQuery bool, err error) {
-	if strings.Contains(template, "#") {
-		return "", "", false, &FieldError{Field: "link", Code: "template-invalid", Index: -1}
-	}
-	if before, after, ok := strings.Cut(template, "?"); ok {
-		return before, after, true, nil
-	}
-	return template, "", false, nil
-}
-
-func scanPlaceholders(value string) error {
-	for i := 0; i < len(value); i++ {
-		switch value[i] {
-		case '{':
-			end := strings.IndexByte(value[i:], '}')
-			if end < 0 {
-				return &FieldError{Field: "link", Code: "placeholder-invalid", Index: -1}
-			}
-			if value[i:i+end+1] != "{selection}" {
-				return &FieldError{Field: "link", Code: "placeholder-unknown", Index: -1}
-			}
-			i += end
-		case '}':
-			return &FieldError{Field: "link", Code: "placeholder-invalid", Index: -1}
+func normalizeActionConfig(action string, raw json.RawMessage) (json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if action == DeepLinkActionID {
+		template, err := decodeDeepLinkConfig(trimmed)
+		if err != nil {
+			return nil, err
 		}
+		if err := ValidateTemplate(template); err != nil {
+			if fe, ok := errors.AsType[*FieldError](err); ok {
+				fe.Field = "config"
+				return nil, fe
+			}
+			return nil, err
+		}
+		encoded, _ := json.Marshal(deepLinkConfig{Template: strings.TrimSpace(template)})
+		return encoded, nil
 	}
-	return nil
-}
-
-// BuildLink replaces {selection} in the query with an escaped value.
-func BuildLink(template, selection string) string {
-	template = strings.TrimSpace(template)
-	idx := strings.Index(template, "?")
-	if idx < 0 {
-		return template
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return json.RawMessage(`{}`), nil
 	}
-	prefix := template[:idx]
-	query := template[idx+1:]
-	query = strings.ReplaceAll(query, "{selection}", url.QueryEscape(selection))
-	return prefix + "?" + query
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(trimmed, &obj); err != nil {
+		return nil, fieldError("config", "config-invalid")
+	}
+	if len(obj) != 0 {
+		return nil, fieldError("config", "config-unexpected")
+	}
+	return json.RawMessage(`{}`), nil
 }

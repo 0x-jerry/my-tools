@@ -8,14 +8,22 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 )
+
+// DisplayItem is one resolved toolbar button.
+type DisplayItem struct {
+	Label       string
+	Description string
+	Icon        string
+	Action      string
+	Config      []byte
+}
 
 // ViewState is the runtime state the floating toolbar renders.
 type ViewState interface {
 	Version() *ui.Signal[int]
-	Snapshot() ([]controller.Item, int, string, bool)
+	Snapshot() ([]DisplayItem, int, string, bool)
 	Move(delta int)
 	Open(index int)
 }
@@ -77,7 +85,7 @@ func View(state ViewState, hide func(), onLocale func(string)) {
 						current := i
 						Item(ItemProps{
 							Label:       item.Label,
-							Description: item.Label,
+							Description: item.Description,
 							Icon:        icon,
 							Glyph:       glyph,
 							HideLabel:   !showToolbarLabel,

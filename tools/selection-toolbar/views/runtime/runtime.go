@@ -1,6 +1,8 @@
 package runtime
 
 import (
+	"encoding/json"
+	"errors"
 	"log"
 	"strings"
 	"sync/atomic"
@@ -109,15 +111,41 @@ func (r *Runtime) Stop() {
 	log.Printf("selection-toolbar: runtime stopped")
 }
 
-func enabledItems(settings controller.Settings) []controller.Item {
-	items := make([]controller.Item, 0, len(settings.Items))
-	for _, item := range settings.Items {
-		if item.Enabled {
-			items = append(items, item)
+func (r *Runtime) displayItems(settings controller.Settings) []toolbar.DisplayItem {
+	var catalog tool.ActionCatalog
+	if r.host != nil {
+		catalog = r.host.ActionCatalog()
+	}
+	infos := map[string]tool.ActionInfo{}
+	if catalog != nil {
+		for _, info := range catalog.Actions() {
+			infos[info.ID] = info
 		}
 	}
-	if len(items) > controller.MaxItems {
-		items = items[:controller.MaxItems]
+	items := make([]toolbar.DisplayItem, 0, len(settings.Items))
+	for _, item := range settings.Items {
+		if !item.Enabled {
+			continue
+		}
+		info, ok := infos[item.Action]
+		if !ok {
+			continue
+		}
+		label := item.Label
+		if label == "" && info.Name != nil {
+			label = info.Name()
+		}
+		description := ""
+		if info.Description != nil {
+			description = info.Description()
+		}
+		items = append(items, toolbar.DisplayItem{
+			Label: label, Description: description, Icon: item.Icon,
+			Action: item.Action, Config: append([]byte(nil), item.Config...),
+		})
+		if len(items) == controller.MaxItems {
+			break
+		}
 	}
 	return items
 }
@@ -154,7 +182,12 @@ func (r *Runtime) reload() {
 	}
 	r.platform.SetGesture(settings.AutoTrigger)
 	if r.visible && r.win != nil {
-		r.state.Refresh(enabledItems(settings), settings.ShowToolbarLabel)
+		items := r.displayItems(settings)
+		if len(items) == 0 {
+			r.hide()
+		} else {
+			r.state.Refresh(items, settings.ShowToolbarLabel)
+		}
 	}
 }
 
@@ -209,7 +242,10 @@ func (r *Runtime) showSelection(result selection.Selection) {
 		return
 	}
 	settings := r.ctrl.Settings()
-	items := enabledItems(settings)
+	items := r.displayItems(settings)
+	if len(items) == 0 {
+		return
+	}
 	r.anchor = result.Bounds
 	r.hasAnchor = result.HasBounds
 	log.Printf("selection-toolbar: showing toolbar len=%d items=%d", len(text), len(items))
@@ -241,19 +277,26 @@ func (r *Runtime) onRelease(ev selection.MouseRelease) {
 	}
 }
 
-func (r *Runtime) open(_ int, item controller.Item) string {
-	link, err := controller.BuildLinkForItem(item, r.state.Selection())
-	if err != nil {
-		log.Printf("selection-toolbar: build link: %v", err)
-		m := locales.In(r.locale)
-		return m.SelectionToolbarToolbarLinkFailed(m.SelectionToolbarErrorTemplateInvalid())
+func (r *Runtime) open(_ int, item toolbar.DisplayItem) string {
+	m := locales.In(r.locale)
+	if r.host == nil {
+		return m.SelectionToolbarErrorActionUnavailable()
 	}
-	if r.host == nil || !r.host.OpenLink(link) {
-		log.Printf("selection-toolbar: open link failed: %s", link)
-		m := locales.In(r.locale)
-		return m.SelectionToolbarToolbarLinkFailed(link)
+	catalog := r.host.ActionCatalog()
+	if catalog == nil {
+		return m.SelectionToolbarErrorActionUnavailable()
 	}
-	return ""
+	err := catalog.Invoke(item.Action, tool.ActionRequest{
+		Selection: r.state.Selection(),
+		Config:    append(json.RawMessage(nil), item.Config...),
+	})
+	if err == nil {
+		return ""
+	}
+	if errors.Is(err, tool.ErrActionUnavailable) {
+		return m.SelectionToolbarErrorActionUnavailable()
+	}
+	return m.SelectionToolbarErrorActionFailed(err.Error())
 }
 
 func (r *Runtime) layout() {

@@ -5,19 +5,19 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/tools/selection-toolbar/controller"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 // State holds the toolbar content shown by the floating window.
 type State struct {
 	mu               sync.Mutex
 	version          *ui.Signal[int]
-	items            []controller.Item
+	items            []toolbar.DisplayItem
 	selection        string
 	index            int
 	message          string
 	showToolbarLabel bool
-	onOpen           func(index int, item controller.Item) string
+	onOpen           func(index int, item toolbar.DisplayItem) string
 	onHide           func()
 	onLayout         func()
 }
@@ -28,7 +28,7 @@ func NewState() *State {
 
 func (s *State) Version() *ui.Signal[int] { return s.version }
 
-func (s *State) SetCallbacks(onOpen func(int, controller.Item) string, onHide, onLayout func()) {
+func (s *State) SetCallbacks(onOpen func(int, toolbar.DisplayItem) string, onHide, onLayout func()) {
 	s.mu.Lock()
 	s.onOpen, s.onHide, s.onLayout = onOpen, onHide, onLayout
 	s.mu.Unlock()
@@ -47,12 +47,9 @@ func (s *State) layout() {
 	}
 }
 
-func (s *State) Show(items []controller.Item, selection string, showToolbarLabel bool) {
+func (s *State) Show(items []toolbar.DisplayItem, selection string, showToolbarLabel bool) {
 	s.mu.Lock()
-	s.items = append([]controller.Item(nil), items...)
-	if len(s.items) > controller.MaxItems {
-		s.items = s.items[:controller.MaxItems]
-	}
+	s.items = append([]toolbar.DisplayItem(nil), items...)
 	s.selection = selection
 	s.index = -1
 	s.message = ""
@@ -62,12 +59,9 @@ func (s *State) Show(items []controller.Item, selection string, showToolbarLabel
 	s.layout()
 }
 
-func (s *State) Refresh(items []controller.Item, showToolbarLabel bool) {
+func (s *State) Refresh(items []toolbar.DisplayItem, showToolbarLabel bool) {
 	s.mu.Lock()
-	s.items = append([]controller.Item(nil), items...)
-	if len(s.items) > controller.MaxItems {
-		s.items = s.items[:controller.MaxItems]
-	}
+	s.items = append([]toolbar.DisplayItem(nil), items...)
 	if s.index >= len(s.items) {
 		s.index = -1
 	}
@@ -78,10 +72,10 @@ func (s *State) Refresh(items []controller.Item, showToolbarLabel bool) {
 	s.layout()
 }
 
-func (s *State) Snapshot() ([]controller.Item, int, string, bool) {
+func (s *State) Snapshot() ([]toolbar.DisplayItem, int, string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]controller.Item(nil), s.items...), s.index, s.message, s.showToolbarLabel
+	return append([]toolbar.DisplayItem(nil), s.items...), s.index, s.message, s.showToolbarLabel
 }
 
 func (s *State) Selection() string {

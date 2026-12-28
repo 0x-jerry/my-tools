@@ -44,8 +44,8 @@ func TestToolOpenMigratesAndPersistsToSQLite(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM selection_toolbar_items`).Scan(&items); err != nil {
 		t.Fatal(err)
 	}
-	if items != 1 {
-		t.Fatalf("items = %d", items)
+	if items != 0 {
+		t.Fatalf("default items = %d", items)
 	}
 	var quickTables int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='selection_toolbar_settings'`).Scan(&quickTables); err != nil {
@@ -62,7 +62,7 @@ func TestToolOpenMigratesAndPersistsToSQLite(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE owner = ?`, controller.ToolID).Scan(&migrations); err != nil {
 		t.Fatal(err)
 	}
-	if migrations != 3 {
+	if migrations != 4 {
 		t.Fatalf("migration rows = %d", migrations)
 	}
 	if def.SettingView == nil || def.TrayView == nil || def.ContentView == nil {

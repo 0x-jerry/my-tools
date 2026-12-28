@@ -190,5 +190,7 @@
     }
   },
   "toolDisabledMessage": "This tool is disabled. Enable it in Settings and restart the app.",
-  "goSettings": "Open settings"
+  "goSettings": "Open settings",
+  "copyActionName": "Copy",
+  "copyActionDescription": "Copy the selected text to the clipboard"
 }

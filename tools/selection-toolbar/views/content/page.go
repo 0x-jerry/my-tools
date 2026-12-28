@@ -4,15 +4,16 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 )
 
 // Page builds the tool's own configuration page.
-func Page(ctrl *controller.Controller) func() {
+func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 	return func() {
 		components.Install(ui.Current())
-		mountForm(ctrl, func(st *formState, m locales.Messages) {
+		mountForm(ctrl, catalog, func(st *formState, m locales.Messages) {
 			components.Page(func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.SelectionToolbarTitle(),

@@ -1,7 +1,9 @@
 package controller
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"log"
 	"sync"
 
@@ -135,8 +137,13 @@ func (c *Controller) EnabledItems() []Item {
 }
 
 func copySettings(s Settings) Settings {
-	s.Items = append([]Item(nil), s.Items...)
-	return s
+	out := s
+	out.Items = make([]Item, len(s.Items))
+	for i, item := range s.Items {
+		out.Items[i] = item
+		out.Items[i].Config = append(json.RawMessage(nil), item.Config...)
+	}
+	return out
 }
 
 func (c *Controller) updateDraft(fn func(*Settings)) {
@@ -263,7 +270,7 @@ func sameItemList(a, b []Item) bool {
 		return false
 	}
 	for i := range a {
-		if a[i] != b[i] {
+		if a[i].Action != b[i].Action || a[i].Label != b[i].Label || a[i].Icon != b[i].Icon || a[i].Enabled != b[i].Enabled || !bytes.Equal(a[i].Config, b[i].Config) {
 			return false
 		}
 	}

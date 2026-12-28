@@ -3,6 +3,7 @@ package controller
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -34,8 +35,13 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(loaded.Items) != 1 || loaded.Items[0].Label != "加入生词本" {
-		t.Fatalf("migration did not seed default item: %+v", loaded.Items)
+	if len(loaded.Items) != 0 {
+		t.Fatalf("new toolbar should have no default items: %+v", loaded.Items)
+	}
+	db := store.items.(*SQLiteStore).db
+	var archived int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM selection_toolbar_items_legacy`).Scan(&archived); err != nil || archived != 1 {
+		t.Fatalf("legacy seed archive = %d, err=%v", archived, err)
 	}
 
 	settings := Defaults()
@@ -43,8 +49,8 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	settings.Shortcut = "Ctrl+Shift+K"
 	settings.ShowToolbarLabel = true
 	settings.Items = []Item{
-		{Label: "翻译", Icon: "link", Description: "翻译选中的文字", Link: "mytools://tool/llm?text={selection}", Enabled: true},
-		{Label: "查词", Icon: "", Description: "", Link: "mytools://tool/vocab?word={selection}", Enabled: false},
+		{Action: DeepLinkActionID, Label: "翻译", Icon: "link", Config: DeepLinkConfig("https://example.com/?q={selection}"), Enabled: true},
+		{Action: "system/copy", Label: "查词", Icon: "", Config: json.RawMessage(`{}`), Enabled: false},
 	}
 	notifications := 0
 	unwatch := store.Watch(func() { notifications++ })
@@ -62,7 +68,7 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	if loaded.AutoTrigger || loaded.Shortcut != "Ctrl+Shift+K" || !loaded.ShowToolbarLabel || len(loaded.Items) != 2 {
 		t.Fatalf("loaded = %+v", loaded)
 	}
-	if loaded.Items[0].Label != "翻译" || loaded.Items[0].Description != "翻译选中的文字" || loaded.Items[1].Enabled {
+	if loaded.Items[0].Label != "翻译" || DeepLinkTemplate(loaded.Items[0].Config) != "https://example.com/?q={selection}" || loaded.Items[1].Enabled {
 		t.Fatalf("items = %+v", loaded.Items)
 	}
 	raw := string(quick.ToolSettings(ToolID))
@@ -70,7 +76,6 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 		t.Fatalf("quick settings JSON = %s", raw)
 	}
 	var settingsTables int
-	db := store.items.(*SQLiteStore).db
 	if err := db.QueryRow(`SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='selection_toolbar_settings'`).Scan(&settingsTables); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +110,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	}
 	defer triggerCtrl.Close()
 
-	itemsCtrl.AddItem(Item{Label: "翻译", Icon: "link", Link: "mytools://tool/llm?text={selection}", Enabled: true})
+	itemsCtrl.AddItem(Item{Action: "tool/vocab/add", Label: "翻译", Icon: "link", Config: json.RawMessage(`{}`), Enabled: true})
 	itemsCtrl.SetShowToolbarLabel(true)
 	if err := itemsCtrl.Save(); err != nil {
 		t.Fatal(err)
@@ -122,7 +127,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	}
 	defer reloaded.Close()
 	got := reloaded.Settings()
-	if len(got.Items) != 2 || got.Items[1].Label != "翻译" {
+	if len(got.Items) != 1 || got.Items[0].Label != "翻译" {
 		t.Fatalf("item edits lost: %+v", got.Items)
 	}
 	if got.AutoTrigger || got.Shortcut != "Ctrl+Alt+X" || !got.ShowToolbarLabel {

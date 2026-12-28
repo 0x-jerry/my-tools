@@ -140,10 +140,23 @@ func (p *fakePlatform) hotkey(acc string) {
 	}
 }
 
+type fakeCatalog struct {
+	actions []tool.ActionInfo
+	calls   []tool.ActionRequest
+	err     error
+}
+
+func (c *fakeCatalog) Actions() []tool.ActionInfo { return c.actions }
+func (c *fakeCatalog) Invoke(id string, req tool.ActionRequest) error {
+	c.calls = append(c.calls, req)
+	return c.err
+}
+
 type fakeHost struct {
-	mu     sync.Mutex
-	opened []string
-	ok     bool
+	mu      sync.Mutex
+	opened  []string
+	ok      bool
+	catalog *fakeCatalog
 }
 
 func (h *fakeHost) Confirm(tool.ConfirmRequest, func())    {}
@@ -151,6 +164,8 @@ func (h *fakeHost) OpenTool(string, func(tool.Controller)) {}
 func (h *fakeHost) Activate()                              {}
 func (h *fakeHost) CloseTray()                             {}
 func (h *fakeHost) Audio() tool.AudioPlayer                { return nil }
+func (h *fakeHost) OpenExternal(string) error              { return nil }
+func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return h.catalog }
 func (h *fakeHost) OpenLink(raw string) bool {
 	h.mu.Lock()
 	h.opened = append(h.opened, raw)
@@ -187,7 +202,14 @@ func newRuntimeTest(t *testing.T) (*Runtime, *controller.Controller, *fakePlatfo
 		t.Fatal(err)
 	}
 	platform := newFakePlatform()
-	host := &fakeHost{ok: true}
+	catalog := &fakeCatalog{actions: []tool.ActionInfo{{
+		ID: "tool/test/run", Name: func() string { return "测试动作" }, Description: func() string { return "测试说明" },
+	}}}
+	host := &fakeHost{ok: true, catalog: catalog}
+	ctrl.AddItem(controller.Item{Action: "tool/test/run", Label: "测试按钮", Config: []byte(`{}`), Enabled: true})
+	if err := ctrl.Save(); err != nil {
+		t.Fatal(err)
+	}
 	r, stop := activate(ctrl, host, platform)
 	t.Cleanup(func() {
 		stop()

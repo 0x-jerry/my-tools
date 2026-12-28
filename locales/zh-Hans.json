@@ -190,5 +190,7 @@
     }
   },
   "toolDisabledMessage": "此工具已停用，请到设置中启用并重新启动应用。",
-  "goSettings": "前往设置"
+  "goSettings": "前往设置",
+  "copyActionName": "复制",
+  "copyActionDescription": "将选中的文字复制到剪贴板"
 }

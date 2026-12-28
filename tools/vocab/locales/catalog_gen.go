@@ -166,6 +166,30 @@ func (msgs Messages) VocabSummary() string {
 	return Catalog.Format(msgs.locale, "vocabSummary", nil)
 }
 
+// VocabToolbarAddName says "加入生词本"
+// in the language the app shows.
+func VocabToolbarAddName() string {
+	return Catalog.Say("vocabToolbarAddName", nil)
+}
+
+// VocabToolbarAddName says "加入生词本"
+// in the language of msgs.
+func (msgs Messages) VocabToolbarAddName() string {
+	return Catalog.Format(msgs.locale, "vocabToolbarAddName", nil)
+}
+
+// VocabToolbarAddDescription says "用选中的文字新建一个未保存的词条草稿"
+// in the language the app shows.
+func VocabToolbarAddDescription() string {
+	return Catalog.Say("vocabToolbarAddDescription", nil)
+}
+
+// VocabToolbarAddDescription says "用选中的文字新建一个未保存的词条草稿"
+// in the language of msgs.
+func (msgs Messages) VocabToolbarAddDescription() string {
+	return Catalog.Format(msgs.locale, "vocabToolbarAddDescription", nil)
+}
+
 // VocabTagPronunciation says "读音"
 // in the language the app shows.
 func VocabTagPronunciation() string {

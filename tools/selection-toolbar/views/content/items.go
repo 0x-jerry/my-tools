@@ -2,6 +2,7 @@ package content
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -14,13 +15,17 @@ func itemFieldLabel(m locales.Messages, base string, index int) string {
 	return fmt.Sprintf("%s %d", base, index+1)
 }
 
-func renderItemIcon(item *itemForm) {
+func renderItemIcon(item *itemForm, fallbackLabel string) {
 	ui.DynamicOn(item.icon.Get, func(name string) {
 		if name != "" && components.IconExists(name) {
 			components.Icon(components.IconByName(name), 32)
 			return
 		}
-		components.Glyph(firstRune(item.label.Peek()), 32)
+		label := strings.TrimSpace(item.label.Peek())
+		if label == "" {
+			label = fallbackLabel
+		}
+		components.Glyph(firstRune(label), 32)
 	})
 }
 
@@ -39,14 +44,25 @@ func renderItem(st *formState, m locales.Messages, index int) {
 					st.updateItem(index)
 				},
 			})
-			renderItemIcon(item)
+			info, available := findAction(st.catalog, item.action.Get())
+			label := item.label.Get()
+			if available {
+				label = buttonLabel(info, label)
+			}
+			renderItemIcon(item, label)
+			description := ""
+			if available {
+				description = actionDescription(info)
+			} else {
+				description = m.SelectionToolbarConfigActionUnavailableLabel() + "：" + item.action.Get()
+			}
 			components.Row(components.Layout{
 				Grow: true,
 				Gap:  components.SpaceMedium,
 			}, func() {
-				components.Text(func() string { return item.label.Get() }, components.TextStrong)
+				components.Text(func() string { return label }, components.TextStrong)
 				components.Row(components.Layout{Grow: true}, func() {
-					components.Text(func() string { return item.description.Get() }, components.TextMuted)
+					components.Text(func() string { return description }, components.TextMuted)
 				})
 			})
 			components.Row(components.Layout{

@@ -33,6 +33,8 @@ type Host interface {
 	CloseTray()
 	Audio() AudioPlayer
 	OpenLink(raw string) bool
+	OpenExternal(raw string) error
+	ActionCatalog() ActionCatalog
 	Settings() *appsettings.Controller
 }
 
@@ -84,11 +86,12 @@ type Definition struct {
 	Tags    func() []string
 	Open    func(Env) (Controller, error)
 	// Activate runs once after launch for enabled tools that own background hooks or windows.
-	Activate    func(Controller, Host) (stop func(), err error)
-	ContentView func(Controller, Host) (func(), bool)
-	SettingView func(*appsettings.Controller) func()
-	TrayView    func(Host) func()
-	NativeLink  func(json.RawMessage) (string, error)
-	DeepLink    LinkHandler
-	Settings    SettingsModel
+	Activate       func(Controller, Host) (stop func(), err error)
+	ContentView    func(Controller, Host) (func(), bool)
+	SettingView    func(*appsettings.Controller) func()
+	TrayView       func(Host) func()
+	NativeLink     func(json.RawMessage) (string, error)
+	DeepLink       LinkHandler
+	ToolbarActions []ToolbarAction
+	Settings       SettingsModel
 }

@@ -13,8 +13,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/database"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/dictionary"
@@ -177,7 +177,9 @@ func (h *fakeHost) Activate()                              {}
 func (h *fakeHost) CloseTray()                             {}
 func (h *fakeHost) Audio() tool.AudioPlayer                { return h.audio }
 func (h *fakeHost) OpenLink(string) bool                   { return false }
-func (h *fakeHost) Settings() *appsettings.Controller     { return nil }
+func (h *fakeHost) OpenExternal(string) error              { return nil }
+func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return nil }
+func (h *fakeHost) Settings() *appsettings.Controller      { return nil }
 
 type vocabPageHarness struct {
 	tt      *ui.Tester

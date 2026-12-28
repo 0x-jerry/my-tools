@@ -50,12 +50,31 @@ func Tool() tool.Definition {
 			}
 			return runtime.Activate(c, host)
 		},
+		ToolbarActions: []tool.ToolbarAction{{
+			ID:          "deeplink",
+			Name:        locales.SelectionToolbarDeepLinkName,
+			Description: locales.SelectionToolbarDeepLinkDescription,
+			Run: func(req tool.ActionRequest, host tool.Host) error {
+				raw, err := controller.BuildExternalURL(controller.DeepLinkTemplate(req.Config), req.Selection)
+				if err != nil {
+					return err
+				}
+				if host == nil {
+					return errors.New("selection-toolbar: host unavailable")
+				}
+				return host.OpenExternal(raw)
+			},
+		}},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {
 			c, ok := ctrl.(*controller.Controller)
 			if !ok {
 				return nil, false
 			}
-			return content.Page(c), true
+			var catalog tool.ActionCatalog
+			if host != nil {
+				catalog = host.ActionCatalog()
+			}
+			return content.Page(c, catalog), true
 		},
 		SettingView: func(_ *appsettings.Controller) func() {
 			return setting.Setting(func() controller.Store { return store })
