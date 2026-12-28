@@ -318,7 +318,7 @@ func TestSettingsPageSwitchesToVocabAndPersists(t *testing.T) {
 	}
 	waitFor(t, tt, "vocab settings", func() bool {
 		return tt.HasText("目标语言") && tt.HasText("系统语言") && tt.HasText("启用词典") &&
-			tt.HasText("在线新华字典") && tt.HasText("英语") && tt.HasText("中文")
+			tt.HasText("新华词典") && tt.HasText("剑桥词典") && tt.HasText("英语") && tt.HasText("中文")
 	})
 	if _, ok := tt.Find("外观"); ok {
 		t.Fatalf("system settings still visible on vocab tab: %v", tt.Texts())
@@ -335,16 +335,16 @@ func TestSettingsPageSwitchesToVocabAndPersists(t *testing.T) {
 		return ctrl.VocabTargetLanguage() == appsettings.VocabTargetLanguageChinese
 	})
 
-	if err := tt.Click("在线新华字典"); err != nil {
+	if err := tt.Click("新华词典"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, tt, "saved dictionaries", func() bool {
 		ids := ctrl.VocabDictionaries()
-		return len(ids) == 1 && ids[0] == appsettings.VocabDictionaryFreeDictionary
+		return len(ids) == 1 && ids[0] == appsettings.VocabDictionaryCambridge
 	})
 	saved, err := store.Load()
 	if err != nil || saved.VocabTargetLanguage != appsettings.VocabTargetLanguageChinese ||
-		len(saved.VocabDictionaries) != 1 || saved.VocabDictionaries[0] != appsettings.VocabDictionaryFreeDictionary {
+		len(saved.VocabDictionaries) != 1 || saved.VocabDictionaries[0] != appsettings.VocabDictionaryCambridge {
 		t.Fatalf("saved = %+v, %v", saved, err)
 	}
 

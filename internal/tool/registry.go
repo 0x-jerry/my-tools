@@ -29,10 +29,10 @@ func NewRegistry(defs ...Definition) (*Registry, error) {
 		if !idPattern.MatchString(def.ID) {
 			return nil, fmt.Errorf("tool: invalid ID %q", def.ID)
 		}
-		if def.Name == "" {
+		if def.Name == nil || def.Name() == "" {
 			return nil, fmt.Errorf("tool %q: name is required", def.ID)
 		}
-		if def.Summary == "" {
+		if def.Summary == nil || def.Summary() == "" {
 			return nil, fmt.Errorf("tool %q: summary is required", def.ID)
 		}
 		if def.Open == nil {

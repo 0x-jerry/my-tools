@@ -15,7 +15,6 @@ func TestVocabPageSaveSearchAndDelete(t *testing.T) {
 		return dictionary.Result{
 			Term:     term,
 			Phonetic: "/ˈæpəl/",
-			AudioURL: "https://example.com/apple.mp3",
 			Definitions: []dictionary.Definition{
 				{PartOfSpeech: "noun", Meaning: "苹果"},
 			},
@@ -54,7 +53,7 @@ func TestVocabPageSaveSearchAndDelete(t *testing.T) {
 		Scan(&term, &phonetic, &audio, &defsJSON, &examplesJSON, &adapterID); err != nil {
 		t.Fatal(err)
 	}
-	if term != "apple" || phonetic != "/ˈæpəl/" || audio != "https://example.com/apple.mp3" || adapterID != "fake-en" {
+	if term != "apple" || phonetic != "/ˈæpəl/" || audio != "speech://en-US/apple" || adapterID != "fake-en" {
 		t.Fatalf("stored term=%q phonetic=%q audio=%q adapter=%q", term, phonetic, audio, adapterID)
 	}
 	if defsJSON == "" || examplesJSON == "" {

@@ -29,8 +29,8 @@ type Controller interface {
 // Definition describes a tool without opening it.
 type Definition struct {
 	ID      string
-	Name    string
-	Summary string
-	Tags    []string
+	Name    func() string
+	Summary func() string
+	Tags    func() []string
 	Open    func(Env) (Controller, error)
 }

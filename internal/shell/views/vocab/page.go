@@ -193,7 +193,7 @@ func (p *vocabPage) apply(s vocab.State) {
 	if p.sig.selected.Peek() != s.SelectedID {
 		p.sig.selected.Set(s.SelectedID)
 	}
-	key := s.Preview.Term + "\x00" + s.Preview.AudioURL
+	key := s.Preview.Term + "\x00" + s.Preview.Phonetic
 	if key != p.lastAudioKey {
 		p.lastAudioKey = key
 		if p.sig.audioErr.Peek() != "" {
@@ -218,8 +218,8 @@ func (p *vocabPage) adapterOptions(adapters []vocab.AdapterOption, m locales.Mes
 
 func localizedAdapterName(id, name string, m locales.Messages) string {
 	switch id {
-	case "freedict-en":
-		return m.DictFreeDictionary()
+	case "cambridge-en-zh":
+		return m.DictCambridge()
 	case "wiktionary-zh":
 		return m.DictHwxnet()
 	}

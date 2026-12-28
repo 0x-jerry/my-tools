@@ -76,8 +76,7 @@ func (p *vocabPage) editorCard(width func() float32) {
 							GapPX:     7,
 						}, func() {
 							components.Column(components.Layout{
-								Grow:      true,
-								FillWidth: true,
+								Grow: true,
 							}, func() {
 								components.CustomSelect(components.CustomSelectProps{
 									Value: p.sig.adapter,

@@ -59,7 +59,6 @@ func ResultFor(term, source string) dictionary.Result {
 	return dictionary.Result{
 		Term:     term,
 		Phonetic: "p-" + source,
-		AudioURL: "https://audio.test/" + term + ".mp3",
 		Definitions: []dictionary.Definition{
 			{PartOfSpeech: "noun", Meaning: source + " meaning of " + term},
 		},
@@ -69,7 +68,7 @@ func ResultFor(term, source string) dictionary.Result {
 
 func makeAdapters() (*fakeAdapter, *fakeAdapter) {
 	en := &fakeAdapter{
-		id: "freedict-en", name: "Free Dictionary",
+		id: "cambridge-en-zh", name: "Cambridge",
 		source: dictionary.LanguageEnglish, target: dictionary.LanguageEnglish,
 		support: func(fromLang, toLang string) bool {
 			return fromLang == dictionary.LanguageEnglish && toLang == dictionary.LanguageEnglish
@@ -197,7 +196,7 @@ func TestControllerDefaultAdapterAndAutoQuery(t *testing.T) {
 	if st.AdapterID != en.ID() || st.PreviewAdapterID != en.ID() {
 		t.Fatalf("adapter = %q preview adapter = %q", st.AdapterID, st.PreviewAdapterID)
 	}
-	if st.Preview.Definitions[0].Meaning != "freedict-en meaning of apple" {
+	if st.Preview.Definitions[0].Meaning != "cambridge-en-zh meaning of apple" {
 		t.Fatalf("preview = %#v", st.Preview)
 	}
 	if !c.Dirty() || !st.CanSave || st.CanDelete {
@@ -231,7 +230,7 @@ func TestControllerPreviewSourceURL(t *testing.T) {
 	waitState(t, c, func(s State) bool {
 		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == en.ID()
 	})
-	if got := c.PreviewSourceURL(); got != "https://example.test/freedict-en/apple" {
+	if got := c.PreviewSourceURL(); got != "https://example.test/cambridge-en-zh/apple" {
 		t.Fatalf("source URL = %q", got)
 	}
 }

@@ -79,7 +79,7 @@ func (c *Controller) Save() (Entry, error) {
 	entry := Entry{
 		Term:        term,
 		Phonetic:    c.state.Preview.Phonetic,
-		AudioURL:    c.state.Preview.AudioURL,
+		AudioURL:    FallbackSpeechURL(term),
 		Definitions: append([]Definition(nil), c.state.Preview.Definitions...),
 		Examples:    append([]string(nil), c.state.Preview.Examples...),
 		AdapterID:   c.state.PreviewAdapterID,

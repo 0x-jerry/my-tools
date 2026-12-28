@@ -22,7 +22,6 @@ type Definition struct {
 type Result struct {
 	Term        string
 	Phonetic    string
-	AudioURL    string
 	Definitions []Definition
 	Examples    []string
 }
@@ -49,11 +48,10 @@ const (
 	maxExamples    = 50
 )
 
-func normalizeResult(term string, r Result) Result {
+func NormalizeResult(term string, r Result) Result {
 	out := Result{
 		Term:        strings.TrimSpace(term),
 		Phonetic:    strings.TrimSpace(r.Phonetic),
-		AudioURL:    normalizeAudioURL(r.AudioURL),
 		Definitions: make([]Definition, 0, len(r.Definitions)),
 		Examples:    make([]string, 0, len(r.Examples)),
 	}
@@ -86,9 +84,6 @@ func normalizeResult(term string, r Result) Result {
 			break
 		}
 	}
-	if out.AudioURL == "" {
-		out.AudioURL = FallbackSpeechURL(out.Term)
-	}
 	return out
 }
 
@@ -102,7 +97,7 @@ func speechURL(lang, text string) string {
 	return u.String()
 }
 
-// FallbackSpeechURL returns a system speech URL for terms without remote audio.
+// FallbackSpeechURL returns the system speech URL used to pronounce a term.
 func FallbackSpeechURL(term string) string {
 	term = strings.TrimSpace(term)
 	if term == "" {
@@ -112,14 +107,6 @@ func FallbackSpeechURL(term string) string {
 		return speechURL(chineseSpeechLanguage, term)
 	}
 	return speechURL(englishSpeechLanguage, term)
-}
-
-func normalizeAudioURL(raw string) string {
-	s := strings.TrimSpace(raw)
-	if strings.HasPrefix(s, "//") {
-		return "https:" + s
-	}
-	return s
 }
 
 // DetectLanguage returns the language tag of a term when it is apparent from the script.

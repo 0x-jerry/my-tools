@@ -20,9 +20,8 @@ func (s *Shell) sidebar() {
 	}
 	for _, def := range defs {
 		def := def
-		name, _, _ := localizedTool(def)
 		items = append(items, components.NavItemProps{
-			Label:    name,
+			Label:    def.Name(),
 			Icon:     toolIcon(def),
 			Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
 			OnClick:  func() { s.router.Push("/tools/" + def.ID) },

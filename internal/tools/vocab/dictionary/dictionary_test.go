@@ -4,166 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
-	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
-
-func fixture(t *testing.T, name string) []byte {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join("testdata", name))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
-
-func TestFreeDictionaryLookup(t *testing.T) {
-	fixtureBody := fixture(t, "freedict_en.json")
-	var sawUA, sawPath string
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sawUA = r.Header.Get("User-Agent")
-		sawPath = r.URL.Path
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(fixtureBody)
-	}))
-	defer srv.Close()
-
-	a := NewFreeDictionary(srv.Client())
-	a.baseURL = srv.URL
-	if got := a.SourceURL(" record "); got != srv.URL+"/api/v2/entries/en/record" {
-		t.Fatalf("SourceURL = %q", got)
-	}
-	if a.SourceURL("  ") != "" {
-		t.Fatal("empty term should have no source URL")
-	}
-	res, err := a.Lookup(context.Background(), " record ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if sawPath != "/api/v2/entries/en/record" {
-		t.Fatalf("path = %q", sawPath)
-	}
-	if !strings.Contains(sawUA, "MyTools") {
-		t.Fatalf("user agent = %q", sawUA)
-	}
-	if res.Term != "record" {
-		t.Fatalf("Term = %q", res.Term)
-	}
-	if res.Phonetic != "/ˈrekɔːd/" {
-		t.Fatalf("Phonetic = %q", res.Phonetic)
-	}
-	if res.AudioURL != "https://ssl.gstatic.com/audio/record.mp3" {
-		t.Fatalf("AudioURL = %q", res.AudioURL)
-	}
-	if len(res.Definitions) != 3 {
-		t.Fatalf("definitions = %#v", res.Definitions)
-	}
-	if res.Definitions[0].PartOfSpeech != "noun" || res.Definitions[0].Meaning != "a written account" {
-		t.Fatalf("first definition = %#v", res.Definitions[0])
-	}
-	if res.Definitions[1].Meaning != "the best achievement" || res.Definitions[2].PartOfSpeech != "verb" {
-		t.Fatalf("definitions = %#v", res.Definitions)
-	}
-	if len(res.Examples) != 2 || res.Examples[0] != "keep a record" || res.Examples[1] != "record the meeting" {
-		t.Fatalf("examples = %#v", res.Examples)
-	}
-	if a.ID() != "freedict-en" || a.Name() == "" || a.SourceLanguage() != LanguageEnglish || a.TargetLanguage() != LanguageEnglish {
-		t.Fatalf("metadata: %q %q %q->%q", a.ID(), a.Name(), a.SourceLanguage(), a.TargetLanguage())
-	}
-	if !a.Supports(LanguageEnglish, LanguageEnglish) || a.Supports(LanguageChinese, LanguageChinese) {
-		t.Fatal("Supports mismatch")
-	}
-	if DetectLanguage("record") != LanguageEnglish || DetectLanguage("龘") != LanguageChinese || DetectLanguage("a龘") != LanguageChinese || DetectLanguage("123") != "" {
-		t.Fatal("DetectLanguage mismatch")
-	}
-}
-
-func TestFreeDictionaryHTTPAndParseErrors(t *testing.T) {
-	cases := []struct {
-		name    string
-		handler http.HandlerFunc
-		wantErr error
-	}{
-		{
-			name: "404 not found",
-			handler: func(w http.ResponseWriter, r *http.Request) {
-				http.NotFound(w, r)
-			},
-			wantErr: ErrNotFound,
-		},
-		{
-			name: "500",
-			handler: func(w http.ResponseWriter, r *http.Request) {
-				http.Error(w, "boom", http.StatusInternalServerError)
-			},
-		},
-		{
-			name: "bad json",
-			handler: func(w http.ResponseWriter, r *http.Request) {
-				_, _ = io.WriteString(w, `{not json`)
-			},
-		},
-		{
-			name: "empty list",
-			handler: func(w http.ResponseWriter, r *http.Request) {
-				_, _ = io.WriteString(w, `[]`)
-			},
-			wantErr: ErrNotFound,
-		},
-		{
-			name: "too large",
-			handler: func(w http.ResponseWriter, r *http.Request) {
-				_, _ = w.Write([]byte(strings.Repeat("x", maxResponseBytes+10)))
-			},
-		},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			srv := httptest.NewServer(tc.handler)
-			defer srv.Close()
-			a := NewFreeDictionary(srv.Client())
-			a.baseURL = srv.URL
-			_, err := a.Lookup(context.Background(), "record")
-			if err == nil {
-				t.Fatal("expected error")
-			}
-			if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
-				t.Fatalf("err = %v, want %v", err, tc.wantErr)
-			}
-		})
-	}
-}
-
-func TestAdapterContextCancellation(t *testing.T) {
-	started := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		close(started)
-		<-r.Context().Done()
-	}))
-	defer srv.Close()
-	a := NewFreeDictionary(srv.Client())
-	a.baseURL = srv.URL
-	ctx, cancel := context.WithCancel(context.Background())
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := a.Lookup(ctx, "record")
-		errCh <- err
-	}()
-	<-started
-	cancel()
-	err := <-errCh
-	if err == nil {
-		t.Fatal("expected cancellation error")
-	}
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("err = %v, want context.Canceled", err)
-	}
-}
 
 func TestNormalizeResult(t *testing.T) {
 	defs := make([]Definition, 0, 70)
@@ -179,13 +22,12 @@ func TestNormalizeResult(t *testing.T) {
 		examples = append(examples, fmt.Sprintf("e%d", i))
 	}
 	examples = append([]string{" e0 ", "", "e0"}, examples...)
-	res := normalizeResult(" word ", Result{
+	res := NormalizeResult(" word ", Result{
 		Phonetic:    "  f ",
-		AudioURL:    "//cdn.example/a.mp3",
 		Definitions: defs,
 		Examples:    examples,
 	})
-	if res.Term != "word" || res.Phonetic != "f" || res.AudioURL != "https://cdn.example/a.mp3" {
+	if res.Term != "word" || res.Phonetic != "f" {
 		t.Fatalf("basic fields = %#v", res)
 	}
 	if len(res.Definitions) != maxDefinitions {
@@ -257,8 +99,8 @@ func (s *stubAdapter) SourceURL(term string) string {
 }
 
 func TestRegistry(t *testing.T) {
-	en := &stubAdapter{id: "en", name: "English", source: LanguageEnglish, target: LanguageEnglish, support: func(from, to string) bool {
-		return from == LanguageEnglish && to == LanguageEnglish
+	en := &stubAdapter{id: "en", name: "English", source: LanguageEnglish, target: LanguageChinese, support: func(from, to string) bool {
+		return from == LanguageEnglish && to == LanguageChinese
 	}}
 	zh := &stubAdapter{id: "zh", name: "Chinese", source: LanguageChinese, target: LanguageChinese, support: func(from, to string) bool {
 		return from == LanguageChinese && to == LanguageChinese
@@ -267,13 +109,13 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.DefaultFor(LanguageEnglish, LanguageEnglish); got != en {
-		t.Fatalf("DefaultFor en->en = %v", got)
+	if got := r.DefaultFor(LanguageEnglish, LanguageChinese); got != en {
+		t.Fatalf("DefaultFor en->zh = %v", got)
 	}
 	if got := r.DefaultFor(LanguageChinese, LanguageChinese); got != zh {
 		t.Fatalf("DefaultFor zh->zh = %v", got)
 	}
-	if got := r.DefaultFor(LanguageEnglish, LanguageChinese); got != en {
+	if got := r.DefaultFor(LanguageEnglish, LanguageEnglish); got != en {
 		t.Fatalf("DefaultFor fallback source = %v", got)
 	}
 	if got := r.DefaultFor("", ""); got != en {

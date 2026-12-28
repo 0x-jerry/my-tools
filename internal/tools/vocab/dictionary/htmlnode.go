@@ -6,9 +6,9 @@ import (
 	"golang.org/x/net/html"
 )
 
-func findElement(root *html.Node, match func(*html.Node) bool) *html.Node {
+func FindElement(root *html.Node, match func(*html.Node) bool) *html.Node {
 	var found *html.Node
-	walkElements(root, func(n *html.Node) {
+	WalkElements(root, func(n *html.Node) {
 		if found == nil && match(n) {
 			found = n
 		}
@@ -16,7 +16,7 @@ func findElement(root *html.Node, match func(*html.Node) bool) *html.Node {
 	return found
 }
 
-func walkElements(root *html.Node, fn func(*html.Node)) {
+func WalkElements(root *html.Node, fn func(*html.Node)) {
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
 		if n.Type == html.ElementNode {
@@ -29,7 +29,7 @@ func walkElements(root *html.Node, fn func(*html.Node)) {
 	walk(root)
 }
 
-func nodeText(n *html.Node) string {
+func NodeText(n *html.Node) string {
 	var b strings.Builder
 	var walk func(*html.Node)
 	walk = func(node *html.Node) {
@@ -54,7 +54,7 @@ func nodeText(n *html.Node) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-func hasClass(n *html.Node, class string) bool {
+func HasClass(n *html.Node, class string) bool {
 	for _, a := range n.Attr {
 		if a.Key != "class" {
 			continue
@@ -68,7 +68,7 @@ func hasClass(n *html.Node, class string) bool {
 	return false
 }
 
-func appendUnique[T comparable](items []T, item T) []T {
+func AppendUnique[T comparable](items []T, item T) []T {
 	for _, existing := range items {
 		if existing == item {
 			return items

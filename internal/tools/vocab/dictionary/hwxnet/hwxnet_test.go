@@ -1,13 +1,26 @@
-package dictionary
+package hwxnet
 
 import (
 	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"my-tools/internal/tools/vocab/dictionary"
 )
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
 
 func TestHwxnetLookup(t *testing.T) {
 	fixtureBody := fixture(t, "hwxnet_zh.html")
@@ -20,7 +33,7 @@ func TestHwxnetLookup(t *testing.T) {
 		_, _ = w.Write(fixtureBody)
 	}))
 	defer srv.Close()
-	a := NewHwxnetZH(srv.Client())
+	a := New(srv.Client())
 	a.baseURL = srv.URL
 	if got := a.SourceURL(" 酆 "); got != srv.URL+"/search.do?keyword=%E9%85%86" {
 		t.Fatalf("SourceURL = %q", got)
@@ -35,16 +48,13 @@ func TestHwxnetLookup(t *testing.T) {
 	if res.Term != "酆" || res.Phonetic != "fēng" {
 		t.Fatalf("result = %#v", res)
 	}
-	if res.AudioURL != "speech://zh-CN/%E9%85%86" {
-		t.Fatalf("audio = %q", res.AudioURL)
-	}
 	if len(res.Definitions) != 2 || res.Definitions[0].Meaning != "〔酆都（dū）城〕迷信传说指阴间。" || res.Definitions[1].Meaning != "姓。" {
 		t.Fatalf("definitions = %#v", res.Definitions)
 	}
 	if len(res.Examples) != 0 {
 		t.Fatalf("examples = %#v", res.Examples)
 	}
-	if a.ID() != "wiktionary-zh" || a.Name() != "在线新华字典" || a.SourceLanguage() != LanguageChinese || a.TargetLanguage() != LanguageChinese || !a.Supports(LanguageChinese, LanguageChinese) || a.Supports(LanguageEnglish, LanguageEnglish) {
+	if a.ID() != "wiktionary-zh" || a.Name() != "新华词典" || a.SourceLanguage() != dictionary.LanguageChinese || a.TargetLanguage() != dictionary.LanguageChinese || !a.Supports(dictionary.LanguageChinese, dictionary.LanguageChinese) || a.Supports(dictionary.LanguageEnglish, dictionary.LanguageEnglish) {
 		t.Fatalf("metadata/supports mismatch: %q %q %q->%q", a.ID(), a.Name(), a.SourceLanguage(), a.TargetLanguage())
 	}
 }
@@ -64,7 +74,7 @@ func TestHwxnetParseMultiplePronunciations(t *testing.T) {
   <p>◎ 声音，和谐成调的。</p>
 </div>
 </body></html>`
-	res, err := parseHwxnetHTML(page)
+	res, err := parseHTML(page)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +96,7 @@ func TestHwxnetErrors(t *testing.T) {
 		{
 			name:    "search results without entry",
 			body:    `<html><body><div class="div_title_f14">查询关键字为“无”的搜索结果</div></body></html>`,
-			wantErr: ErrNotFound,
+			wantErr: dictionary.ErrNotFound,
 		},
 		{
 			name: "entry without definitions",
@@ -105,7 +115,7 @@ func TestHwxnetErrors(t *testing.T) {
 				_, _ = w.Write([]byte(tc.body))
 			}))
 			defer srv.Close()
-			a := NewHwxnetZH(srv.Client())
+			a := New(srv.Client())
 			a.baseURL = srv.URL
 			_, err := a.Lookup(context.Background(), "龘")
 			if err == nil {
@@ -117,8 +127,8 @@ func TestHwxnetErrors(t *testing.T) {
 		})
 	}
 
-	a := NewHwxnetZH(nil)
-	if _, err := a.Lookup(context.Background(), "  "); !errors.Is(err, ErrNotFound) {
+	a := New(nil)
+	if _, err := a.Lookup(context.Background(), "  "); !errors.Is(err, dictionary.ErrNotFound) {
 		t.Fatalf("empty term err = %v", err)
 	}
 }

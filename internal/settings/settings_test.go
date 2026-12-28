@@ -267,7 +267,7 @@ func TestVocabSettingsDefaultsPersistenceAndValidation(t *testing.T) {
 	if ctrl.VocabTargetLanguage() != VocabTargetLanguageSystem {
 		t.Fatalf("default target language = %q", ctrl.VocabTargetLanguage())
 	}
-	if ids := ctrl.VocabDictionaries(); len(ids) != 2 || ids[0] != VocabDictionaryFreeDictionary || ids[1] != VocabDictionaryHwxnet {
+	if ids := ctrl.VocabDictionaries(); len(ids) != 2 || ids[0] != VocabDictionaryCambridge || ids[1] != VocabDictionaryHwxnet {
 		t.Fatalf("default dictionaries = %v", ids)
 	}
 	if err := ctrl.SetVocabTargetLanguage(VocabTargetLanguageChinese); err != nil {

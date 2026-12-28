@@ -58,6 +58,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 	}
 	attrs := []style.Attr{
 		style.Width(style.Fill),
+		style.MinWidth(0),
 		style.Height(height),
 		style.PaddingX(paddingX),
 		style.Gap(8),
@@ -81,13 +82,14 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		ui.Text(func() string { return selectedOptionLabel(options(), p.Value.Get(), p.Placeholder) }).Style(style.Of(
 			style.Grow(1),
 			style.MinWidth(0),
-			style.NoWrap(true),
+			style.SingleLine(true),
 			style.TextColor(style.Palette.Text),
 			style.When(func() bool { return len(options()) == 0 }, style.TextColor(style.Palette.TextMuted)),
 		))
 		ui.Icon(icons.ChevronDown).Style(style.Of(
 			style.Width(14),
 			style.Height(14),
+			style.NoShrink(true),
 			style.TextColor(style.Palette.TextMuted),
 			style.When(func() bool { return open.Get() }, style.Rotate(180)),
 		))
@@ -144,7 +146,9 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 			item.Children(func() {
 				ui.Text(opt.Label).Style(style.Of(
 					style.FontSize(theme.TextSize(12)),
-					style.NoWrap(true),
+					style.Grow(1),
+					style.MinWidth(0),
+					style.SingleLine(true),
 					style.TextColor(style.Palette.Text),
 					style.When(func() bool { return p.Value.Get() == opt.Value },
 						style.TextColor(style.Palette.Accent),
@@ -154,6 +158,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 					ui.Icon(icons.Check).Style(style.Of(
 						style.Width(13),
 						style.Height(13),
+						style.NoShrink(true),
 						style.TextColor(style.Palette.Accent),
 					))
 				})

@@ -161,8 +161,6 @@
   "vocabSummary": "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
   "vocabTagPronunciation": "读音",
   "vocabTagDefinitions": "释义",
-  "vocabTagExamples": "例句",
-  "vocabTagDictionaries": "多字典",
   "vocabCountFiltered": "{matched} / {total} 条词条",
   "@vocabCountFiltered": {
     "placeholders": {
@@ -250,7 +248,7 @@
   "audioSpeechUnsupported": "当前系统不支持语音朗读",
   "audioSpeechServiceMissing": "找不到 Windows 语音服务：{error}",
   "audioSpeechFailed": "语音朗读失败：{detail}",
-  "dictFreeDictionary": "Free Dictionary（英文）",
-  "dictHwxnet": "在线新华字典",
+  "dictCambridge": "剑桥词典",
+  "dictHwxnet": "新华词典",
   "mygo.colorName": "{color, select, red {红} orange {橙} yellow {黄} green {绿} teal {青} blue {蓝} indigo {靛} purple {紫} pink {粉} brown {棕} gray {灰} black {黑} other {{color}}}"
 }

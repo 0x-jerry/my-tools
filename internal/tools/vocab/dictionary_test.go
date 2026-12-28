@@ -21,7 +21,7 @@ func TestDictionaryRegistryOrder(t *testing.T) {
 	for _, a := range reg.All() {
 		ids = append(ids, a.ID())
 	}
-	want := []string{"freedict-en", "wiktionary-zh"}
+	want := []string{"cambridge-en-zh", "wiktionary-zh"}
 	if len(ids) != len(want) {
 		t.Fatalf("adapters = %v", ids)
 	}

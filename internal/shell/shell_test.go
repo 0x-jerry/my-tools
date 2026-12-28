@@ -80,8 +80,8 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 	var opened *fakeController
 	def := tool.Definition{
 		ID:      "fake",
-		Name:    "假工具",
-		Summary: "假工具说明",
+		Name:    func() string { return "假工具" },
+		Summary: func() string { return "假工具说明" },
 		Open: func(tool.Env) (tool.Controller, error) {
 			opens.Add(1)
 			opened = &fakeController{name: "假"}
@@ -133,8 +133,8 @@ func TestToolOpenFailureRetries(t *testing.T) {
 	var calls atomic.Int32
 	def := tool.Definition{
 		ID:      "flaky",
-		Name:    "不稳定工具",
-		Summary: "首次打开失败",
+		Name:    func() string { return "不稳定工具" },
+		Summary: func() string { return "首次打开失败" },
 		Open: func(tool.Env) (tool.Controller, error) {
 			if calls.Add(1) == 1 {
 				return nil, errors.New("数据库不可用")
@@ -164,8 +164,8 @@ func TestToolOpenFailureRetries(t *testing.T) {
 func TestUnknownRoutesAndNoView(t *testing.T) {
 	def := tool.Definition{
 		ID:      "noview",
-		Name:    "无界面工具",
-		Summary: "尚未实现页面",
+		Name:    func() string { return "无界面工具" },
+		Summary: func() string { return "尚未实现页面" },
 		Open: func(tool.Env) (tool.Controller, error) {
 			t.Error("no-view tool should not open")
 			return nil, nil
@@ -200,8 +200,8 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	var ctrl *fakeController
 	def := tool.Definition{
 		ID:      "dirty",
-		Name:    "脏工具",
-		Summary: "用于测试未保存确认",
+		Name:    func() string { return "脏工具" },
+		Summary: func() string { return "用于测试未保存确认" },
 		Open: func(tool.Env) (tool.Controller, error) {
 			ctrl = &fakeController{name: "脏"}
 			return ctrl, nil

@@ -76,8 +76,8 @@ func openVocabDB(t *testing.T) *sql.DB {
 func vocabTestTool(registry *dictionary.Registry) tool.Definition {
 	return tool.Definition{
 		ID:      "vocab",
-		Name:    "生词本",
-		Summary: "测试用生词本",
+		Name:    func() string { return "生词本" },
+		Summary: func() string { return "测试用生词本" },
 		Open: func(env tool.Env) (tool.Controller, error) {
 			db, err := env.DB(env.Ctx)
 			if err != nil {

@@ -21,7 +21,7 @@ type fetchResult struct {
 	cookies []*http.Cookie
 }
 
-func fetch(ctx context.Context, client *http.Client, target, accept string) ([]byte, error) {
+func Fetch(ctx context.Context, client *http.Client, target, accept string) ([]byte, error) {
 	res, err := fetchRequest(ctx, client, target, accept)
 	if err != nil {
 		return nil, err

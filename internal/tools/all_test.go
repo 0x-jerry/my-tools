@@ -12,7 +12,7 @@ func TestAllIncludesVocab(t *testing.T) {
 		t.Fatal(err)
 	}
 	defs := reg.List()
-	if len(defs) != 1 || defs[0].ID != "vocab" || defs[0].Name != "生词本" || defs[0].Summary == "" {
+	if len(defs) != 1 || defs[0].ID != "vocab" || defs[0].Name() != "生词本" || defs[0].Summary() == "" {
 		t.Fatalf("tools = %+v", defs)
 	}
 	if _, ok := reg.Lookup("vocab"); !ok {

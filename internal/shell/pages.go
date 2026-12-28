@@ -53,10 +53,13 @@ func (s *Shell) home() {
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
 		def := def
-		name, summary, tags := localizedTool(def)
+		var tags []string
+		if def.Tags != nil {
+			tags = def.Tags()
+		}
 		tools = append(tools, homeview.Tool{
-			Name:    name,
-			Summary: summary,
+			Name:    def.Name(),
+			Summary: def.Summary(),
 			Tags:    tags,
 			Icon:    toolIcon(def),
 			OnOpen:  func() { s.router.Push("/tools/" + def.ID) },
@@ -73,8 +76,7 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 		s.notFoundPage(m.ToolNotFoundTitle(), m.ToolNotFoundMessage())
 		return
 	}
-	name, _, _ := localizedTool(def)
-	r.Title(name)
+	r.Title(def.Name())
 	if _, ok := pageBuilders[id]; !ok {
 		s.noViewPage(def)
 		return
@@ -153,12 +155,11 @@ func (s *Shell) notFoundPage(title, message string) {
 
 func (s *Shell) noViewPage(def tool.Definition) {
 	m := components.Messages()
-	name, summary, _ := localizedTool(def)
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    toolIcon(def),
-			Title:   name,
-			Message: summary,
+			Title:   def.Name(),
+			Message: def.Summary(),
 		})
 		components.Alert(m.ToolNoView(), components.AlertInfo)
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
@@ -175,11 +176,10 @@ func (s *Shell) noViewPage(def tool.Definition) {
 
 func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func()) {
 	m := components.Messages()
-	name, _, _ := localizedTool(def)
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.InfoIcon(),
-			Title:   name,
+			Title:   def.Name(),
 			Message: m.ToolOpenFailed(message),
 		})
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
@@ -197,17 +197,4 @@ func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func())
 			components.Spacer()
 		})
 	})
-}
-
-func localizedTool(def tool.Definition) (string, string, []string) {
-	if def.ID == "vocab" {
-		m := components.Messages()
-		return m.VocabTitle(), m.VocabSummary(), []string{
-			m.VocabTagPronunciation(),
-			m.VocabTagDefinitions(),
-			m.VocabTagExamples(),
-			m.VocabTagDictionaries(),
-		}
-	}
-	return def.Name, def.Summary, def.Tags
 }

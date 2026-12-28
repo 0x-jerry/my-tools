@@ -14,7 +14,7 @@ type dictionaryToggle struct {
 
 func newDictionaryToggles(enabled []string) []dictionaryToggle {
 	ids := []string{
-		appsettings.VocabDictionaryFreeDictionary,
+		appsettings.VocabDictionaryCambridge,
 		appsettings.VocabDictionaryHwxnet,
 	}
 	toggles := make([]dictionaryToggle, 0, len(ids))
@@ -61,8 +61,8 @@ func sameStrings(a, b []string) bool {
 func dictionaryName(id string) string {
 	m := components.Messages()
 	switch id {
-	case appsettings.VocabDictionaryFreeDictionary:
-		return m.DictFreeDictionary()
+	case appsettings.VocabDictionaryCambridge:
+		return m.DictCambridge()
 	case appsettings.VocabDictionaryHwxnet:
 		return m.DictHwxnet()
 	}
@@ -72,9 +72,8 @@ func dictionaryName(id string) string {
 func dictionaryLanguages(id string) (string, string) {
 	m := components.Messages()
 	switch id {
-	case appsettings.VocabDictionaryFreeDictionary:
-		language := m.VocabTargetLanguageEnglish()
-		return language, language
+	case appsettings.VocabDictionaryCambridge:
+		return m.VocabTargetLanguageEnglish(), m.VocabTargetLanguageChinese()
 	case appsettings.VocabDictionaryHwxnet:
 		language := m.VocabTargetLanguageChinese()
 		return language, language

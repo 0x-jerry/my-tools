@@ -16,20 +16,13 @@ func (p *vocabPage) playAudio() {
 		p.sig.audioErr.Set(components.Messages().VocabAudioUnavailable())
 		return
 	}
-	primary := st.Preview.AudioURL
-	fallback := vocab.FallbackSpeechURL(st.Preview.Term)
-	if primary == "" {
-		primary = fallback
-	}
-	if primary == "" {
+	target := vocab.FallbackSpeechURL(st.Preview.Term)
+	if target == "" {
 		return
 	}
 	p.sig.audioErr.Set("")
 	go func() {
-		err := p.audio.Play(context.Background(), primary)
-		if err != nil && fallback != "" && fallback != primary {
-			err = p.audio.Play(context.Background(), fallback)
-		}
+		err := p.audio.Play(context.Background(), target)
 		if p.post == nil {
 			return
 		}

@@ -53,8 +53,8 @@ const (
 
 // Built-in vocabulary dictionary IDs shared with the vocabulary tool.
 const (
-	VocabDictionaryFreeDictionary = "freedict-en"
-	VocabDictionaryHwxnet         = "wiktionary-zh"
+	VocabDictionaryCambridge = "cambridge-en-zh"
+	VocabDictionaryHwxnet    = "wiktionary-zh"
 )
 
 // AccentColor is an optional custom accent color as #RRGGBB.
@@ -122,7 +122,7 @@ func DefaultPreferences() Preferences {
 }
 
 func defaultVocabDictionaries() []string {
-	return []string{VocabDictionaryFreeDictionary, VocabDictionaryHwxnet}
+	return []string{VocabDictionaryCambridge, VocabDictionaryHwxnet}
 }
 
 func (l Language) valid() bool {
@@ -150,7 +150,7 @@ func normalizeVocabDictionaries(ids []string) ([]string, bool) {
 }
 
 func validVocabDictionary(id string) bool {
-	return id == VocabDictionaryFreeDictionary || id == VocabDictionaryHwxnet
+	return id == VocabDictionaryCambridge || id == VocabDictionaryHwxnet
 }
 
 func (t Theme) valid() bool {

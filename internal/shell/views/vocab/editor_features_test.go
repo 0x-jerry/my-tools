@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components"
 	"my-tools/internal/tools/vocab"
 	"my-tools/internal/tools/vocab/dictionary"
 )
@@ -124,56 +125,39 @@ func TestVocabPageSaveHiddenEntryClearsFiltersAndPage(t *testing.T) {
 
 func TestVocabPageAudioPlaybackAndFailureDoesNotBlockSave(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN", lookup: func(_ context.Context, term string) (dictionary.Result, error) {
-		result := dictionary.Result{
+		return dictionary.Result{
 			Term:        term,
 			Phonetic:    "/" + term + "/",
 			Definitions: []dictionary.Definition{{PartOfSpeech: "noun", Meaning: "meaning of " + term}},
 			Examples:    []string{"example of " + term},
-		}
-		if term == "talk" {
-			result.AudioURL = "https://example.test/talk.mp3"
-			result.Phonetic = "/tɔːk/"
-		}
-		return result, nil
+		}, nil
 	}}
 	h := newVocabPageHarness(t, en)
 	if err := h.tt.Focus("词条输入框"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Type("talk")
-	waitUI(t, h.tt, "talk preview with audio", func() bool {
+	waitUI(t, h.tt, "talk preview", func() bool {
 		st := h.ctrl.State()
 		return st.PreviewStatus == vocab.PreviewSuccess &&
-			st.Preview.AudioURL == "https://example.test/talk.mp3" &&
+			h.tt.HasText("/talk/") &&
 			h.tt.HasText("播放 talk 发音")
 	})
 	if err := h.tt.Click("播放 talk 发音"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, h.tt, "first playback", func() bool {
+	waitUI(t, h.tt, "system speech playback", func() bool {
 		calls, urls := h.audio.snapshot()
-		return calls == 1 && len(urls) == 1 && urls[0] == "https://example.test/talk.mp3"
+		return calls == 1 && len(urls) == 1 && urls[0] == "speech://en-US/talk"
 	})
 
-	h.audio.setErrorFor("https://", errors.New("decode failed"))
-	if err := h.tt.Click("播放 talk 发音"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, h.tt, "remote failure falls back to system speech", func() bool {
-		calls, urls := h.audio.snapshot()
-		return calls == 3 && len(urls) == 3 &&
-			urls[1] == "https://example.test/talk.mp3" &&
-			urls[2] == "speech://en-US/talk" &&
-			!h.tt.HasText("播放失败：decode failed")
-	})
-
-	h.audio.setError(errors.New("decode failed"))
+	h.audio.setErrorFor("speech://", errors.New("speech failed"))
 	if err := h.tt.Click("播放 talk 发音"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, h.tt, "playback error shown", func() bool {
 		calls, _ := h.audio.snapshot()
-		return calls == 5 && h.tt.HasText("播放失败：decode failed")
+		return calls == 2 && h.tt.HasText("播放失败：speech failed")
 	})
 	if err := h.tt.Click("保存"); err != nil {
 		t.Fatal(err)
@@ -199,8 +183,34 @@ func TestVocabPageAudioPlaybackAndFailureDoesNotBlockSave(t *testing.T) {
 	if err := h.tt.Click("播放 silent 发音"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, h.tt, "silent falls back to system speech", func() bool {
+	waitUI(t, h.tt, "silent speech playback", func() bool {
 		calls, urls := h.audio.snapshot()
-		return calls == 6 && len(urls) == 6 && urls[5] == "speech://en-US/silent"
+		return calls == 3 && len(urls) == 3 && urls[2] == "speech://en-US/silent"
 	})
+}
+
+func TestVocabPageDictionarySourceRowFitsEditor(t *testing.T) {
+	components.SelectLanguage("en")
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	en := &fakeAdapter{id: "cambridge-en-zh", name: "Cambridge Dictionary"}
+	h := newVocabPageHarness(t, en)
+	waitUI(t, h.tt, "editor", func() bool { return h.tt.HasText("Look up again") })
+	save, ok := h.tt.AccessNamed("Save")
+	if !ok {
+		t.Fatal("save button not found")
+	}
+	button, ok := h.tt.AccessNamed("Look up again")
+	if !ok {
+		t.Fatal("requery button not found")
+	}
+	source, ok := h.tt.AccessNamed("Choose dictionary source")
+	if !ok {
+		t.Fatal("dictionary source select not found")
+	}
+	if button.UnclippedBounds.X+button.UnclippedBounds.W > save.UnclippedBounds.X+save.UnclippedBounds.W {
+		t.Fatalf("requery button overflows editor: button=%+v save=%+v", button.UnclippedBounds, save.UnclippedBounds)
+	}
+	if source.UnclippedBounds.X+source.UnclippedBounds.W > button.UnclippedBounds.X {
+		t.Fatalf("source select overlaps requery button: source=%+v button=%+v", source.UnclippedBounds, button.UnclippedBounds)
+	}
 }

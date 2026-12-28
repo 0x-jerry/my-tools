@@ -74,16 +74,16 @@ internal/shell/views/<tool>/     per-tool views and page tests built only from c
 
 ## Dictionary adapters
 
-`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
+`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Each adapter lives in its own subpackage under `internal/tools/vocab/dictionary/`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
 
-- `freedict-en`: `dictionaryapi.dev` English words.
-- `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
+- `cambridge-en-zh`: display name `剑桥词典`, parses `dictionary.cambridge.org` English-Chinese HTML.
+- `wiktionary-zh`: display name `新华词典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
 
 The preview source badge has a trailing external-link button that opens the adapter's `SourceURL` for the previewed term in the default browser.
 
-`DefaultFor(fromLang, toLang)` prefers an adapter whose `Supports` matches the pair, then one with the same source language, otherwise the first registered adapter. The vocabulary controller only queries adapters from the enabled dictionaries setting and prefers the configured target language when auto-selecting an adapter; the target language defaults to `system`. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `normalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
+`DefaultFor(fromLang, toLang)` prefers an adapter whose `Supports` matches the pair, then one with the same source language, otherwise the first registered adapter. The vocabulary controller only queries adapters from the enabled dictionaries setting and prefers the configured target language when auto-selecting an adapter; the target language defaults to `system`. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `NormalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
 
-Audio: HTTP/HTTPS URLs are downloaded (5 MiB cap), decoded with `mygo/audio/mp3`, and played via `mygo/audio`. `speech://<lang>/<text>` is spoken through Windows SAPI via PowerShell `System.Speech.Synthesis.SpeechSynthesizer`. `FallbackSpeechURL(term)` picks `zh-CN` for Han and `en-US` otherwise; `normalizeResult` fills it when no remote audio exists. The vocab page always shows a pronounce button, tries primary audio, then falls back to system speech if missing or playback fails; only shows an error if both fail.
+Audio: HTTP/HTTPS URLs are downloaded (5 MiB cap), decoded with `mygo/audio/mp3`, and played via `mygo/audio`. `speech://<lang>/<text>` is spoken through Windows SAPI via PowerShell `System.Speech.Synthesis.SpeechSynthesizer`. `FallbackSpeechURL(term)` picks `zh-CN` for Han and `en-US` otherwise. Dictionary results carry no audio URL; the vocab page always shows a pronounce button and speaks the term through `FallbackSpeechURL`.
 
 No lookup cache; offline is not guaranteed. Saved audio URLs may be protocol-relative (`//` normalized to `https:`).
 
@@ -102,7 +102,7 @@ The Chromium native messaging host name is `app.mytools.desktop`. `internal/nati
 ## Adding a tool
 
 1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers).
-2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, Name, Summary, Tags, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
+2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, localized `Name func() string`, `Summary func() string`, `Tags func() []string`, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
 3. Add migrations under `internal/data/migrations/`.
 4. Add the definition to `internal/tools/all.go` (controls home/sidebar order).
 5. Add views under `internal/shell/views/<id>/` using only `internal/components`; builders receive controller, `ConfirmFunc`, and `tool.AudioPlayer`.

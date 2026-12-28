@@ -97,7 +97,7 @@ func layoutStyle(t *ui.Theme, l Layout, horizontal bool) style.Attr {
 			attrs = append(attrs, style.Justify(style.SpaceBetween))
 		}
 	}
-	return style.Of(append([]style.Attr{style.MinHeight(0)}, attrs...)...)
+	return style.Of(append([]style.Attr{style.MinHeight(0), style.MinWidth(0)}, attrs...)...)
 }
 
 // Screen is the full-window background container.

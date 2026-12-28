@@ -1786,30 +1786,6 @@ func (msgs Messages) VocabTagDefinitions() string {
 	return Catalog.Format(msgs.locale, "vocabTagDefinitions", nil)
 }
 
-// VocabTagExamples says "例句"
-// in the language the app shows.
-func VocabTagExamples() string {
-	return Catalog.Say("vocabTagExamples", nil)
-}
-
-// VocabTagExamples says "例句"
-// in the language of msgs.
-func (msgs Messages) VocabTagExamples() string {
-	return Catalog.Format(msgs.locale, "vocabTagExamples", nil)
-}
-
-// VocabTagDictionaries says "多字典"
-// in the language the app shows.
-func VocabTagDictionaries() string {
-	return Catalog.Say("vocabTagDictionaries", nil)
-}
-
-// VocabTagDictionaries says "多字典"
-// in the language of msgs.
-func (msgs Messages) VocabTagDictionaries() string {
-	return Catalog.Format(msgs.locale, "vocabTagDictionaries", nil)
-}
-
 // VocabCountFiltered says "{matched} / {total} 条词条"
 // in the language the app shows.
 func VocabCountFiltered(matched int, total int) string {
@@ -2626,25 +2602,25 @@ func (msgs Messages) AudioSpeechFailed(detail string) string {
 	return Catalog.Format(msgs.locale, "audioSpeechFailed", map[string]any{"detail": detail})
 }
 
-// DictFreeDictionary says "Free Dictionary（英文）"
+// DictCambridge says "剑桥词典"
 // in the language the app shows.
-func DictFreeDictionary() string {
-	return Catalog.Say("dictFreeDictionary", nil)
+func DictCambridge() string {
+	return Catalog.Say("dictCambridge", nil)
 }
 
-// DictFreeDictionary says "Free Dictionary（英文）"
+// DictCambridge says "剑桥词典"
 // in the language of msgs.
-func (msgs Messages) DictFreeDictionary() string {
-	return Catalog.Format(msgs.locale, "dictFreeDictionary", nil)
+func (msgs Messages) DictCambridge() string {
+	return Catalog.Format(msgs.locale, "dictCambridge", nil)
 }
 
-// DictHwxnet says "在线新华字典"
+// DictHwxnet says "新华词典"
 // in the language the app shows.
 func DictHwxnet() string {
 	return Catalog.Say("dictHwxnet", nil)
 }
 
-// DictHwxnet says "在线新华字典"
+// DictHwxnet says "新华词典"
 // in the language of msgs.
 func (msgs Messages) DictHwxnet() string {
 	return Catalog.Format(msgs.locale, "dictHwxnet", nil)

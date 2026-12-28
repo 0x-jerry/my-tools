@@ -168,7 +168,6 @@ func resultFromEntry(e Entry) dictionary.Result {
 	return dictionary.Result{
 		Term:        e.Term,
 		Phonetic:    e.Phonetic,
-		AudioURL:    e.AudioURL,
 		Definitions: append([]dictionary.Definition(nil), e.Definitions...),
 		Examples:    append([]string(nil), e.Examples...),
 	}
@@ -219,7 +218,6 @@ func stringsEqual(a, b []string) bool {
 func resultMatchesEntry(r dictionary.Result, adapterID string, e Entry, term string) bool {
 	return strings.TrimSpace(r.Term) == term &&
 		strings.TrimSpace(r.Phonetic) == strings.TrimSpace(e.Phonetic) &&
-		strings.TrimSpace(r.AudioURL) == strings.TrimSpace(e.AudioURL) &&
 		adapterID == e.AdapterID &&
 		definitionsEqual(r.Definitions, e.Definitions) &&
 		stringsEqual(r.Examples, e.Examples)

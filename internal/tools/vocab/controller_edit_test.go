@@ -255,7 +255,7 @@ func TestControllerDirtyTransitionsAndWatchCleanup(t *testing.T) {
 		t.Fatalf("changed requery not dirty/saveable: %#v dirty=%v", st, c.Dirty())
 	}
 	c.CancelEdit()
-	if c.Dirty() || c.State().Preview.Definitions[0].Meaning != "freedict-en meaning of apple" {
+	if c.Dirty() || c.State().Preview.Definitions[0].Meaning != "cambridge-en-zh meaning of apple" {
 		t.Fatalf("cancel after requery = %#v", c.State())
 	}
 

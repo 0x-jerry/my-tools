@@ -61,13 +61,13 @@ func TestStoreCRUDAndJSONRoundTrip(t *testing.T) {
 			{PartOfSpeech: "", Meaning: " "},
 		},
 		Examples:  []string{" an apple ", "an apple", " "},
-		AdapterID: " freedict-en ",
+		AdapterID: " cambridge-en-zh ",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if first.ID == 0 || first.Term != "apple" || first.Phonetic != "/ˈæpəl/" ||
-		first.AudioURL != "https://example.test/apple.mp3" || first.AdapterID != "freedict-en" {
+		first.AudioURL != "https://example.test/apple.mp3" || first.AdapterID != "cambridge-en-zh" {
 		t.Fatalf("created = %#v", first)
 	}
 	if len(first.Definitions) != 1 || first.Definitions[0].Meaning != "a fruit" {
@@ -89,7 +89,7 @@ func TestStoreCRUDAndJSONRoundTrip(t *testing.T) {
 	}
 
 	store.now = func() time.Time { return now.Add(2 * time.Hour) }
-	second, err := store.Create(ctx, sampleEntry("banana", "freedict-en"))
+	second, err := store.Create(ctx, sampleEntry("banana", "cambridge-en-zh"))
 	if err != nil {
 		t.Fatal(err)
 	}

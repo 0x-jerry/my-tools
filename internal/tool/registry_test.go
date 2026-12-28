@@ -20,17 +20,19 @@ func TestNewRegistryValidation(t *testing.T) {
 		name string
 		def  Definition
 	}{
-		{"bad id", Definition{ID: "Bad_ID", Name: "x", Summary: "s", Open: okOpen}},
-		{"empty name", Definition{ID: "ok", Summary: "s", Open: okOpen}},
-		{"empty summary", Definition{ID: "ok", Name: "x", Open: okOpen}},
-		{"nil open", Definition{ID: "ok", Name: "x", Summary: "s"}},
+		{"bad id", Definition{ID: "Bad_ID", Name: func() string { return "x" }, Summary: func() string { return "s" }, Open: okOpen}},
+		{"nil name", Definition{ID: "ok", Summary: func() string { return "s" }, Open: okOpen}},
+		{"empty name", Definition{ID: "ok", Name: func() string { return "" }, Summary: func() string { return "s" }, Open: okOpen}},
+		{"nil summary", Definition{ID: "ok", Name: func() string { return "x" }, Open: okOpen}},
+		{"empty summary", Definition{ID: "ok", Name: func() string { return "x" }, Summary: func() string { return "" }, Open: okOpen}},
+		{"nil open", Definition{ID: "ok", Name: func() string { return "x" }, Summary: func() string { return "s" }}},
 	}
 	for _, tc := range cases {
 		if _, err := NewRegistry(tc.def); err == nil {
 			t.Errorf("%s: expected error", tc.name)
 		}
 	}
-	def := Definition{ID: "ok", Name: "x", Summary: "s", Open: okOpen}
+	def := Definition{ID: "ok", Name: func() string { return "x" }, Summary: func() string { return "s" }, Open: okOpen}
 	if _, err := NewRegistry(def, def); err == nil {
 		t.Fatal("duplicate accepted")
 	}
@@ -39,11 +41,11 @@ func TestNewRegistryValidation(t *testing.T) {
 func TestRegistryListLookupDoNotOpen(t *testing.T) {
 	var opens atomic.Int32
 	defs := []Definition{
-		{ID: "a", Name: "A", Summary: "first", Open: func(Env) (Controller, error) {
+		{ID: "a", Name: func() string { return "A" }, Summary: func() string { return "first" }, Open: func(Env) (Controller, error) {
 			opens.Add(1)
 			return &fakeController{}, nil
 		}},
-		{ID: "b", Name: "B", Summary: "second", Open: func(Env) (Controller, error) {
+		{ID: "b", Name: func() string { return "B" }, Summary: func() string { return "second" }, Open: func(Env) (Controller, error) {
 			opens.Add(1)
 			return &fakeController{}, nil
 		}},
@@ -56,8 +58,8 @@ func TestRegistryListLookupDoNotOpen(t *testing.T) {
 	if len(list) != 2 || list[0].ID != "a" || list[1].ID != "b" {
 		t.Fatalf("list = %#v", list)
 	}
-	list[0].Name = "changed"
-	if r.List()[0].Name != "A" {
+	list[0].Name = func() string { return "changed" }
+	if r.List()[0].Name() != "A" {
 		t.Fatal("List did not return a copy")
 	}
 	if _, ok := r.Lookup("b"); !ok {
@@ -72,7 +74,7 @@ func TestRegistryOpenCachesSuccessAndRetriesFailure(t *testing.T) {
 	var opens atomic.Int32
 	fail := true
 	def := Definition{
-		ID: "tool", Name: "Tool", Summary: "sum",
+		ID: "tool", Name: func() string { return "Tool" }, Summary: func() string { return "sum" },
 		Open: func(env Env) (Controller, error) {
 			n := opens.Add(1)
 			if env.Ctx == nil {
@@ -123,7 +125,7 @@ func TestRegistryConcurrentOpenRunsOnce(t *testing.T) {
 	release := make(chan struct{})
 	entered := make(chan struct{}, 1)
 	def := Definition{
-		ID: "slow", Name: "Slow", Summary: "sum",
+		ID: "slow", Name: func() string { return "Slow" }, Summary: func() string { return "sum" },
 		Open: func(Env) (Controller, error) {
 			opens.Add(1)
 			entered <- struct{}{}

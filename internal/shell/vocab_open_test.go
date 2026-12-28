@@ -79,8 +79,8 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 	var dirty *fakeController
 	dirtyDef := tool.Definition{
 		ID:      "dirty",
-		Name:    "脏工具",
-		Summary: "当前页面有未保存修改",
+		Name:    func() string { return "脏工具" },
+		Summary: func() string { return "当前页面有未保存修改" },
 		Open: func(tool.Env) (tool.Controller, error) {
 			dirty = &fakeController{name: "脏"}
 			return dirty, nil
