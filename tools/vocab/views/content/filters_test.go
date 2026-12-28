@@ -70,7 +70,7 @@ func TestVocabPagePaginationAndPageSize(t *testing.T) {
 	}, en)
 
 	waitUI(t, h.tt, "30 seeded entries", func() bool {
-		return len(h.ctrl.State().Entries) == 30 && h.tt.HasText("第 1-10 条，共 30 条")
+		return len(h.ctrl.State().Entries) == 10 && h.ctrl.State().Matched == 30 && h.tt.HasText("第 1-10 条，共 30 条")
 	})
 	initialSelected := h.ctrl.State().SelectedID
 	if !h.tt.HasText("第 1 页") || !h.tt.HasText("第 3 页") || !h.tt.HasText("30 条词条") {
@@ -110,7 +110,7 @@ func TestVocabPagePaginationAndPageSize(t *testing.T) {
 	h.tt.Type("word1")
 	waitUI(t, h.tt, "search resets page", func() bool {
 		st := h.ctrl.State()
-		return st.Query == "word1" && len(st.Entries) == 10 &&
+		return st.Query == "word1" && len(st.Entries) == 10 && st.Matched == 10 &&
 			h.tt.HasText("第 1-10 条，共 10 条") && h.tt.HasText("10 / 30 条词条")
 	})
 	if got := h.ctrl.State().SelectedID; got != initialSelected {

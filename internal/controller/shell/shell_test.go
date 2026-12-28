@@ -15,11 +15,17 @@ import (
 )
 
 type fakeController struct {
-	dirty atomic.Bool
-	name  string
+	dirty  atomic.Bool
+	name   string
+	closed atomic.Int32
 }
 
 func (c *fakeController) Dirty() bool { return c.dirty.Load() }
+
+func (c *fakeController) Close() error {
+	c.closed.Add(1)
+	return nil
+}
 
 func fakeViewBuilder(text string, state func(*fakeController)) func(tool.Controller, tool.Host) (func(), bool) {
 	return func(ctrl tool.Controller, _ tool.Host) (func(), bool) {
@@ -93,24 +99,31 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 	if opens.Load() != 1 {
 		t.Fatalf("opens = %d", opens.Load())
 	}
+	first := opened
 	if err := tt.Click("首页"); err != nil {
 		t.Fatal(err)
+	}
+	for range 5 {
+		tt.Frame()
 	}
 	if !tt.HasText("选择下面的工具开始使用。") {
 		t.Fatalf("did not return home: %v", tt.Texts())
 	}
+	if opens.Load() != 1 || opened.closed.Load() != 1 {
+		t.Fatalf("leaving page did not unload clean tool: opens=%d closed=%d", opens.Load(), opened.closed.Load())
+	}
+	if _, ok := s.registry.Loaded("fake"); ok {
+		t.Fatal("registry cached clean tool after leaving page")
+	}
 	if err := tt.Click("假工具"); err != nil {
-		t.Fatalf("sidebar click: %v", err)
+		t.Fatal(err)
 	}
-	if !tt.HasText("假工具页面") {
-		t.Fatalf("sidebar did not open tool: %v", tt.Texts())
-	}
-	if opens.Load() != 1 {
-		t.Fatalf("cached tool opened again: %d", opens.Load())
+	if opens.Load() != 2 {
+		t.Fatalf("re-entering tool did not reopen controller: %d", opens.Load())
 	}
 	got, ok := s.registry.Loaded("fake")
-	if !ok || got != opened {
-		t.Fatal("registry did not cache opened controller")
+	if !ok || got == first {
+		t.Fatal("registry did not open a fresh controller")
 	}
 }
 

@@ -39,8 +39,12 @@ func (w *fakeWindow) Hide() {
 }
 func (w *fakeWindow) Focus() {}
 func (w *fakeWindow) Close() {
+	w.Destroy()
+}
+func (w *fakeWindow) Destroy() {
 	w.mu.Lock()
 	w.closed = true
+	w.visible = false
 	w.mu.Unlock()
 }
 func (w *fakeWindow) Invalidate() {
@@ -84,6 +88,7 @@ type fakePlatform struct {
 	registered          map[string]func()
 	unregistered        []string
 	registerCalls       int
+	windowCreates       int
 }
 
 func newFakePlatform() *fakePlatform {
@@ -131,6 +136,7 @@ func (p *fakePlatform) UnregisterShortcut(acc string) {
 	p.unregistered = append(p.unregistered, acc)
 }
 func (p *fakePlatform) NewWindow(func()) Window {
+	p.windowCreates++
 	p.win = &fakeWindow{}
 	return p.win
 }

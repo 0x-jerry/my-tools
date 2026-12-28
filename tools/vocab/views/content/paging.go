@@ -2,8 +2,6 @@ package content
 
 import (
 	"strconv"
-
-	"my-tools/tools/vocab/controller"
 )
 
 func parsePageSize(raw string) int {
@@ -14,15 +12,20 @@ func parsePageSize(raw string) int {
 	return n
 }
 
-func (p *vocabPage) pageSizeValue() int {
-	return parsePageSize(p.sig.pageSize.Get())
+func (p *vocabPage) totalPages() int {
+	st := p.sig.snap.Get()
+	return pageCount(st.Matched, st.PageSize)
 }
 
-func (p *vocabPage) pageSizePeek() int {
-	return parsePageSize(p.sig.pageSize.Peek())
+func (p *vocabPage) totalPagesPeek() int {
+	st := p.sig.snap.Peek()
+	return pageCount(st.Matched, st.PageSize)
 }
 
 func pageCount(total, size int) int {
+	if size <= 0 {
+		size = 10
+	}
 	pages := (total + size - 1) / size
 	if pages < 1 {
 		return 1
@@ -30,68 +33,18 @@ func pageCount(total, size int) int {
 	return pages
 }
 
-func (p *vocabPage) totalPages() int {
-	return pageCount(len(p.sig.entries.Get()), p.pageSizeValue())
-}
-
-func (p *vocabPage) totalPagesPeek() int {
-	return pageCount(len(p.sig.entries.Peek()), p.pageSizePeek())
-}
-
-func (p *vocabPage) currentPage() int {
-	page := p.sig.page.Get()
-	if page < 1 {
-		return 1
-	}
-	if max := p.totalPages(); page > max {
-		return max
-	}
-	return page
-}
-
-func (p *vocabPage) clampPage() {
-	page := max(p.sig.page.Peek(), 1)
-	if max := p.totalPagesPeek(); page > max {
-		page = max
-	}
-	if page != p.sig.page.Peek() {
-		p.sig.page.Set(page)
-	}
-}
-
-func (p *vocabPage) slicePage() []controller.Entry {
-	items := p.sig.entries.Get()
-	size := p.pageSizeValue()
-	page := p.currentPage()
-	start := (page - 1) * size
-	if start >= len(items) {
-		return nil
-	}
-	end := min(start+size, len(items))
-	return items[start:end]
-}
-
-func pageEqual(a, b []controller.Entry) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i].ID != b[i].ID || a[i].Term != b[i].Term ||
-			a[i].Phonetic != b[i].Phonetic || !a[i].UpdatedAt.Equal(b[i].UpdatedAt) {
-			return false
-		}
-	}
-	return true
-}
-
 func (p *vocabPage) pageSummary() string {
 	m := toolMessages()
-	total := len(p.sig.entries.Get())
-	if total == 0 {
+	st := p.sig.snap.Get()
+	if st.Matched == 0 {
 		return m.VocabPageSummaryEmpty()
 	}
-	size := p.pageSizeValue()
-	start := (p.currentPage()-1)*size + 1
-	end := min(start+size-1, total)
-	return m.VocabPageSummary(start, end, total)
+	size := st.PageSize
+	if size <= 0 {
+		size = 10
+	}
+	page := max(st.Page, 1)
+	start := (page-1)*size + 1
+	end := min(start+size-1, st.Matched)
+	return m.VocabPageSummary(start, end, st.Matched)
 }

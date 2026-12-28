@@ -12,7 +12,10 @@ import (
 	"my-tools/tools/vocab/locales"
 )
 
-const defaultDebounce = 300 * time.Millisecond
+const (
+	defaultDebounce = 300 * time.Millisecond
+	defaultPageSize = 10
+)
 
 // Controller owns the vocabulary page state and all lookup/persistence
 // decisions. It has no UI types.
@@ -25,6 +28,8 @@ type Controller struct {
 	close    func()
 
 	mu            sync.Mutex
+	page          int
+	pageSize      int
 	state         State
 	baseline      *Entry
 	adapterManual bool
@@ -51,10 +56,6 @@ func NewController(ctx context.Context, store *Store, registry *dictionary.Regis
 	if registry == nil {
 		return nil, errors.New("vocab: nil dictionary registry")
 	}
-	entries, err := store.List(ctx, "")
-	if err != nil {
-		return nil, err
-	}
 	options := make([]AdapterOption, 0, len(registry.All()))
 	for _, a := range registry.All() {
 		options = append(options, AdapterOption{ID: a.ID(), Name: a.Name()})
@@ -69,18 +70,27 @@ func NewController(ctx context.Context, store *Store, registry *dictionary.Regis
 		ctx:      ctx,
 		now:      time.Now,
 		debounce: defaultDebounce,
+		page:     1,
+		pageSize: defaultPageSize,
 		watchers: make(map[int]func()),
 	}
 	c.state = State{
-		Entries:       entries,
-		AllEntries:    entries,
-		Dates:         collectDates(entries),
 		Adapters:      options,
 		AdapterID:     defaultID,
+		Page:          1,
+		PageSize:      defaultPageSize,
 		PreviewStatus: PreviewIdle,
 	}
-	if len(entries) > 0 {
-		c.applyEntryLocked(entries[0])
+	if err := c.loadListLocked(); err != nil {
+		return nil, err
+	}
+	if len(c.state.Entries) > 0 {
+		e, err := store.Get(ctx, c.state.Entries[0].ID)
+		if err != nil {
+			return nil, err
+		}
+		c.applyEntryLocked(e)
+		c.refreshNeighborsLocked()
 	}
 	c.refreshDerivedLocked()
 	return c, nil
@@ -99,6 +109,9 @@ func (c *Controller) Close() error {
 	c.mu.Lock()
 	closeFn := c.close
 	c.close = nil
+	c.cancelPendingLocked()
+	c.state = State{}
+	c.baseline = nil
 	c.mu.Unlock()
 	if closeFn != nil {
 		closeFn()
@@ -224,53 +237,11 @@ func (c *Controller) cancelPendingLocked() {
 func (c *Controller) SetQuery(query string) {
 	c.mu.Lock()
 	c.state.Query = query
+	c.page = 1
 	c.reloadEntriesLocked()
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()
-}
-
-// SetDate filters entries by their local creation date, or clears the filter
-// when date is empty.
-func (c *Controller) SetDate(date string) {
-	if date != "" && !validDateKey(date) {
-		return
-	}
-	c.mu.Lock()
-	c.state.Date = date
-	c.reloadEntriesLocked()
-	c.refreshDerivedLocked()
-	c.mu.Unlock()
-	c.fire()
-}
-
-func (c *Controller) reloadEntriesLocked() bool {
-	all, filtered, dates, err := c.loadEntriesLocked()
-	if err != nil {
-		c.state.Message = locales.VocabLoadFailed(err.Error())
-		return false
-	}
-	c.state.AllEntries = all
-	c.state.Entries = filtered
-	c.state.Dates = dates
-	return true
-}
-
-func (c *Controller) loadEntriesLocked() (all, filtered []Entry, dates []string, err error) {
-	all, err = c.store.List(c.ctx, "")
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	matched := all
-	if q := strings.TrimSpace(c.state.Query); q != "" {
-		matched, err = c.store.List(c.ctx, q)
-		if err != nil {
-			return nil, nil, nil, err
-		}
-	}
-	filtered = filterEntries(matched, c.state.Date)
-	dates = collectDates(all)
-	return all, filtered, dates, nil
 }
 
 // NewDraft clears the editor for a new entry.
@@ -297,6 +268,7 @@ func (c *Controller) BeginDraft(raw string) {
 	c.state.PreviewError = ""
 	c.state.Message = ""
 	c.startForCurrentLocked(c.debounce)
+	c.refreshNeighborsLocked()
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()
@@ -331,6 +303,7 @@ func (c *Controller) CancelEdit() {
 	}
 	c.state.PreviewError = ""
 	c.state.Message = ""
+	c.refreshNeighborsLocked()
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()

@@ -116,17 +116,22 @@ func main() {
 		if dataService != nil {
 			appShell.SetDataService(dataService)
 		}
-		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:          "My Tools",
-			Width:          1200,
-			Height:         820,
-			MinWidth:       1200,
-			MinHeight:      700,
-			StateKey:       "main",
-			TitleBarStyle:  mygo.TitleBarHidden,
-			TitleBarHeight: 40,
-			Content:        ui.View(appShell.View()),
-		})
+		newMainWindow := func(hidden bool) *mygo.Window {
+			return mygo.NewWindow(mygo.WindowOptions{
+				Title:          "My Tools",
+				Width:          1200,
+				Height:         820,
+				MinWidth:       1200,
+				MinHeight:      700,
+				StateKey:       "main",
+				TitleBarStyle:  mygo.TitleBarHidden,
+				TitleBarHeight: 40,
+				Hidden:         hidden,
+				Content:        ui.View(appShell.View()),
+			})
+		}
+		appShell.SetWindowFactory(func() *mygo.Window { return newMainWindow(true) })
+		win := newMainWindow(false)
 		appShell.AttachWindow(win)
 		if err := mygo.App.RegisterURLScheme("mytools"); err != nil {
 			log.Printf("register URL scheme: %v", err)

@@ -3,6 +3,7 @@ package audio
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -85,5 +86,64 @@ func TestPlayHTTPStatusError(t *testing.T) {
 	p := NewPlayer()
 	if err := p.Play(context.Background(), srv.URL+"/missing.mp3"); err == nil || !strings.Contains(err.Error(), "HTTP 404") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+type fakeClip struct {
+	plays, stops, closes int
+	off                  int
+	end                  func()
+}
+
+func (f *fakeClip) Play() { f.plays++ }
+func (f *fakeClip) Stop() { f.stops++ }
+func (f *fakeClip) Close() {
+	f.closes++
+}
+func (f *fakeClip) OnEnd(fn func()) func() {
+	f.end = fn
+	return func() { f.off++ }
+}
+
+func TestPlayHTTPStreamClosesClipOnEndAndReplacement(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("audio"))
+	}))
+	defer srv.Close()
+	var clips []*fakeClip
+	p := &Player{
+		client: srv.Client(),
+		openClip: func(io.ReadSeeker) (clipPlayer, error) {
+			clip := &fakeClip{}
+			clips = append(clips, clip)
+			return clip, nil
+		},
+	}
+	if err := p.Play(context.Background(), srv.URL+"/one"); err != nil {
+		t.Fatal(err)
+	}
+	if len(clips) != 1 || clips[0].plays != 1 {
+		t.Fatalf("first clip = %+v", clips)
+	}
+	if err := p.Play(context.Background(), srv.URL+"/two"); err != nil {
+		t.Fatal(err)
+	}
+	first, second := clips[0], clips[1]
+	if first.stops != 1 || first.closes != 1 || first.off != 1 || second.plays != 1 {
+		t.Fatalf("replacement first=%+v second=%+v", first, second)
+	}
+	second.end()
+	if second.closes != 1 {
+		t.Fatalf("ended clip not closed: %+v", second)
+	}
+	if err := p.Play(context.Background(), srv.URL+"/three"); err != nil {
+		t.Fatal(err)
+	}
+	third := clips[2]
+	if err := p.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if third.stops != 1 || third.closes != 1 {
+		t.Fatalf("close left clip: %+v", third)
 	}
 }

@@ -25,19 +25,46 @@ const maxAudioBytes = 5 << 20
 
 type speechRunner func(ctx context.Context, lang, text string) error
 
+type clipPlayer interface {
+	Play()
+	Stop()
+	Close()
+	OnEnd(func()) func()
+}
+
+type clipOpener func(io.ReadSeeker) (clipPlayer, error)
+
 // Player plays remote pronunciation clips and local Windows speech.
 type Player struct {
 	client *http.Client
 
 	mu           sync.Mutex
-	current      *mygoaudio.Player
+	current      clipPlayer
+	currentOff   func()
+	openClip     clipOpener
 	speechCancel context.CancelFunc
 	speechSeq    uint64
 	runSpeech    speechRunner
 }
 
 func NewPlayer() *Player {
-	return &Player{client: &http.Client{Timeout: 10 * time.Second}}
+	return &Player{client: &http.Client{Timeout: 10 * time.Second}, openClip: openAudioClip}
+}
+
+func openAudioClip(r io.ReadSeeker) (clipPlayer, error) {
+	p, err := mygoaudio.OpenStream(r)
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// Close stops playback and releases the current clip and its decoder.
+func (p *Player) Close() error {
+	p.mu.Lock()
+	p.stopLocked()
+	p.mu.Unlock()
+	return nil
 }
 
 func (p *Player) Play(ctx context.Context, rawURL string) error {
@@ -82,14 +109,18 @@ func (p *Player) playHTTP(ctx context.Context, target string) error {
 	if len(data) > maxAudioBytes {
 		return errors.New(locales.AudioTooLarge())
 	}
-	sound, err := mygoaudio.DecodeSound(data)
+	openClip := p.openClip
+	if openClip == nil {
+		openClip = openAudioClip
+	}
+	sound, err := openClip(bytes.NewReader(data))
 	if err != nil {
 		return errors.New(locales.AudioDecodeFailed(err.Error()))
 	}
 	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.stopLocked()
-	p.current = sound.Play()
+	p.startCurrentLocked(sound)
+	p.mu.Unlock()
+	sound.Play()
 	return nil
 }
 
@@ -124,10 +155,39 @@ func (p *Player) playSpeech(ctx context.Context, lang, text string) error {
 	return err
 }
 
+func (p *Player) startCurrentLocked(player clipPlayer) {
+	p.stopCurrentLocked()
+	p.current = player
+	p.currentOff = player.OnEnd(func() { p.finished(player) })
+}
+
+func (p *Player) finished(player clipPlayer) {
+	p.mu.Lock()
+	if p.current != player {
+		p.mu.Unlock()
+		return
+	}
+	off := p.currentOff
+	p.current = nil
+	p.currentOff = nil
+	p.mu.Unlock()
+	if off != nil {
+		off()
+	}
+	player.Close()
+}
+
 func (p *Player) stopCurrentLocked() {
-	if p.current != nil {
-		p.current.Stop()
-		p.current = nil
+	player := p.current
+	off := p.currentOff
+	p.current = nil
+	p.currentOff = nil
+	if off != nil {
+		off()
+	}
+	if player != nil {
+		player.Stop()
+		player.Close()
 	}
 }
 

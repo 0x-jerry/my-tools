@@ -83,7 +83,7 @@ func (s *Shell) importData(locale string) (func(), error) {
 func (s *Shell) pickExportPath(locale string) (string, error) {
 	m := locales.In(locale)
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Parent:      s.window,
+		Parent:      s.dialogParent(),
 		Title:       m.SettingsDataExportDialogTitle(),
 		DefaultPath: "my-tools-backup-" + time.Now().Format("20060102-150405") + ".zip",
 		Filters:     []mygo.FileFilter{{Name: "ZIP", Extensions: []string{"zip"}}},
@@ -94,7 +94,7 @@ func (s *Shell) pickExportPath(locale string) (string, error) {
 func (s *Shell) pickImportPath(locale string) (string, error) {
 	m := locales.In(locale)
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-		Parent:  s.window,
+		Parent:  s.dialogParent(),
 		Title:   m.SettingsDataImportDialogTitle(),
 		Filters: []mygo.FileFilter{{Name: "ZIP", Extensions: []string{"zip"}}},
 	})

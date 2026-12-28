@@ -1,6 +1,7 @@
 package content
 
 import (
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -13,19 +14,17 @@ import (
 )
 
 type vocabSignals struct {
-	snap       *ui.Signal[controller.State]
-	term       *ui.Signal[string]
-	adapter    *ui.Signal[string]
-	query      *ui.Signal[string]
-	date       *ui.Signal[string]
-	entries    *ui.Signal[[]controller.Entry]
-	allEntries *ui.Signal[[]controller.Entry]
-	dates      *ui.Signal[[]string]
-	selected   *ui.Signal[int64]
-	page       *ui.Signal[int]
-	pageSize   *ui.Signal[string]
-	paged      *ui.Memo[[]controller.Entry]
-	audioErr   *ui.Signal[string]
+	snap     *ui.Signal[controller.State]
+	term     *ui.Signal[string]
+	adapter  *ui.Signal[string]
+	query    *ui.Signal[string]
+	date     *ui.Signal[string]
+	entries  *ui.Signal[[]controller.EntrySummary]
+	dates    *ui.Signal[[]string]
+	selected *ui.Signal[int64]
+	page     *ui.Signal[int]
+	pageSize *ui.Signal[string]
+	audioErr *ui.Signal[string]
 }
 
 type vocabPage struct {
@@ -42,18 +41,17 @@ type vocabPage struct {
 
 func newVocabSignals(initial controller.State) vocabSignals {
 	return vocabSignals{
-		snap:       ui.NewSignalFunc(initial, nil),
-		term:       ui.NewSignal(initial.Term),
-		adapter:    ui.NewSignal(initial.AdapterID),
-		query:      ui.NewSignal(initial.Query),
-		date:       ui.NewSignal(initial.Date),
-		entries:    ui.NewSignalFunc(initial.Entries, nil),
-		allEntries: ui.NewSignalFunc(initial.AllEntries, nil),
-		dates:      ui.NewSignalFunc(initial.Dates, nil),
-		selected:   ui.NewSignal(initial.SelectedID),
-		page:       ui.NewSignal(1),
-		pageSize:   ui.NewSignal("10"),
-		audioErr:   ui.NewSignal(""),
+		snap:     ui.NewSignalFunc(initial, nil),
+		term:     ui.NewSignal(initial.Term),
+		adapter:  ui.NewSignal(initial.AdapterID),
+		query:    ui.NewSignal(initial.Query),
+		date:     ui.NewSignal(initial.Date),
+		entries:  ui.NewSignalFunc(initial.Entries, nil),
+		dates:    ui.NewSignalFunc(initial.Dates, nil),
+		selected: ui.NewSignal(initial.SelectedID),
+		page:     ui.NewSignal(max(initial.Page, 1)),
+		pageSize: ui.NewSignal(strconv.Itoa(defaultPageSize(initial.PageSize))),
+		audioErr: ui.NewSignal(""),
 	}
 }
 
@@ -77,7 +75,6 @@ func newVocabPage(ctrl *controller.Controller, host tool.Host, initial controlle
 		audio:   audio,
 		sig:     newVocabSignals(initial),
 	}
-	p.sig.paged = ui.NewMemoFunc(p.slicePage, pageEqual)
 	return p
 }
 
@@ -108,7 +105,6 @@ func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 				return
 			}
 			ctrl.SetDate(value)
-			p.sig.page.Set(1)
 		})
 		ui.Watch(p.sig.adapter.Get, func(value, _ string) {
 			if ctrl.State().AdapterID == value {
@@ -116,8 +112,18 @@ func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 			}
 			ctrl.SetAdapter(value)
 		})
-		ui.Watch(p.sig.pageSize.Get, func(string, string) {
-			p.sig.page.Set(1)
+		ui.Watch(p.sig.page.Get, func(page, _ int) {
+			if ctrl.State().Page == page {
+				return
+			}
+			ctrl.SetPage(page)
+		})
+		ui.Watch(p.sig.pageSize.Get, func(raw, _ string) {
+			size := parsePageSize(raw)
+			if ctrl.State().PageSize == size {
+				return
+			}
+			ctrl.SetPageSize(size)
 		})
 		ui.Watch(p.sig.selected.Get, func(id, _ int64) {
 			if id == 0 {
@@ -179,7 +185,6 @@ func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 }
 
 func (p *vocabPage) apply(s controller.State) {
-	prev := p.sig.snap.Peek()
 	p.sig.snap.Set(s)
 	if p.sig.term.Peek() != s.Term {
 		p.sig.term.Set(s.Term)
@@ -194,8 +199,13 @@ func (p *vocabPage) apply(s controller.State) {
 		p.sig.date.Set(s.Date)
 	}
 	p.sig.entries.Set(s.Entries)
-	p.sig.allEntries.Set(s.AllEntries)
 	p.sig.dates.Set(s.Dates)
+	if s.Page > 0 && p.sig.page.Peek() != s.Page {
+		p.sig.page.Set(s.Page)
+	}
+	if raw := strconv.Itoa(s.PageSize); s.PageSize > 0 && p.sig.pageSize.Peek() != raw {
+		p.sig.pageSize.Set(raw)
+	}
 	if p.sig.selected.Peek() != s.SelectedID {
 		p.sig.selected.Set(s.SelectedID)
 	}
@@ -206,12 +216,6 @@ func (p *vocabPage) apply(s controller.State) {
 			p.sig.audioErr.Set("")
 		}
 	}
-	if (prev.Query != "" && s.Query == "") || (prev.Date != "" && s.Date == "") {
-		if p.sig.page.Peek() != 1 {
-			p.sig.page.Set(1)
-		}
-	}
-	p.clampPage()
 }
 
 func (p *vocabPage) adapterOptions(adapters []controller.AdapterOption, m locales.Messages) []components.SelectOption {
@@ -235,8 +239,8 @@ func localizedAdapterName(id, name string, m locales.Messages) string {
 func (p *vocabPage) countLabel() string {
 	m := toolMessages()
 	st := p.sig.snap.Get()
-	total := len(p.sig.allEntries.Get())
-	matched := len(p.sig.entries.Get())
+	total := st.Total
+	matched := st.Matched
 	if strings.TrimSpace(st.Query) != "" || st.Date != "" {
 		return m.VocabCountFiltered(matched, total)
 	}
@@ -299,51 +303,29 @@ func (p *vocabPage) deleteSelected() {
 	})
 }
 
-func (p *vocabPage) navigationEntries() []controller.Entry {
-	visible := p.sig.entries.Get()
-	selected := p.sig.selected.Get()
-	for _, e := range visible {
-		if e.ID == selected {
-			return visible
-		}
-	}
-	return p.sig.allEntries.Get()
-}
-
-func (p *vocabPage) selectedIndex() int {
-	selected := p.sig.selected.Get()
-	for i, e := range p.navigationEntries() {
-		if e.ID == selected {
-			return i
-		}
-	}
-	return -1
-}
-
 func (p *vocabPage) canGoPrevious() bool {
-	return p.selectedIndex() > 0
+	return p.sig.snap.Get().PreviousID != 0
 }
 
 func (p *vocabPage) canGoNext() bool {
-	items := p.navigationEntries()
-	idx := p.selectedIndex()
-	return idx >= 0 && idx < len(items)-1
+	return p.sig.snap.Get().NextID != 0
 }
 
 func (p *vocabPage) switchEntry(offset int) {
-	items := p.navigationEntries()
-	idx := p.selectedIndex()
-	next := idx + offset
-	if idx < 0 || next < 0 || next >= len(items) {
+	st := p.sig.snap.Get()
+	target := st.NextID
+	if offset < 0 {
+		target = st.PreviousID
+	}
+	if target == 0 {
 		return
 	}
-	target := items[next]
-	p.selectEntry(target.ID, func() {
-		for i, e := range p.sig.entries.Peek() {
-			if e.ID == target.ID {
-				p.sig.page.Set(i/p.pageSizePeek() + 1)
-				return
-			}
-		}
-	})
+	p.selectEntry(target, func() { p.ctrl.RevealEntry(target) })
+}
+
+func defaultPageSize(size int) int {
+	if size <= 0 {
+		return 10
+	}
+	return size
 }

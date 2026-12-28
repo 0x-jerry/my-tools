@@ -122,7 +122,7 @@ func (e *testEnv) Advance(d time.Duration) {
 	e.mu.Unlock()
 }
 
-func newTestEnv(t *testing.T, adapters ...dictionary.Adapter) *testEnv {
+func newTestEnv(t testing.TB, adapters ...dictionary.Adapter) *testEnv {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {

@@ -84,6 +84,23 @@ func (s *State) Selection() string {
 	return s.selection
 }
 
+func (s *State) ClearSelection() {
+	s.mu.Lock()
+	s.selection = ""
+	s.message = ""
+	s.index = -1
+	s.mu.Unlock()
+}
+
+func (s *State) Clear() {
+	s.mu.Lock()
+	s.items = nil
+	s.selection = ""
+	s.message = ""
+	s.index = -1
+	s.mu.Unlock()
+}
+
 func (s *State) SetMessage(message string) {
 	s.mu.Lock()
 	s.message = message

@@ -34,23 +34,13 @@ func (c *Controller) SelectEntry(id int64) error {
 		c.mu.Unlock()
 		return nil
 	}
-	var found *Entry
-	for i := range c.state.AllEntries {
-		if c.state.AllEntries[i].ID == id {
-			e := cloneEntry(c.state.AllEntries[i])
-			found = &e
-			break
-		}
+	e, err := c.store.Get(c.ctx, id)
+	if err != nil {
+		c.mu.Unlock()
+		return err
 	}
-	if found == nil {
-		e, err := c.store.Get(c.ctx, id)
-		if err != nil {
-			c.mu.Unlock()
-			return err
-		}
-		found = &e
-	}
-	c.applyEntryLocked(*found)
+	c.applyEntryLocked(e)
+	c.refreshNeighborsLocked()
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()
@@ -134,37 +124,23 @@ func (c *Controller) Save() (Entry, error) {
 }
 
 func (c *Controller) reloadAfterSaveLocked(savedID int64) {
-	all, filtered, dates, err := c.loadEntriesLocked()
+	page, err := c.store.PageOf(c.ctx, c.state.Query, c.state.Date, savedID, c.pageSize)
 	if err != nil {
 		c.state.Message = locales.VocabSavedRefreshFailed(err.Error())
 		return
 	}
-	c.state.AllEntries = all
-	c.state.Entries = filtered
-	c.state.Dates = dates
-	if containsEntry(filtered, savedID) ||
-		(strings.TrimSpace(c.state.Query) == "" && c.state.Date == "") {
-		return
+	if page > 0 {
+		c.page = page
+	} else if strings.TrimSpace(c.state.Query) != "" || c.state.Date != "" {
+		c.state.Query = ""
+		c.state.Date = ""
+		c.page = 1
 	}
-	c.state.Query = ""
-	c.state.Date = ""
-	all, filtered, dates, err = c.loadEntriesLocked()
-	if err != nil {
+	if err := c.loadListLocked(); err != nil {
 		c.state.Message = locales.VocabSavedRefreshFailed(err.Error())
 		return
 	}
-	c.state.AllEntries = all
-	c.state.Entries = filtered
-	c.state.Dates = dates
-}
-
-func containsEntry(entries []Entry, id int64) bool {
-	for i := range entries {
-		if entries[i].ID == id {
-			return true
-		}
-	}
-	return false
+	c.refreshNeighborsLocked()
 }
 
 // DeleteSelected removes the selected stored entry and clears the editor.

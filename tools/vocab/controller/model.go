@@ -48,6 +48,14 @@ type Entry struct {
 	UpdatedAt   time.Time
 }
 
+// EntrySummary is the lightweight list row shown for one stored entry.
+type EntrySummary struct {
+	ID       int64
+	Term     string
+	Phonetic string
+	Meaning  string
+}
+
 // PreviewStatus describes the current lookup state.
 type PreviewStatus string
 
@@ -67,8 +75,13 @@ type AdapterOption struct {
 
 // State is the immutable snapshot read by the interface.
 type State struct {
-	Entries    []Entry
-	AllEntries []Entry
+	Entries    []EntrySummary
+	Total      int
+	Matched    int
+	Page       int
+	PageSize   int
+	PreviousID int64
+	NextID     int64
 	Query      string
 	Date       string
 	Dates      []string
@@ -174,16 +187,7 @@ func resultFromEntry(e Entry) dictionary.Result {
 }
 
 func cloneState(s State) State {
-	entries := make([]Entry, len(s.Entries))
-	for i := range s.Entries {
-		entries[i] = cloneEntry(s.Entries[i])
-	}
-	s.Entries = entries
-	all := make([]Entry, len(s.AllEntries))
-	for i := range s.AllEntries {
-		all[i] = cloneEntry(s.AllEntries[i])
-	}
-	s.AllEntries = all
+	s.Entries = append([]EntrySummary(nil), s.Entries...)
 	s.Dates = append([]string(nil), s.Dates...)
 	s.Adapters = append([]AdapterOption(nil), s.Adapters...)
 	s.Preview = cloneResult(s.Preview)

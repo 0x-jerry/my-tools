@@ -16,14 +16,14 @@ import (
 
 func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	r, _, p, _ := newRuntimeTest(t)
-	if p.win == nil || !p.gesture {
-		t.Fatal("activation did not create window or enable triggers")
+	if p.win != nil || !p.gesture || p.windowCreates != 0 {
+		t.Fatalf("activation created window or disabled triggers: win=%v creates=%d gesture=%v", p.win, p.windowCreates, p.gesture)
 	}
 	if len(p.registered) != 1 || p.registered["Alt+Shift+Space"] == nil {
 		t.Fatalf("shortcut not registered: %v", p.registered)
 	}
 	p.emitSelection("   ")
-	if p.win.IsVisible() {
+	if p.win != nil && p.win.IsVisible() {
 		t.Fatal("empty selection showed toolbar")
 	}
 	bounds := placement.Rect{X: 300, Y: 200, Width: 100, Height: 20}
@@ -47,6 +47,9 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	p.win.blur()
 	if p.win.IsVisible() {
 		t.Fatal("blur did not hide toolbar")
+	}
+	if got := r.state.Selection(); got != "" {
+		t.Fatalf("hidden toolbar kept selection: %q", got)
 	}
 
 	shortcutBounds := placement.Rect{X: 120, Y: 80, Width: 70, Height: 18}
@@ -312,5 +315,40 @@ func TestRuntimeFollowsShowToolbarLabelSetting(t *testing.T) {
 	}
 	if p.win.lastW != compact {
 		t.Fatalf("toolbar width = %d, want %d", p.win.lastW, compact)
+	}
+}
+
+func TestRuntimeIdleClosesWindowAndRecreates(t *testing.T) {
+	r, _, p, _ := newRuntimeTest(t)
+	var scheduled func()
+	cancelled := 0
+	r.after = func(_ time.Duration, fn func()) func() {
+		scheduled = fn
+		return func() { cancelled++ }
+	}
+	p.emitSelection("first")
+	if p.windowCreates != 1 || p.win == nil || !p.win.IsVisible() {
+		t.Fatalf("first selection did not create window: creates=%d win=%v", p.windowCreates, p.win)
+	}
+	first := p.win
+	p.win.blur()
+	if scheduled == nil {
+		t.Fatal("hide did not schedule idle close")
+	}
+	scheduled()
+	scheduled = nil
+	if !first.closed {
+		t.Fatal("idle close did not destroy window")
+	}
+	if r.win != nil {
+		t.Fatal("runtime kept destroyed window")
+	}
+	p.emitSelection("second")
+	if p.windowCreates != 2 || p.win == nil || p.win == first || !p.win.IsVisible() {
+		t.Fatalf("second selection did not recreate window: creates=%d win=%v", p.windowCreates, p.win)
+	}
+	p.win.blur()
+	if cancelled == 0 {
+		t.Fatal("showing again did not cancel previous idle close")
 	}
 }

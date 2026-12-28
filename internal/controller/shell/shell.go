@@ -32,12 +32,15 @@ type Shell struct {
 	confirmCancel func()
 	pendingTools  []pendingTool
 
-	window       *mygo.Window
-	tray         *mygo.Tray
-	trayWindow   *mygo.Window
-	quit         func()
-	quitApproved bool
-	hooksAdded   bool
+	window        mainWindow
+	windowFactory func() mainWindow
+	postMain      func(func())
+	tray          *mygo.Tray
+	trayWindow    *mygo.Window
+	quit          func()
+	quitApproved  bool
+	hooksAdded    bool
+	keepAlive     bool
 
 	lifeMu       sync.Mutex
 	started      bool
@@ -70,6 +73,7 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		},
 		openExternal: mygo.Shell.OpenExternal,
 		relaunch:     func() { mygo.App.Relaunch() },
+		postMain:     func(fn func()) { go mygo.RunOnMain(fn) },
 	}
 	s.host = shellHost{shell: s}
 	s.env.Host = s.host
@@ -89,7 +93,7 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 
 // View returns the window's view function.
 func (s *Shell) View() func() {
-	return shellview.View(shellview.Props{
+	view := shellview.View(shellview.Props{
 		Registry:        s.registry,
 		Settings:        s.settings,
 		Router:          s.router,
@@ -103,6 +107,14 @@ func (s *Shell) View() func() {
 		ImportData:      s.importData,
 		Relaunch:        s.relaunch,
 	})
+	return func() {
+		ui.Watch(s.router.Path, func(_, prev string) {
+			if id, ok := toolIDFromLocation(prev); ok {
+				s.ReleaseTool(id)
+			}
+		})
+		view()
+	}
 }
 
 // LoadTool opens the tool and logs failures for the page to show.

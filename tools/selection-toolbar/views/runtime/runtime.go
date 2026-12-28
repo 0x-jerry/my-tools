@@ -30,12 +30,14 @@ type Runtime struct {
 	reloading          bool
 	visible            bool
 	shownAt            time.Time
-	lastClipboard      string
+	lastClipboard      clipboardDigest
 	registeredShortcut string
 	shortcutTarget     string
 	locale             string
 	clipboardOff       func()
 	unwatch            func()
+	closeCancel        func()
+	after              func(time.Duration, func()) func()
 }
 
 // Activate starts the selection toolbar runtime with the OS platform.
@@ -55,12 +57,12 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 		host:     host,
 		platform: platform,
 		state:    NewState(),
+		after: func(d time.Duration, fn func()) func() {
+			t := time.AfterFunc(d, fn)
+			return func() { t.Stop() }
+		},
 	}
 	r.state.SetCallbacks(r.open, r.hide, r.layout)
-	r.win = platform.NewWindow(func() { toolbar.View(r.state, r.hide, func(locale string) { r.locale = locale }) })
-	r.win.OnBlur(func() {
-		platform.Post(r.hide)
-	})
 
 	platform.SelectionStart(func(result selection.Selection) {
 		platform.Post(func() { r.onSelection(result) })
@@ -94,12 +96,10 @@ func (r *Runtime) Stop() {
 	r.shortcutTarget = ""
 	r.platform.OnRelease(nil)
 	r.platform.SelectionStop()
-	if r.win != nil {
-		r.win.Hide()
-		r.win.Close()
-		r.win = nil
-	}
+	r.cancelWindowClose()
 	r.visible = false
+	r.state.Clear()
+	r.destroyWindow()
 }
 
 func (r *Runtime) displayItems(settings controller.Settings) []toolbar.DisplayItem {
@@ -240,10 +240,10 @@ func (r *Runtime) onClipboard() {
 		return
 	}
 	text := strings.TrimSpace(r.platform.ReadClipboard())
-	if text == "" || text == r.lastClipboard {
+	if text == "" || r.lastClipboard.matches(text) {
 		return
 	}
-	r.lastClipboard = text
+	r.lastClipboard = digestClipboard(text)
 	r.showText(text)
 }
 
@@ -253,7 +253,7 @@ func (r *Runtime) showText(text string) {
 
 func (r *Runtime) showSelection(result selection.Selection) {
 	text := strings.TrimSpace(result.Text)
-	if text == "" || r.stopped.Load() || r.win == nil {
+	if text == "" || r.stopped.Load() {
 		return
 	}
 	settings := r.ctrl.Settings()
@@ -261,6 +261,10 @@ func (r *Runtime) showSelection(result selection.Selection) {
 	if len(items) == 0 {
 		return
 	}
+	if !r.ensureWindow() {
+		return
+	}
+	r.cancelWindowClose()
 	r.anchor = result.Bounds
 	r.hasAnchor = result.HasBounds
 	r.visible = true
@@ -278,8 +282,10 @@ func (r *Runtime) hide() {
 	if wasVisible && !r.stopped.Load() {
 		r.syncMouseHook(r.ctrl.Settings())
 	}
+	r.state.ClearSelection()
 	if r.win != nil {
 		r.win.Hide()
+		r.scheduleWindowClose()
 	}
 }
 

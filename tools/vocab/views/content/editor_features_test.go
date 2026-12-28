@@ -87,13 +87,16 @@ func TestVocabPageSaveHiddenEntryClearsFiltersAndPage(t *testing.T) {
 		}
 	}, en)
 
-	waitUI(t, h.tt, "12 entries", func() bool { return len(h.ctrl.State().Entries) == 12 })
+	waitUI(t, h.tt, "12 entries", func() bool {
+		st := h.ctrl.State()
+		return len(st.Entries) == 10 && st.Matched == 12 && st.Total == 12
+	})
 	if err := h.tt.Focus("搜索输入框"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Type("word")
 	waitUI(t, h.tt, "query word", func() bool {
-		return h.ctrl.State().Query == "word" && len(h.ctrl.State().Entries) == 12
+		return h.ctrl.State().Query == "word" && len(h.ctrl.State().Entries) == 10 && h.ctrl.State().Matched == 12
 	})
 	if err := h.tt.Click("第 2 页"); err != nil {
 		t.Fatal(err)
@@ -118,7 +121,7 @@ func TestVocabPageSaveHiddenEntryClearsFiltersAndPage(t *testing.T) {
 	waitUI(t, h.tt, "saved and filters cleared", func() bool {
 		st := h.ctrl.State()
 		return st.Term == "newterm" && st.Query == "" && st.Date == "" &&
-			len(st.AllEntries) == 13 && len(st.Entries) == 13 &&
+			len(st.Entries) == 10 && st.Total == 13 && st.Matched == 13 &&
 			h.tt.HasText("13 条词条") && h.tt.HasText("第 1-10 条，共 13 条")
 	})
 }

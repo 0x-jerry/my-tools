@@ -40,7 +40,6 @@ func (p *vocabPage) listCard() {
 					},
 					OnChange: func() {
 						p.ctrl.SetQuery(p.sig.query.Peek())
-						p.sig.page.Set(1)
 					},
 				})
 				components.DatePicker(components.DatePickerProps{
@@ -72,23 +71,20 @@ func (p *vocabPage) listCard() {
 
 func (p *vocabPage) entryList() {
 	m := toolMessages()
-	components.List(components.ListProps[controller.Entry, int64]{
-		Items:     p.sig.paged.Get,
-		Key:       func(e controller.Entry) int64 { return e.ID },
+	components.List(components.ListProps[controller.EntrySummary, int64]{
+		Items:     p.sig.entries.Get,
+		Key:       func(e controller.EntrySummary) int64 { return e.ID },
 		Selected:  p.sig.selected,
-		RowLabel:  func(e controller.Entry) string { return e.Term },
+		RowLabel:  func(e controller.EntrySummary) string { return e.Term },
 		Label:     m.VocabListLabel(),
 		EmptyText: m.VocabListEmpty(),
-		OnActivate: func(e controller.Entry) {
+		OnActivate: func(e controller.EntrySummary) {
 			if !p.ctrl.Dirty() {
 				p.selectEntry(e.ID, nil)
 			}
 		},
-		Row: func(e controller.Entry, _ ui.ListRow) {
-			meaning := ""
-			if len(e.Definitions) > 0 {
-				meaning = e.Definitions[0].Meaning
-			}
+		Row: func(e controller.EntrySummary, _ ui.ListRow) {
+			meaning := e.Meaning
 			components.EntryRow(components.EntryRowProps{
 				Term:     e.Term,
 				Phonetic: e.Phonetic,

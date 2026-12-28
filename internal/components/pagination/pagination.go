@@ -81,15 +81,19 @@ func Pagination(p PaginationProps) ui.Element {
 				Disabled: func() bool { return p.Page.Get() <= 1 },
 				OnClick:  func() { p.OnPage(p.Page.Peek() - 1) },
 			})
-			pages := ui.NewMemoFunc(func() []int {
-				total := max(p.TotalPages(), 1)
-				out := make([]int, total)
-				for i := range out {
-					out[i] = i + 1
-				}
-				return out
+			paginated := ui.NewMemoFunc(func() []int {
+				return pageItems(max(p.TotalPages(), 1), p.Page.Get())
 			}, slices.Equal)
-			ui.For(pages, func(n int) int { return n }, func(n int) {
+			ui.For(paginated, func(n int) int { return n }, func(n int) {
+				if n < 0 {
+					ui.Text("…").Style(style.Of(
+						style.MinWidth(20),
+						style.Align(style.Center),
+						style.FontSize(theme.TextSize(11.5)),
+						style.TextColor(style.Palette.TextMuted),
+					))
+					return
+				}
 				selected := func() bool { return p.Page.Get() == n }
 				btn := ui.ButtonBase().Label(language.M().PaginationPage(n)).Style(style.Of(
 					style.MinWidth(26),
@@ -140,4 +144,42 @@ func Pagination(p PaginationProps) ui.Element {
 		})
 	})
 	return footer
+}
+
+func pageItems(total, current int) []int {
+	if total < 1 {
+		total = 1
+	}
+	if current < 1 {
+		current = 1
+	}
+	if current > total {
+		current = total
+	}
+	if total <= 7 {
+		out := make([]int, total)
+		for i := range out {
+			out[i] = i + 1
+		}
+		return out
+	}
+	wanted := map[int]bool{1: true, total: true}
+	for page := current - 1; page <= current+1; page++ {
+		if page >= 1 && page <= total {
+			wanted[page] = true
+		}
+	}
+	out := make([]int, 0, 7)
+	prev := 0
+	for page := 1; page <= total; page++ {
+		if !wanted[page] {
+			continue
+		}
+		if prev > 0 && page > prev+1 {
+			out = append(out, -(prev + 1))
+		}
+		out = append(out, page)
+		prev = page
+	}
+	return out
 }

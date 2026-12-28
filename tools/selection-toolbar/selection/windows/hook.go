@@ -97,8 +97,8 @@ func ensureWorker() chan captureRequest {
 	return hookJobs
 }
 
-// Start registers the selection listener and starts the reader worker. The
-// low-level mouse hook is installed separately through SetMouseHook.
+// Start registers the selection listener. The reader worker and the
+// low-level mouse hook start on demand, through requestCapture and SetMouseHook.
 func Start(onSelect func(string, placement.Rect, bool)) {
 	var listener func(captureResult)
 	if onSelect != nil {
@@ -110,7 +110,6 @@ func Start(onSelect func(string, placement.Rect, bool)) {
 	hookOnText = listener
 	hookMu.Unlock()
 	enabled.Store(true)
-	ensureWorker()
 }
 
 func Stop() {

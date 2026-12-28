@@ -32,6 +32,7 @@ type Window interface {
 	Hide()
 	Focus()
 	Close()
+	Destroy()
 	Invalidate()
 	IsVisible() bool
 	Place(layout WindowLayout, anchor placement.Rect, hasAnchor bool)
@@ -117,6 +118,9 @@ func (w *mygoWindow) Hide()  { w.win.Hide() }
 func (w *mygoWindow) Focus() { w.win.Focus() }
 func (w *mygoWindow) Close() {
 	w.win.Close()
+}
+func (w *mygoWindow) Destroy() {
+	w.win.Destroy()
 }
 func (w *mygoWindow) Invalidate()      { w.win.Invalidate() }
 func (w *mygoWindow) IsVisible() bool  { return w.win.IsVisible() }

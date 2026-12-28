@@ -1,8 +1,6 @@
 package shell
 
 import (
-	"errors"
-
 	"github.com/egoist/mygo"
 
 	trayview "my-tools/internal/views/tray"
@@ -10,9 +8,6 @@ import (
 
 // EnableTray adds the app's tray icon and wires its left and right clicks.
 func (s *Shell) EnableTray(icon []byte) error {
-	if s.window == nil {
-		return errors.New("tray requires the main window")
-	}
 	if s.tray != nil {
 		return nil
 	}
