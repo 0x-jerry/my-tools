@@ -101,6 +101,7 @@ func (s *Shell) View() func() {
 		LoadTool:        s.LoadTool,
 		ExportData:      s.exportData,
 		ImportData:      s.importData,
+		Relaunch:        s.relaunch,
 	})
 }
 

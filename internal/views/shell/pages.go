@@ -28,6 +28,7 @@ func page(p Props, r *ui.Route) {
 			Sections:   settingsSections(p.Registry),
 			Tools:      toolToggles(p.Registry, p.Settings),
 			Data:       data,
+			Restart:    p.Relaunch,
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
@@ -226,10 +227,11 @@ func toolToggles(registry *tool.Registry, settings *appsettings.Controller) []se
 	toggles := make([]settingsview.ToolToggle, 0, len(defs))
 	for _, def := range defs {
 		toggles = append(toggles, settingsview.ToolToggle{
-			ID:      def.ID,
-			Name:    def.Name,
-			Summary: def.Summary,
-			Enabled: ui.NewSignal(!settings.ToolDisabled(def.ID)),
+			ID:             def.ID,
+			Name:           def.Name,
+			Summary:        def.Summary,
+			Enabled:        ui.NewSignal(!settings.ToolDisabled(def.ID)),
+			SessionEnabled: registry.IsEnabled(def.ID),
 			OnChange: func(enabled bool) {
 				_ = settings.SetToolEnabled(def.ID, enabled)
 			},

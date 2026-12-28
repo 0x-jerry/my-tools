@@ -21,6 +21,7 @@ type Props struct {
 	LoadTool        func(id string) (tool.Controller, error)
 	ExportData      func(string) (string, error)
 	ImportData      func(string) (func(), error)
+	Relaunch        func()
 }
 
 // View renders the main window frame, pages, and confirm dialog.

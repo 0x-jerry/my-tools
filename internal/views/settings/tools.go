@@ -8,18 +8,42 @@ import (
 
 // ToolToggle is one tool in the system settings enable list.
 type ToolToggle struct {
-	ID       string
-	Name     func() string
-	Summary  func() string
-	Enabled  *ui.Signal[bool]
-	OnChange func(bool)
+	ID             string
+	Name           func() string
+	Summary        func() string
+	Enabled        *ui.Signal[bool]
+	SessionEnabled bool
+	OnChange       func(bool)
 }
 
-func toolsCard(tools []ToolToggle) {
+func toolsChanged(tools []ToolToggle) bool {
+	for _, tool := range tools {
+		if tool.Enabled.Get() != tool.SessionEnabled {
+			return true
+		}
+	}
+	return false
+}
+
+func toolsCard(tools []ToolToggle, restart func()) {
 	m := components.Messages()
 	components.SettingRowCard(components.SettingRowCardProps{
 		Title:       m.SettingsToolsHeading(),
 		Description: m.SettingsToolsDescription(),
+		Suffix: func() {
+			components.Button(components.ButtonProps{
+				Label:   m.SettingsToolsRestart(),
+				Variant: components.ButtonSecondary,
+				Disabled: func() bool {
+					return restart == nil || !toolsChanged(tools)
+				},
+				OnClick: func() {
+					if restart != nil {
+						restart()
+					}
+				},
+			})
+		},
 		Children: func() {
 			components.Row(components.Layout{
 				FillWidth: true,

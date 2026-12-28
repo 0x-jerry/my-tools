@@ -181,6 +181,7 @@
   "mygo.colorName": "{color, select, red {红} orange {橙} yellow {黄} green {绿} teal {青} blue {蓝} indigo {靛} purple {紫} pink {粉} brown {棕} gray {灰} black {黑} other {{color}}}",
   "settingsToolsHeading": "工具启用",
   "settingsToolsDescription": "选择下次启动时启用的工具。修改后需要重新启动应用才会生效。",
+  "settingsToolsRestart": "重启",
   "settingsToolEnableLabel": "启用 {name}",
   "@settingsToolEnableLabel": {
     "placeholders": {

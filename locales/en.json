@@ -181,6 +181,7 @@
   "mygo.colorName": "{color, select, red {Red swatch} orange {Orange swatch} yellow {Yellow swatch} green {Green swatch} teal {Teal swatch} blue {Blue swatch} indigo {Indigo swatch} purple {Purple swatch} pink {Pink swatch} brown {Brown swatch} gray {Gray swatch} black {Black swatch} other {{color}}}",
   "settingsToolsHeading": "Tools",
   "settingsToolsDescription": "Choose which tools are enabled on the next launch. Changes take effect after restarting the app.",
+  "settingsToolsRestart": "Restart",
   "settingsToolEnableLabel": "Enable {name}",
   "@settingsToolEnableLabel": {
     "placeholders": {

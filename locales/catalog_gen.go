@@ -1738,6 +1738,18 @@ func (msgs Messages) SettingsToolsDescription() string {
 	return Catalog.Format(msgs.locale, "settingsToolsDescription", nil)
 }
 
+// SettingsToolsRestart says "重启"
+// in the language the app shows.
+func SettingsToolsRestart() string {
+	return Catalog.Say("settingsToolsRestart", nil)
+}
+
+// SettingsToolsRestart says "重启"
+// in the language of msgs.
+func (msgs Messages) SettingsToolsRestart() string {
+	return Catalog.Format(msgs.locale, "settingsToolsRestart", nil)
+}
+
 // SettingsToolEnableLabel says "启用 {name}"
 // in the language the app shows.
 func SettingsToolEnableLabel(name string) string {

@@ -382,3 +382,57 @@ func TestSettingsPageDataCardActions(t *testing.T) {
 		return imported == 1 && tt.HasText("导入数据失败："+os.ErrInvalid.Error())
 	})
 }
+
+func TestSettingsPageRestartButtonTracksToolChanges(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	restarts := 0
+	tool := ToolToggle{
+		ID:             "fake",
+		Name:           func() string { return "假工具" },
+		Summary:        func() string { return "假工具说明" },
+		Enabled:        ui.NewSignal(true),
+		SessionEnabled: true,
+		OnChange: func(enabled bool) {
+			_ = ctrl.SetToolEnabled("fake", enabled)
+		},
+	}
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		).Children(func() {
+			Page(PageProps{
+				Controller: ctrl,
+				Tools:      []ToolToggle{tool},
+				Restart:    func() { restarts++ },
+			})()
+		})
+	}
+	tt := ui.NewTester(view, 1200, 1000)
+	waitFor(t, tt, "tool card", func() bool {
+		return tt.HasText("工具启用") && tt.HasText("重启")
+	})
+	if info, ok := tt.AccessByRole(ui.RoleButton, "重启"); !ok || !info.Disabled {
+		t.Fatalf("restart initially enabled: %+v, found=%v", info, ok)
+	}
+	if err := tt.Click("启用 假工具"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "tool disabled saved", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleButton, "重启")
+		return ctrl.ToolDisabled("fake") && ok && !info.Disabled
+	})
+	if err := tt.Click("重启"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "restart called", func() bool { return restarts == 1 })
+	if err := tt.Click("启用 假工具"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, tt, "restart disabled again", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleButton, "重启")
+		return !ctrl.ToolDisabled("fake") && ok && info.Disabled
+	})
+}

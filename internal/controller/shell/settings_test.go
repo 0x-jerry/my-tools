@@ -229,3 +229,39 @@ func TestToolEnableTakesEffectOnNextLaunch(t *testing.T) {
 		t.Fatalf("re-enabled tool missing after restart: %v", enabledTT.Texts())
 	}
 }
+
+func TestToolRestartButtonRelaunchesWhenToolsChanged(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	reg, err := tool.NewRegistry(fakeSettingsTool())
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
+	relaunched := 0
+	s.relaunch = func() { relaunched++ }
+	s.router.Transition = ui.PageNone
+	tt := ui.NewTester(s.View(), 1200, 900)
+
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "tool enable card", func() bool {
+		return tt.HasText("工具启用") && tt.HasText("重启")
+	})
+	if info, ok := tt.AccessByRole(ui.RoleButton, "重启"); !ok || !info.Disabled {
+		t.Fatalf("restart initially enabled: %+v, found=%v", info, ok)
+	}
+	if err := tt.Click("启用 假工具"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "tool disabled and restart enabled", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleButton, "重启")
+		return ctrl.ToolDisabled("fake") && ok && !info.Disabled
+	})
+	if err := tt.Click("重启"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "relaunch called", func() bool { return relaunched == 1 })
+}

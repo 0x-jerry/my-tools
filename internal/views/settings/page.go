@@ -22,6 +22,7 @@ type PageProps struct {
 	Sections   []ToolSection
 	Tools      []ToolToggle
 	Data       *DataActions
+	Restart    func()
 }
 
 // Page builds the settings page for one controller.
@@ -234,7 +235,7 @@ func Page(p PageProps) func() {
 								},
 							})
 							if len(tools) > 0 {
-								toolsCard(tools)
+								toolsCard(tools, p.Restart)
 							}
 							if p.Data != nil {
 								dataCard(*p.Data, dataSuccess, dataError, dataBusy)
