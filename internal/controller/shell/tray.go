@@ -8,7 +8,7 @@ import (
 
 // EnableTray adds the app's tray icon and wires its left and right clicks.
 func (s *Shell) EnableTray(icon []byte) error {
-	if s.tray != nil {
+	if s.tray.icon != nil {
 		return nil
 	}
 	tray, err := mygo.NewTray(mygo.TrayOptions{
@@ -19,7 +19,7 @@ func (s *Shell) EnableTray(icon []byte) error {
 	if err != nil {
 		return err
 	}
-	s.tray = tray
+	s.tray.icon = tray
 	tray.OnClick(s.showMain)
 	tray.OnRightClick(s.toggleTrayView)
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
@@ -29,14 +29,14 @@ func (s *Shell) EnableTray(icon []byte) error {
 }
 
 func (s *Shell) toggleTrayView() {
-	if s.trayWindow != nil {
+	if s.tray.flyout != nil {
 		s.closeTray()
 		return
 	}
-	if s.tray == nil {
+	if s.tray.icon == nil {
 		return
 	}
-	panel := mygo.NewFlyout(trayview.FlyoutOptions(s.tray, trayview.Actions{
+	panel := mygo.NewFlyout(trayview.FlyoutOptions(s.tray.icon, trayview.Actions{
 		OnOpenApp: func() {
 			s.closeTray()
 			s.showMain()
@@ -45,29 +45,29 @@ func (s *Shell) toggleTrayView() {
 			s.closeTray()
 			s.requestQuit()
 		},
-		Sections: trayview.Sections(s.registry.Enabled(), s.host),
+		Sections: trayview.Sections(s.core.registry.Enabled(), s.core.host),
 	}))
-	s.trayWindow = panel
+	s.tray.flyout = panel
 	panel.OnClosed(func() {
-		if s.trayWindow == panel {
-			s.trayWindow = nil
+		if s.tray.flyout == panel {
+			s.tray.flyout = nil
 		}
 	})
 }
 
 func (s *Shell) closeTray() {
-	panel := s.trayWindow
+	panel := s.tray.flyout
 	if panel == nil {
 		return
 	}
-	s.trayWindow = nil
+	s.tray.flyout = nil
 	panel.Close()
 }
 
 func (s *Shell) destroyTray() {
 	s.closeTray()
-	if s.tray != nil {
-		s.tray.Destroy()
-		s.tray = nil
+	if s.tray.icon != nil {
+		s.tray.icon.Destroy()
+		s.tray.icon = nil
 	}
 }

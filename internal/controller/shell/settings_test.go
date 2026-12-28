@@ -24,7 +24,7 @@ func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(prefs appsettings.Preferences) {
 		applied = append(applied, prefs)
 	})
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 
 	if err := tt.Click("设置"); err != nil {
@@ -62,7 +62,7 @@ func TestSettingsPageFromSidebarAppliesAndPersistsBeigeTheme(t *testing.T) {
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, func(prefs appsettings.Preferences) {
 		applied = append(applied, prefs)
 	})
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 
 	if err := tt.Click("设置"); err != nil {
@@ -112,7 +112,7 @@ func TestSettingsPageShowsToolOwnedSection(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 
 	if err := tt.Click("设置"); err != nil {
@@ -168,7 +168,7 @@ func TestToolEnableTakesEffectOnNextLaunch(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 
 	if err := tt.Click("设置"); err != nil {
@@ -201,12 +201,12 @@ func TestToolEnableTakesEffectOnNextLaunch(t *testing.T) {
 		t.Fatal(err)
 	}
 	next := New(nextReg, tool.Env{Ctx: context.Background()}, nextCtrl, nil)
-	next.router.Transition = ui.PageNone
+	next.core.router.Transition = ui.PageNone
 	nextTT := ui.NewTester(next.View(), 1200, 900)
 	if nextTT.HasText("假工具说明") || nextTT.HasText("假工具") {
 		t.Fatalf("disabled tool shown after restart: %v", nextTT.Texts())
 	}
-	next.router.Push("/tools/fake")
+	next.core.router.Push("/tools/fake")
 	nextTT.Frame()
 	waitUI(t, nextTT, "disabled tool page", func() bool {
 		return nextTT.HasText("此工具已停用") && nextTT.HasText("前往设置")
@@ -223,7 +223,7 @@ func TestToolEnableTakesEffectOnNextLaunch(t *testing.T) {
 		t.Fatal(err)
 	}
 	enabled := New(enabledReg, tool.Env{Ctx: context.Background()}, enabledCtrl, nil)
-	enabled.router.Transition = ui.PageNone
+	enabled.core.router.Transition = ui.PageNone
 	enabledTT := ui.NewTester(enabled.View(), 1200, 900)
 	if !enabledTT.HasText("假工具说明") {
 		t.Fatalf("re-enabled tool missing after restart: %v", enabledTT.Texts())
@@ -240,8 +240,8 @@ func TestToolRestartButtonRelaunchesWhenToolsChanged(t *testing.T) {
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
 	relaunched := 0
-	s.relaunch = func() { relaunched++ }
-	s.router.Transition = ui.PageNone
+	s.actions.relaunch = func() { relaunched++ }
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 900)
 
 	if err := tt.Click("设置"); err != nil {

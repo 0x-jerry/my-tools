@@ -19,34 +19,34 @@ func (c actionCatalog) Actions() []tool.ActionInfo {
 		Name:        locales.CopyActionName,
 		Description: locales.CopyActionDescription,
 	}}
-	if c.shell != nil && c.shell.registry != nil {
-		actions = append(actions, c.shell.registry.Actions()...)
+	if c.shell != nil && c.shell.core.registry != nil {
+		actions = append(actions, c.shell.core.registry.Actions()...)
 	}
 	return actions
 }
 
 func (c actionCatalog) Invoke(id string, req tool.ActionRequest) error {
 	if id == CopyActionID {
-		if c.shell == nil || c.shell.copyText == nil {
+		if c.shell == nil || c.shell.actions.copyText == nil {
 			return fmt.Errorf("clipboard unavailable")
 		}
 		if req.Selection == "" {
 			return nil
 		}
-		return c.shell.copyText(req.Selection)
+		return c.shell.actions.copyText(req.Selection)
 	}
-	if c.shell == nil || c.shell.registry == nil {
+	if c.shell == nil || c.shell.core.registry == nil {
 		return tool.ErrActionUnavailable
 	}
-	return c.shell.registry.InvokeAction(id, req, c.shell.host)
+	return c.shell.core.registry.InvokeAction(id, req, c.shell.core.host)
 }
 
 func (s *Shell) openExternalURL(raw string) error {
 	if err := tool.ValidateExternalURL(raw); err != nil {
 		return err
 	}
-	if s.openExternal == nil {
+	if s.actions.openExternal == nil {
 		return fmt.Errorf("external links unavailable")
 	}
-	return s.openExternal(raw)
+	return s.actions.openExternal(raw)
 }

@@ -10,29 +10,45 @@ import (
 
 // Props describes what the shell view renders and forwards to the controller.
 type Props struct {
-	Registry        *tool.Registry
-	Settings        *appsettings.Controller
-	Router          *ui.Router
-	Host            tool.Host
-	ConfirmOpen     *ui.Signal[bool]
-	ConfirmRequest  func() tool.ConfirmRequest
-	OnConfirm       func()
-	OnConfirmClosed func()
-	LoadTool        func(id string) (tool.Controller, error)
-	ExportData      func(string) (string, error)
-	ImportData      func(string) (func(), error)
-	Relaunch        func()
+	App     AppProps
+	Tools   ToolsProps
+	Confirm ConfirmProps
+	Data    DataProps
+}
+
+type AppProps struct {
+	Registry *tool.Registry
+	Settings *appsettings.Controller
+	Router   *ui.Router
+}
+
+type ToolsProps struct {
+	Host tool.Host
+	Load func(id string) (tool.Controller, error)
+}
+
+type ConfirmProps struct {
+	Open      *ui.Signal[bool]
+	Request   func() tool.ConfirmRequest
+	OnConfirm func()
+	OnClosed  func()
+}
+
+type DataProps struct {
+	Export   func(string) (string, error)
+	Import   func(string) (func(), error)
+	Relaunch func()
 }
 
 // View renders the main window frame, pages, and confirm dialog.
 func View(p Props) func() {
-	components.SelectLanguage(string(p.Settings.Language()))
+	components.SelectLanguage(string(p.App.Settings.Language()))
 	return func() {
 		c := ui.Current()
 		components.Install(c)
-		ui.Watch(p.ConfirmOpen.Get, func(open, prev bool) {
-			if prev && !open && p.OnConfirmClosed != nil {
-				ui.Current().Post(p.OnConfirmClosed)
+		ui.Watch(p.Confirm.Open.Get, func(open, prev bool) {
+			if prev && !open && p.Confirm.OnClosed != nil {
+				ui.Current().Post(p.Confirm.OnClosed)
 			}
 		})
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
@@ -52,16 +68,16 @@ func View(p Props) func() {
 						FillHeight: true,
 						GapPX:      0,
 					}, func() {
-						p.Router.View(func(r *ui.Route) {
+						p.App.Router.View(func(r *ui.Route) {
 							page(p, r)
 						})
 					})
 				})
 			})
 			components.ConfirmDialog(components.ConfirmDialogProps{
-				Open: p.ConfirmOpen,
+				Open: p.Confirm.Open,
 				Request: func() components.ConfirmRequest {
-					req := p.ConfirmRequest()
+					req := p.Confirm.Request()
 					return components.ConfirmRequest{
 						Title:        req.Title,
 						Message:      req.Message,
@@ -70,8 +86,8 @@ func View(p Props) func() {
 					}
 				},
 				OnConfirm: func() {
-					if p.OnConfirm != nil {
-						p.OnConfirm()
+					if p.Confirm.OnConfirm != nil {
+						p.Confirm.OnConfirm()
 					}
 				},
 			})

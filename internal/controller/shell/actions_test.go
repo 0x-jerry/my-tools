@@ -10,10 +10,10 @@ import (
 func TestSystemCopyActionUsesClipboard(t *testing.T) {
 	var copied string
 	copyErr := errors.New("clipboard busy")
-	s := &Shell{copyText: func(text string) error {
+	s := &Shell{actions: actionState{copyText: func(text string) error {
 		copied = text
 		return copyErr
-	}}
+	}}}
 	catalog := actionCatalog{shell: s}
 	actions := catalog.Actions()
 	if len(actions) != 1 || actions[0].ID != CopyActionID || actions[0].Name() != "复制" || actions[0].Description() == "" {
@@ -38,7 +38,7 @@ func TestActionCatalogCombinesSystemAndEnabledToolActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &Shell{registry: reg}
+	s := &Shell{core: coreState{registry: reg}}
 	actions := actionCatalog{shell: s}.Actions()
 	if len(actions) != 2 || actions[0].ID != CopyActionID || actions[1].ID != "tool/demo/run" {
 		t.Fatalf("actions = %+v", actions)
@@ -58,7 +58,7 @@ func (*demoController) Dirty() bool { return false }
 
 func TestOpenExternalValidatesBeforeOpening(t *testing.T) {
 	var opened string
-	s := &Shell{openExternal: func(raw string) error { opened = raw; return nil }}
+	s := &Shell{actions: actionState{openExternal: func(raw string) error { opened = raw; return nil }}}
 	if err := s.openExternalURL("https://example.com/?q=x"); err != nil || opened != "https://example.com/?q=x" {
 		t.Fatalf("open err=%v opened=%q", err, opened)
 	}

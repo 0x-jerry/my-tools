@@ -114,23 +114,23 @@ func TestHostOpenToolUsesToolLeaveConfirm(t *testing.T) {
 		ContentView: fakeViewBuilder("B 页面", nil),
 	}
 	s, tt := openShellTester(t, aDef, bDef)
-	s.host.OpenTool("a", nil)
+	s.core.host.OpenTool("a", nil)
 	tt.Frame()
-	if s.router.Path() != "/tools/a" {
-		t.Fatalf("path = %q", s.router.Path())
+	if s.core.router.Path() != "/tools/a" {
+		t.Fatalf("path = %q", s.core.router.Path())
 	}
 	a.dirty.Store(true)
 	var applied atomic.Int32
-	s.host.OpenTool("b", func(tool.Controller) { applied.Add(1) })
+	s.core.host.OpenTool("b", func(tool.Controller) { applied.Add(1) })
 	tt.Frame()
 	waitUI(t, tt, "leave prompt", func() bool { return tt.HasText("自定义离开") })
-	if s.router.Path() != "/tools/a" {
-		t.Fatalf("left before confirm: %q", s.router.Path())
+	if s.core.router.Path() != "/tools/a" {
+		t.Fatalf("left before confirm: %q", s.core.router.Path())
 	}
 	if err := tt.Click("确定"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "tool b", func() bool { return s.router.Path() == "/tools/b" && applied.Load() == 1 })
+	waitUI(t, tt, "tool b", func() bool { return s.core.router.Path() == "/tools/b" && applied.Load() == 1 })
 }
 
 func TestHostOpenToolQueuesLatestWhileConfirmOpen(t *testing.T) {
@@ -145,16 +145,16 @@ func TestHostOpenToolQueuesLatestWhileConfirmOpen(t *testing.T) {
 	s.showConfirm(tool.ConfirmRequest{Title: "已有确认"}, nil)
 	tt.Frame()
 	var first, second atomic.Int32
-	s.host.OpenTool("b", func(tool.Controller) { first.Add(1) })
-	s.host.OpenTool("b", func(tool.Controller) { second.Add(1) })
+	s.core.host.OpenTool("b", func(tool.Controller) { first.Add(1) })
+	s.core.host.OpenTool("b", func(tool.Controller) { second.Add(1) })
 	tt.Frame()
-	if s.router.Path() == "/tools/b" {
+	if s.core.router.Path() == "/tools/b" {
 		t.Fatal("opened while confirm was open")
 	}
-	s.confirmOpen.Set(false)
+	s.confirm.open.Set(false)
 	tt.Frame()
 	waitUI(t, tt, "queued open", func() bool {
-		return s.router.Path() == "/tools/b" && second.Load() == 1
+		return s.core.router.Path() == "/tools/b" && second.Load() == 1
 	})
 	if first.Load() != 0 {
 		t.Fatalf("stale queued action ran: %d", first.Load())

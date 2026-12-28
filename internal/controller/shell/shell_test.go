@@ -52,7 +52,7 @@ func openShellTester(t *testing.T, defs ...tool.Definition) (*Shell, *ui.Tester)
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, nil, nil)
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	return s, tt
 }
@@ -112,7 +112,7 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 	if opens.Load() != 1 || opened.closed.Load() != 1 {
 		t.Fatalf("leaving page did not unload clean tool: opens=%d closed=%d", opens.Load(), opened.closed.Load())
 	}
-	if _, ok := s.registry.Loaded("fake"); ok {
+	if _, ok := s.core.registry.Loaded("fake"); ok {
 		t.Fatal("registry cached clean tool after leaving page")
 	}
 	if err := tt.Click("假工具"); err != nil {
@@ -121,7 +121,7 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 	if opens.Load() != 2 {
 		t.Fatalf("re-entering tool did not reopen controller: %d", opens.Load())
 	}
-	got, ok := s.registry.Loaded("fake")
+	got, ok := s.core.registry.Loaded("fake")
 	if !ok || got == first {
 		t.Fatal("registry did not open a fresh controller")
 	}
@@ -170,7 +170,7 @@ func TestUnknownRoutesAndNoView(t *testing.T) {
 		},
 	}
 	s, tt := openShellTester(t, def)
-	s.router.Push("/does-not-exist")
+	s.core.router.Push("/does-not-exist")
 	tt.Frame()
 	if !tt.HasText("页面不存在") || !tt.HasText("没有找到这个页面。") {
 		t.Fatalf("not found page missing: %v", tt.Texts())
@@ -187,7 +187,7 @@ func TestUnknownRoutesAndNoView(t *testing.T) {
 	if !tt.HasText("工具没有界面") {
 		t.Fatalf("no-view page missing: %v", tt.Texts())
 	}
-	s.router.Push("/tools/unknown")
+	s.core.router.Push("/tools/unknown")
 	tt.Frame()
 	if !tt.HasText("工具不存在") {
 		t.Fatalf("unknown tool page missing: %v", tt.Texts())
@@ -211,7 +211,7 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, nil, nil)
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1000, 700)
 	if err := tt.Click("打开"); err != nil {
 		t.Fatal(err)
@@ -250,7 +250,7 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	}
 
 	quits := 0
-	s.quit = func() { quits++ }
+	s.life.quit = func() { quits++ }
 	qev := &mygo.QuitEvent{}
 	s.OnBeforeQuit(qev)
 	if !qev.DefaultPrevented() {
@@ -331,7 +331,7 @@ func TestSidebarSliderMovesToActiveItem(t *testing.T) {
 	if err := tt.Click("设置"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "settings route", func() bool { return s.router.Path() == "/settings" })
+	waitUI(t, tt, "settings route", func() bool { return s.core.router.Path() == "/settings" })
 	if !tt.Animating() {
 		t.Fatal("slider should animate to the new active item")
 	}

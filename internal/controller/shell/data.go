@@ -21,14 +21,14 @@ type DataService interface {
 
 // SetDataService attaches the backup service used by the data settings card.
 func (s *Shell) SetDataService(service DataService) {
-	s.data = service
+	s.actions.data = service
 }
 
 func (s *Shell) exportData(locale string) (string, error) {
-	if s.data == nil {
+	if s.actions.data == nil {
 		return "", errors.New(locales.In(locale).SettingsDataUnavailable())
 	}
-	pick := s.pickExport
+	pick := s.actions.pickExport
 	if pick == nil {
 		pick = func() (string, error) { return s.pickExportPath(locale) }
 	}
@@ -39,17 +39,17 @@ func (s *Shell) exportData(locale string) (string, error) {
 	if !strings.EqualFold(filepath.Ext(dest), ".zip") {
 		dest += ".zip"
 	}
-	if err := s.data.Export(s.env.Ctx, dest); err != nil {
+	if err := s.actions.data.Export(s.core.env.Ctx, dest); err != nil {
 		return "", err
 	}
 	return dest, nil
 }
 
 func (s *Shell) importData(locale string) (func(), error) {
-	if s.data == nil {
+	if s.actions.data == nil {
 		return nil, errors.New(locales.In(locale).SettingsDataUnavailable())
 	}
-	pick := s.pickImport
+	pick := s.actions.pickImport
 	if pick == nil {
 		pick = func() (string, error) { return s.pickImportPath(locale) }
 	}
@@ -57,7 +57,7 @@ func (s *Shell) importData(locale string) (func(), error) {
 	if err != nil || src == "" {
 		return nil, err
 	}
-	if err := s.data.PrepareImport(src); err != nil {
+	if err := s.actions.data.PrepareImport(src); err != nil {
 		return nil, err
 	}
 	return func() {
@@ -68,14 +68,14 @@ func (s *Shell) importData(locale string) (func(), error) {
 			ConfirmLabel: m.SettingsDataImportConfirmAction(),
 			Danger:       true,
 		}, func() {
-			if s.relaunch != nil {
-				s.relaunch()
+			if s.actions.relaunch != nil {
+				s.actions.relaunch()
 			}
 		}, func() {
-			s.data.DiscardImport()
+			s.actions.data.DiscardImport()
 		})
 		if !ok {
-			s.data.DiscardImport()
+			s.actions.data.DiscardImport()
 		}
 	}, nil
 }

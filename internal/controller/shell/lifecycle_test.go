@@ -51,10 +51,10 @@ func TestCloseToTrayDestroysWindowAndReleasesCleanTool(t *testing.T) {
 		ContentView: fakeViewBuilder("干净页面", nil),
 	}
 	s, tt := openShellTester(t, def)
-	s.postMain = func(fn func()) { fn() }
+	s.window.postMain = func(fn func()) { fn() }
 	first := &fakeMainWindow{}
 	s.attachMainWindow(first)
-	s.tray = new(mygo.Tray)
+	s.tray.icon = new(mygo.Tray)
 	if err := tt.Click("打开"); err != nil {
 		t.Fatal(err)
 	}
@@ -67,20 +67,20 @@ func TestCloseToTrayDestroysWindowAndReleasesCleanTool(t *testing.T) {
 	if !ev.DefaultPrevented() {
 		t.Fatal("close was not prevented")
 	}
-	if !first.destroyed || s.window != nil {
+	if !first.destroyed || s.window.current != nil {
 		t.Fatal("close-to-tray did not destroy the main window")
 	}
 	if ctrl.closed.Load() != 1 {
 		t.Fatalf("clean tool was not closed: %d", ctrl.closed.Load())
 	}
-	if _, ok := s.registry.Loaded("clean"); ok {
+	if _, ok := s.core.registry.Loaded("clean"); ok {
 		t.Fatal("clean tool stayed loaded after window destroy")
 	}
 
 	second := &fakeMainWindow{minimized: true}
-	s.windowFactory = func() mainWindow { return second }
+	s.window.factory = func() mainWindow { return second }
 	s.showMain()
-	if s.window != second || !second.visible || !second.focused || second.restored != 1 {
+	if s.window.current != second || !second.visible || !second.focused || second.restored != 1 {
 		t.Fatalf("show did not rebuild window: %+v", second)
 	}
 }
@@ -99,9 +99,9 @@ func TestCloseToTrayKeepsDirtyTool(t *testing.T) {
 		ContentView: fakeViewBuilder("脏页面", nil),
 	}
 	s, tt := openShellTester(t, def)
-	s.postMain = func(fn func()) { fn() }
+	s.window.postMain = func(fn func()) { fn() }
 	s.attachMainWindow(&fakeMainWindow{})
-	s.tray = new(mygo.Tray)
+	s.tray.icon = new(mygo.Tray)
 	if err := tt.Click("打开"); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestCloseToTrayKeepsDirtyTool(t *testing.T) {
 	if ctrl.closed.Load() != 0 {
 		t.Fatal("dirty tool was closed")
 	}
-	if _, ok := s.registry.Loaded("dirty"); !ok {
+	if _, ok := s.core.registry.Loaded("dirty"); !ok {
 		t.Fatal("dirty tool was unloaded")
 	}
 }

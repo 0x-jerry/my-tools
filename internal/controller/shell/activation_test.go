@@ -132,14 +132,14 @@ func TestHostOpenLinkReportsHandledLinks(t *testing.T) {
 		"mytools://tool/nolink",
 		"mytools://tool/target-disabled",
 	} {
-		if s.host.OpenLink(raw) {
+		if s.core.host.OpenLink(raw) {
 			t.Fatalf("OpenLink(%q) reported handled", raw)
 		}
 	}
 	if calls != 0 {
 		t.Fatalf("handled calls = %d", calls)
 	}
-	if !s.host.OpenLink("mytools://tool/target?action=add") || calls != 1 {
+	if !s.core.host.OpenLink("mytools://tool/target?action=add") || calls != 1 {
 		t.Fatalf("valid link not handled: calls=%d", calls)
 	}
 }

@@ -13,7 +13,7 @@ func (s *Shell) OpenLink(raw string) bool {
 	if !ok {
 		return false
 	}
-	return s.registry.DispatchLink(toolID, tool.LinkRequest{Query: query}, s.host)
+	return s.core.registry.DispatchLink(toolID, tool.LinkRequest{Query: query}, s.core.host)
 }
 
 func parseLink(raw string) (string, url.Values, bool) {

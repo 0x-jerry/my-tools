@@ -18,7 +18,7 @@ func TestShellLanguageSwitchesSidebarAndPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
-	s.router.Transition = ui.PageNone
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 700)
 
 	if err := tt.Click("设置"); err != nil {

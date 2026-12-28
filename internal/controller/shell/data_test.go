@@ -47,7 +47,7 @@ func TestExportDataAddsZipExtension(t *testing.T) {
 	service := &fakeDataService{}
 	s.SetDataService(service)
 	dest := filepath.Join(t.TempDir(), "backup")
-	s.pickExport = func() (string, error) { return dest, nil }
+	s.actions.pickExport = func() (string, error) { return dest, nil }
 	got, err := s.exportData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
@@ -62,9 +62,9 @@ func TestImportDataPreparesAndConfirmsReload(t *testing.T) {
 	s := newDataTestShell(t)
 	service := &fakeDataService{}
 	s.SetDataService(service)
-	s.pickImport = func() (string, error) { return "backup.zip", nil }
+	s.actions.pickImport = func() (string, error) { return "backup.zip", nil }
 	relaunched := false
-	s.relaunch = func() { relaunched = true }
+	s.actions.relaunch = func() { relaunched = true }
 	confirm, err := s.importData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
@@ -76,8 +76,8 @@ func TestImportDataPreparesAndConfirmsReload(t *testing.T) {
 	if service.prepareSrc != "backup.zip" {
 		t.Fatalf("prepare src = %q", service.prepareSrc)
 	}
-	if !s.confirmOpen.Peek() || s.confirmReq.Title == "" || !s.confirmReq.Danger {
-		t.Fatalf("confirm not shown: open=%v req=%+v", s.confirmOpen.Peek(), s.confirmReq)
+	if !s.confirm.open.Peek() || s.confirm.req.Title == "" || !s.confirm.req.Danger {
+		t.Fatalf("confirm not shown: open=%v req=%+v", s.confirm.open.Peek(), s.confirm.req)
 	}
 	s.confirmed()
 	if !relaunched {
@@ -92,13 +92,13 @@ func TestImportDataCancelsAndDiscardsStage(t *testing.T) {
 	s := newDataTestShell(t)
 	service := &fakeDataService{}
 	s.SetDataService(service)
-	s.pickImport = func() (string, error) { return "backup.zip", nil }
+	s.actions.pickImport = func() (string, error) { return "backup.zip", nil }
 	confirm, err := s.importData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
 	}
 	confirm()
-	s.confirmOpen.Set(false)
+	s.confirm.open.Set(false)
 	s.confirmClosed()
 	if !service.discarded {
 		t.Fatal("cancelled import was not discarded")
@@ -109,12 +109,12 @@ func TestImportDataSurfacesPrepareError(t *testing.T) {
 	s := newDataTestShell(t)
 	service := &fakeDataService{prepareErr: errors.New("bad archive")}
 	s.SetDataService(service)
-	s.pickImport = func() (string, error) { return "backup.zip", nil }
+	s.actions.pickImport = func() (string, error) { return "backup.zip", nil }
 	confirm, err := s.importData("zh-Hans")
 	if err == nil || err.Error() != "bad archive" || confirm != nil {
 		t.Fatalf("importData = %v, %v", confirm != nil, err)
 	}
-	if s.confirmOpen.Peek() {
+	if s.confirm.open.Peek() {
 		t.Fatal("confirm shown after prepare error")
 	}
 }
@@ -124,11 +124,11 @@ func TestSettingsDataCardUsesShellActions(t *testing.T) {
 	service := &fakeDataService{}
 	s.SetDataService(service)
 	exportPath := filepath.Join(t.TempDir(), "backup.zip")
-	s.pickExport = func() (string, error) { return exportPath, nil }
-	s.pickImport = func() (string, error) { return "backup.zip", nil }
+	s.actions.pickExport = func() (string, error) { return exportPath, nil }
+	s.actions.pickImport = func() (string, error) { return "backup.zip", nil }
 	relaunched := false
-	s.relaunch = func() { relaunched = true }
-	s.router.Transition = ui.PageNone
+	s.actions.relaunch = func() { relaunched = true }
+	s.core.router.Transition = ui.PageNone
 	tt := ui.NewTester(s.View(), 1200, 1400)
 	if err := tt.Click("设置"); err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestSettingsDataCardUsesShellActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "import confirm", func() bool {
-		return service.prepareSrc == "backup.zip" && s.confirmOpen.Peek()
+		return service.prepareSrc == "backup.zip" && s.confirm.open.Peek()
 	})
 	if err := tt.Click("导入并重启"); err != nil {
 		t.Fatal(err)

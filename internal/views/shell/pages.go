@@ -20,15 +20,15 @@ func page(p Props, r *ui.Route) {
 	case r.Match("/settings"):
 		r.Title(m.NavSettings())
 		var data *settingsview.DataActions
-		if p.ExportData != nil || p.ImportData != nil {
-			data = &settingsview.DataActions{Export: p.ExportData, Import: p.ImportData}
+		if p.Data.Export != nil || p.Data.Import != nil {
+			data = &settingsview.DataActions{Export: p.Data.Export, Import: p.Data.Import}
 		}
 		settingsview.Page(settingsview.PageProps{
-			Controller: p.Settings,
-			Sections:   settingsSections(p.Registry),
-			Tools:      toolToggles(p.Registry, p.Settings),
+			Controller: p.App.Settings,
+			Sections:   settingsSections(p.App.Registry),
+			Tools:      toolToggles(p.App.Registry, p.App.Settings),
 			Data:       data,
-			Restart:    p.Relaunch,
+			Restart:    p.Data.Relaunch,
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
@@ -42,7 +42,7 @@ func page(p Props, r *ui.Route) {
 }
 
 func home(p Props) {
-	defs := p.Registry.Enabled()
+	defs := p.App.Registry.Enabled()
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
 		var tags []string
@@ -54,7 +54,7 @@ func home(p Props) {
 			Summary: def.Summary(),
 			Tags:    tags,
 			Icon:    components.IconByName(def.Icon),
-			OnOpen:  func() { p.Router.Push("/tools/" + def.ID) },
+			OnOpen:  func() { p.App.Router.Push("/tools/" + def.ID) },
 		})
 	}
 	homeview.Page(homeview.PageProps{Tools: tools})
@@ -66,7 +66,7 @@ type ctrlHolder struct {
 }
 
 func loadTool(p Props, id string) *ctrlHolder {
-	ctrl, err := p.LoadTool(id)
+	ctrl, err := p.Tools.Load(id)
 	if err != nil {
 		return &ctrlHolder{err: err.Error()}
 	}
@@ -74,7 +74,7 @@ func loadTool(p Props, id string) *ctrlHolder {
 }
 
 func toolPage(p Props, r *ui.Route, id string) {
-	def, ok := p.Registry.Lookup(id)
+	def, ok := p.App.Registry.Lookup(id)
 	if !ok {
 		m := components.Messages()
 		r.Title(m.ToolNotFoundTitle())
@@ -82,7 +82,7 @@ func toolPage(p Props, r *ui.Route, id string) {
 		return
 	}
 	r.Title(def.Name())
-	if !p.Registry.IsEnabled(id) {
+	if !p.App.Registry.IsEnabled(id) {
 		disabledToolPage(p, def)
 		return
 	}
@@ -98,7 +98,7 @@ func toolPage(p Props, r *ui.Route, id string) {
 			})
 			return
 		}
-		view, ok := def.ContentView(h.ctrl, p.Host)
+		view, ok := def.ContentView(h.ctrl, p.Tools.Host)
 		if !ok {
 			noViewPage(p, def)
 			return
@@ -133,7 +133,7 @@ func notFoundPage(p Props, title, message string) {
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonPrimary,
-				OnClick: func() { p.Router.Push("/") },
+				OnClick: func() { p.App.Router.Push("/") },
 			})
 			components.Spacer()
 		})
@@ -153,7 +153,7 @@ func disabledToolPage(p Props, def tool.Definition) {
 			components.Button(components.ButtonProps{
 				Label:   m.GoSettings(),
 				Variant: components.ButtonPrimary,
-				OnClick: func() { p.Router.Push("/settings") },
+				OnClick: func() { p.App.Router.Push("/settings") },
 			})
 			components.Spacer()
 		})
@@ -174,7 +174,7 @@ func noViewPage(p Props, def tool.Definition) {
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
-				OnClick: func() { p.Router.Push("/") },
+				OnClick: func() { p.App.Router.Push("/") },
 			})
 			components.Spacer()
 		})
@@ -199,7 +199,7 @@ func toolErrorPage(p Props, def tool.Definition, message string, retry func()) {
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
-				OnClick: func() { p.Router.Push("/") },
+				OnClick: func() { p.App.Router.Push("/") },
 			})
 			components.Spacer()
 		})

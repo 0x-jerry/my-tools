@@ -16,7 +16,7 @@ type shellHost struct {
 }
 
 func (h shellHost) Confirm(req tool.ConfirmRequest, onConfirm func()) {
-	h.shell.confirm(req, onConfirm)
+	h.shell.confirm.handler(req, onConfirm)
 }
 
 func (h shellHost) OpenTool(id string, apply func(tool.Controller)) {
@@ -32,7 +32,7 @@ func (h shellHost) CloseTray() {
 }
 
 func (h shellHost) Audio() tool.AudioPlayer {
-	return h.shell.env.Audio
+	return h.shell.core.env.Audio
 }
 
 func (h shellHost) OpenLink(raw string) bool {
@@ -48,15 +48,15 @@ func (h shellHost) ActionCatalog() tool.ActionCatalog {
 }
 
 func (h shellHost) Settings() *appsettings.Controller {
-	return h.shell.env.Settings
+	return h.shell.core.env.Settings
 }
 
 func (s *Shell) openTool(id string, apply func(tool.Controller)) {
-	if !s.registry.IsEnabled(id) {
+	if !s.core.registry.IsEnabled(id) {
 		return
 	}
 	s.showMain()
-	if s.confirmOpen.Peek() || len(s.pendingTools) > 0 {
+	if s.confirm.open.Peek() || len(s.confirm.pending) > 0 {
 		s.queueTool(id, apply)
 		return
 	}
@@ -64,22 +64,22 @@ func (s *Shell) openTool(id string, apply func(tool.Controller)) {
 }
 
 func (s *Shell) queueTool(id string, apply func(tool.Controller)) {
-	for i := range s.pendingTools {
-		if s.pendingTools[i].id == id {
-			s.pendingTools[i].apply = apply
+	for i := range s.confirm.pending {
+		if s.confirm.pending[i].id == id {
+			s.confirm.pending[i].apply = apply
 			return
 		}
 	}
-	s.pendingTools = append(s.pendingTools, pendingTool{id: id, apply: apply})
+	s.confirm.pending = append(s.confirm.pending, pendingTool{id: id, apply: apply})
 }
 
 func (s *Shell) openToolNow(id string, apply func(tool.Controller)) {
-	if !s.registry.IsEnabled(id) {
+	if !s.core.registry.IsEnabled(id) {
 		return
 	}
-	if current, ok := toolIDFromLocation(s.router.Path()); ok && current != id && s.dirtyTool(current) {
+	if current, ok := toolIDFromLocation(s.core.router.Path()); ok && current != id && s.dirtyTool(current) {
 		req := s.leaveRequest(current)
-		s.confirm(req, func() {
+		s.confirm.handler(req, func() {
 			s.openToolDirect(id, apply)
 		})
 		return
@@ -88,8 +88,8 @@ func (s *Shell) openToolNow(id string, apply func(tool.Controller)) {
 }
 
 func (s *Shell) openToolDirect(id string, apply func(tool.Controller)) {
-	if s.router.Path() != "/tools/"+id {
-		s.router.Push("/tools/" + id)
+	if s.core.router.Path() != "/tools/"+id {
+		s.core.router.Push("/tools/" + id)
 	}
 	holder := s.loadTool(id)
 	if holder.err != "" {
@@ -101,12 +101,12 @@ func (s *Shell) openToolDirect(id string, apply func(tool.Controller)) {
 }
 
 func (s *Shell) dirtyTool(id string) bool {
-	ctrl, ok := s.registry.Loaded(id)
+	ctrl, ok := s.core.registry.Loaded(id)
 	return ok && ctrl.Dirty()
 }
 
 func (s *Shell) leaveRequest(id string) tool.ConfirmRequest {
-	if ctrl, ok := s.registry.Loaded(id); ok {
+	if ctrl, ok := s.core.registry.Loaded(id); ok {
 		if confirmer, ok := ctrl.(tool.LeaveConfirmer); ok {
 			return confirmer.LeaveConfirm()
 		}
@@ -116,22 +116,22 @@ func (s *Shell) leaveRequest(id string) tool.ConfirmRequest {
 }
 
 func (s *Shell) confirmClosed() {
-	if s.confirmAction != nil {
-		cancel := s.confirmCancel
-		s.confirmAction = nil
-		s.confirmCancel = nil
+	if s.confirm.action != nil {
+		cancel := s.confirm.cancel
+		s.confirm.action = nil
+		s.confirm.cancel = nil
 		if cancel != nil {
 			cancel()
 		}
 	}
-	if s.confirmOpen.Peek() || len(s.pendingTools) == 0 {
+	if s.confirm.open.Peek() || len(s.confirm.pending) == 0 {
 		return
 	}
-	pending := s.pendingTools
-	s.pendingTools = nil
+	pending := s.confirm.pending
+	s.confirm.pending = nil
 	for i, item := range pending {
-		if s.confirmOpen.Peek() {
-			s.pendingTools = append(pending[i:], s.pendingTools...)
+		if s.confirm.open.Peek() {
+			s.confirm.pending = append(pending[i:], s.confirm.pending...)
 			return
 		}
 		s.openToolNow(item.id, item.apply)

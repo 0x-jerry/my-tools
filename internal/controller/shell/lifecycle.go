@@ -21,10 +21,10 @@ type mainWindow interface {
 // close-to-tray destroyed it.
 func (s *Shell) SetWindowFactory(fn func() *mygo.Window) {
 	if fn == nil {
-		s.windowFactory = nil
+		s.window.factory = nil
 		return
 	}
-	s.windowFactory = func() mainWindow {
+	s.window.factory = func() mainWindow {
 		w := fn()
 		if w == nil {
 			return nil
@@ -38,8 +38,8 @@ func (s *Shell) AttachWindow(w *mygo.Window) {
 	if w == nil {
 		return
 	}
-	if !s.keepAlive {
-		s.keepAlive = true
+	if !s.window.keepAlive {
+		s.window.keepAlive = true
 		mygo.App.OnWindowAllClosed(func() {})
 	}
 	s.attachMainWindow(w)
@@ -49,33 +49,33 @@ func (s *Shell) attachMainWindow(w mainWindow) {
 	if w == nil {
 		return
 	}
-	s.window = w
+	s.window.current = w
 	w.OnClose(s.OnWindowClose)
 	w.OnClosed(func() {
-		if s.window == w {
-			s.window = nil
+		if s.window.current == w {
+			s.window.current = nil
 		}
 	})
-	if !s.hooksAdded {
-		s.hooksAdded = true
+	if !s.window.hooksAdded {
+		s.window.hooksAdded = true
 		mygo.App.OnBeforeQuit(s.OnBeforeQuit)
 		mygo.App.OnQuitCanceled(s.onQuitCanceled)
 	}
 }
 
 func (s *Shell) ensureMainWindow() mainWindow {
-	if s.window != nil {
-		return s.window
+	if s.window.current != nil {
+		return s.window.current
 	}
-	if s.windowFactory == nil {
+	if s.window.factory == nil {
 		return nil
 	}
-	w := s.windowFactory()
+	w := s.window.factory()
 	if w == nil {
 		return nil
 	}
 	s.attachMainWindow(w)
-	return s.window
+	return s.window.current
 }
 
 // OnWindowClose hides to the tray and destroys the window. Without a tray
@@ -85,53 +85,53 @@ func (s *Shell) OnWindowClose(ev *mygo.CloseEvent) {
 		return
 	}
 	ev.PreventDefault()
-	if s.window == nil {
+	if s.window.current == nil {
 		return
 	}
-	if s.tray == nil {
+	if s.tray.icon == nil {
 		s.requestQuit()
 		return
 	}
-	w := s.window
+	w := s.window.current
 	w.Hide()
-	s.postMain(func() { s.destroyMainWindow(w) })
+	s.window.postMain(func() { s.destroyMainWindow(w) })
 }
 
 func (s *Shell) destroyMainWindow(w mainWindow) {
-	if s.window != w {
+	if s.window.current != w {
 		return
 	}
-	s.window = nil
+	s.window.current = nil
 	w.Destroy()
 	s.releaseIdleTools()
 }
 
 func (s *Shell) OnBeforeQuit(ev *mygo.QuitEvent) {
-	if ev == nil || ev.SessionEnding || s.quitApproved {
+	if ev == nil || ev.SessionEnding || s.life.quitApproved {
 		return
 	}
-	if !s.dirtyAt(s.router.Path()) {
+	if !s.dirtyAt(s.core.router.Path()) {
 		return
 	}
 	ev.PreventDefault()
 	s.showMain()
-	s.confirm(tool.ConfirmRequest{
+	s.confirm.handler(tool.ConfirmRequest{
 		Title:   "退出应用",
 		Message: "有未保存的修改，确定退出吗？",
 	}, func() {
-		s.quitApproved = true
+		s.life.quitApproved = true
 		s.requestQuit()
 	})
 }
 
 func (s *Shell) onQuitCanceled() {
-	s.quitApproved = false
+	s.life.quitApproved = false
 }
 
 func (s *Shell) requestQuit() {
 	s.closeTray()
-	if s.quit != nil {
-		s.quit()
+	if s.life.quit != nil {
+		s.life.quit()
 		return
 	}
 	mygo.App.Quit()
@@ -156,6 +156,6 @@ func (s *Shell) showMain() {
 }
 
 func (s *Shell) dialogParent() *mygo.Window {
-	w, _ := s.window.(*mygo.Window)
+	w, _ := s.window.current.(*mygo.Window)
 	return w
 }

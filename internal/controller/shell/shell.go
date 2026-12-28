@@ -19,33 +19,54 @@ type ConfirmFunc = tool.ConfirmHandler
 
 // Shell owns the window frame, router and page switching.
 type Shell struct {
+	core    coreState
+	confirm confirmState
+	window  windowState
+	tray    trayState
+	life    lifeState
+	actions actionState
+}
+
+type coreState struct {
 	registry *tool.Registry
 	env      tool.Env
 	host     shellHost
-	confirm  ConfirmFunc
 	router   *ui.Router
 	settings *appsettings.Controller
+}
 
-	confirmOpen   *ui.Signal[bool]
-	confirmReq    tool.ConfirmRequest
-	confirmAction func()
-	confirmCancel func()
-	pendingTools  []pendingTool
+type confirmState struct {
+	handler ConfirmFunc
+	open    *ui.Signal[bool]
+	req     tool.ConfirmRequest
+	action  func()
+	cancel  func()
+	pending []pendingTool
+}
 
-	window        mainWindow
-	windowFactory func() mainWindow
-	postMain      func(func())
-	tray          *mygo.Tray
-	trayWindow    *mygo.Window
-	quit          func()
-	quitApproved  bool
-	hooksAdded    bool
-	keepAlive     bool
+type windowState struct {
+	current    mainWindow
+	factory    func() mainWindow
+	postMain   func(func())
+	hooksAdded bool
+	keepAlive  bool
+}
 
-	lifeMu       sync.Mutex
+type trayState struct {
+	icon   *mygo.Tray
+	flyout *mygo.Window
+}
+
+type lifeState struct {
+	mu           sync.Mutex
 	started      bool
 	closed       bool
 	stops        []func()
+	quit         func()
+	quitApproved bool
+}
+
+type actionState struct {
 	copyText     func(string) error
 	openExternal func(string) error
 	data         DataService
@@ -63,20 +84,26 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		settingsCtrl = appsettings.NewController(appsettings.NewStore(""), appsettings.DefaultPreferences())
 	}
 	s := &Shell{
-		registry:    registry,
-		env:         env,
-		settings:    settingsCtrl,
-		confirmOpen: ui.NewSignal(false),
-		quit:        mygo.App.Quit,
-		copyText: func(text string) error {
-			return mygo.Clipboard.Write(transfer.TextData(text))
+		core: coreState{
+			registry: registry,
+			env:      env,
+			settings: settingsCtrl,
 		},
-		openExternal: mygo.Shell.OpenExternal,
-		relaunch:     func() { mygo.App.Relaunch() },
-		postMain:     func(fn func()) { go mygo.RunOnMain(fn) },
+		confirm: confirmState{open: ui.NewSignal(false)},
+		window: windowState{
+			postMain: func(fn func()) { go mygo.RunOnMain(fn) },
+		},
+		life: lifeState{quit: mygo.App.Quit},
+		actions: actionState{
+			copyText: func(text string) error {
+				return mygo.Clipboard.Write(transfer.TextData(text))
+			},
+			openExternal: mygo.Shell.OpenExternal,
+			relaunch:     func() { mygo.App.Relaunch() },
+		},
 	}
-	s.host = shellHost{shell: s}
-	s.env.Host = s.host
+	s.core.host = shellHost{shell: s}
+	s.core.env.Host = s.core.host
 	if registry != nil {
 		for _, def := range registry.List() {
 			_ = registry.SetEnabled(def.ID, !settingsCtrl.ToolDisabled(def.ID))
@@ -85,30 +112,38 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 	if applySettings != nil {
 		settingsCtrl.Watch(func() { applySettings(settingsCtrl.Preferences()) })
 	}
-	s.confirm = s.showConfirm
-	s.router = ui.NewRouter("/")
-	s.router.Transition = ui.PageFade
+	s.confirm.handler = s.showConfirm
+	s.core.router = ui.NewRouter("/")
+	s.core.router.Transition = ui.PageFade
 	return s
 }
 
 // View returns the window's view function.
 func (s *Shell) View() func() {
 	view := shellview.View(shellview.Props{
-		Registry:        s.registry,
-		Settings:        s.settings,
-		Router:          s.router,
-		Host:            s.host,
-		ConfirmOpen:     s.confirmOpen,
-		ConfirmRequest:  func() tool.ConfirmRequest { return s.confirmReq },
-		OnConfirm:       s.confirmed,
-		OnConfirmClosed: s.confirmClosed,
-		LoadTool:        s.LoadTool,
-		ExportData:      s.exportData,
-		ImportData:      s.importData,
-		Relaunch:        s.relaunch,
+		App: shellview.AppProps{
+			Registry: s.core.registry,
+			Settings: s.core.settings,
+			Router:   s.core.router,
+		},
+		Tools: shellview.ToolsProps{
+			Host: s.core.host,
+			Load: s.LoadTool,
+		},
+		Confirm: shellview.ConfirmProps{
+			Open:      s.confirm.open,
+			Request:   func() tool.ConfirmRequest { return s.confirm.req },
+			OnConfirm: s.confirmed,
+			OnClosed:  s.confirmClosed,
+		},
+		Data: shellview.DataProps{
+			Export:   s.exportData,
+			Import:   s.importData,
+			Relaunch: s.actions.relaunch,
+		},
 	})
 	return func() {
-		ui.Watch(s.router.Path, func(_, prev string) {
+		ui.Watch(s.core.router.Path, func(_, prev string) {
 			if id, ok := toolIDFromLocation(prev); ok {
 				s.ReleaseTool(id)
 			}
@@ -119,7 +154,7 @@ func (s *Shell) View() func() {
 
 // LoadTool opens the tool and logs failures for the page to show.
 func (s *Shell) LoadTool(id string) (tool.Controller, error) {
-	ctrl, err := s.registry.Load(s.env.Ctx, id, s.env)
+	ctrl, err := s.core.registry.Load(s.core.env.Ctx, id, s.core.env)
 	if err != nil {
 		log.Printf("tool %s: open failed: %v", id, err)
 	}
@@ -131,20 +166,20 @@ func (s *Shell) showConfirm(req tool.ConfirmRequest, onConfirm func()) {
 }
 
 func (s *Shell) showConfirmAction(req tool.ConfirmRequest, onConfirm, onCancel func()) bool {
-	if s.confirmOpen.Peek() {
+	if s.confirm.open.Peek() {
 		return false
 	}
-	s.confirmReq = req
-	s.confirmAction = onConfirm
-	s.confirmCancel = onCancel
-	s.confirmOpen.Set(true)
+	s.confirm.req = req
+	s.confirm.action = onConfirm
+	s.confirm.cancel = onCancel
+	s.confirm.open.Set(true)
 	return true
 }
 
 func (s *Shell) confirmed() {
-	action := s.confirmAction
-	s.confirmAction = nil
-	s.confirmCancel = nil
+	action := s.confirm.action
+	s.confirm.action = nil
+	s.confirm.cancel = nil
 	if action != nil {
 		action()
 	}
