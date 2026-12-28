@@ -17,9 +17,10 @@ func TestArchitectureImports(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+		if d.IsDir() || !strings.HasSuffix(path, ".go") {
 			return nil
 		}
+		isTest := strings.HasSuffix(path, "_test.go")
 		file, err := parser.ParseFile(fset, path, nil, parser.ImportsOnly)
 		if err != nil {
 			return err
@@ -37,6 +38,9 @@ func TestArchitectureImports(t *testing.T) {
 			pkgKind = "shell"
 		case isToolUI(rel):
 			pkgKind = "toolview"
+		}
+		if isTest && pkgKind != "shell" {
+			return nil
 		}
 		for _, imp := range file.Imports {
 			importPath, err := strconv.Unquote(imp.Path.Value)
@@ -61,7 +65,10 @@ func TestArchitectureImports(t *testing.T) {
 					t.Errorf("%s imports business package %q", path, importPath)
 				}
 			case "shell":
-				if forbiddenDataImport(importPath) {
+				if isToolImport(importPath) {
+					t.Errorf("%s imports tool package %q", path, importPath)
+				}
+				if !isTest && forbiddenDataImport(importPath) {
 					t.Errorf("%s imports forbidden package %q", path, importPath)
 				}
 			case "toolview":
@@ -89,6 +96,10 @@ func isToolPackage(rel string) bool {
 func isToolUI(rel string) bool {
 	parts := strings.Split(rel, "/")
 	return len(parts) >= 4 && parts[0] == "internal" && parts[1] == "tools" && parts[3] == "views"
+}
+
+func isToolImport(importPath string) bool {
+	return importPath == "my-tools/internal/tools" || strings.HasPrefix(importPath, "my-tools/internal/tools/")
 }
 
 func forbiddenDataImport(importPath string) bool {

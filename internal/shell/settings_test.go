@@ -2,14 +2,14 @@ package shell
 
 import (
 	"context"
+	"sync/atomic"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components"
 	appsettings "my-tools/internal/settings"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab/controller"
-	vocabview "my-tools/internal/tools/vocab/views"
 )
 
 func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
@@ -84,11 +84,30 @@ func TestSettingsPageFromSidebarAppliesAndPersistsBeigeTheme(t *testing.T) {
 	}
 }
 
-func TestSettingsPageShowsToolOwnedVocabSection(t *testing.T) {
+func fakeSettingsTool() tool.Definition {
+	return tool.Definition{
+		ID:      "fake",
+		Name:    func() string { return "假工具" },
+		Summary: func() string { return "假工具说明" },
+		Open: func(tool.Env) (tool.Controller, error) {
+			return &fakeController{name: "假"}, nil
+		},
+		ContentView: fakeViewBuilder("假工具页面", nil),
+		SettingView: func(*appsettings.Controller) func() {
+			return func() {
+				components.Card(func() {
+					components.Text("假工具设置内容", components.TextBody)
+				})
+			}
+		},
+	}
+}
+
+func TestSettingsPageShowsToolOwnedSection(t *testing.T) {
 	dir := t.TempDir()
 	store := appsettings.NewStore(dir)
 	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
-	reg, err := tool.NewRegistry(vocabview.Tool())
+	reg, err := tool.NewRegistry(fakeSettingsTool())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +119,7 @@ func TestSettingsPageShowsToolOwnedVocabSection(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "settings page", func() bool {
-		return tt.HasText("外观") && tt.HasText("生词本设置")
+		return tt.HasText("外观") && tt.HasText("假工具设置")
 	})
 	group, ok := tt.AccessByRole(ui.RoleRadioGroup, "设置分组")
 	if !ok {
@@ -113,49 +132,97 @@ func TestSettingsPageShowsToolOwnedVocabSection(t *testing.T) {
 	if title.X+title.W >= group.UnclippedBounds.X {
 		t.Fatalf("section segment not at the right of the title: title=%+v segment=%+v", title, group.UnclippedBounds)
 	}
-	if err := tt.Click("生词本设置"); err != nil {
+	if err := tt.Click("假工具设置"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "vocab settings", func() bool {
-		return tt.HasText("目标语言") && tt.HasText("启用词典") &&
-			tt.HasText("新华词典") && tt.HasText("剑桥词典")
+	waitUI(t, tt, "fake tool settings", func() bool {
+		_, hasFake := tt.Find("假工具设置内容")
+		_, hasAppearance := tt.Find("外观")
+		return hasFake && !hasAppearance
 	})
-	if _, ok := tt.Find("外观"); ok {
-		t.Fatalf("system settings still visible on vocab tab: %v", tt.Texts())
-	}
-	if err := tt.Click("目标语言选择"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, tt, "target language options", func() bool { return tt.HasText("英语") && tt.HasText("中文") })
-	if err := tt.Click("中文"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, tt, "saved target language", func() bool {
-		settings, err := controller.ParseSettings(ctrl.ToolSettings("vocab"))
-		return err == nil && settings.TargetLanguage == controller.TargetLanguageChinese
-	})
-	if err := tt.Click("新华词典"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, tt, "saved dictionaries", func() bool {
-		settings, err := controller.ParseSettings(ctrl.ToolSettings("vocab"))
-		return err == nil && len(settings.Dictionaries) == 1 && settings.Dictionaries[0] == controller.DictionaryCambridge
-	})
-	saved, err := store.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	settings, err := controller.ParseSettings(saved.ToolSettings["vocab"])
-	if err != nil || settings.TargetLanguage != controller.TargetLanguageChinese ||
-		len(settings.Dictionaries) != 1 || settings.Dictionaries[0] != controller.DictionaryCambridge {
-		t.Fatalf("saved vocab settings = %+v, %v", settings, err)
-	}
 	if err := tt.Click("系统"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "system settings again", func() bool {
 		_, hasAppearance := tt.Find("外观")
-		_, hasDictionaries := tt.Find("启用词典")
-		return hasAppearance && !hasDictionaries
+		_, hasFake := tt.Find("假工具设置内容")
+		return hasAppearance && !hasFake
 	})
+}
+
+func TestToolEnableTakesEffectOnNextLaunch(t *testing.T) {
+	dir := t.TempDir()
+	store := appsettings.NewStore(dir)
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	var opens atomic.Int32
+	def := fakeSettingsTool()
+	def.Open = func(tool.Env) (tool.Controller, error) {
+		opens.Add(1)
+		return &fakeController{name: "假"}, nil
+	}
+	reg, err := tool.NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
+	s.router.Transition = ui.PageNone
+	tt := ui.NewTester(s.View(), 1200, 900)
+
+	if err := tt.Click("设置"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "tool enable card", func() bool {
+		return tt.HasText("工具启用") && tt.HasText("假工具") && tt.HasText("下次启动")
+	})
+	if err := tt.Click("启用 假工具"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "tool disabled saved", func() bool { return ctrl.ToolDisabled("fake") })
+	saved, err := store.Load()
+	if err != nil || len(saved.DisabledTools) != 1 || saved.DisabledTools[0] != "fake" {
+		t.Fatalf("saved disabled tools = %v, %v", saved.DisabledTools, err)
+	}
+	if err := tt.Click("首页"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("假工具说明") {
+		t.Fatalf("disabled tool vanished in current session: %v", tt.Texts())
+	}
+	if opens.Load() != 0 {
+		t.Fatalf("current session loaded tool: %d", opens.Load())
+	}
+
+	nextCtrl := appsettings.NewController(store, saved)
+	nextReg, err := tool.NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := New(nextReg, tool.Env{Ctx: context.Background()}, nextCtrl, nil)
+	next.router.Transition = ui.PageNone
+	nextTT := ui.NewTester(next.View(), 1200, 900)
+	if nextTT.HasText("假工具说明") || nextTT.HasText("假工具") {
+		t.Fatalf("disabled tool shown after restart: %v", nextTT.Texts())
+	}
+	next.router.Push("/tools/fake")
+	nextTT.Frame()
+	waitUI(t, nextTT, "disabled tool page", func() bool {
+		return nextTT.HasText("此工具已停用") && nextTT.HasText("前往设置")
+	})
+	if opens.Load() != 0 {
+		t.Fatalf("disabled tool loaded after restart: %d", opens.Load())
+	}
+
+	prefs := saved
+	prefs.DisabledTools = nil
+	enabledCtrl := appsettings.NewController(store, prefs)
+	enabledReg, err := tool.NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enabled := New(enabledReg, tool.Env{Ctx: context.Background()}, enabledCtrl, nil)
+	enabled.router.Transition = ui.PageNone
+	enabledTT := ui.NewTester(enabled.View(), 1200, 900)
+	if !enabledTT.HasText("假工具说明") {
+		t.Fatalf("re-enabled tool missing after restart: %v", enabledTT.Texts())
+	}
 }

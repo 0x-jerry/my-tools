@@ -1,8 +1,6 @@
 package shell
 
 import (
-	"log"
-
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -20,7 +18,11 @@ func (s *Shell) page(r *ui.Route) {
 		s.home()
 	case r.Match("/settings"):
 		r.Title(m.NavSettings())
-		settingsview.Page(s.settings, s.settingsSections())()
+		settingsview.Page(settingsview.PageProps{
+			Controller: s.settings,
+			Sections:   s.settingsSections(),
+			Tools:      s.toolToggles(),
+		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
 		aboutview.About()
@@ -33,7 +35,7 @@ func (s *Shell) page(r *ui.Route) {
 }
 
 func (s *Shell) home() {
-	defs := s.registry.List()
+	defs := s.registry.Enabled()
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
 		def := def
@@ -45,7 +47,7 @@ func (s *Shell) home() {
 			Name:    def.Name(),
 			Summary: def.Summary(),
 			Tags:    tags,
-			Icon:    toolIcon(def),
+			Icon:    components.IconByName(def.Icon),
 			OnOpen:  func() { s.router.Push("/tools/" + def.ID) },
 		})
 	}
@@ -61,6 +63,10 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 		return
 	}
 	r.Title(def.Name())
+	if !s.registry.IsEnabled(id) {
+		s.disabledToolPage(def)
+		return
+	}
 	if def.ContentView == nil {
 		s.noViewPage(def)
 		return
@@ -73,7 +79,7 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 			})
 			return
 		}
-		view, ok := def.ContentView(h.ctrl, s.toolConfirm(), s.env.Audio)
+		view, ok := def.ContentView(h.ctrl, s.host)
 		if !ok {
 			s.noViewPage(def)
 			return
@@ -85,18 +91,6 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 type ctrlHolder struct {
 	ctrl tool.Controller
 	err  string
-}
-
-func (s *Shell) loadTool(id string) *ctrlHolder {
-	ctrl, err := s.registry.Open(s.env.Ctx, id, s.env)
-	if err != nil {
-		log.Printf("tool %s: open failed: %v", id, err)
-		return &ctrlHolder{err: err.Error()}
-	}
-	s.mu.Lock()
-	s.opened[id] = ctrl
-	s.mu.Unlock()
-	return &ctrlHolder{ctrl: ctrl}
 }
 
 func (s *Shell) centeredPage(children func()) {
@@ -132,11 +126,31 @@ func (s *Shell) notFoundPage(title, message string) {
 	})
 }
 
+func (s *Shell) disabledToolPage(def tool.Definition) {
+	m := components.Messages()
+	s.centeredPage(func() {
+		components.EmptyState(components.EmptyStateProps{
+			Icon:    components.IconByName(def.Icon),
+			Title:   def.Name(),
+			Message: m.ToolDisabledMessage(),
+		})
+		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label:   m.GoSettings(),
+				Variant: components.ButtonPrimary,
+				OnClick: func() { s.router.Push("/settings") },
+			})
+			components.Spacer()
+		})
+	})
+}
+
 func (s *Shell) noViewPage(def tool.Definition) {
 	m := components.Messages()
 	s.centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
-			Icon:    toolIcon(def),
+			Icon:    components.IconByName(def.Icon),
 			Title:   def.Name(),
 			Message: def.Summary(),
 		})
@@ -179,7 +193,7 @@ func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func())
 }
 
 func (s *Shell) settingsSections() []settingsview.ToolSection {
-	defs := s.registry.List()
+	defs := s.registry.Enabled()
 	sections := make([]settingsview.ToolSection, 0, len(defs))
 	for _, def := range defs {
 		if def.SettingView == nil {
@@ -196,13 +210,20 @@ func (s *Shell) settingsSections() []settingsview.ToolSection {
 	return sections
 }
 
-func (s *Shell) toolConfirm() tool.ConfirmHandler {
-	return func(req tool.ConfirmRequest, onConfirm func()) {
-		s.confirm(components.ConfirmRequest{
-			Title:        req.Title,
-			Message:      req.Message,
-			ConfirmLabel: req.ConfirmLabel,
-			Danger:       req.Danger,
-		}, onConfirm)
+func (s *Shell) toolToggles() []settingsview.ToolToggle {
+	defs := s.registry.List()
+	toggles := make([]settingsview.ToolToggle, 0, len(defs))
+	for _, def := range defs {
+		def := def
+		toggles = append(toggles, settingsview.ToolToggle{
+			ID:      def.ID,
+			Name:    def.Name,
+			Summary: def.Summary,
+			Enabled: ui.NewSignal(!s.settings.ToolDisabled(def.ID)),
+			OnChange: func(enabled bool) {
+				_ = s.settings.SetToolEnabled(def.ID, enabled)
+			},
+		})
 	}
+	return toggles
 }

@@ -126,6 +126,7 @@ func HomeIcon() *ui.SVG              { return icons.HomeIcon() }
 func BookIcon() *ui.SVG              { return icons.BookIcon() }
 func NotebookPenIcon() *ui.SVG       { return icons.NotebookPenIcon() }
 func GridIcon() *ui.SVG              { return icons.GridIcon() }
+func IconByName(name string) *ui.SVG { return icons.ByName(name) }
 func LayoutGridCirclesIcon() *ui.SVG { return icons.LayoutGridCirclesIcon() }
 func CertificateIcon() *ui.SVG       { return icons.CertificateIcon() }
 func ComponentIcon() *ui.SVG         { return icons.ComponentIcon() }

@@ -41,7 +41,7 @@ func responses(t *testing.T, data []byte) []response {
 	return out
 }
 
-func TestServeDeliversValidMessagesAndContinuesOnErrors(t *testing.T) {
+func TestServeDeliversValidRequestsAndContinuesOnErrors(t *testing.T) {
 	var in bytes.Buffer
 	in.Write(frame(t, `{"tool":"vocab","data":{"action":"add","word":" apple "}}`))
 	in.Write(frame(t, `{"tool":"vocab","data":{"action":"add","word":""}}`))
@@ -49,17 +49,30 @@ func TestServeDeliversValidMessagesAndContinuesOnErrors(t *testing.T) {
 	in.Write(frame(t, `not json`))
 	in.Write(frame(t, `{"tool":"vocab","data":{"action":"add","word":"苹果"}}`))
 
-	var delivered []string
+	var delivered []Request
 	var out bytes.Buffer
-	err := Serve(&in, &out, func(word string) error {
-		delivered = append(delivered, word)
+	err := Serve(&in, &out, func(req Request) error {
+		if req.Tool != "vocab" {
+			return errors.New("unsupported tool")
+		}
+		var data struct {
+			Action string `json:"action"`
+			Word   string `json:"word"`
+		}
+		if err := json.Unmarshal(req.Data, &data); err != nil {
+			return err
+		}
+		if data.Word == "" {
+			return errors.New("word is empty")
+		}
+		delivered = append(delivered, req)
 		return nil
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(delivered) != 2 || delivered[0] != "apple" || delivered[1] != "苹果" {
-		t.Fatalf("delivered = %q", delivered)
+	if len(delivered) != 2 {
+		t.Fatalf("delivered = %+v", delivered)
 	}
 	got := responses(t, out.Bytes())
 	if len(got) != 5 || !got[0].OK || got[1].OK || got[2].OK || got[3].OK || !got[4].OK {
@@ -76,7 +89,7 @@ func TestServeReportsDeliveryFailure(t *testing.T) {
 	var in bytes.Buffer
 	in.Write(frame(t, `{"tool":"vocab","data":{"action":"add","word":"apple"}}`))
 	var out bytes.Buffer
-	err := Serve(&in, &out, func(string) error { return errors.New("launch failed") })
+	err := Serve(&in, &out, func(Request) error { return errors.New("launch failed") })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +101,7 @@ func TestServeReportsDeliveryFailure(t *testing.T) {
 
 func TestServeRejectsInvalidFramesAndStopsAtEOF(t *testing.T) {
 	var out bytes.Buffer
-	if err := Serve(strings.NewReader(""), &out, func(string) error { return nil }); err != nil {
+	if err := Serve(strings.NewReader(""), &out, func(Request) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	if out.Len() != 0 {
@@ -97,7 +110,16 @@ func TestServeRejectsInvalidFramesAndStopsAtEOF(t *testing.T) {
 
 	var size [4]byte
 	binary.LittleEndian.PutUint32(size[:], 0)
-	if err := Serve(bytes.NewReader(size[:]), &out, func(string) error { return nil }); err == nil {
+	if err := Serve(bytes.NewReader(size[:]), &out, func(Request) error { return nil }); err == nil {
 		t.Fatal("zero-length frame accepted")
+	}
+
+	in := bytes.NewBuffer(frame(t, `{"data":{}}`))
+	if err := Serve(in, &out, func(Request) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	got := responses(t, out.Bytes())
+	if len(got) != 1 || got[0].OK {
+		t.Fatalf("missing tool response = %+v", got)
 	}
 }

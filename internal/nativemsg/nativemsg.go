@@ -6,11 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 )
 
 const maxMessageBytes = 8 << 20
 
+// Request is one native messaging envelope. Tools own the shape of Data.
 type Request struct {
 	Tool string          `json:"tool"`
 	Data json.RawMessage `json:"data"`
@@ -21,9 +21,9 @@ type response struct {
 	Error string `json:"error,omitempty"`
 }
 
-// Serve reads native messaging frames from r until EOF and delivers valid
-// vocab add requests to deliver.
-func Serve(r io.Reader, w io.Writer, deliver func(word string) error) error {
+// Serve reads native messaging frames from r until EOF and delivers requests
+// to deliver.
+func Serve(r io.Reader, w io.Writer, deliver func(Request) error) error {
 	for {
 		payload, err := readFrame(r)
 		if errors.Is(err, io.EOF) {
@@ -32,9 +32,9 @@ func Serve(r io.Reader, w io.Writer, deliver func(word string) error) error {
 		if err != nil {
 			return err
 		}
-		word, err := parseVocabAdd(payload)
+		req, err := parseRequest(payload)
 		if err == nil {
-			err = deliver(word)
+			err = deliver(req)
 		}
 		if err != nil {
 			if writeErr := writeResponse(w, response{Error: err.Error()}); writeErr != nil {
@@ -48,29 +48,18 @@ func Serve(r io.Reader, w io.Writer, deliver func(word string) error) error {
 	}
 }
 
-func parseVocabAdd(payload []byte) (string, error) {
+func parseRequest(payload []byte) (Request, error) {
 	var req Request
 	if err := json.Unmarshal(payload, &req); err != nil {
-		return "", fmt.Errorf("invalid message: %w", err)
+		return Request{}, fmt.Errorf("invalid message: %w", err)
 	}
-	if req.Tool != "vocab" {
-		return "", fmt.Errorf("unsupported tool %q", req.Tool)
+	if req.Tool == "" {
+		return Request{}, errors.New("tool is required")
 	}
-	var data struct {
-		Action string `json:"action"`
-		Word   string `json:"word"`
+	if len(req.Data) == 0 || !json.Valid(req.Data) {
+		return Request{}, errors.New("data is required")
 	}
-	if err := json.Unmarshal(req.Data, &data); err != nil {
-		return "", fmt.Errorf("invalid data: %w", err)
-	}
-	if data.Action != "add" {
-		return "", fmt.Errorf("unsupported action %q", data.Action)
-	}
-	word := strings.TrimSpace(data.Word)
-	if word == "" {
-		return "", errors.New("word is empty")
-	}
-	return word, nil
+	return req, nil
 }
 
 func readFrame(r io.Reader) ([]byte, error) {

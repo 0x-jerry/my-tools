@@ -2,6 +2,7 @@ package tool
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -9,10 +10,15 @@ import (
 )
 
 type fakeController struct {
-	dirty bool
+	dirty  bool
+	closed atomic.Int32
 }
 
 func (f *fakeController) Dirty() bool { return f.dirty }
+func (f *fakeController) Close() error {
+	f.closed.Add(1)
+	return nil
+}
 
 func TestNewRegistryValidation(t *testing.T) {
 	okOpen := func(Env) (Controller, error) { return &fakeController{}, nil }
@@ -38,7 +44,7 @@ func TestNewRegistryValidation(t *testing.T) {
 	}
 }
 
-func TestRegistryListLookupDoNotOpen(t *testing.T) {
+func TestRegistryListLookupDoNotLoad(t *testing.T) {
 	var opens atomic.Int32
 	defs := []Definition{
 		{ID: "a", Name: func() string { return "A" }, Summary: func() string { return "first" }, Open: func(Env) (Controller, error) {
@@ -70,7 +76,7 @@ func TestRegistryListLookupDoNotOpen(t *testing.T) {
 	}
 }
 
-func TestRegistryOpenCachesSuccessAndRetriesFailure(t *testing.T) {
+func TestRegistryLoadCachesSuccessAndRetriesFailure(t *testing.T) {
 	var opens atomic.Int32
 	fail := true
 	def := Definition{
@@ -91,21 +97,21 @@ func TestRegistryOpenCachesSuccessAndRetriesFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if _, err := r.Open(ctx, "tool", Env{}); err == nil {
+	if _, err := r.Load(ctx, "tool", Env{}); err == nil {
 		t.Fatal("expected first failure")
 	}
-	if _, err := r.Open(ctx, "tool", Env{}); err == nil {
+	if _, err := r.Load(ctx, "tool", Env{}); err == nil {
 		t.Fatal("expected second failure")
 	}
 	if opens.Load() != 2 {
 		t.Fatalf("opens after failures = %d", opens.Load())
 	}
 	fail = false
-	c1, err := r.Open(ctx, "tool", Env{})
+	c1, err := r.Load(ctx, "tool", Env{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	c2, err := r.Open(ctx, "tool", Env{})
+	c2, err := r.Load(ctx, "tool", Env{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,12 +121,12 @@ func TestRegistryOpenCachesSuccessAndRetriesFailure(t *testing.T) {
 	if opens.Load() != 3 {
 		t.Fatalf("opens after success = %d", opens.Load())
 	}
-	if _, err := r.Open(ctx, "missing", Env{}); err == nil {
+	if _, err := r.Load(ctx, "missing", Env{}); err == nil {
 		t.Fatal("unknown tool opened")
 	}
 }
 
-func TestRegistryConcurrentOpenRunsOnce(t *testing.T) {
+func TestRegistryConcurrentLoadRunsOnce(t *testing.T) {
 	var opens atomic.Int32
 	release := make(chan struct{})
 	entered := make(chan struct{}, 1)
@@ -144,7 +150,7 @@ func TestRegistryConcurrentOpenRunsOnce(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if _, err := r.Open(context.Background(), "slow", Env{}); err != nil {
+			if _, err := r.Load(context.Background(), "slow", Env{}); err != nil {
 				errs <- err
 			}
 		}()
@@ -158,5 +164,113 @@ func TestRegistryConcurrentOpenRunsOnce(t *testing.T) {
 	}
 	if opens.Load() != 1 {
 		t.Fatalf("factory ran %d times", opens.Load())
+	}
+}
+
+func TestRegistryEnabledUnloadAndCloseOnce(t *testing.T) {
+	var opens atomic.Int32
+	var last *fakeController
+	def := Definition{
+		ID: "tool", Name: func() string { return "Tool" }, Summary: func() string { return "sum" },
+		Open: func(Env) (Controller, error) {
+			opens.Add(1)
+			last = &fakeController{}
+			return last, nil
+		},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := r.SetEnabled("tool", false); err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Enabled()) != 0 {
+		t.Fatal("disabled tool still listed as enabled")
+	}
+	if _, err := r.Load(ctx, "tool", Env{}); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("load disabled err = %v", err)
+	}
+	if err := r.SetEnabled("tool", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Load(ctx, "tool", Env{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Unload("tool"); err != nil {
+		t.Fatal(err)
+	}
+	if last.closed.Load() != 1 {
+		t.Fatalf("closed = %d", last.closed.Load())
+	}
+	if err := r.Unload("tool"); err != nil {
+		t.Fatal(err)
+	}
+	if last.closed.Load() != 1 {
+		t.Fatal("unload closed twice")
+	}
+	if _, err := r.Load(ctx, "tool", Env{}); err != nil {
+		t.Fatal(err)
+	}
+	if opens.Load() != 2 {
+		t.Fatalf("opens = %d", opens.Load())
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if last.closed.Load() != 1 {
+		t.Fatalf("new controller closed = %d", last.closed.Load())
+	}
+	if err := r.Close(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRegistryDispatchLinkSkipsDisabled(t *testing.T) {
+	var calls atomic.Int32
+	def := Definition{
+		ID: "link", Name: func() string { return "Link" }, Summary: func() string { return "sum" },
+		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+		Links: []LinkHandler{{
+			Match: func(raw string) bool { return raw == "mytools://x" },
+			Handle: func(string, Host) {
+				calls.Add(1)
+			},
+		}},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.DispatchLink("mytools://x", nil) || calls.Load() != 1 {
+		t.Fatalf("dispatch = %d", calls.Load())
+	}
+	if err := r.SetEnabled("link", false); err != nil {
+		t.Fatal(err)
+	}
+	if r.DispatchLink("mytools://x", nil) || calls.Load() != 1 {
+		t.Fatal("disabled tool handled link")
+	}
+}
+
+func TestRegistryNativeLinkDispatch(t *testing.T) {
+	def := Definition{
+		ID: "native", Name: func() string { return "Native" }, Summary: func() string { return "sum" },
+		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+		NativeLink: func(data json.RawMessage) (string, error) {
+			return "mytools://tool/native?" + string(data), nil
+		},
+	}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link, err := r.NativeLink("native", []byte(`{"action":"add"}`))
+	if err != nil || link != "mytools://tool/native?{\"action\":\"add\"}" {
+		t.Fatalf("link=%q err=%v", link, err)
+	}
+	if _, err := r.NativeLink("missing", nil); err == nil {
+		t.Fatal("unknown tool accepted")
 	}
 }

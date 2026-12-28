@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -19,6 +18,7 @@ type ConfirmFunc = components.ConfirmHandler
 type Shell struct {
 	registry *tool.Registry
 	env      tool.Env
+	host     shellHost
 	confirm  ConfirmFunc
 	router   *ui.Router
 	settings *appsettings.Controller
@@ -26,9 +26,7 @@ type Shell struct {
 	confirmOpen   *ui.Signal[bool]
 	confirmReq    components.ConfirmRequest
 	confirmAction func()
-
-	pendingVocab    string
-	hasPendingVocab bool
+	pendingTools  []pendingTool
 
 	window       *mygo.Window
 	tray         *mygo.Tray
@@ -36,9 +34,6 @@ type Shell struct {
 	quit         func()
 	quitApproved bool
 	hooksAdded   bool
-
-	mu     sync.Mutex
-	opened map[string]tool.Controller
 }
 
 // New creates the shell with the given tool registry and environment.
@@ -54,8 +49,14 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		env:         env,
 		settings:    settingsCtrl,
 		confirmOpen: ui.NewSignal(false),
-		opened:      make(map[string]tool.Controller),
 		quit:        mygo.App.Quit,
+	}
+	s.host = shellHost{shell: s}
+	s.env.Host = s.host
+	if registry != nil {
+		for _, def := range registry.List() {
+			_ = registry.SetEnabled(def.ID, !settingsCtrl.ToolDisabled(def.ID))
+		}
 	}
 	components.SelectLanguage(string(settingsCtrl.Language()))
 	settingsCtrl.Watch(func() {

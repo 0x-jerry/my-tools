@@ -57,7 +57,13 @@ func newVocabSignals(initial controller.State) vocabSignals {
 	}
 }
 
-func newVocabPage(ctrl *controller.Controller, confirm tool.ConfirmHandler, audio tool.AudioPlayer, initial controller.State) *vocabPage {
+func newVocabPage(ctrl *controller.Controller, host tool.Host, initial controller.State) *vocabPage {
+	var confirm tool.ConfirmHandler
+	var audio tool.AudioPlayer
+	if host != nil {
+		confirm = host.Confirm
+		audio = host.Audio()
+	}
 	if confirm == nil {
 		confirm = func(_ tool.ConfirmRequest, onConfirm func()) {
 			if onConfirm != nil {
@@ -75,13 +81,13 @@ func newVocabPage(ctrl *controller.Controller, confirm tool.ConfirmHandler, audi
 	return p
 }
 
-// Vocab builds the vocabulary page for a controller. confirm and audio are
-// supplied by the shell so tests can stub dialogs and playback.
-func Vocab(ctrl *controller.Controller, confirm tool.ConfirmHandler, audio tool.AudioPlayer) func() {
+// Vocab builds the vocabulary page for a controller. The host supplies dialogs
+// and playback so tests can stub them.
+func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 	return func() {
 		c := ui.Current()
 		initial := ctrl.State()
-		p := newVocabPage(ctrl, confirm, audio, initial)
+		p := newVocabPage(ctrl, host, initial)
 		p.post = func(fn func()) { c.Post(fn) }
 
 		var disposed atomic.Bool

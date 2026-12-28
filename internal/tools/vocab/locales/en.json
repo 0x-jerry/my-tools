@@ -32,6 +32,16 @@
     }
   },
   "vocabConfirmDiscardTitle": "Discard unsaved changes",
+  "vocabLeaveTitle": "Leave vocabulary",
+  "vocabLeaveMessage": "You have unsaved changes. Leave anyway?",
+  "vocabDiscardReplace": "This entry has unsaved changes. Create a new entry for \"{term}\" anyway?",
+  "@vocabDiscardReplace": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
   "vocabDiscardSwitch": "This entry has unsaved changes. Switch entries anyway?",
   "vocabDiscardNew": "This entry has unsaved changes. Create a new entry anyway?",
   "vocabDeleteTitle": "Delete entry",

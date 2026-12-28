@@ -5,17 +5,22 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	vocabtray "my-tools/internal/tools/vocab/views/tray"
 )
+
+// Section is one tool-owned panel in the tray flyout.
+type Section struct {
+	ID   string
+	View func()
+}
 
 // Actions are the tray view actions wired by the shell.
 type Actions struct {
 	OnOpenApp func()
-	OnAdd     func(string)
 	OnQuit    func()
+	Sections  []Section
 }
 
-// View renders the tray window shell around the quick-add form.
+// View renders the tray window shell around tool-provided sections.
 func View(p Actions) func() {
 	return func() {
 		m := components.Messages()
@@ -39,7 +44,11 @@ func View(p Actions) func() {
 					OnClick: p.OnOpenApp,
 				})
 			})
-			vocabtray.View(vocabtray.Props{OnAdd: p.OnAdd})()
+			for _, section := range p.Sections {
+				if section.View != nil {
+					section.View()
+				}
+			}
 			components.Spacer()
 			components.Row(components.Layout{
 				FillWidth: true,
@@ -58,12 +67,16 @@ func View(p Actions) func() {
 
 // FlyoutOptions builds the tray flyout window and its content view.
 func FlyoutOptions(t *mygo.Tray, actions Actions) mygo.FlyoutOptions {
+	height := 220
+	if len(actions.Sections) > 1 {
+		height += (len(actions.Sections) - 1) * 100
+	}
 	return mygo.FlyoutOptions{
 		Tray:      t,
 		Placement: mygo.PlacementBottom,
 		Gap:       4,
 		Width:     320,
-		Height:    220,
+		Height:    height,
 		Focusable: true,
 		Shadow:    true,
 		Content:   ui.View(View(actions)),

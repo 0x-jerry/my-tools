@@ -15,7 +15,6 @@ import (
 
 	"my-tools/internal/audio"
 	"my-tools/internal/data"
-	"my-tools/internal/deeplink"
 	"my-tools/internal/desktop"
 	"my-tools/internal/logging"
 	"my-tools/internal/settings"
@@ -42,7 +41,13 @@ func main() {
 		stopLogging = stop
 	}
 	if desktop.IsNativeMessaging(os.Args[1:]) {
-		code := desktop.RunNativeMessaging()
+		registry, err := newToolRegistry()
+		if err != nil {
+			log.Printf("native messaging: %v", err)
+			stopLogging()
+			os.Exit(1)
+		}
+		code := desktop.RunNativeMessaging(registry)
 		stopLogging()
 		os.Exit(code)
 	}
@@ -138,21 +143,16 @@ func main() {
 type pendingLinks struct {
 	mu       sync.Mutex
 	shell    *shell.Shell
-	word     string
-	hasWord  bool
+	link     string
+	hasLink  bool
 	activate bool
 }
 
 func (p *pendingLinks) open(raw string) {
-	word, ok := deeplink.ParseVocabAdd(raw)
-	if !ok {
-		log.Printf("deep link: ignoring unsupported URL")
-		return
-	}
-	log.Printf("deep link: opening vocab draft for %q", word)
+	log.Printf("deep link: %s", raw)
 	p.mu.Lock()
-	p.word = word
-	p.hasWord = true
+	p.link = raw
+	p.hasLink = true
 	p.mu.Unlock()
 	mygo.App.WhenReady(p.flush)
 }
@@ -180,16 +180,16 @@ func (p *pendingLinks) flush() {
 	}
 	activate := p.activate
 	p.activate = false
-	word := p.word
-	hasWord := p.hasWord
-	p.word = ""
-	p.hasWord = false
+	link := p.link
+	hasLink := p.hasLink
+	p.link = ""
+	p.hasLink = false
 	p.mu.Unlock()
 
 	if activate {
 		s.Activate()
 	}
-	if hasWord {
-		s.OpenVocabDraft(word)
+	if hasLink {
+		s.OpenLink(link)
 	}
 }

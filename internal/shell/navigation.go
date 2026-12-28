@@ -10,10 +10,7 @@ func (s *Shell) dirtyAt(location string) bool {
 	if !ok {
 		return false
 	}
-	s.mu.Lock()
-	ctrl := s.opened[id]
-	s.mu.Unlock()
-	return ctrl != nil && ctrl.Dirty()
+	return s.dirtyTool(id)
 }
 
 func toolIDFromLocation(location string) (string, bool) {

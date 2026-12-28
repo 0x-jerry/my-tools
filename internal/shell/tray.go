@@ -84,19 +84,23 @@ func (s *Shell) toggleTrayView() {
 	if s.tray == nil {
 		return
 	}
+	var sections []trayview.Section
+	for _, def := range s.registry.Enabled() {
+		if def.TrayView == nil {
+			continue
+		}
+		sections = append(sections, trayview.Section{ID: def.ID, View: def.TrayView(s.host)})
+	}
 	panel := mygo.NewFlyout(trayview.FlyoutOptions(s.tray, trayview.Actions{
 		OnOpenApp: func() {
 			s.closeTray()
 			s.showMain()
 		},
-		OnAdd: func(term string) {
-			s.closeTray()
-			s.openVocabDraft(term)
-		},
 		OnQuit: func() {
 			s.closeTray()
 			s.requestQuit()
 		},
+		Sections: sections,
 	}))
 	s.trayWindow = panel
 	panel.OnClosed(func() {

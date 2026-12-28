@@ -3,6 +3,7 @@ package settings
 import (
 	"encoding/json"
 	"maps"
+	"slices"
 	"strings"
 	"sync"
 
@@ -33,6 +34,7 @@ func (c *Controller) Preferences() Preferences {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	prefs := c.prefs
+	prefs.DisabledTools = append([]string(nil), prefs.DisabledTools...)
 	prefs.ToolSettings = cloneToolSettings(prefs.ToolSettings)
 	return prefs
 }
@@ -100,6 +102,32 @@ func (c *Controller) Message() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.message
+}
+
+func (c *Controller) ToolDisabled(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Contains(c.prefs.DisabledTools, id)
+}
+
+func (c *Controller) SetToolEnabled(id string, enabled bool) error {
+	if !validToolID(id) {
+		c.fail(locales.SettingsErrorInvalidTool())
+		return ErrInvalidToolID
+	}
+	c.mu.Lock()
+	next := c.prefs
+	ids := make([]string, 0, len(c.prefs.DisabledTools)+1)
+	for _, disabled := range c.prefs.DisabledTools {
+		if disabled != id {
+			ids = append(ids, disabled)
+		}
+	}
+	if !enabled {
+		ids = append(ids, id)
+	}
+	next.DisabledTools = ids
+	return c.saveLocked(next)
 }
 
 func (c *Controller) ToolSettings(id string) json.RawMessage {

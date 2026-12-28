@@ -1,15 +1,12 @@
 package shell
 
 import (
-	"github.com/egoist/mygo/ui"
-
 	"my-tools/internal/components"
-	"my-tools/internal/tool"
 )
 
 func (s *Shell) sidebar() {
 	m := components.Messages()
-	defs := s.registry.List()
+	defs := s.registry.Enabled()
 	items := []components.NavItemProps{
 		{
 			Label:    m.NavHome(),
@@ -22,7 +19,7 @@ func (s *Shell) sidebar() {
 		def := def
 		items = append(items, components.NavItemProps{
 			Label:    def.Name(),
-			Icon:     toolIcon(def),
+			Icon:     components.IconByName(def.Icon),
 			Selected: func() bool { return s.router.Path() == "/tools/"+def.ID },
 			OnClick:  func() { s.router.Push("/tools/" + def.ID) },
 		})
@@ -45,11 +42,4 @@ func (s *Shell) sidebar() {
 		Items:  items,
 		Footer: footer,
 	})
-}
-
-func toolIcon(def tool.Definition) *ui.SVG {
-	if def.ID == "vocab" {
-		return components.NotebookPenIcon()
-	}
-	return components.GridIcon()
 }

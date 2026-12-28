@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"my-tools/internal/tool"
 	"my-tools/internal/tools/vocab/dictionary"
 	"my-tools/internal/tools/vocab/locales"
 )
@@ -333,4 +334,12 @@ func (c *Controller) CancelEdit() {
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
 	c.fire()
+}
+
+// LeaveConfirm supplies the vocabulary-specific unsaved-changes prompt.
+func (c *Controller) LeaveConfirm() tool.ConfirmRequest {
+	return tool.ConfirmRequest{
+		Title:   locales.VocabLeaveTitle(),
+		Message: locales.VocabLeaveMessage(),
+	}
 }

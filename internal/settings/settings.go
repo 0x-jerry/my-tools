@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -52,6 +53,7 @@ var (
 	ErrInvalidDarkTheme  = errors.New("settings: invalid dark theme")
 	ErrInvalidAccent     = errors.New("settings: invalid accent color")
 	ErrInvalidLanguage   = errors.New("settings: invalid language")
+	ErrInvalidToolID     = errors.New("settings: invalid tool id")
 
 	ErrInvalidToolSettings = errors.New("settings: invalid tool settings")
 )
@@ -87,6 +89,7 @@ type Preferences struct {
 	FontSize        int             `json:"fontSize,omitempty"`
 	UpdateFrequency UpdateFrequency `json:"updateFrequency,omitempty"`
 	Language        Language        `json:"language,omitempty"`
+	DisabledTools   []string        `json:"disabledTools,omitempty"`
 
 	ToolSettings map[string]json.RawMessage `json:"toolSettings,omitempty"`
 }
@@ -214,7 +217,45 @@ func normalizePreferences(p Preferences) (Preferences, error) {
 			return DefaultPreferences(), fmt.Errorf("unknown tool settings for %q", id)
 		}
 	}
+	normalizedTools, err := normalizeToolIDs(p.DisabledTools)
+	if err != nil {
+		return DefaultPreferences(), err
+	}
+	p.DisabledTools = normalizedTools
 	return p, nil
+}
+
+func normalizeToolIDs(ids []string) ([]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	seen := make(map[string]bool, len(ids))
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if !validToolID(id) {
+			return nil, fmt.Errorf("invalid tool id %q", id)
+		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+func validToolID(id string) bool {
+	if id == "" {
+		return false
+	}
+	for i, r := range id {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' && i > 0 {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func validToolSettings(raw json.RawMessage) bool {

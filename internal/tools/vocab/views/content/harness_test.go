@@ -161,6 +161,21 @@ func testDateKey(t time.Time) string {
 	return t.Local().Format("2006-01-02")
 }
 
+type fakeHost struct {
+	confirm tool.ConfirmHandler
+	audio   tool.AudioPlayer
+}
+
+func (h *fakeHost) Confirm(req tool.ConfirmRequest, fn func()) {
+	if h.confirm != nil {
+		h.confirm(req, fn)
+	}
+}
+func (h *fakeHost) OpenTool(string, func(tool.Controller)) {}
+func (h *fakeHost) Activate()                              {}
+func (h *fakeHost) CloseTray()                             {}
+func (h *fakeHost) Audio() tool.AudioPlayer                { return h.audio }
+
 type vocabPageHarness struct {
 	tt      *ui.Tester
 	db      *sql.DB
@@ -201,12 +216,13 @@ func newVocabPageHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...d
 			onConfirm()
 		}
 	}
+	host := &fakeHost{confirm: confirm, audio: h.audio}
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 		).Children(func() {
-			Vocab(ctrl, confirm, h.audio)()
+			Vocab(ctrl, host)()
 		})
 	}
 	h.tt = ui.NewTester(view, 1200, 900)

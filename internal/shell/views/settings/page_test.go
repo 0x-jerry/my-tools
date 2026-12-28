@@ -19,7 +19,7 @@ func openPage(t *testing.T, ctrl *appsettings.Controller) *ui.Tester {
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 		).Children(func() {
-			Page(ctrl, nil)()
+			Page(PageProps{Controller: ctrl})()
 		})
 	}
 	return ui.NewTester(view, 1200, 900)

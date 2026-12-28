@@ -99,6 +99,7 @@
   "settingsErrorInvalidFontSize": "Invalid font size option",
   "settingsErrorInvalidUpdateFrequency": "Invalid update frequency option",
   "settingsErrorInvalidLanguage": "Invalid language option",
+  "settingsErrorInvalidTool": "Invalid tool option",
   "settingsSectionLabel": "Settings section",
   "settingsSectionSystem": "System",
   "settingsErrorSaveFailed": "Failed to save settings: {error}",
@@ -178,5 +179,17 @@
   "audioSpeechServiceMissing": "Windows speech service not found: {error}",
   "audioSpeechFailed": "Speech playback failed: {detail}",
   "mygo.colorName": "{color, select, red {Red swatch} orange {Orange swatch} yellow {Yellow swatch} green {Green swatch} teal {Teal swatch} blue {Blue swatch} indigo {Indigo swatch} purple {Purple swatch} pink {Pink swatch} brown {Brown swatch} gray {Gray swatch} black {Black swatch} other {{color}}}",
+  "settingsToolsHeading": "Tools",
+  "settingsToolsDescription": "Choose which tools are enabled on the next launch. Changes take effect after restarting the app.",
+  "settingsToolEnableLabel": "Enable {name}",
+  "@settingsToolEnableLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "toolDisabledMessage": "This tool is disabled. Enable it in Settings and restart the app.",
+  "goSettings": "Open settings",
   "settingsSectionTool": "{tool} settings"
 }

@@ -1138,6 +1138,18 @@ func (msgs Messages) SettingsErrorInvalidLanguage() string {
 	return Catalog.Format(msgs.locale, "settingsErrorInvalidLanguage", nil)
 }
 
+// SettingsErrorInvalidTool says "无效的工具选项"
+// in the language the app shows.
+func SettingsErrorInvalidTool() string {
+	return Catalog.Say("settingsErrorInvalidTool", nil)
+}
+
+// SettingsErrorInvalidTool says "无效的工具选项"
+// in the language of msgs.
+func (msgs Messages) SettingsErrorInvalidTool() string {
+	return Catalog.Format(msgs.locale, "settingsErrorInvalidTool", nil)
+}
+
 // SettingsSectionLabel says "设置分组"
 // in the language the app shows.
 func SettingsSectionLabel() string {
@@ -1700,6 +1712,66 @@ func AudioSpeechFailed(detail string) string {
 // in the language of msgs.
 func (msgs Messages) AudioSpeechFailed(detail string) string {
 	return Catalog.Format(msgs.locale, "audioSpeechFailed", map[string]any{"detail": detail})
+}
+
+// SettingsToolsHeading says "工具启用"
+// in the language the app shows.
+func SettingsToolsHeading() string {
+	return Catalog.Say("settingsToolsHeading", nil)
+}
+
+// SettingsToolsHeading says "工具启用"
+// in the language of msgs.
+func (msgs Messages) SettingsToolsHeading() string {
+	return Catalog.Format(msgs.locale, "settingsToolsHeading", nil)
+}
+
+// SettingsToolsDescription says "选择下次启动时启用的工具。修改后需要重新启动应用才会生效。"
+// in the language the app shows.
+func SettingsToolsDescription() string {
+	return Catalog.Say("settingsToolsDescription", nil)
+}
+
+// SettingsToolsDescription says "选择下次启动时启用的工具。修改后需要重新启动应用才会生效。"
+// in the language of msgs.
+func (msgs Messages) SettingsToolsDescription() string {
+	return Catalog.Format(msgs.locale, "settingsToolsDescription", nil)
+}
+
+// SettingsToolEnableLabel says "启用 {name}"
+// in the language the app shows.
+func SettingsToolEnableLabel(name string) string {
+	return Catalog.Say("settingsToolEnableLabel", map[string]any{"name": name})
+}
+
+// SettingsToolEnableLabel says "启用 {name}"
+// in the language of msgs.
+func (msgs Messages) SettingsToolEnableLabel(name string) string {
+	return Catalog.Format(msgs.locale, "settingsToolEnableLabel", map[string]any{"name": name})
+}
+
+// ToolDisabledMessage says "此工具已停用，请到设置中启用并重新启动应用。"
+// in the language the app shows.
+func ToolDisabledMessage() string {
+	return Catalog.Say("toolDisabledMessage", nil)
+}
+
+// ToolDisabledMessage says "此工具已停用，请到设置中启用并重新启动应用。"
+// in the language of msgs.
+func (msgs Messages) ToolDisabledMessage() string {
+	return Catalog.Format(msgs.locale, "toolDisabledMessage", nil)
+}
+
+// GoSettings says "前往设置"
+// in the language the app shows.
+func GoSettings() string {
+	return Catalog.Say("goSettings", nil)
+}
+
+// GoSettings says "前往设置"
+// in the language of msgs.
+func (msgs Messages) GoSettings() string {
+	return Catalog.Format(msgs.locale, "goSettings", nil)
 }
 
 // SettingsSectionTool says "{tool}设置"

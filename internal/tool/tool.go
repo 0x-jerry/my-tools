@@ -24,6 +24,31 @@ type ConfirmRequest struct {
 // ConfirmHandler asks the user to confirm an action.
 type ConfirmHandler func(ConfirmRequest, func())
 
+// Host exposes shell capabilities to tools.
+type Host interface {
+	Confirm(ConfirmRequest, func())
+	OpenTool(id string, apply func(Controller))
+	Activate()
+	CloseTray()
+	Audio() AudioPlayer
+}
+
+// Closer releases resources owned by an opened controller.
+type Closer interface {
+	Close() error
+}
+
+// LeaveConfirmer lets a tool supply its own unsaved-changes prompt.
+type LeaveConfirmer interface {
+	LeaveConfirm() ConfirmRequest
+}
+
+// LinkHandler lets a tool own parsing and handling of deep links.
+type LinkHandler struct {
+	Match  func(raw string) bool
+	Handle func(raw string, host Host)
+}
+
 // SettingsModel validates and normalizes a tool's persisted settings.
 type SettingsModel interface {
 	Defaults() json.RawMessage
@@ -33,6 +58,7 @@ type SettingsModel interface {
 // Env is what a tool receives when it is opened.
 type Env struct {
 	Ctx      context.Context
+	Host     Host
 	DataDir  string
 	DB       func(context.Context) (*sql.DB, error)
 	Audio    AudioPlayer
@@ -47,11 +73,15 @@ type Controller interface {
 // Definition describes a tool without opening it.
 type Definition struct {
 	ID          string
+	Icon        string
 	Name        func() string
 	Summary     func() string
 	Tags        func() []string
 	Open        func(Env) (Controller, error)
-	ContentView func(Controller, ConfirmHandler, AudioPlayer) (func(), bool)
+	ContentView func(Controller, Host) (func(), bool)
 	SettingView func(*appsettings.Controller) func()
+	TrayView    func(Host) func()
+	NativeLink  func(json.RawMessage) (string, error)
+	Links       []LinkHandler
 	Settings    SettingsModel
 }

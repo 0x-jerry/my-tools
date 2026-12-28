@@ -16,8 +16,18 @@ type ToolSection struct {
 	View  func(*appsettings.Controller) func()
 }
 
+// PageProps describes the settings page content.
+type PageProps struct {
+	Controller *appsettings.Controller
+	Sections   []ToolSection
+	Tools      []ToolToggle
+}
+
 // Page builds the settings page for one controller.
-func Page(ctrl *appsettings.Controller, sections []ToolSection) func() {
+func Page(p PageProps) func() {
+	ctrl := p.Controller
+	sections := p.Sections
+	tools := p.Tools
 	components.SelectLanguage(string(ctrl.Language()))
 	return func() {
 		theme := ui.NewSignal(string(ctrl.Theme()))
@@ -59,6 +69,11 @@ func Page(ctrl *appsettings.Controller, sections []ToolSection) func() {
 			components.SelectLanguage(string(prefs.Language))
 			if value := ctrl.Message(); value != message.Peek() {
 				message.Set(value)
+			}
+			for _, tool := range tools {
+				if enabled := !ctrl.ToolDisabled(tool.ID); enabled != tool.Enabled.Peek() {
+					tool.Enabled.Set(enabled)
+				}
 			}
 		})
 		ui.OnCleanup(unwatch)
@@ -127,6 +142,17 @@ func Page(ctrl *appsettings.Controller, sections []ToolSection) func() {
 				language.Set(string(ctrl.Language()))
 			}
 		})
+		for _, tool := range tools {
+			tool := tool
+			ui.Watch(tool.Enabled.Get, func(value, _ bool) {
+				if ctrl.ToolDisabled(tool.ID) == !value {
+					return
+				}
+				if tool.OnChange != nil {
+					tool.OnChange(value)
+				}
+			})
+		}
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := components.Messages()
 			components.PageScroll(func() {
@@ -210,6 +236,9 @@ func Page(ctrl *appsettings.Controller, sections []ToolSection) func() {
 								})
 							})
 						})
+						if len(tools) > 0 {
+							components.Card(func() { toolsCard(tools) })
+						}
 					})
 					for _, toolSection := range sections {
 						toolSection := toolSection

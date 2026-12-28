@@ -32,6 +32,16 @@
     }
   },
   "vocabConfirmDiscardTitle": "放弃未保存的修改",
+  "vocabLeaveTitle": "离开生词本",
+  "vocabLeaveMessage": "有未保存的修改，确定离开吗？",
+  "vocabDiscardReplace": "当前词条有未保存的修改，确定用「{term}」新建词条吗？",
+  "@vocabDiscardReplace": {
+    "placeholders": {
+      "term": {
+        "type": "String"
+      }
+    }
+  },
   "vocabDiscardSwitch": "当前修改尚未保存，确定切换词条吗？",
   "vocabDiscardNew": "当前修改尚未保存，确定新增词条吗？",
   "vocabDeleteTitle": "删除词条",

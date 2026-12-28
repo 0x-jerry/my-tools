@@ -1,4 +1,4 @@
-package deeplink
+package vocab
 
 import "testing"
 
@@ -43,5 +43,35 @@ func TestVocabAddURLRoundTrip(t *testing.T) {
 		if !ok || got != word {
 			t.Fatalf("round trip %q = %q, %v", word, got, ok)
 		}
+	}
+}
+
+func TestParseVocabAddData(t *testing.T) {
+	word, err := ParseVocabAddData([]byte(`{"action":"add","word":" apple "}`))
+	if err != nil || word != "apple" {
+		t.Fatalf("word=%q err=%v", word, err)
+	}
+	for _, raw := range []string{
+		`{"action":"add","word":""}`,
+		`{"action":"save","word":"apple"}`,
+		`not json`,
+	} {
+		if _, err := ParseVocabAddData([]byte(raw)); err == nil {
+			t.Fatalf("accepted %s", raw)
+		}
+	}
+}
+
+func TestNativeLinkBuildsVocabURL(t *testing.T) {
+	def := Tool()
+	if def.NativeLink == nil {
+		t.Fatal("native link handler missing")
+	}
+	link, err := def.NativeLink([]byte(`{"action":"add","word":"apple"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if word, ok := ParseVocabAdd(link); !ok || word != "apple" {
+		t.Fatalf("link = %q", link)
 	}
 }

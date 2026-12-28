@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"my-tools/internal/deeplink"
 	"my-tools/internal/nativemsg"
+	"my-tools/internal/tool"
 )
 
 const nativeMessagingFlag = "--native-messaging"
@@ -30,10 +30,14 @@ func hasExtensionOrigin(arg string) bool {
 	return strings.HasPrefix(strings.ToLower(arg), "chrome-extension://")
 }
 
-func RunNativeMessaging() int {
-	err := nativemsg.Serve(os.Stdin, os.Stdout, func(word string) error {
-		log.Printf("native messaging: received vocab add %q", word)
-		return launchApp(deeplink.VocabAddURL(word))
+func RunNativeMessaging(registry *tool.Registry) int {
+	err := nativemsg.Serve(os.Stdin, os.Stdout, func(req nativemsg.Request) error {
+		link, err := registry.NativeLink(req.Tool, req.Data)
+		if err != nil {
+			return err
+		}
+		log.Printf("native messaging: opening %s", link)
+		return launchApp(link)
 	})
 	if err != nil {
 		log.Printf("native messaging: %v", err)

@@ -226,6 +226,42 @@ func (msgs Messages) VocabConfirmDiscardTitle() string {
 	return Catalog.Format(msgs.locale, "vocabConfirmDiscardTitle", nil)
 }
 
+// VocabLeaveTitle says "离开生词本"
+// in the language the app shows.
+func VocabLeaveTitle() string {
+	return Catalog.Say("vocabLeaveTitle", nil)
+}
+
+// VocabLeaveTitle says "离开生词本"
+// in the language of msgs.
+func (msgs Messages) VocabLeaveTitle() string {
+	return Catalog.Format(msgs.locale, "vocabLeaveTitle", nil)
+}
+
+// VocabLeaveMessage says "有未保存的修改，确定离开吗？"
+// in the language the app shows.
+func VocabLeaveMessage() string {
+	return Catalog.Say("vocabLeaveMessage", nil)
+}
+
+// VocabLeaveMessage says "有未保存的修改，确定离开吗？"
+// in the language of msgs.
+func (msgs Messages) VocabLeaveMessage() string {
+	return Catalog.Format(msgs.locale, "vocabLeaveMessage", nil)
+}
+
+// VocabDiscardReplace says "当前词条有未保存的修改，确定用「{term}」新建词条吗？"
+// in the language the app shows.
+func VocabDiscardReplace(term string) string {
+	return Catalog.Say("vocabDiscardReplace", map[string]any{"term": term})
+}
+
+// VocabDiscardReplace says "当前词条有未保存的修改，确定用「{term}」新建词条吗？"
+// in the language of msgs.
+func (msgs Messages) VocabDiscardReplace(term string) string {
+	return Catalog.Format(msgs.locale, "vocabDiscardReplace", map[string]any{"term": term})
+}
+
 // VocabDiscardSwitch says "当前修改尚未保存，确定切换词条吗？"
 // in the language the app shows.
 func VocabDiscardSwitch() string {

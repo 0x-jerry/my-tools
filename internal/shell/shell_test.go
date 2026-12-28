@@ -21,8 +21,8 @@ type fakeController struct {
 
 func (c *fakeController) Dirty() bool { return c.dirty.Load() }
 
-func fakeViewBuilder(text string, state func(*fakeController)) func(tool.Controller, tool.ConfirmHandler, tool.AudioPlayer) (func(), bool) {
-	return func(ctrl tool.Controller, confirm tool.ConfirmHandler, _ tool.AudioPlayer) (func(), bool) {
+func fakeViewBuilder(text string, state func(*fakeController)) func(tool.Controller, tool.Host) (func(), bool) {
+	return func(ctrl tool.Controller, _ tool.Host) (func(), bool) {
 		c, ok := ctrl.(*fakeController)
 		if !ok {
 			return nil, false
@@ -108,11 +108,9 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 	if opens.Load() != 1 {
 		t.Fatalf("cached tool opened again: %d", opens.Load())
 	}
-	s.mu.Lock()
-	got := s.opened["fake"]
-	s.mu.Unlock()
-	if got != opened {
-		t.Fatal("shell did not record opened controller")
+	got, ok := s.registry.Loaded("fake")
+	if !ok || got != opened {
+		t.Fatal("registry did not cache opened controller")
 	}
 }
 
