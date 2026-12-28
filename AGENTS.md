@@ -6,6 +6,8 @@ This repository is a Go desktop app built with MyGo (`github.com/egoist/mygo` v1
 
 ## Commands
 
+Run checks and fixes only on changed Go files/packages while iterating to save time; find them with `git status --short` and `git diff --name-only`. Use `./...` or all tracked Go files only for final verification or broad cross-cutting changes.
+
 ```sh
 go tool mygo doctor
 go tool mygo dev
@@ -13,9 +15,19 @@ go tool mygo dev
 go tool mygo generate                      # regenerate root locales/catalog_gen.go
 go tool mygo generate ./tools/vocab  # regenerate a tool's locale accessors
 
-go fix ./...                         # apply Go modernize fixes after changing Go files
-go fix -diff ./...                   # preview modernize fixes without applying them
+# changed packages (replace with the package(s) you changed)
+go test ./tools/vocab/controller
+CGO_ENABLED=0 go test ./tools/vocab/controller
+go vet ./tools/vocab/controller
+go fix ./tools/vocab/controller
+go fix -diff ./tools/vocab/controller
 
+# changed files (gopls takes files explicitly)
+gopls check tools/vocab/controller/controller.go
+
+# full repo: final verification or broad changes only
+go fix ./...
+go fix -diff ./...
 go build ./...
 go test ./...
 CGO_ENABLED=0 go test ./...
