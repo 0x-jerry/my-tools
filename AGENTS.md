@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is a Go desktop app built with MyGo (`github.com/egoist/mygo` v1.0.0-beta.16) and pure-Go SQLite (`modernc.org/sqlite`). `CGO_ENABLED=0` must keep working. Communicate with the user in Chinese.
+This repository is a Go desktop app built with MyGo (`github.com/egoist/mygo` v1.0.0-beta.17) and pure-Go SQLite (`modernc.org/sqlite`). `CGO_ENABLED=0` must keep working. Communicate with the user in Chinese.
 
 `README.md` is product-facing only; keep all technical notes here.
 
