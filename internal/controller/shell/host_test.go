@@ -2,13 +2,11 @@ package shell
 
 import (
 	"context"
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/tool"
 	"net/url"
 	"sync/atomic"
 	"testing"
-
-	"my-tools/internal/components"
-	appsettings "my-tools/internal/settings"
-	"my-tools/internal/tool"
 )
 
 type leaveController struct {
@@ -144,7 +142,7 @@ func TestHostOpenToolQueuesLatestWhileConfirmOpen(t *testing.T) {
 		ContentView: fakeViewBuilder("B 页面", nil),
 	}
 	s, tt := openShellTester(t, def)
-	s.showConfirm(components.ConfirmRequest{Title: "已有确认"}, nil)
+	s.showConfirm(tool.ConfirmRequest{Title: "已有确认"}, nil)
 	tt.Frame()
 	var first, second atomic.Int32
 	s.host.OpenTool("b", func(tool.Controller) { first.Add(1) })

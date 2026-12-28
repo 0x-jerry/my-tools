@@ -7,7 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/locales"
 )

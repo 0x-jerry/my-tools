@@ -5,6 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/tool"
 )
 
 // Section is one tool-owned panel in the tray flyout.
@@ -63,6 +64,18 @@ func View(p Actions) func() {
 			})
 		})
 	}
+}
+
+// Sections collects the enabled tools' tray panels.
+func Sections(defs []tool.Definition, host tool.Host) []Section {
+	var sections []Section
+	for _, def := range defs {
+		if def.TrayView == nil {
+			continue
+		}
+		sections = append(sections, Section{ID: def.ID, View: def.TrayView(host)})
+	}
+	return sections
 }
 
 // FlyoutOptions builds the tray flyout window and its content view.

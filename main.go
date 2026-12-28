@@ -14,12 +14,13 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/audio"
-	"my-tools/internal/data"
+	"my-tools/internal/controller/settings"
+	"my-tools/internal/controller/shell"
+	"my-tools/internal/database"
 	"my-tools/internal/desktop"
 	"my-tools/internal/logging"
-	"my-tools/internal/settings"
-	"my-tools/internal/shell"
 	"my-tools/internal/tool"
+	"my-tools/internal/views/appearance"
 	"my-tools/tools"
 )
 
@@ -73,8 +74,8 @@ func main() {
 	mygo.Use(updater.New(updater.Options{
 		Interval: prefs.UpdateFrequency.Duration(),
 	}))
-	shell.ApplyTheme(prefs)
-	shell.ApplyLanguage(prefs)
+	appearance.ApplyTheme(prefs)
+	appearance.ApplyLanguage(prefs)
 	if prefs.Language == "" || prefs.Language == settings.LanguageSystem {
 		mygo.App.SetLocale("")
 	} else {
@@ -86,7 +87,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	var database *data.Database
+	var appDB *database.Database
 	mygo.App.WhenReady(func() {
 		env := tool.Env{
 			Ctx:      context.Background(),
@@ -99,12 +100,12 @@ func main() {
 			}
 		} else {
 			env.DataDir = userDataDir
-			database = data.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
-			env.DB = database.Get
+			appDB = database.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
+			env.DB = appDB.Get
 		}
 		appShell := shell.New(registry, env, settingsCtrl, func(prefs settings.Preferences) {
-			shell.ApplyTheme(prefs)
-			shell.ApplyLanguage(prefs)
+			appearance.ApplyTheme(prefs)
+			appearance.ApplyLanguage(prefs)
 		})
 		win := mygo.NewWindow(mygo.WindowOptions{
 			Title:          "My Tools",
@@ -129,8 +130,8 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
-	if database != nil {
-		if err := database.Close(); err != nil {
+	if appDB != nil {
+		if err := appDB.Close(); err != nil {
 			log.Printf("close database: %v", err)
 		}
 	}

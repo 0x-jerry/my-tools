@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/data"
+	"my-tools/internal/database"
 	"my-tools/tools/vocab/dictionary"
 )
 
@@ -135,7 +135,7 @@ func newTestEnv(t *testing.T, adapters ...dictionary.Adapter) *testEnv {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if err := data.Migrate(ctx, db, "vocab"); err != nil {
+	if err := database.Migrate(ctx, db, "vocab"); err != nil {
 		t.Fatal(err)
 	}
 	registry, err := dictionary.NewRegistry(adapters...)

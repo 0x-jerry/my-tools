@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"my-tools/internal/data"
+	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 )
@@ -34,7 +34,7 @@ func TestDictionaryRegistryOrder(t *testing.T) {
 }
 
 func TestToolOpensWithDefaultDictionaryRegistry(t *testing.T) {
-	db := data.NewDatabase(filepath.Join(t.TempDir(), "vocab.db"))
+	db := database.NewDatabase(filepath.Join(t.TempDir(), "vocab.db"))
 	t.Cleanup(func() { _ = db.Close() })
 	ctrl, err := Tool().Open(tool.Env{Ctx: context.Background(), DB: db.Get})
 	if err != nil {

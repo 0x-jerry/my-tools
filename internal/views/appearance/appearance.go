@@ -1,10 +1,10 @@
-package shell
+package appearance
 
 import (
 	"github.com/egoist/mygo"
 
 	"my-tools/internal/components"
-	"my-tools/internal/settings"
+	"my-tools/internal/controller/settings"
 )
 
 // ApplyTheme maps saved preferences to MyGo's app-wide appearance and palettes.

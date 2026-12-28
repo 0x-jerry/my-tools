@@ -10,7 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 )
 
 func openPage(t *testing.T, ctrl *appsettings.Controller) *ui.Tester {

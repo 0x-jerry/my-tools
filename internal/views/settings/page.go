@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 )
 
 // ToolSection is a tool-owned settings section on the settings page.

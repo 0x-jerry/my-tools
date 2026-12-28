@@ -13,7 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/data"
+	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/dictionary"
@@ -119,7 +119,7 @@ func openVocabDB(t *testing.T) *sql.DB {
 	if err := db.Ping(); err != nil {
 		t.Fatal(err)
 	}
-	if err := data.Migrate(context.Background(), db, "vocab"); err != nil {
+	if err := database.Migrate(context.Background(), db, "vocab"); err != nil {
 		t.Fatal(err)
 	}
 	return db

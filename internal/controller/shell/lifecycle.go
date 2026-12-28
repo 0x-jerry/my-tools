@@ -3,7 +3,7 @@ package shell
 import (
 	"github.com/egoist/mygo"
 
-	"my-tools/internal/components"
+	"my-tools/internal/tool"
 )
 
 // AttachWindow registers the main window's close and quit handling.
@@ -46,7 +46,7 @@ func (s *Shell) OnBeforeQuit(ev *mygo.QuitEvent) {
 	}
 	ev.PreventDefault()
 	s.showMain()
-	s.confirm(components.ConfirmRequest{
+	s.confirm(tool.ConfirmRequest{
 		Title:   "退出应用",
 		Message: "有未保存的修改，确定退出吗？",
 	}, func() {

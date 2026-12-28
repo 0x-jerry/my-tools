@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"my-tools/internal/data"
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/locales"
@@ -73,7 +73,7 @@ func Tool() tool.Definition {
 			if err != nil {
 				return nil, err
 			}
-			if err := data.Migrate(env.Ctx, db, toolID); err != nil {
+			if err := database.Migrate(env.Ctx, db, toolID); err != nil {
 				return nil, err
 			}
 			client := &http.Client{}

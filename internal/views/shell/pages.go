@@ -4,38 +4,39 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	aboutview "my-tools/internal/shell/views/about"
-	homeview "my-tools/internal/shell/views/home"
-	settingsview "my-tools/internal/shell/views/settings"
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
+	aboutview "my-tools/internal/views/about"
+	homeview "my-tools/internal/views/home"
+	settingsview "my-tools/internal/views/settings"
 )
 
-func (s *Shell) page(r *ui.Route) {
+func page(p Props, r *ui.Route) {
 	m := components.Messages()
 	switch {
 	case r.Match("/"):
 		r.Title(m.NavHome())
-		s.home()
+		home(p)
 	case r.Match("/settings"):
 		r.Title(m.NavSettings())
 		settingsview.Page(settingsview.PageProps{
-			Controller: s.settings,
-			Sections:   s.settingsSections(),
-			Tools:      s.toolToggles(),
+			Controller: p.Settings,
+			Sections:   settingsSections(p.Registry),
+			Tools:      toolToggles(p.Registry, p.Settings),
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
 		aboutview.About()
 	case r.Match("/tools/{id}"):
-		s.toolPage(r, r.Param("id"))
+		toolPage(p, r, r.Param("id"))
 	default:
 		r.Title(m.PageNotFoundTitle())
-		s.notFoundPage(m.PageNotFoundTitle(), m.PageNotFoundMessage())
+		notFoundPage(p, m.PageNotFoundTitle(), m.PageNotFoundMessage())
 	}
 }
 
-func (s *Shell) home() {
-	defs := s.registry.Enabled()
+func home(p Props) {
+	defs := p.Registry.Enabled()
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
 		var tags []string
@@ -47,44 +48,10 @@ func (s *Shell) home() {
 			Summary: def.Summary(),
 			Tags:    tags,
 			Icon:    components.IconByName(def.Icon),
-			OnOpen:  func() { s.router.Push("/tools/" + def.ID) },
+			OnOpen:  func() { p.Router.Push("/tools/" + def.ID) },
 		})
 	}
 	homeview.Page(homeview.PageProps{Tools: tools})
-}
-
-func (s *Shell) toolPage(r *ui.Route, id string) {
-	def, ok := s.registry.Lookup(id)
-	if !ok {
-		m := components.Messages()
-		r.Title(m.ToolNotFoundTitle())
-		s.notFoundPage(m.ToolNotFoundTitle(), m.ToolNotFoundMessage())
-		return
-	}
-	r.Title(def.Name())
-	if !s.registry.IsEnabled(id) {
-		s.disabledToolPage(def)
-		return
-	}
-	if def.ContentView == nil {
-		s.noViewPage(def)
-		return
-	}
-	holder := ui.NewSignal(s.loadTool(id))
-	ui.DynamicOn(holder.Get, func(h *ctrlHolder) {
-		if h.err != "" {
-			s.toolErrorPage(def, h.err, func() {
-				holder.Set(s.loadTool(id))
-			})
-			return
-		}
-		view, ok := def.ContentView(h.ctrl, s.host)
-		if !ok {
-			s.noViewPage(def)
-			return
-		}
-		view()
-	})
 }
 
 type ctrlHolder struct {
@@ -92,7 +59,49 @@ type ctrlHolder struct {
 	err  string
 }
 
-func (s *Shell) centeredPage(children func()) {
+func loadTool(p Props, id string) *ctrlHolder {
+	ctrl, err := p.LoadTool(id)
+	if err != nil {
+		return &ctrlHolder{err: err.Error()}
+	}
+	return &ctrlHolder{ctrl: ctrl}
+}
+
+func toolPage(p Props, r *ui.Route, id string) {
+	def, ok := p.Registry.Lookup(id)
+	if !ok {
+		m := components.Messages()
+		r.Title(m.ToolNotFoundTitle())
+		notFoundPage(p, m.ToolNotFoundTitle(), m.ToolNotFoundMessage())
+		return
+	}
+	r.Title(def.Name())
+	if !p.Registry.IsEnabled(id) {
+		disabledToolPage(p, def)
+		return
+	}
+	if def.ContentView == nil {
+		noViewPage(p, def)
+		return
+	}
+	holder := ui.NewSignal(loadTool(p, id))
+	ui.DynamicOn(holder.Get, func(h *ctrlHolder) {
+		if h.err != "" {
+			toolErrorPage(p, def, h.err, func() {
+				holder.Set(loadTool(p, id))
+			})
+			return
+		}
+		view, ok := def.ContentView(h.ctrl, p.Host)
+		if !ok {
+			noViewPage(p, def)
+			return
+		}
+		view()
+	})
+}
+
+func centeredPage(children func()) {
 	components.Column(components.Layout{
 		FillWidth:  true,
 		FillHeight: true,
@@ -105,9 +114,9 @@ func (s *Shell) centeredPage(children func()) {
 	})
 }
 
-func (s *Shell) notFoundPage(title, message string) {
+func notFoundPage(p Props, title, message string) {
 	m := components.Messages()
-	s.centeredPage(func() {
+	centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.InfoIcon(),
 			Title:   title,
@@ -118,16 +127,16 @@ func (s *Shell) notFoundPage(title, message string) {
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonPrimary,
-				OnClick: func() { s.router.Push("/") },
+				OnClick: func() { p.Router.Push("/") },
 			})
 			components.Spacer()
 		})
 	})
 }
 
-func (s *Shell) disabledToolPage(def tool.Definition) {
+func disabledToolPage(p Props, def tool.Definition) {
 	m := components.Messages()
-	s.centeredPage(func() {
+	centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.IconByName(def.Icon),
 			Title:   def.Name(),
@@ -138,16 +147,16 @@ func (s *Shell) disabledToolPage(def tool.Definition) {
 			components.Button(components.ButtonProps{
 				Label:   m.GoSettings(),
 				Variant: components.ButtonPrimary,
-				OnClick: func() { s.router.Push("/settings") },
+				OnClick: func() { p.Router.Push("/settings") },
 			})
 			components.Spacer()
 		})
 	})
 }
 
-func (s *Shell) noViewPage(def tool.Definition) {
+func noViewPage(p Props, def tool.Definition) {
 	m := components.Messages()
-	s.centeredPage(func() {
+	centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.IconByName(def.Icon),
 			Title:   def.Name(),
@@ -159,16 +168,16 @@ func (s *Shell) noViewPage(def tool.Definition) {
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
-				OnClick: func() { s.router.Push("/") },
+				OnClick: func() { p.Router.Push("/") },
 			})
 			components.Spacer()
 		})
 	})
 }
 
-func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func()) {
+func toolErrorPage(p Props, def tool.Definition, message string, retry func()) {
 	m := components.Messages()
-	s.centeredPage(func() {
+	centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
 			Icon:    components.InfoIcon(),
 			Title:   def.Name(),
@@ -184,15 +193,15 @@ func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func())
 			components.Button(components.ButtonProps{
 				Label:   m.BackHome(),
 				Variant: components.ButtonSecondary,
-				OnClick: func() { s.router.Push("/") },
+				OnClick: func() { p.Router.Push("/") },
 			})
 			components.Spacer()
 		})
 	})
 }
 
-func (s *Shell) settingsSections() []settingsview.ToolSection {
-	defs := s.registry.Enabled()
+func settingsSections(registry *tool.Registry) []settingsview.ToolSection {
+	defs := registry.Enabled()
 	sections := make([]settingsview.ToolSection, 0, len(defs))
 	for _, def := range defs {
 		if def.SettingView == nil {
@@ -207,17 +216,17 @@ func (s *Shell) settingsSections() []settingsview.ToolSection {
 	return sections
 }
 
-func (s *Shell) toolToggles() []settingsview.ToolToggle {
-	defs := s.registry.List()
+func toolToggles(registry *tool.Registry, settings *appsettings.Controller) []settingsview.ToolToggle {
+	defs := registry.List()
 	toggles := make([]settingsview.ToolToggle, 0, len(defs))
 	for _, def := range defs {
 		toggles = append(toggles, settingsview.ToolToggle{
 			ID:      def.ID,
 			Name:    def.Name,
 			Summary: def.Summary,
-			Enabled: ui.NewSignal(!s.settings.ToolDisabled(def.ID)),
+			Enabled: ui.NewSignal(!settings.ToolDisabled(def.ID)),
 			OnChange: func(enabled bool) {
-				_ = s.settings.SetToolEnabled(def.ID, enabled)
+				_ = settings.SetToolEnabled(def.ID, enabled)
 			},
 		})
 	}

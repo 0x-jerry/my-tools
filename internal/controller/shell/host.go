@@ -1,8 +1,6 @@
 package shell
 
 import (
-	"log"
-
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
 )
@@ -17,12 +15,7 @@ type shellHost struct {
 }
 
 func (h shellHost) Confirm(req tool.ConfirmRequest, onConfirm func()) {
-	h.shell.confirm(components.ConfirmRequest{
-		Title:        req.Title,
-		Message:      req.Message,
-		ConfirmLabel: req.ConfirmLabel,
-		Danger:       req.Danger,
-	}, onConfirm)
+	h.shell.confirm(req, onConfirm)
 }
 
 func (h shellHost) OpenTool(id string, apply func(tool.Controller)) {
@@ -69,12 +62,7 @@ func (s *Shell) openToolNow(id string, apply func(tool.Controller)) {
 	}
 	if current, ok := toolIDFromLocation(s.router.Path()); ok && current != id && s.dirtyTool(current) {
 		req := s.leaveRequest(current)
-		s.confirm(components.ConfirmRequest{
-			Title:        req.Title,
-			Message:      req.Message,
-			ConfirmLabel: req.ConfirmLabel,
-			Danger:       req.Danger,
-		}, func() {
+		s.confirm(req, func() {
 			s.openToolDirect(id, apply)
 		})
 		return
@@ -125,10 +113,14 @@ func (s *Shell) confirmClosed() {
 	}
 }
 
+type ctrlHolder struct {
+	ctrl tool.Controller
+	err  string
+}
+
 func (s *Shell) loadTool(id string) *ctrlHolder {
-	ctrl, err := s.registry.Load(s.env.Ctx, id, s.env)
+	ctrl, err := s.LoadTool(id)
 	if err != nil {
-		log.Printf("tool %s: open failed: %v", id, err)
 		return &ctrlHolder{err: err.Error()}
 	}
 	return &ctrlHolder{ctrl: ctrl}

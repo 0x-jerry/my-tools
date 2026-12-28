@@ -11,7 +11,7 @@ import (
 )
 
 func TestArchitectureImports(t *testing.T) {
-	root := filepath.Join("..", "..")
+	root := filepath.Join("..", "..", "..")
 	fset := token.NewFileSet()
 	for _, dir := range []string{"internal", "tools"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {
@@ -35,7 +35,8 @@ func TestArchitectureImports(t *testing.T) {
 			switch {
 			case rel == "internal/components" || strings.HasPrefix(rel, "internal/components/"):
 				pkgKind = "components"
-			case rel == "internal/shell" || strings.HasPrefix(rel, "internal/shell/"):
+			case rel == "internal/controller/shell" || strings.HasPrefix(rel, "internal/controller/shell/") ||
+				rel == "internal/views" || strings.HasPrefix(rel, "internal/views/"):
 				pkgKind = "shell"
 			case isToolUI(rel):
 				pkgKind = "toolview"
@@ -57,8 +58,10 @@ func TestArchitectureImports(t *testing.T) {
 						importPath == "github.com/egoist/mygo/style" ||
 						importPath == "github.com/egoist/mygo" ||
 						importPath == "my-tools/internal/components" ||
-						importPath == "my-tools/internal/shell" ||
-						strings.HasPrefix(importPath, "my-tools/internal/shell/") {
+						importPath == "my-tools/internal/controller/shell" ||
+						strings.HasPrefix(importPath, "my-tools/internal/controller/shell/") ||
+						importPath == "my-tools/internal/views" ||
+						strings.HasPrefix(importPath, "my-tools/internal/views/") {
 						t.Errorf("%s imports UI package %q", path, importPath)
 					}
 				case "components":
@@ -78,8 +81,10 @@ func TestArchitectureImports(t *testing.T) {
 						t.Errorf("%s imports app locales instead of its own tool locales", path)
 					}
 					if forbiddenDataImport(importPath) ||
-						importPath == "my-tools/internal/shell" ||
-						strings.HasPrefix(importPath, "my-tools/internal/shell/") {
+						importPath == "my-tools/internal/controller/shell" ||
+						strings.HasPrefix(importPath, "my-tools/internal/controller/shell/") ||
+						importPath == "my-tools/internal/views" ||
+						strings.HasPrefix(importPath, "my-tools/internal/views/") {
 						t.Errorf("%s imports forbidden package %q", path, importPath)
 					}
 				}
@@ -108,8 +113,8 @@ func isToolImport(importPath string) bool {
 func forbiddenDataImport(importPath string) bool {
 	return importPath == "database/sql" ||
 		importPath == "net/http" ||
-		importPath == "my-tools/internal/data" ||
-		strings.HasPrefix(importPath, "my-tools/internal/data/") ||
+		importPath == "my-tools/internal/database" ||
+		strings.HasPrefix(importPath, "my-tools/internal/database/") ||
 		importPath == "my-tools/tools/vocab/dictionary" ||
 		strings.HasPrefix(importPath, "my-tools/tools/vocab/dictionary/")
 }

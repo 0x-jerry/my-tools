@@ -3,7 +3,7 @@ package settings
 import (
 	"testing"
 
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 )
 
 func TestSettingsPageLanguageSystemAndPersistence(t *testing.T) {

@@ -2,17 +2,18 @@ package shell
 
 import (
 	"context"
+	"log"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/internal/components"
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
+	shellview "my-tools/internal/views/shell"
 )
 
 // ConfirmFunc asks the user a yes/no question. It is replaceable in tests.
-type ConfirmFunc = components.ConfirmHandler
+type ConfirmFunc = tool.ConfirmHandler
 
 // Shell owns the window frame, router and page switching.
 type Shell struct {
@@ -24,7 +25,7 @@ type Shell struct {
 	settings *appsettings.Controller
 
 	confirmOpen   *ui.Signal[bool]
-	confirmReq    components.ConfirmRequest
+	confirmReq    tool.ConfirmRequest
 	confirmAction func()
 	pendingTools  []pendingTool
 
@@ -37,7 +38,7 @@ type Shell struct {
 }
 
 // New creates the shell with the given tool registry and environment.
-func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Controller, applyTheme func(appsettings.Preferences)) *Shell {
+func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Controller, applySettings func(appsettings.Preferences)) *Shell {
 	if env.Ctx == nil {
 		env.Ctx = context.Background()
 	}
@@ -58,13 +59,9 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 			_ = registry.SetEnabled(def.ID, !settingsCtrl.ToolDisabled(def.ID))
 		}
 	}
-	components.SelectLanguage(string(settingsCtrl.Language()))
-	settingsCtrl.Watch(func() {
-		components.SelectLanguage(string(settingsCtrl.Language()))
-		if applyTheme != nil {
-			applyTheme(settingsCtrl.Preferences())
-		}
-	})
+	if applySettings != nil {
+		settingsCtrl.Watch(func() { applySettings(settingsCtrl.Preferences()) })
+	}
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
 	s.router.Transition = ui.PageFade
@@ -73,10 +70,29 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 
 // View returns the window's view function.
 func (s *Shell) View() func() {
-	return s.view
+	return shellview.View(shellview.Props{
+		Registry:        s.registry,
+		Settings:        s.settings,
+		Router:          s.router,
+		Host:            s.host,
+		ConfirmOpen:     s.confirmOpen,
+		ConfirmRequest:  func() tool.ConfirmRequest { return s.confirmReq },
+		OnConfirm:       s.confirmed,
+		OnConfirmClosed: s.confirmClosed,
+		LoadTool:        s.LoadTool,
+	})
 }
 
-func (s *Shell) showConfirm(req components.ConfirmRequest, onConfirm func()) {
+// LoadTool opens the tool and logs failures for the page to show.
+func (s *Shell) LoadTool(id string) (tool.Controller, error) {
+	ctrl, err := s.registry.Load(s.env.Ctx, id, s.env)
+	if err != nil {
+		log.Printf("tool %s: open failed: %v", id, err)
+	}
+	return ctrl, err
+}
+
+func (s *Shell) showConfirm(req tool.ConfirmRequest, onConfirm func()) {
 	if s.confirmOpen.Peek() {
 		return
 	}

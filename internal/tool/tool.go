@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"net/url"
 
-	appsettings "my-tools/internal/settings"
+	appsettings "my-tools/internal/controller/settings"
 )
 
 // AudioPlayer plays a remote pronunciation without involving the UI.

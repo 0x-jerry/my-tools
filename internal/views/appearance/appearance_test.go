@@ -1,4 +1,4 @@
-package shell
+package appearance
 
 import (
 	"testing"
@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"my-tools/internal/components"
-	"my-tools/internal/settings"
+	"my-tools/internal/controller/settings"
 )
 
 func TestThemeSource(t *testing.T) {

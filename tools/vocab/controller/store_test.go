@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/data"
+	"my-tools/internal/database"
 	"my-tools/tools/vocab/dictionary"
 )
 
@@ -24,7 +24,7 @@ func openStoreDB(t *testing.T) (*sql.DB, *Store) {
 	if err := db.Ping(); err != nil {
 		t.Fatal(err)
 	}
-	if err := data.Migrate(context.Background(), db, "vocab"); err != nil {
+	if err := database.Migrate(context.Background(), db, "vocab"); err != nil {
 		t.Fatal(err)
 	}
 	store := NewStore(db)
