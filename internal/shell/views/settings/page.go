@@ -154,7 +154,7 @@ func Page(p PageProps) func() {
 		}
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := components.Messages()
-			components.PageScroll(func() {
+			components.Page(func() {
 				var actions func()
 				if len(sections) > 0 {
 					actions = func() {
@@ -183,69 +183,73 @@ func Page(p PageProps) func() {
 					Subtitle: m.SettingsSubtitle(),
 					Actions:  actions,
 				})
-				components.Column(components.Layout{
-					FillWidth: true,
-					Gap:       components.SpaceMedium,
+				components.Scroll(components.Layout{
+					PadRight: 14,
 				}, func() {
-					ui.Show(func() bool { return section.Get() == "system" }, func() {
-						components.Card(func() {
-							languageRow(language)
-						})
-						components.Card(func() {
-							components.Column(components.Layout{
-								FillWidth: true,
-								Gap:       components.SpaceMedium,
-							}, func() {
-								appearanceRow(theme)
-								themePickerRow(lightTheme, darkTheme)
-								accentRow(accent)
+					components.Column(components.Layout{
+						FillWidth: true,
+						Gap:       components.SpaceMedium,
+					}, func() {
+						ui.Show(func() bool { return section.Get() == "system" }, func() {
+							components.Card(func() {
+								languageRow(language)
 							})
-						})
-						components.Card(func() {
-							fontRow(font)
-						})
-						components.Card(func() {
-							fontSizeRow(fontSize)
-						})
-						components.Card(func() {
-							components.Row(components.Layout{
-								FillWidth: true,
-								Gap:       components.SpaceLarge,
-							}, func() {
+							components.Card(func() {
 								components.Column(components.Layout{
-									Grow: true,
-									Gap:  components.SpaceSmall,
+									FillWidth: true,
+									Gap:       components.SpaceMedium,
 								}, func() {
-									components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
-									components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+									appearanceRow(theme)
+									themePickerRow(lightTheme, darkTheme)
+									accentRow(accent)
 								})
-								components.Column(components.Layout{
-									Gap: components.SpaceSmall,
+							})
+							components.Card(func() {
+								fontRow(font)
+							})
+							components.Card(func() {
+								fontSizeRow(fontSize)
+							})
+							components.Card(func() {
+								components.Row(components.Layout{
+									FillWidth: true,
+									Gap:       components.SpaceLarge,
 								}, func() {
-									components.CustomSelect(components.CustomSelectProps{
-										Value:    frequency,
-										Label:    m.UpdatesFrequencySelectLabel(),
-										MinWidth: 180,
-										Options: []components.SelectOption{
-											{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
-											{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
-											{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
-										},
+									components.Column(components.Layout{
+										Grow: true,
+										Gap:  components.SpaceSmall,
+									}, func() {
+										components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
+										components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+									})
+									components.Column(components.Layout{
+										Gap: components.SpaceSmall,
+									}, func() {
+										components.CustomSelect(components.CustomSelectProps{
+											Value:    frequency,
+											Label:    m.UpdatesFrequencySelectLabel(),
+											MinWidth: 180,
+											Options: []components.SelectOption{
+												{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
+												{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
+												{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
+											},
+										})
 									})
 								})
 							})
+							if len(tools) > 0 {
+								components.Card(func() { toolsCard(tools) })
+							}
 						})
-						if len(tools) > 0 {
-							components.Card(func() { toolsCard(tools) })
+						for _, toolSection := range sections {
+							ui.Show(func() bool { return section.Get() == toolSection.ID }, func() {
+								toolSection.View(ctrl)()
+							})
 						}
-					})
-					for _, toolSection := range sections {
-						ui.Show(func() bool { return section.Get() == toolSection.ID }, func() {
-							toolSection.View(ctrl)()
+						ui.Show(func() bool { return message.Get() != "" }, func() {
+							components.Alert(func() string { return message.Get() }, components.AlertError)
 						})
-					}
-					ui.Show(func() bool { return message.Get() != "" }, func() {
-						components.Alert(func() string { return message.Get() }, components.AlertError)
 					})
 				})
 			})

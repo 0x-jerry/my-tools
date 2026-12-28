@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -302,5 +303,41 @@ func TestSettingsPageHidesSectionSwitcherWithoutTools(t *testing.T) {
 	})
 	if _, ok := tt.AccessByRole(ui.RoleRadioGroup, "设置分组"); ok {
 		t.Fatal("section switcher shown without tool sections")
+	}
+}
+
+func TestSettingsPageHeaderStaysWhileScrolling(t *testing.T) {
+	dir := t.TempDir()
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		).Children(func() {
+			Page(PageProps{Controller: ctrl})()
+		})
+	}
+	tt := ui.NewTester(view, 1200, 400)
+	defer tt.Close()
+	waitFor(t, tt, "settings page", func() bool {
+		return tt.HasText("设置") && tt.HasText("外观")
+	})
+	header, ok := tt.Find("设置")
+	if !ok {
+		t.Fatal("header not found")
+	}
+	body, ok := tt.Find("外观")
+	if !ok {
+		t.Fatal("body not found")
+	}
+	tt.Wheel(ui.Point{X: 600, Y: 300}, 0, 80, false, 0)
+	tt.Advance(time.Second)
+	headerAfter, ok := tt.Find("设置")
+	if !ok || headerAfter.Y != header.Y {
+		t.Fatalf("header moved on scroll: before=%+v after=%+v found=%v", header, headerAfter, ok)
+	}
+	bodyAfter, ok := tt.Find("外观")
+	if !ok || bodyAfter.Y >= body.Y {
+		t.Fatalf("body did not scroll: before=%+v after=%+v found=%v", body, bodyAfter, ok)
 	}
 }

@@ -2,6 +2,7 @@ package about
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/style"
@@ -72,5 +73,47 @@ func TestAboutPageActions(t *testing.T) {
 	}
 	if logOpened != 1 {
 		t.Fatalf("log folder opens = %d", logOpened)
+	}
+}
+
+func TestAboutHeaderStaysWhileScrolling(t *testing.T) {
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		).Children(func() {
+			Page(PageProps{Version: "9.9.9"})
+		})
+	}
+	tt := ui.NewTester(view, 1200, 400)
+	defer tt.Close()
+	waitUI := func(t *testing.T, what string, cond func() bool) {
+		t.Helper()
+		for range 10000 {
+			tt.Frame()
+			if cond() {
+				return
+			}
+		}
+		t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
+	}
+	waitUI(t, "about page", func() bool { return tt.HasText("软件更新") })
+	header, ok := tt.Find("关于")
+	if !ok {
+		t.Fatal("header not found")
+	}
+	body, ok := tt.Find("软件更新")
+	if !ok {
+		t.Fatal("body not found")
+	}
+	tt.Wheel(ui.Point{X: 600, Y: 300}, 0, 300, false, 0)
+	tt.Advance(time.Second)
+	headerAfter, ok := tt.Find("关于")
+	if !ok || headerAfter.Y != header.Y {
+		t.Fatalf("header moved on scroll: before=%+v after=%+v found=%v", header, headerAfter, ok)
+	}
+	bodyAfter, ok := tt.Find("软件更新")
+	if !ok || bodyAfter.Y >= body.Y {
+		t.Fatalf("body did not scroll: before=%+v after=%+v found=%v", body, bodyAfter, ok)
 	}
 }

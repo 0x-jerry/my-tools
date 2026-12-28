@@ -68,7 +68,7 @@ func Page(children func()) ui.Element {
 	el := ui.Column().Style(style.Of(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
-		style.Padding(14, 30, 30, 26),
+		style.Padding(12, 10, 10, 0),
 		style.Align(style.Stretch),
 	))
 	return el.Children(children)
@@ -80,7 +80,7 @@ func PageScroll(children func()) ui.Element {
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Grow(1),
-		style.Padding(14, 30, 30, 26),
+		style.Padding(12, 10, 10, 0),
 		style.Align(style.Stretch),
 	))
 	return el.Children(children)

@@ -18,14 +18,13 @@ func Page(p PageProps) {
 	if version == "" {
 		version = m.DevVersion()
 	}
-	components.PageScroll(func() {
+	components.Page(func() {
 		components.PageHeader(components.PageHeaderProps{
 			Title:    m.AboutTitle(),
 			Subtitle: m.AboutSubtitle(),
 		})
-		components.Column(components.Layout{
-			FillWidth: true,
-			Gap:       components.SpaceMedium,
+		components.Scroll(components.Layout{
+			Gap: components.SpaceMedium,
 		}, func() {
 			components.Card(func() {
 				components.Row(components.Layout{
