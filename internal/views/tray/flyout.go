@@ -50,7 +50,6 @@ func View(p Actions) func() {
 					section.View()
 				}
 			}
-			components.Spacer()
 			components.Row(components.Layout{
 				FillWidth: true,
 				Between:   true,
