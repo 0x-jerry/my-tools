@@ -10,7 +10,7 @@ import (
 
 func TestNormalizeResult(t *testing.T) {
 	defs := make([]Definition, 0, 70)
-	for i := 0; i < 70; i++ {
+	for i := range 70 {
 		defs = append(defs, Definition{PartOfSpeech: "n", Meaning: fmt.Sprintf("m%d", i)})
 	}
 	defs = append([]Definition{
@@ -18,7 +18,7 @@ func TestNormalizeResult(t *testing.T) {
 		{PartOfSpeech: "", Meaning: "  "},
 	}, defs...)
 	examples := make([]string, 0, 70)
-	for i := 0; i < 70; i++ {
+	for i := range 70 {
 		examples = append(examples, fmt.Sprintf("e%d", i))
 	}
 	examples = append([]string{" e0 ", "", "e0"}, examples...)

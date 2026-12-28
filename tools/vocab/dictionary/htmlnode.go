@@ -1,6 +1,7 @@
 package dictionary
 
 import (
+	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -59,20 +60,16 @@ func HasClass(n *html.Node, class string) bool {
 		if a.Key != "class" {
 			continue
 		}
-		for _, token := range strings.Fields(a.Val) {
-			if token == class {
-				return true
-			}
+		if slices.Contains(strings.Fields(a.Val), class) {
+			return true
 		}
 	}
 	return false
 }
 
 func AppendUnique[T comparable](items []T, item T) []T {
-	for _, existing := range items {
-		if existing == item {
-			return items
-		}
+	if slices.Contains(items, item) {
+		return items
 	}
 	return append(items, item)
 }
