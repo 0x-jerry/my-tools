@@ -1,4 +1,4 @@
-package config
+package content
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -50,47 +50,14 @@ func previewCard(st *formState, m locales.Messages) {
 								glyph = firstRune(item.Label)
 							}
 							components.ToolbarItem(components.ToolbarItemProps{
-								Label: item.Label,
-								Icon:  icon,
-								Glyph: glyph,
+								Label:       item.Label,
+								Description: item.Description,
+								Icon:        icon,
+								Glyph:       glyph,
 							})
 						}
 					})
 				})
-			})
-		})
-	})
-}
-
-func actionsRow(st *formState, m locales.Messages) {
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceMedium,
-		Between:   true,
-	}, func() {
-		components.Text(func() string {
-			if st.dirty.Get() {
-				return m.SelectionToolbarConfigDirty()
-			}
-			if st.saved.Get() {
-				return m.SelectionToolbarConfigSaved()
-			}
-			return ""
-		}, components.TextMuted)
-		components.Row(components.Layout{
-			Gap: components.SpaceSmall,
-		}, func() {
-			components.Button(components.ButtonProps{
-				Label:    m.SelectionToolbarConfigDiscard(),
-				Variant:  components.ButtonSecondary,
-				Disabled: func() bool { return !st.dirty.Get() },
-				OnClick:  st.discard,
-			})
-			components.Button(components.ButtonProps{
-				Label:    m.SelectionToolbarConfigSave(),
-				Variant:  components.ButtonPrimary,
-				Disabled: func() bool { return !st.dirty.Get() },
-				OnClick:  st.save,
 			})
 		})
 	})
@@ -107,10 +74,10 @@ func renderContentForm(st *formState, m locales.Messages) {
 		FillWidth: true,
 		Gap:       components.SpaceMedium,
 	}, func() {
-		actionsRow(st, m)
 		saveErrorAlert(st)
 		renderItems(st, m)
 		previewCard(st, m)
+		renderEditorDialog(st, m)
 	})
 }
 

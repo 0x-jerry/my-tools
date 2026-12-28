@@ -58,11 +58,12 @@ func (r *Runtime) render() {
 						}
 						current := i
 						components.ToolbarItem(components.ToolbarItemProps{
-							Label:    item.Label,
-							Icon:     icon,
-							Glyph:    glyph,
-							Selected: i == index,
-							OnClick:  func() { state.Open(current) },
+							Label:       item.Label,
+							Description: item.Description,
+							Icon:        icon,
+							Glyph:       glyph,
+							Selected:    i == index,
+							OnClick:     func() { state.Open(current) },
 						})
 					}
 				})

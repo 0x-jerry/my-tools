@@ -127,6 +127,7 @@ func TestSettingsValidationErrors(t *testing.T) {
 			}
 		}, "items-limit"},
 		{"label empty", func(s *Settings) { s.Items[0].Label = "  " }, "label-empty"},
+		{"description long", func(s *Settings) { s.Items[0].Description = strings.Repeat("a", maxDescriptionRunes+1) }, "description-long"},
 		{"link empty", func(s *Settings) { s.Items[0].Link = " " }, "link-empty"},
 		{"unknown placeholder", func(s *Settings) { s.Items[0].Link = "mytools://tool/vocab?word={other}" }, "placeholder-unknown"},
 		{"placeholder path", func(s *Settings) { s.Items[0].Link = "mytools://tool/{selection}" }, "placeholder-location"},

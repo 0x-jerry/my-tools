@@ -11,19 +11,21 @@ import (
 )
 
 const (
-	ToolID        = "selection-toolbar"
-	MaxItems      = 12
-	maxLabelRunes = 40
-	maxIconRunes  = 40
-	maxLinkLength = 2048
+	ToolID              = "selection-toolbar"
+	MaxItems            = 12
+	maxLabelRunes       = 40
+	maxDescriptionRunes = 120
+	maxIconRunes        = 40
+	maxLinkLength       = 2048
 )
 
 // Item is one button shown by the floating toolbar.
 type Item struct {
-	Label   string `json:"label"`
-	Icon    string `json:"icon"`
-	Link    string `json:"link"`
-	Enabled bool   `json:"enabled"`
+	Label       string `json:"label"`
+	Icon        string `json:"icon"`
+	Description string `json:"description"`
+	Link        string `json:"link"`
+	Enabled     bool   `json:"enabled"`
 }
 
 // Settings is the saved configuration of the selection toolbar.
@@ -66,10 +68,11 @@ type settingsWire struct {
 }
 
 type itemWire struct {
-	Label   *string `json:"label"`
-	Icon    *string `json:"icon"`
-	Link    *string `json:"link"`
-	Enabled *bool   `json:"enabled"`
+	Label       *string `json:"label"`
+	Icon        *string `json:"icon"`
+	Description *string `json:"description"`
+	Link        *string `json:"link"`
+	Enabled     *bool   `json:"enabled"`
 }
 
 // Defaults returns the initial configuration.
@@ -206,6 +209,9 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 			if item.Icon != nil {
 				next.Icon = *item.Icon
 			}
+			if item.Description != nil {
+				next.Description = *item.Description
+			}
 			if item.Link != nil {
 				next.Link = *item.Link
 			}
@@ -235,12 +241,16 @@ func normalize(settings Settings) (Settings, error) {
 		item := &settings.Items[i]
 		item.Label = strings.Join(strings.Fields(item.Label), " ")
 		item.Icon = strings.TrimSpace(item.Icon)
+		item.Description = strings.TrimSpace(item.Description)
 		item.Link = strings.TrimSpace(item.Link)
 		if item.Label == "" {
 			return Settings{}, itemError(i, "label", "label-empty")
 		}
 		if len([]rune(item.Label)) > maxLabelRunes {
 			return Settings{}, itemError(i, "label", "label-long")
+		}
+		if len([]rune(item.Description)) > maxDescriptionRunes {
+			return Settings{}, itemError(i, "description", "description-long")
 		}
 		if len([]rune(item.Icon)) > maxIconRunes {
 			return Settings{}, itemError(i, "icon", "icon-long")

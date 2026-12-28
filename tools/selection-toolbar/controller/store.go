@@ -38,7 +38,7 @@ func NewSQLiteStore(db *sql.DB) *SQLiteStore {
 }
 
 func (s *SQLiteStore) LoadItems(ctx context.Context) ([]Item, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT label, icon, link, enabled FROM selection_toolbar_items ORDER BY position`)
+	rows, err := s.db.QueryContext(ctx, `SELECT label, icon, description, link, enabled FROM selection_toolbar_items ORDER BY position`)
 	if err != nil {
 		return nil, fmt.Errorf("load selection toolbar items: %w", err)
 	}
@@ -47,7 +47,7 @@ func (s *SQLiteStore) LoadItems(ctx context.Context) ([]Item, error) {
 	for rows.Next() {
 		var item Item
 		var enabled int
-		if err := rows.Scan(&item.Label, &item.Icon, &item.Link, &enabled); err != nil {
+		if err := rows.Scan(&item.Label, &item.Icon, &item.Description, &item.Link, &enabled); err != nil {
 			return nil, fmt.Errorf("scan selection toolbar item: %w", err)
 		}
 		item.Enabled = enabled != 0
@@ -76,8 +76,8 @@ func (s *SQLiteStore) SaveItems(ctx context.Context, items []Item) error {
 	}
 	for i, item := range normalized.Items {
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO selection_toolbar_items (position, label, icon, link, enabled) VALUES (?, ?, ?, ?, ?)`,
-			i, item.Label, item.Icon, item.Link, boolInt(item.Enabled),
+			`INSERT INTO selection_toolbar_items (position, label, icon, description, link, enabled) VALUES (?, ?, ?, ?, ?, ?)`,
+			i, item.Label, item.Icon, item.Description, item.Link, boolInt(item.Enabled),
 		); err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("save selection toolbar item %d: %w", i, err)

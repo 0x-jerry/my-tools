@@ -10,7 +10,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
-	"my-tools/tools/selection-toolbar/views/config"
+	"my-tools/tools/selection-toolbar/views/content"
 	"my-tools/tools/selection-toolbar/views/runtime"
 	"my-tools/tools/selection-toolbar/views/setting"
 	"my-tools/tools/selection-toolbar/views/tray"
@@ -55,7 +55,7 @@ func Tool() tool.Definition {
 			if !ok {
 				return nil, false
 			}
-			return config.Page(c), true
+			return content.Page(c), true
 		},
 		SettingView: func(_ *appsettings.Controller) func() {
 			return setting.Setting(func() controller.Store { return store })

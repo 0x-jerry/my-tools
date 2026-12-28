@@ -1,4 +1,4 @@
-package config
+package content
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -12,17 +12,19 @@ import (
 func Page(ctrl *controller.Controller) func() {
 	return func() {
 		components.Install(ui.Current())
-		ui.DynamicOn(components.SelectedLanguage, func(string) {
-			m := locales.In(components.CurrentLocale())
+		mountForm(ctrl, func(st *formState, m locales.Messages) {
 			components.Page(func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.SelectionToolbarTitle(),
 					Subtitle: m.SelectionToolbarSummary(),
+					Actions: func() {
+						renderAddButton(st, m)
+					},
 				})
 				components.PageScroll(func() {
-					Content(ctrl)()
+					renderContentForm(st, m)
 				})
 			})
-		})
+		})()
 	}
 }

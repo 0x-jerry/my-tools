@@ -18,11 +18,13 @@ import (
 	"my-tools/internal/components/empty"
 	entry_row "my-tools/internal/components/entry_row"
 	"my-tools/internal/components/expandable_card"
+	iconpicker "my-tools/internal/components/icon_picker"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/input"
 	"my-tools/internal/components/language"
 	"my-tools/internal/components/layout"
 	"my-tools/internal/components/list"
+	"my-tools/internal/components/modal"
 	"my-tools/internal/components/pagination"
 	"my-tools/internal/components/preview"
 	"my-tools/internal/components/search"
@@ -189,7 +191,10 @@ func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 
 func FlyoutSurface(children func()) ui.Element { return card.FlyoutSurface(children) }
 func Card(children func()) ui.Element          { return card.Card(children) }
-func CardFill(children func()) ui.Element      { return card.CardFill(children) }
+func CardSized(maxWidth float32, children func()) ui.Element {
+	return card.CardSized(maxWidth, children)
+}
+func CardFill(children func()) ui.Element { return card.CardFill(children) }
 func SideCard(width func() float32, children func()) ui.Element {
 	return card.SideCard(width, children)
 }
@@ -227,6 +232,7 @@ type CheckCardProps = input.CheckCardProps
 type SegmentedOption = input.SegmentedOption
 type SegmentedProps = input.SegmentedProps
 type FieldProps = input.FieldProps
+type FormRowProps = input.FormRowProps
 
 func TextInput(p TextInputProps) ui.Element               { return input.TextInput(p) }
 func Checkbox(p CheckboxProps) ui.Element                 { return input.Checkbox(p) }
@@ -235,6 +241,13 @@ func ShortcutRecorder(p ShortcutRecorderProps) ui.Element { return input.Shortcu
 func CheckCard(p CheckCardProps) ui.Element               { return input.CheckCard(p) }
 func Segmented(p SegmentedProps) ui.Element               { return input.Segmented(p) }
 func Field(p FieldProps) ui.Element                       { return input.Field(p) }
+func FormRow(p FormRowProps) ui.Element                   { return input.FormRow(p) }
+
+// Icon picker
+
+type IconPickerProps = iconpicker.Props
+
+func IconPicker(p IconPickerProps) ui.Element { return iconpicker.Picker(p) }
 
 // Alert / Empty
 
@@ -294,6 +307,12 @@ type ConfirmHandler = confirm.Handler
 type ConfirmDialogProps = confirm.DialogProps
 
 func ConfirmDialog(p ConfirmDialogProps) { confirm.Dialog(p) }
+
+// Modal
+
+type ModalDialogProps = modal.DialogProps
+
+func ModalDialog(p ModalDialogProps) { modal.Dialog(p) }
 
 // Preview
 

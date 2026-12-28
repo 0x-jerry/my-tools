@@ -35,3 +35,33 @@ func Field(p FieldProps) ui.Element {
 		}
 	})
 }
+
+// FormRowProps describes a form row with a fixed-width label at the start.
+type FormRowProps struct {
+	Label    string
+	Children func()
+}
+
+// FormRow renders a horizontal label and control row for dialogs.
+func FormRow(p FormRowProps) ui.Element {
+	return ui.Row().Style(style.Of(
+		style.Width(style.Fill),
+		style.Gap(12),
+		style.Align(style.Center),
+	)).Children(func() {
+		ui.Text(p.Label).Style(style.Of(
+			style.Width(56),
+			style.NoShrink(true),
+			style.FontSize(theme.TextSize(12.5)),
+			style.TextColor(style.Palette.Text),
+		))
+		ui.Column().Style(style.Of(
+			style.Grow(1),
+			style.MinWidth(0),
+		)).Children(func() {
+			if p.Children != nil {
+				p.Children()
+			}
+		})
+	})
+}

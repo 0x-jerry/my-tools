@@ -1,4 +1,4 @@
-package config
+package content
 
 import (
 	"errors"
@@ -15,10 +15,11 @@ import (
 )
 
 type itemForm struct {
-	label   *ui.Signal[string]
-	icon    *ui.Signal[string]
-	link    *ui.Signal[string]
-	enabled *ui.Signal[bool]
+	label       *ui.Signal[string]
+	icon        *ui.Signal[string]
+	description *ui.Signal[string]
+	link        *ui.Signal[string]
+	enabled     *ui.Signal[bool]
 }
 
 type formState struct {
@@ -28,26 +29,35 @@ type formState struct {
 	items          []*itemForm
 	previewVersion *ui.Signal[int]
 	previewValue   controller.Settings
-	dirty          *ui.Signal[bool]
-	saved          *ui.Signal[bool]
 	saveErr        *ui.Signal[string]
 
 	post     func(func())
 	unwatch  func()
 	disposed atomic.Bool
+
+	editorOpen        *ui.Signal[bool]
+	editorIcon        *ui.Signal[string]
+	editorLabel       *ui.Signal[string]
+	editorDescription *ui.Signal[string]
+	editorLink        *ui.Signal[string]
+	editingIndex      int
 }
 
 func newState(ctrl *controller.Controller) *formState {
 	draft := ctrl.Draft()
 	return &formState{
-		ctrl:           ctrl,
-		items:          buildItems(draft.Items),
-		itemsVersion:   ui.NewSignal(0),
-		previewValue:   ctrl.Settings(),
-		previewVersion: ui.NewSignal(0),
-		dirty:          ui.NewSignal(ctrl.Dirty()),
-		saved:          ui.NewSignal(false),
-		saveErr:        ui.NewSignal(localizedError(ctrl.SaveError())),
+		ctrl:              ctrl,
+		items:             buildItems(draft.Items),
+		itemsVersion:      ui.NewSignal(0),
+		previewValue:      ctrl.Settings(),
+		previewVersion:    ui.NewSignal(0),
+		saveErr:           ui.NewSignal(localizedError(ctrl.SaveError())),
+		editorOpen:        ui.NewSignal(false),
+		editorIcon:        ui.NewSignal(""),
+		editorLabel:       ui.NewSignal(""),
+		editorDescription: ui.NewSignal(""),
+		editorLink:        ui.NewSignal(""),
+		editingIndex:      -1,
 	}
 }
 
@@ -81,10 +91,11 @@ func buildItems(items []controller.Item) []*itemForm {
 	out := make([]*itemForm, 0, len(items))
 	for _, item := range items {
 		out = append(out, &itemForm{
-			label:   ui.NewSignal(item.Label),
-			icon:    ui.NewSignal(item.Icon),
-			link:    ui.NewSignal(item.Link),
-			enabled: ui.NewSignal(item.Enabled),
+			label:       ui.NewSignal(item.Label),
+			icon:        ui.NewSignal(item.Icon),
+			description: ui.NewSignal(item.Description),
+			link:        ui.NewSignal(item.Link),
+			enabled:     ui.NewSignal(item.Enabled),
 		})
 	}
 	return out
@@ -99,10 +110,11 @@ func (st *formState) currentItems() []controller.Item {
 	out := make([]controller.Item, 0, len(st.items))
 	for _, item := range st.items {
 		out = append(out, controller.Item{
-			Label:   item.label.Peek(),
-			Icon:    item.icon.Peek(),
-			Link:    item.link.Peek(),
-			Enabled: item.enabled.Peek(),
+			Label:       item.label.Peek(),
+			Icon:        item.icon.Peek(),
+			Description: item.description.Peek(),
+			Link:        item.link.Peek(),
+			Enabled:     item.enabled.Peek(),
 		})
 	}
 	return out
@@ -125,7 +137,6 @@ func (st *formState) applyStatus() {
 		st.previewValue = applied
 		st.previewVersion.Set(st.previewVersion.Peek() + 1)
 	}
-	st.dirty.Set(st.ctrl.Dirty())
 	st.saveErr.Set(localizedError(st.ctrl.SaveError()))
 }
 
@@ -142,69 +153,95 @@ func (st *formState) refresh() {
 	st.applyStatus()
 }
 
-func (st *formState) markEdited() {
-	st.saved.Set(false)
-}
-
 func (st *formState) updateItem(index int) {
 	if index < 0 || index >= len(st.items) {
 		return
 	}
 	form := st.items[index]
 	st.ctrl.UpdateItem(index, controller.Item{
-		Label:   form.label.Peek(),
-		Icon:    form.icon.Peek(),
-		Link:    form.link.Peek(),
-		Enabled: form.enabled.Peek(),
+		Label:       form.label.Peek(),
+		Icon:        form.icon.Peek(),
+		Description: form.description.Peek(),
+		Link:        form.link.Peek(),
+		Enabled:     form.enabled.Peek(),
 	})
-	st.markEdited()
+	st.persist()
 }
 
-func (st *formState) addItem(label string) {
-	st.ctrl.AddItem(controller.Item{Label: label, Icon: "", Link: "", Enabled: true})
+func (st *formState) openAdd() {
+	st.editingIndex = -1
+	st.editorIcon.Set("")
+	st.editorLabel.Set("")
+	st.editorDescription.Set("")
+	st.editorLink.Set("")
+	st.editorOpen.Set(true)
+}
+
+func (st *formState) openEdit(index int) {
+	if index < 0 || index >= len(st.items) {
+		return
+	}
+	item := st.items[index]
+	st.editingIndex = index
+	st.editorIcon.Set(item.icon.Peek())
+	st.editorLabel.Set(item.label.Peek())
+	st.editorDescription.Set(item.description.Peek())
+	st.editorLink.Set(item.link.Peek())
+	st.editorOpen.Set(true)
+}
+
+func (st *formState) submitEditor() {
+	item := controller.Item{
+		Label:       st.editorLabel.Peek(),
+		Icon:        st.editorIcon.Peek(),
+		Description: st.editorDescription.Peek(),
+		Link:        st.editorLink.Peek(),
+		Enabled:     true,
+	}
+	if st.editingIndex >= 0 && st.editingIndex < len(st.items) {
+		item.Enabled = st.items[st.editingIndex].enabled.Peek()
+		st.ctrl.UpdateItem(st.editingIndex, item)
+	} else {
+		st.ctrl.AddItem(item)
+	}
+	st.editingIndex = -1
 	st.rebuildItems(st.ctrl.Draft().Items)
-	st.markEdited()
+	st.persist()
 }
 
 func (st *formState) removeItem(index int) {
 	st.ctrl.RemoveItem(index)
 	st.rebuildItems(st.ctrl.Draft().Items)
-	st.markEdited()
+	st.persist()
 }
 
 func (st *formState) moveItem(index, delta int) {
 	st.ctrl.MoveItem(index, delta)
 	st.rebuildItems(st.ctrl.Draft().Items)
-	st.markEdited()
+	st.persist()
 }
 
-func (st *formState) save() {
-	log.Printf("selection-toolbar: config form save")
-	if err := st.ctrl.Save(); err == nil {
-		st.saved.Set(true)
+func (st *formState) persist() {
+	log.Printf("selection-toolbar: config form auto-save")
+	if err := st.ctrl.Save(); err != nil {
+		log.Printf("selection-toolbar: config form auto-save failed: %v", err)
 	}
 	st.refresh()
 }
 
-func (st *formState) discard() {
-	log.Printf("selection-toolbar: config form discard")
-	st.ctrl.Discard()
-	st.saved.Set(false)
-	st.refresh()
-}
-
 const (
-	itemLabelEmpty     = "label-empty"
-	itemLabelLong      = "label-long"
-	itemLinkEmpty      = "link-empty"
-	itemLinkLong       = "link-long"
-	itemIconLong       = "icon-long"
-	itemsLimit         = "items-limit"
-	shortcutEmpty      = "shortcut-empty"
-	templateInvalid    = "template-invalid"
-	placeholderUnknown = "placeholder-unknown"
-	placeholderInvalid = "placeholder-invalid"
-	placeholderLoc     = "placeholder-location"
+	itemLabelEmpty      = "label-empty"
+	itemLabelLong       = "label-long"
+	itemDescriptionLong = "description-long"
+	itemLinkEmpty       = "link-empty"
+	itemLinkLong        = "link-long"
+	itemIconLong        = "icon-long"
+	itemsLimit          = "items-limit"
+	shortcutEmpty       = "shortcut-empty"
+	templateInvalid     = "template-invalid"
+	placeholderUnknown  = "placeholder-unknown"
+	placeholderInvalid  = "placeholder-invalid"
+	placeholderLoc      = "placeholder-location"
 )
 
 func localizedError(err error) string {
@@ -226,6 +263,8 @@ func localizedError(err error) string {
 		msg = m.SelectionToolbarErrorItemLabelEmpty()
 	case itemLabelLong:
 		msg = m.SelectionToolbarErrorItemLabelLong()
+	case itemDescriptionLong:
+		msg = m.SelectionToolbarErrorItemDescriptionLong()
 	case itemLinkEmpty:
 		msg = m.SelectionToolbarErrorItemLinkEmpty()
 	case itemLinkLong:

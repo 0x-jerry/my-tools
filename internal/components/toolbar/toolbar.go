@@ -18,11 +18,12 @@ const (
 
 // ItemProps describes one clickable toolbar item.
 type ItemProps struct {
-	Label    string
-	Icon     *ui.SVG
-	Glyph    string
-	Selected bool
-	OnClick  func()
+	Label       string
+	Description string
+	Icon        *ui.SVG
+	Glyph       string
+	Selected    bool
+	OnClick     func()
 }
 
 // Surface is the transparent window root that leaves room for the shadow.
@@ -94,6 +95,9 @@ func Item(p ItemProps) ui.Element {
 		style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
 	}
 	el := ui.Button(p.Label).Label(p.Label).Style(style.Of(attrs...))
+	if p.Description != "" {
+		el = el.Tooltip(p.Description)
+	}
 	if p.OnClick != nil {
 		el = el.OnClick(p.OnClick)
 	}

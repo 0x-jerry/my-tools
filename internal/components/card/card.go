@@ -20,17 +20,30 @@ func FlyoutSurface(children func()) ui.Element {
 }
 
 func Card(children func()) ui.Element {
+	return cardWith(0, children)
+}
+
+// CardSized renders a card that fills up to maxWidth.
+func CardSized(maxWidth float32, children func()) ui.Element {
+	return cardWith(maxWidth, children)
+}
+
+func cardWith(maxWidth float32, children func()) ui.Element {
 	t := theme.T()
-	return ui.Column().Style(style.Of(
+	attrs := []style.Attr{
 		style.Background(style.Palette.Surface),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
-		style.Radius(t.Radius+2),
+		style.Radius(t.Radius + 2),
 		style.Padding(16, 18, 16, 18),
 		style.Gap(10),
 		style.Width(style.Fill),
 		theme.CardShadow(),
-	)).Children(children)
+	}
+	if maxWidth > 0 {
+		attrs = append(attrs, style.MaxWidth(maxWidth))
+	}
+	return ui.Column().Style(style.Of(attrs...)).Children(children)
 }
 
 // CardFill is a flush card that fills and grows in a row or column.

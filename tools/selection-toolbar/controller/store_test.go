@@ -42,8 +42,8 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	settings.AutoTrigger = false
 	settings.Shortcut = "Ctrl+Shift+K"
 	settings.Items = []Item{
-		{Label: "翻译", Icon: "link", Link: "mytools://tool/llm?text={selection}", Enabled: true},
-		{Label: "查词", Icon: "", Link: "mytools://tool/vocab?word={selection}", Enabled: false},
+		{Label: "翻译", Icon: "link", Description: "翻译选中的文字", Link: "mytools://tool/llm?text={selection}", Enabled: true},
+		{Label: "查词", Icon: "", Description: "", Link: "mytools://tool/vocab?word={selection}", Enabled: false},
 	}
 	notifications := 0
 	unwatch := store.Watch(func() { notifications++ })
@@ -61,7 +61,7 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	if loaded.AutoTrigger || loaded.Shortcut != "Ctrl+Shift+K" || len(loaded.Items) != 2 {
 		t.Fatalf("loaded = %+v", loaded)
 	}
-	if loaded.Items[0].Label != "翻译" || loaded.Items[1].Enabled {
+	if loaded.Items[0].Label != "翻译" || loaded.Items[0].Description != "翻译选中的文字" || loaded.Items[1].Enabled {
 		t.Fatalf("items = %+v", loaded.Items)
 	}
 	raw := string(quick.ToolSettings(ToolID))

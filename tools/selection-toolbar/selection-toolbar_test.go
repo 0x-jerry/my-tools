@@ -62,7 +62,7 @@ func TestToolOpenMigratesAndPersistsToSQLite(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM schema_migrations WHERE owner = ?`, controller.ToolID).Scan(&migrations); err != nil {
 		t.Fatal(err)
 	}
-	if migrations != 2 {
+	if migrations != 3 {
 		t.Fatalf("migration rows = %d", migrations)
 	}
 	if def.SettingView == nil || def.TrayView == nil || def.ContentView == nil {

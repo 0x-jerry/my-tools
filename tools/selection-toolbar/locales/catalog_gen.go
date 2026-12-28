@@ -250,40 +250,64 @@ func (msgs Messages) SelectionToolbarConfigShortcutRecording() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutRecording", nil)
 }
 
-// SelectionToolbarConfigItems says "工具栏项目"
-// in the language the app shows.
-func SelectionToolbarConfigItems() string {
-	return Catalog.Say("selectionToolbarConfigItems", nil)
-}
-
-// SelectionToolbarConfigItems says "工具栏项目"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItems() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItems", nil)
-}
-
-// SelectionToolbarConfigItemsDescription says "最多 12 项，显示顺序与下方一致。链接只允许在查询参数中使用 {selection} 占位符。"
-// in the language the app shows.
-func SelectionToolbarConfigItemsDescription(selection string) string {
-	return Catalog.Say("selectionToolbarConfigItemsDescription", map[string]any{"selection": selection})
-}
-
-// SelectionToolbarConfigItemsDescription says "最多 12 项，显示顺序与下方一致。链接只允许在查询参数中使用 {selection} 占位符。"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigItemsDescription(selection string) string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemsDescription", map[string]any{"selection": selection})
-}
-
-// SelectionToolbarConfigAddItem says "添加项目"
+// SelectionToolbarConfigAddItem says "新增"
 // in the language the app shows.
 func SelectionToolbarConfigAddItem() string {
 	return Catalog.Say("selectionToolbarConfigAddItem", nil)
 }
 
-// SelectionToolbarConfigAddItem says "添加项目"
+// SelectionToolbarConfigAddItem says "新增"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigAddItem() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigAddItem", nil)
+}
+
+// SelectionToolbarConfigAddItemTitle says "新增工具栏"
+// in the language the app shows.
+func SelectionToolbarConfigAddItemTitle() string {
+	return Catalog.Say("selectionToolbarConfigAddItemTitle", nil)
+}
+
+// SelectionToolbarConfigAddItemTitle says "新增工具栏"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigAddItemTitle() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigAddItemTitle", nil)
+}
+
+// SelectionToolbarConfigEditItemTitle says "编辑工具栏"
+// in the language the app shows.
+func SelectionToolbarConfigEditItemTitle() string {
+	return Catalog.Say("selectionToolbarConfigEditItemTitle", nil)
+}
+
+// SelectionToolbarConfigEditItemTitle says "编辑工具栏"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigEditItemTitle() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigEditItemTitle", nil)
+}
+
+// SelectionToolbarConfigEditItem says "编辑"
+// in the language the app shows.
+func SelectionToolbarConfigEditItem() string {
+	return Catalog.Say("selectionToolbarConfigEditItem", nil)
+}
+
+// SelectionToolbarConfigEditItem says "编辑"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigEditItem() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigEditItem", nil)
+}
+
+// SelectionToolbarConfigCancel says "取消"
+// in the language the app shows.
+func SelectionToolbarConfigCancel() string {
+	return Catalog.Say("selectionToolbarConfigCancel", nil)
+}
+
+// SelectionToolbarConfigCancel says "取消"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigCancel() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigCancel", nil)
 }
 
 // SelectionToolbarConfigEmptyItems says "暂无工具栏项目，添加一个按钮后即可在工具栏中使用。"
@@ -308,6 +332,30 @@ func SelectionToolbarConfigItemLabel() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigItemLabel() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLabel", nil)
+}
+
+// SelectionToolbarConfigItemDescription says "描述"
+// in the language the app shows.
+func SelectionToolbarConfigItemDescription() string {
+	return Catalog.Say("selectionToolbarConfigItemDescription", nil)
+}
+
+// SelectionToolbarConfigItemDescription says "描述"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemDescription() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescription", nil)
+}
+
+// SelectionToolbarConfigItemDescriptionPlaceholder says "描述这个按钮的作用"
+// in the language the app shows.
+func SelectionToolbarConfigItemDescriptionPlaceholder() string {
+	return Catalog.Say("selectionToolbarConfigItemDescriptionPlaceholder", nil)
+}
+
+// SelectionToolbarConfigItemDescriptionPlaceholder says "描述这个按钮的作用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemDescriptionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescriptionPlaceholder", nil)
 }
 
 // SelectionToolbarConfigItemIcon says "图标"
@@ -490,42 +538,6 @@ func (msgs Messages) SelectionToolbarConfigSave() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigSave", nil)
 }
 
-// SelectionToolbarConfigDiscard says "放弃更改"
-// in the language the app shows.
-func SelectionToolbarConfigDiscard() string {
-	return Catalog.Say("selectionToolbarConfigDiscard", nil)
-}
-
-// SelectionToolbarConfigDiscard says "放弃更改"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigDiscard() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigDiscard", nil)
-}
-
-// SelectionToolbarConfigSaved says "配置已保存"
-// in the language the app shows.
-func SelectionToolbarConfigSaved() string {
-	return Catalog.Say("selectionToolbarConfigSaved", nil)
-}
-
-// SelectionToolbarConfigSaved says "配置已保存"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigSaved() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigSaved", nil)
-}
-
-// SelectionToolbarConfigDirty says "有未保存的修改"
-// in the language the app shows.
-func SelectionToolbarConfigDirty() string {
-	return Catalog.Say("selectionToolbarConfigDirty", nil)
-}
-
-// SelectionToolbarConfigDirty says "有未保存的修改"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigDirty() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigDirty", nil)
-}
-
 // SelectionToolbarErrorShortcutEmpty says "启用快捷键时必须设置快捷键"
 // in the language the app shows.
 func SelectionToolbarErrorShortcutEmpty() string {
@@ -572,6 +584,18 @@ func SelectionToolbarErrorItemLabelLong() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorItemLabelLong() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemLabelLong", nil)
+}
+
+// SelectionToolbarErrorItemDescriptionLong says "描述过长"
+// in the language the app shows.
+func SelectionToolbarErrorItemDescriptionLong() string {
+	return Catalog.Say("selectionToolbarErrorItemDescriptionLong", nil)
+}
+
+// SelectionToolbarErrorItemDescriptionLong says "描述过长"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorItemDescriptionLong() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorItemDescriptionLong", nil)
 }
 
 // SelectionToolbarErrorItemLinkEmpty says "链接不能为空"
@@ -728,6 +752,18 @@ func SelectionToolbarConfigItemLabelInput() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigItemLabelInput() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemLabelInput", nil)
+}
+
+// SelectionToolbarConfigItemDescriptionInput says "描述输入框"
+// in the language the app shows.
+func SelectionToolbarConfigItemDescriptionInput() string {
+	return Catalog.Say("selectionToolbarConfigItemDescriptionInput", nil)
+}
+
+// SelectionToolbarConfigItemDescriptionInput says "描述输入框"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigItemDescriptionInput() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemDescriptionInput", nil)
 }
 
 // SelectionToolbarConfigItemIconSelect says "图标选择"
