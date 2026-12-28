@@ -22,6 +22,7 @@ type fakeWindow struct {
 	contains     bool
 	layout       WindowLayout
 	lastW, lastH int
+	lastAbove    bool
 }
 
 func (w *fakeWindow) Show() {
@@ -50,10 +51,11 @@ func (w *fakeWindow) IsVisible() bool {
 	defer w.mu.Unlock()
 	return w.visible
 }
-func (w *fakeWindow) Place(layout WindowLayout, _ bool) {
+func (w *fakeWindow) Place(layout WindowLayout, above bool) {
 	w.mu.Lock()
 	w.layout = layout
 	w.lastW, w.lastH = layout.Width, layout.Height
+	w.lastAbove = above
 	w.mu.Unlock()
 	w.Invalidate()
 }

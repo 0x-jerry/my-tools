@@ -77,12 +77,15 @@ func View(state ViewState, hide func(), onLocale func(string)) {
 						current := i
 						Item(ItemProps{
 							Label:       item.Label,
-							Description: item.Description,
+							Description: item.Label,
 							Icon:        icon,
 							Glyph:       glyph,
 							HideLabel:   !showToolbarLabel,
 							Selected:    i == index,
-							OnClick:     func() { state.Open(current) },
+							OnClick: func() {
+								ui.Current().Blur()
+								state.Open(current)
+							},
 						})
 					}
 				})

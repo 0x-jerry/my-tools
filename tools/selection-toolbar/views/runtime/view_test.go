@@ -86,6 +86,9 @@ func TestToolbarViewKeyboardClickAndFailureFeedback(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitToolbar(t, tt, "click opened", func() bool { return len(opened) == 3 && opened[2] == 0 })
+	if tt.Focused("第一项") {
+		t.Fatal("clicked toolbar item kept focus")
+	}
 
 	// Failure keeps the toolbar and shows the returned message.
 	fail = true

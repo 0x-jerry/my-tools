@@ -28,13 +28,13 @@ type ItemProps struct {
 	OnClick     func()
 }
 
-// Surface is the transparent window root that leaves room for the shadow.
+// Surface is the transparent window root that leaves room for the shadow and tooltips.
 func Surface(children func()) ui.Element {
 	return ui.Column().Style(style.Of(
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Background(style.Transparent),
-		style.Padding(style.Pad(Pad+TooltipSpace, Pad, Pad, Pad)),
+		style.Padding(style.Pad(Pad+TooltipSpace, Pad+TooltipSpace, Pad, Pad+TooltipSpace)),
 		style.Gap(ErrorGap),
 		style.Align(style.Center),
 		style.Justify(style.Center),

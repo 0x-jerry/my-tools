@@ -28,6 +28,9 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	if !p.win.IsVisible() {
 		t.Fatal("selection did not show toolbar")
 	}
+	if !p.win.lastAbove {
+		t.Fatal("toolbar was not placed above the cursor")
+	}
 	items, _, _, _ := r.state.Snapshot()
 	if len(items) != 1 || items[0].Label != "加入生词本" {
 		t.Fatalf("items = %+v", items)

@@ -277,16 +277,17 @@ func (r *Runtime) layout() {
 			width = 220
 		}
 	}
+	edgePad := toolbar.Pad + toolbar.TooltipSpace
 	r.win.Place(WindowLayout{
-		Width:  width + 2*toolbar.Pad,
-		Height: toolbar.Pad + toolbar.TooltipSpace + height + toolbar.Pad,
+		Width:  width + 2*edgePad,
+		Height: edgePad + height + toolbar.Pad,
 		Pane: placement.Rect{
-			X:      toolbar.Pad,
-			Y:      toolbar.Pad + toolbar.TooltipSpace,
+			X:      edgePad,
+			Y:      edgePad,
 			Width:  width,
 			Height: toolbar.ItemHeight,
 		},
-	}, false)
+	}, true)
 	r.win.Invalidate()
 }
 
