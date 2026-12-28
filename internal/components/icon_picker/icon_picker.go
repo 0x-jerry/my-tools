@@ -37,15 +37,16 @@ func Picker(p Props) ui.Element {
 	))
 	trigger.OnClick(func() { open.Set(!open.Peek()) })
 	trigger.Children(func() {
-		value := p.Value.Get()
-		if value != "" && icons.Has(value) {
-			icons.IconElement(icons.ByName(value), 15)
-			return
-		}
-		ui.Text("…").Style(style.Of(
-			style.FontSize(theme.TextSize(13)),
-			style.TextColor(style.Palette.TextMuted),
-		))
+		ui.DynamicOn(p.Value.Get, func(value string) {
+			if value != "" && icons.Has(value) {
+				icons.IconElement(icons.ByName(value), 15)
+				return
+			}
+			ui.Text("…").Style(style.Of(
+				style.FontSize(theme.TextSize(13)),
+				style.TextColor(style.Palette.TextMuted),
+			))
+		})
 	})
 
 	ui.Popover(trigger, open, func(panel ui.Element) {
@@ -63,7 +64,6 @@ func Picker(p Props) ui.Element {
 			end := min(start+columns, len(names))
 			ui.Row().Style(style.Of(style.Gap(4))).Children(func() {
 				for _, name := range names[start:end] {
-					name := name
 					selected := func() bool { return p.Value.Get() == name }
 					item := ui.ButtonBase().Label(name).Style(style.Of(
 						style.Width(30),

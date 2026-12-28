@@ -1,0 +1,62 @@
+package iconpicker
+
+import (
+	"bytes"
+	"testing"
+
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components/theme"
+)
+
+func triggerPixels(t *testing.T, tt *ui.Tester, label string) []byte {
+	t.Helper()
+	rect, ok := tt.Find(label)
+	if !ok {
+		t.Fatalf("trigger %q not found", label)
+	}
+	img := tt.Image()
+	var out []byte
+	for y := int(rect.Y); y < int(rect.Y+rect.H); y++ {
+		off := img.PixOffset(int(rect.X), y)
+		out = append(out, img.Pix[off:off+int(rect.W)*4]...)
+	}
+	return out
+}
+
+func TestPickerShowsSelectedIcon(t *testing.T) {
+	value := ui.NewSignal("book")
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Of(style.Padding(40))).Children(func() {
+				Picker(Props{Value: value, Label: "选择图标"})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 520)
+	before := triggerPixels(t, tt, "选择图标")
+
+	if err := tt.Click("选择图标"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && !tt.HasText("link"); i++ {
+		tt.Frame()
+	}
+	if err := tt.Click("link"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && value.Get() != "link"; i++ {
+		tt.Frame()
+	}
+	for i := 0; i < 100 && tt.HasText("link"); i++ {
+		tt.Frame()
+	}
+	tt.Frame()
+	if value.Get() != "link" {
+		t.Fatalf("value = %q", value.Get())
+	}
+	if after := triggerPixels(t, tt, "选择图标"); bytes.Equal(before, after) {
+		t.Fatal("trigger icon did not change after selecting a new icon")
+	}
+}
