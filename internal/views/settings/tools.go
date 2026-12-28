@@ -33,6 +33,7 @@ func toolsCard(tools []ToolToggle) {
 						DetailChildren: func() {
 							components.Text(tool.Summary(), components.TextMuted)
 						},
+						DetailBelow: true,
 					})
 				}
 			})

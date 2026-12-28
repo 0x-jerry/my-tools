@@ -95,26 +95,48 @@ type CheckCardProps struct {
 	Checked        *ui.Signal[bool]
 	Label          string
 	DetailChildren func()
+	DetailBelow    bool
 }
 
 // CheckCard renders a selectable bordered card.
 func CheckCard(p CheckCardProps) ui.Element {
 	t := theme.T()
-	card := ui.CheckboxBase(p.Checked).Label(p.Label).Style(style.Of(
+	attrs := []style.Attr{
 		style.MinWidth(240),
 		style.Grow(1),
-		style.Direction(style.Horizontal),
 		style.Padding(10, 12, 10, 12),
-		style.Gap(8),
-		style.Align(style.Center),
 		style.Background(theme.SurfaceTint()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius),
 		style.Cursor(style.CursorPointer),
 		style.Hover(style.BorderColor(style.Palette.Accent)),
-	))
+	}
+	if p.DetailBelow {
+		attrs = append(attrs, style.Direction(style.Vertical), style.Align(style.Start), style.Gap(6))
+	} else {
+		attrs = append(attrs, style.Direction(style.Horizontal), style.Align(style.Center), style.Gap(8))
+	}
+	card := ui.CheckboxBase(p.Checked).Label(p.Label).Style(style.Of(attrs...))
 	card.Children(func() {
+		if p.DetailBelow {
+			ui.Row().Style(style.Of(
+				style.Width(style.Fill),
+				style.Align(style.Center),
+				style.Gap(8),
+			)).Children(func() {
+				checkboxBox(p.Checked)
+				ui.Text(p.Label).Style(style.Of(
+					style.Grow(1),
+					style.FontSize(theme.TextSize(12.5)),
+					style.TextColor(style.Palette.Text),
+				))
+			})
+			if p.DetailChildren != nil {
+				ui.Column().Style(style.Of(style.Width(style.Fill))).Children(p.DetailChildren)
+			}
+			return
+		}
 		checkboxBox(p.Checked)
 		ui.Text(p.Label).Style(style.Of(
 			style.Grow(1),
