@@ -8,6 +8,7 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/locales"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 func firstGlyph(label string) string {
@@ -39,15 +40,15 @@ func (r *Runtime) render() {
 		m := locales.In(current)
 		ui.DynamicOn(state.version.Get, func(int) {
 			items, index, message := state.Snapshot()
-			components.ToolbarSurface(func() {
-				components.ToolbarPanel(func() {
+			toolbar.Surface(func() {
+				toolbar.Panel(func() {
 					if len(items) == 0 {
-						components.ToolbarMessage(m.SelectionToolbarToolbarEmpty())
+						toolbar.Message(m.SelectionToolbarToolbarEmpty())
 						return
 					}
 					for i, item := range items {
 						if i > 0 {
-							components.ToolbarDivider()
+							toolbar.Divider()
 						}
 						var icon *ui.SVG
 						glyph := ""
@@ -57,7 +58,7 @@ func (r *Runtime) render() {
 							glyph = firstGlyph(item.Label)
 						}
 						current := i
-						components.ToolbarItem(components.ToolbarItemProps{
+						toolbar.Item(toolbar.ItemProps{
 							Label:       item.Label,
 							Description: item.Description,
 							Icon:        icon,
@@ -68,7 +69,7 @@ func (r *Runtime) render() {
 					}
 				})
 				if message != "" {
-					components.ToolbarErrorBar(message)
+					toolbar.ErrorBar(message)
 				}
 			})
 		})

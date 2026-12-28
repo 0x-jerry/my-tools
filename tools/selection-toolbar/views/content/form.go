@@ -6,6 +6,7 @@ import (
 	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 func previewCard(st *formState, m locales.Messages) {
@@ -43,15 +44,15 @@ func previewCard(st *formState, m locales.Messages) {
 					enabled = enabled[:controller.MaxItems]
 				}
 				ui.DynamicOn(st.previewLabels.Get, func(showLabels bool) {
-					components.ToolbarSurface(func() {
+					toolbar.Surface(func() {
 						if len(enabled) == 0 {
-							components.ToolbarMessage(m.SelectionToolbarConfigPreviewEmpty())
+							toolbar.Message(m.SelectionToolbarConfigPreviewEmpty())
 							return
 						}
-						components.ToolbarPanel(func() {
+						toolbar.Panel(func() {
 							for i, item := range enabled {
 								if i > 0 {
-									components.ToolbarDivider()
+									toolbar.Divider()
 								}
 								var icon *ui.SVG
 								glyph := ""
@@ -60,9 +61,9 @@ func previewCard(st *formState, m locales.Messages) {
 								} else {
 									glyph = firstRune(item.Label)
 								}
-								components.ToolbarItem(components.ToolbarItemProps{
+								toolbar.Item(toolbar.ItemProps{
 									Label:       item.Label,
-									Description: item.Description,
+									Description: item.Label,
 									Icon:        icon,
 									Glyph:       glyph,
 									HideLabel:   !showLabels,

@@ -6,11 +6,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"my-tools/internal/components"
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 	"my-tools/tools/selection-toolbar/selection"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 // Runtime wires system triggers to the floating toolbar window.
@@ -264,14 +264,14 @@ func (r *Runtime) layout() {
 	if width < 80 {
 		width = 80
 	}
-	height := components.ToolbarItemHeight
+	height := toolbar.ItemHeight
 	if message != "" {
-		height += components.ToolbarErrorGap + components.ToolbarErrorHeight
+		height += toolbar.ErrorGap + toolbar.ErrorHeight
 		if width < 220 {
 			width = 220
 		}
 	}
-	r.win.Place(width, height, components.ToolbarPad, false)
+	r.win.Place(width, height, toolbar.Pad, false)
 	r.win.Invalidate()
 }
 

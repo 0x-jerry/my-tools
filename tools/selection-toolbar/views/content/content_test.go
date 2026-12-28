@@ -14,6 +14,7 @@ import (
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/tools/selection-toolbar/controller"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 func openConfigStore(t *testing.T) *controller.ConfigStore {
@@ -300,7 +301,7 @@ func TestPreviewNamesToggle(t *testing.T) {
 	if !ok {
 		t.Fatal("preview toolbar item not found")
 	}
-	if compact.UnclippedBounds.W >= components.ToolbarItemHeight*2 {
+	if compact.UnclippedBounds.W >= toolbar.ItemHeight*2 {
 		t.Fatalf("unchecked preview should only show the icon: %+v", compact.UnclippedBounds)
 	}
 
@@ -386,5 +387,31 @@ func TestConfigCardsScrollWithFixedPreview(t *testing.T) {
 	firstAfter, ok := tt.Find("编辑 1")
 	if !ok || firstAfter.Y >= first.Y {
 		t.Fatalf("middle list did not scroll: before=%+v after=%+v found=%v", first, firstAfter, ok)
+	}
+}
+
+func TestPreviewTooltipShowsName(t *testing.T) {
+	_, _, tt := openConfig(t)
+	waitConfig(t, tt, "preview", func() bool { return tt.HasText("工具栏预览") })
+
+	info, ok := tt.AccessByRole(ui.RoleButton, "加入生词本")
+	if !ok {
+		t.Fatal("preview toolbar item not found")
+	}
+	count := func() int {
+		total := 0
+		for _, text := range tt.Texts() {
+			if text == "加入生词本" {
+				total++
+			}
+		}
+		return total
+	}
+	before := count()
+	rect := info.UnclippedBounds
+	tt.MoveTo(ui.Point{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2})
+	tt.Advance(time.Second)
+	if after := count(); after <= before {
+		t.Fatalf("tooltip did not show the item name: before=%d after=%d texts=%v", before, after, tt.Texts())
 	}
 }

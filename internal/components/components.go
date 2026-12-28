@@ -35,7 +35,6 @@ import (
 	"my-tools/internal/components/theme"
 	theme_picker "my-tools/internal/components/theme_picker"
 	tool_card "my-tools/internal/components/tool_card"
-	"my-tools/internal/components/toolbar"
 	"my-tools/internal/components/visual"
 	"my-tools/locales"
 )
@@ -333,25 +332,10 @@ func PreviewPlaceholder(message string) ui.Element      { return preview.Preview
 func FormNote(p FormNoteProps) ui.Element               { return preview.FormNote(p) }
 func PronounceButton(p PronounceButtonProps) ui.Element { return preview.PronounceButton(p) }
 
-// Toolbar
+// Icons
 
-type ToolbarItemProps = toolbar.ItemProps
-
-func ToolbarSurface(children func()) ui.Element { return toolbar.Surface(children) }
-func ToolbarPanel(children func()) ui.Element   { return toolbar.Panel(children) }
-func ToolbarDivider() ui.Element                { return toolbar.Divider() }
-func ToolbarItem(p ToolbarItemProps) ui.Element { return toolbar.Item(p) }
-func ToolbarErrorBar(message string) ui.Element { return toolbar.ErrorBar(message) }
-func IconNames() []string                       { return icons.IconNames() }
-func IconExists(name string) bool               { return icons.Has(name) }
-func LinkIcon() *ui.SVG                         { return icons.LinkIcon() }
-func ArrowUpIcon() *ui.SVG                      { return icons.ArrowUpIcon() }
-func ArrowDownIcon() *ui.SVG                    { return icons.ArrowDownIcon() }
-func ToolbarMessage(message string) ui.Element  { return toolbar.Message(message) }
-
-const (
-	ToolbarItemHeight  = toolbar.ItemHeight
-	ToolbarPad         = toolbar.Pad
-	ToolbarErrorGap    = toolbar.ErrorGap
-	ToolbarErrorHeight = toolbar.ErrorHeight
-)
+func IconNames() []string         { return icons.IconNames() }
+func IconExists(name string) bool { return icons.Has(name) }
+func LinkIcon() *ui.SVG           { return icons.LinkIcon() }
+func ArrowUpIcon() *ui.SVG        { return icons.ArrowUpIcon() }
+func ArrowDownIcon() *ui.SVG      { return icons.ArrowDownIcon() }
