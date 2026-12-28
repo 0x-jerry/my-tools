@@ -44,6 +44,7 @@ func ActivateWith(ctrl *controller.Controller, host tool.Host, platform Platform
 }
 
 func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*Runtime, func()) {
+	log.Printf("selection-toolbar: runtime activating")
 	r := &Runtime{
 		ctrl:     ctrl,
 		host:     host,
@@ -52,21 +53,28 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 	}
 	r.state.SetCallbacks(r.open, r.hide, r.layout)
 	r.win = platform.NewWindow(r.render)
-	r.win.OnBlur(func() { platform.Post(r.hide) })
+	r.win.OnBlur(func() {
+		log.Printf("selection-toolbar: window blur")
+		platform.Post(r.hide)
+	})
 
 	platform.SelectionStart(func(text string) {
+		log.Printf("selection-toolbar: native selection callback len=%d", len(text))
 		platform.Post(func() { r.onSelection(text) })
 	})
 	platform.OnRelease(func(ev selection.MouseRelease) {
 		platform.Post(func() { r.onRelease(ev) })
 	})
 	r.clipboardOff = platform.ClipboardWatch(func() {
+		log.Printf("selection-toolbar: clipboard changed")
 		platform.Post(r.onClipboard)
 	})
 	r.unwatch = ctrl.Subscribe(func() {
+		log.Printf("selection-toolbar: config changed")
 		platform.Post(r.reload)
 	})
 	r.reload()
+	log.Printf("selection-toolbar: runtime activated")
 	return r, r.Stop
 }
 
@@ -74,6 +82,7 @@ func (r *Runtime) Stop() {
 	if !r.stopped.CompareAndSwap(false, true) {
 		return
 	}
+	log.Printf("selection-toolbar: runtime stopping")
 	if r.unwatch != nil {
 		r.unwatch()
 		r.unwatch = nil
@@ -94,6 +103,7 @@ func (r *Runtime) Stop() {
 		r.win = nil
 	}
 	r.visible = false
+	log.Printf("selection-toolbar: runtime stopped")
 }
 
 func enabledItems(settings controller.Settings) []controller.Item {
@@ -117,6 +127,7 @@ func (r *Runtime) reload() {
 	defer func() { r.reloading = false }()
 
 	settings := r.ctrl.Settings()
+	log.Printf("selection-toolbar: reload shortcutEnabled=%v shortcut=%q autoTrigger=%v items=%d", settings.ShortcutEnabled, settings.Shortcut, settings.AutoTrigger, len(settings.Items))
 	if r.registeredShortcut != "" {
 		r.platform.UnregisterShortcut(r.registeredShortcut)
 		r.registeredShortcut = ""
@@ -125,11 +136,14 @@ func (r *Runtime) reload() {
 	if settings.ShortcutEnabled && shortcut != "" {
 		acc := shortcut
 		if err := r.platform.RegisterShortcut(acc, func() {
+			log.Printf("selection-toolbar: shortcut triggered %q", acc)
 			r.platform.Post(r.toggleShortcut)
 		}); err != nil {
+			log.Printf("selection-toolbar: shortcut register %q failed: %v", acc, err)
 			r.ctrl.SetShortcutError(err.Error())
 		} else {
 			r.registeredShortcut = acc
+			log.Printf("selection-toolbar: shortcut registered %q", acc)
 			r.ctrl.SetShortcutError("")
 		}
 	} else {
@@ -145,19 +159,23 @@ func (r *Runtime) toggleShortcut() {
 	if r.stopped.Load() {
 		return
 	}
+	log.Printf("selection-toolbar: toggle shortcut visible=%v", r.visible)
 	if r.visible {
 		r.hide()
 		return
 	}
 	r.platform.ReadSelection(func(text string) {
+		log.Printf("selection-toolbar: shortcut selection len=%d", len(text))
 		r.platform.Post(func() { r.showText(text) })
 	})
 }
 
 func (r *Runtime) onSelection(text string) {
 	if r.stopped.Load() || !r.ctrl.Settings().AutoTrigger {
+		log.Printf("selection-toolbar: selection ignored stopped=%v autoTrigger=%v", r.stopped.Load(), r.ctrl.Settings().AutoTrigger)
 		return
 	}
+	log.Printf("selection-toolbar: selection received len=%d", len(text))
 	r.showText(text)
 }
 
@@ -174,6 +192,7 @@ func (r *Runtime) onClipboard() {
 		return
 	}
 	r.lastClipboard = text
+	log.Printf("selection-toolbar: clipboard selection len=%d", len(text))
 	r.showText(text)
 }
 
@@ -182,7 +201,9 @@ func (r *Runtime) showText(text string) {
 	if text == "" || r.stopped.Load() || r.win == nil {
 		return
 	}
-	r.state.Show(enabledItems(r.ctrl.Settings()), text)
+	items := enabledItems(r.ctrl.Settings())
+	log.Printf("selection-toolbar: showing toolbar len=%d items=%d", len(text), len(items))
+	r.state.Show(items, text)
 	r.visible = true
 	r.shownAt = time.Now()
 	r.win.Show()
@@ -192,6 +213,9 @@ func (r *Runtime) showText(text string) {
 
 func (r *Runtime) hide() {
 	if r.win != nil {
+		if r.visible {
+			log.Printf("selection-toolbar: hiding toolbar")
+		}
 		r.win.Hide()
 	}
 	r.visible = false
@@ -202,6 +226,7 @@ func (r *Runtime) onRelease(ev selection.MouseRelease) {
 		return
 	}
 	if !r.win.Contains(ev.X, ev.Y) {
+		log.Printf("selection-toolbar: click outside toolbar, hiding")
 		r.hide()
 	}
 }

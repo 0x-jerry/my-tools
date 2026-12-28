@@ -1,6 +1,8 @@
 package tray
 
 import (
+	"log"
+
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -44,7 +46,9 @@ func View(host tool.Host) func() {
 		clipboard := ui.NewSignal(initial.ListenClipboard)
 
 		if store != nil {
+			log.Printf("selection-toolbar: tray view subscribe settings")
 			unwatch := store.Watch(func() {
+				log.Printf("selection-toolbar: tray view settings changed")
 				latest := current(store)
 				if latest.AutoTrigger != auto.Peek() {
 					auto.Set(latest.AutoTrigger)
@@ -53,7 +57,10 @@ func View(host tool.Host) func() {
 					clipboard.Set(latest.ListenClipboard)
 				}
 			})
-			ui.OnCleanup(unwatch)
+			ui.OnCleanup(func() {
+				log.Printf("selection-toolbar: tray view cleanup")
+				unwatch()
+			})
 		}
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {

@@ -1,6 +1,8 @@
 package runtime
 
 import (
+	"log"
+
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -39,10 +41,22 @@ type Window interface {
 
 type mygoPlatform struct{}
 
-func (mygoPlatform) Post(fn func())                 { mygo.RunOnMain(fn) }
-func (mygoPlatform) SelectionStart(fn func(string)) { selection.Start(fn) }
-func (mygoPlatform) SelectionStop()                 { selection.Stop() }
-func (mygoPlatform) SetGesture(on bool)             { selection.SetGesture(on) }
+func (mygoPlatform) Post(fn func()) {
+	if fn == nil {
+		log.Printf("selection-toolbar: Post ignored nil callback")
+		return
+	}
+	mygo.RunOnMain(fn)
+}
+func (mygoPlatform) SelectionStart(fn func(string)) {
+	log.Printf("selection-toolbar: platform selection start")
+	selection.Start(fn)
+}
+func (mygoPlatform) SelectionStop() {
+	log.Printf("selection-toolbar: platform selection stop")
+	selection.Stop()
+}
+func (mygoPlatform) SetGesture(on bool) { selection.SetGesture(on) }
 func (mygoPlatform) ReadSelection(fn func(string)) {
 	selection.ReadSelection(fn)
 }
@@ -50,7 +64,14 @@ func (mygoPlatform) OnRelease(fn func(selection.MouseRelease)) {
 	selection.OnRelease(fn)
 }
 func (mygoPlatform) ClipboardWatch(fn func()) func() {
-	return mygo.Clipboard.OnChanged(fn)
+	log.Printf("selection-toolbar: clipboard watch registered")
+	off := mygo.Clipboard.OnChanged(fn)
+	return func() {
+		log.Printf("selection-toolbar: clipboard watch removed")
+		if off != nil {
+			off()
+		}
+	}
 }
 func (mygoPlatform) ReadClipboard() string { return mygo.Clipboard.ReadText() }
 func (mygoPlatform) RegisterShortcut(acc string, fn func()) error {
@@ -60,6 +81,7 @@ func (mygoPlatform) UnregisterShortcut(acc string) {
 	mygo.GlobalShortcut.Unregister(acc)
 }
 func (mygoPlatform) NewWindow(content func()) Window {
+	log.Printf("selection-toolbar: creating toolbar window")
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           "Selection Toolbar",
 		Width:           240,
@@ -81,6 +103,7 @@ func (mygoPlatform) NewWindow(content func()) Window {
 			content()
 		}),
 	})
+	log.Printf("selection-toolbar: toolbar window created")
 	return &mygoWindow{win: win}
 }
 
@@ -89,10 +112,14 @@ type mygoWindow struct {
 	pad int
 }
 
-func (w *mygoWindow) Show()            { w.win.Show() }
-func (w *mygoWindow) Hide()            { w.win.Hide() }
-func (w *mygoWindow) Focus()           { w.win.Focus() }
-func (w *mygoWindow) Close()           { w.win.Close() }
+func (w *mygoWindow) Show()  { w.win.Show() }
+func (w *mygoWindow) Hide()  { w.win.Hide() }
+func (w *mygoWindow) Focus() { w.win.Focus() }
+func (w *mygoWindow) Close() {
+	log.Printf("selection-toolbar: closing toolbar window")
+	w.win.Close()
+	log.Printf("selection-toolbar: toolbar window close returned")
+}
 func (w *mygoWindow) Invalidate()      { w.win.Invalidate() }
 func (w *mygoWindow) IsVisible() bool  { return w.win.IsVisible() }
 func (w *mygoWindow) OnBlur(fn func()) { w.win.OnBlur(fn) }

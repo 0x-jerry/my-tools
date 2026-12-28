@@ -4,6 +4,7 @@ package windows
 
 import (
 	"errors"
+	"log"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -62,8 +63,10 @@ func admit(req captureRequest, now time.Time) bool {
 // the automation object; onText is not called when nothing is selected.
 func ReadSelection(onText func(string)) {
 	if onText == nil {
+		log.Printf("selection: ReadSelection ignored with nil callback")
 		return
 	}
+	log.Printf("selection: ReadSelection requested")
 	requestCapture(captureRequest{reason: reasonShortcut, at: time.Now(), reply: onText})
 }
 
@@ -127,7 +130,9 @@ func firstSelection(tiers []selectionTier) (text, tier string, err error) {
 	noPattern := len(tiers) > 0
 
 	for _, t := range tiers {
+		logVerbosef("tier=%s begin", t.name)
 		raw, e := t.read()
+		logVerbosef("tier=%s done len=%d err=%v", t.name, len(raw), e)
 		if e != nil {
 			if e != errNoTextPattern {
 				noPattern = false

@@ -58,8 +58,10 @@ func accessibleFromWindow(hwnd uintptr, objectID uint32) unsafe.Pointer {
 		uintptr(unsafe.Pointer(&iidIAccessible)), uintptr(unsafe.Pointer(&p)),
 	)
 	if failed(hr) || p == nil {
+		logVerbosef("msaa: AccessibleObjectFromWindow hwnd=%#x object=%#x hr=%#x ok=%v", hwnd, objectID, uint32(hr), p != nil)
 		return nil
 	}
+	logVerbosef("msaa: object hwnd=%#x object=%#x ptr=%p", hwnd, objectID, p)
 	return p
 }
 
@@ -94,6 +96,7 @@ func readAccessibleSelection() (string, error) {
 func selectionFromAccessible(acc unsafe.Pointer) (string, error) {
 	var v variant
 	if hr := comCall(acc, accGetAccSelection, uintptr(unsafe.Pointer(&v))); failed(hr) {
+		logVerbosef("msaa: get_accSelection acc=%p hr=%#x", acc, uint32(hr))
 		return "", errNoTextPattern
 	}
 	if v.vt == 0 { // VT_EMPTY: nothing selected.
@@ -140,6 +143,7 @@ func accName(dispatch unsafe.Pointer, childID int32) (string, error) {
 
 	params := dispParams{rgvarg: unsafe.Pointer(&child), cArgs: 1}
 	var result variant
+	logVerbosef("msaa: Invoke(accName,%d) dispatch=%p", childID, dispatch)
 	hr := comCall(dispatch, dispatchInvoke,
 		dispIDAccName, uintptr(unsafe.Pointer(&iidNull)), localeUserDefault,
 		dispatchGetOrCall,

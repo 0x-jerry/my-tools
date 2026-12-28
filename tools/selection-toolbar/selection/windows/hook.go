@@ -69,24 +69,31 @@ var (
 
 // SetGesture turns the mouse trigger on or off. The hook stays installed
 // either way: the toolbar still needs the releases to dismiss itself.
-func SetGesture(on bool) { gesturesOff.Store(!on) }
+func SetGesture(on bool) {
+	if gesturesOff.Swap(!on) != !on {
+		log.Printf("selection: gesture trigger=%v", on)
+	}
+}
 
 // Start installs a low-level mouse hook that notices drag selections and
 // reports selected text. The hook callback only classifies the gesture; every
 // read runs on another goroutine so a slow app can never stall the mouse.
 func Start(onSelect func(string)) {
+	log.Printf("selection: hook start")
 	hookMu.Lock()
 	hookOnText = onSelect
 	hookMu.Unlock()
 	enabled.Store(true)
 	hookOnce.Do(func() {
 		hookJobs = make(chan captureRequest, 4)
+		log.Printf("selection: hook starting worker and loop")
 		go worker()
 		go loop()
 	})
 }
 
 func Stop() {
+	log.Printf("selection: hook stop")
 	enabled.Store(false)
 	hookMu.Lock()
 	hookOnText = nil
@@ -99,11 +106,14 @@ func Stop() {
 func requestCapture(req captureRequest) {
 	jobs := hookJobs
 	if jobs == nil {
+		log.Printf("selection: capture dropped: hook not started reason=%s", req.reason)
 		return
 	}
+	logVerbosef("request queued reason=%s explicit=%v", req.reason, req.explicit())
 	select {
 	case jobs <- req:
 	default:
+		logVerbosef("request queue full, replacing queued capture reason=%s", req.reason)
 		select {
 		case <-jobs:
 		default:
@@ -111,6 +121,7 @@ func requestCapture(req captureRequest) {
 		select {
 		case jobs <- req:
 		default:
+			log.Printf("selection: capture dropped: queue full reason=%s", req.reason)
 		}
 	}
 }
@@ -118,6 +129,11 @@ func requestCapture(req captureRequest) {
 // OnRelease reports every left-button release, wherever it happens, so a
 // window shown at the cursor can tell a click on it from a click away.
 func OnRelease(fn func(x, y int, at time.Time)) {
+	if fn == nil {
+		log.Printf("selection: release listener cleared")
+	} else {
+		log.Printf("selection: release listener set")
+	}
 	hookMu.Lock()
 	defer hookMu.Unlock()
 	hookOnRelease = fn
@@ -133,6 +149,7 @@ func releaseWorker(jobs <-chan release) {
 		fn := hookOnRelease
 		hookMu.Unlock()
 		if fn != nil {
+			logVerbosef("release dispatch (%d,%d)", ev.x, ev.y)
 			fn(ev.x, ev.y, ev.at)
 		}
 	}
@@ -140,7 +157,12 @@ func releaseWorker(jobs <-chan release) {
 
 func loop() {
 	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
+	thread := windows.GetCurrentThreadId()
+	log.Printf("selection: hook loop thread=%d", thread)
+	defer func() {
+		log.Printf("selection: hook loop exit thread=%d", thread)
+		runtime.UnlockOSThread()
+	}()
 
 	hookCb = syscall.NewCallback(mouseProc)
 	h, _, err := procHook.Call(whMouseLL, hookCb, 0, 0)
@@ -148,11 +170,13 @@ func loop() {
 		log.Printf("selection: SetWindowsHookEx failed: %v", err)
 		return
 	}
+	log.Printf("selection: hook installed handle=%#x cb=%#x thread=%d", h, hookCb, thread)
 
 	var msg windowMessage
 	for {
-		ret, _, _ := procGet.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+		ret, _, callErr := procGet.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if int32(ret) <= 0 {
+			log.Printf("selection: hook message loop end ret=%d err=%v thread=%d", int32(ret), callErr, thread)
 			return
 		}
 		procXlat.Call(uintptr(unsafe.Pointer(&msg)))
@@ -173,13 +197,16 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			hookMu.Lock()
 			hookState.Press(p, now)
 			hookMu.Unlock()
+			logVerbosef("hook left down (%d,%d)", p.X, p.Y)
 		case wmLeftButtonUp:
 			now := time.Now()
 			hookMu.Lock()
 			trigger := hookState.Release(p, now)
 			releases := releaseJobs
 			hookMu.Unlock()
+			logVerbosef("hook left up (%d,%d) trigger=%v gesture=%v", p.X, p.Y, trigger, !gesturesOff.Load())
 			if trigger && !gesturesOff.Load() {
+				log.Printf("selection: gesture trigger (%d,%d)", p.X, p.Y)
 				requestCapture(captureRequest{
 					point:    p,
 					hasPoint: true,
@@ -190,7 +217,9 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			if releases != nil {
 				select {
 				case releases <- release{x: p.X, y: p.Y, at: now}:
+					logVerbosef("release queued (%d,%d)", p.X, p.Y)
 				default:
+					log.Printf("selection: release queue full (%d,%d)", p.X, p.Y)
 				}
 			}
 		}
@@ -208,16 +237,23 @@ func cursorPos() (point, bool) {
 
 func worker() {
 	runtime.LockOSThread()
-	defer runtime.UnlockOSThread()
+	thread := windows.GetCurrentThreadId()
+	log.Printf("selection: worker thread=%d", thread)
+	defer func() {
+		log.Printf("selection: worker exit thread=%d", thread)
+		runtime.UnlockOSThread()
+	}()
 
 	if err := windows.CoInitializeEx(0, coinitApartment); err != nil {
 		log.Printf("selection: CoInitializeEx: %v", err)
 		return
 	}
+	logVerbosef("CoInitializeEx ok thread=%d", thread)
 	initAutomation()
 
 	for req := range hookJobs {
 		if !enabled.Load() {
+			logVerbosef("selection: request skipped, disabled (%s)", req.reason)
 			continue
 		}
 		if !admit(req, time.Now()) {
@@ -228,11 +264,13 @@ func worker() {
 			logVerbosef("selection: skipped, own window focused (%s)", req.reason)
 			continue
 		}
+		log.Printf("selection: capture start reason=%s thread=%d", req.reason, thread)
 
 		text, tier, err := readSelectionAt(req)
 		if err != nil && req.reason == reasonGesture {
 			// A lazily enabled provider builds its tree asynchronously; the
 			// click that woke it up usually finds nothing yet.
+			logVerbosef("selection: retrying gesture read after 150ms: %v", err)
 			time.Sleep(150 * time.Millisecond)
 			text, tier, err = readSelectionAt(req)
 		}
@@ -259,6 +297,7 @@ func worker() {
 		logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
 		logSelectionResult(tier, req.reason, text)
 		if req.reply != nil {
+			logVerbosef("selection: replying to explicit request len=%d", len(text))
 			req.reply(text)
 			continue
 		}
@@ -266,7 +305,10 @@ func worker() {
 		cb := hookOnText
 		hookMu.Unlock()
 		if cb != nil {
+			logVerbosef("selection: emitting to listener len=%d", len(text))
 			cb(text)
+		} else {
+			log.Printf("selection: text dropped, no listener len=%d", len(text))
 		}
 	}
 }

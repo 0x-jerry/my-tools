@@ -6,52 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
 	"strings"
-	"syscall"
 	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
-var (
-	ole32    = windows.NewLazySystemDLL("ole32.dll")
-	oleaut32 = windows.NewLazySystemDLL("oleaut32.dll")
-
-	procCoCreateInstance = ole32.NewProc("CoCreateInstance")
-	procSysFreeString    = oleaut32.NewProc("SysFreeString")
-	procVariantClear     = oleaut32.NewProc("VariantClear")
-
-	// Kept for the process lifetime: releasing it drops the client-listening
-	// state that lazy accessibility providers wait for.
-	automation unsafe.Pointer
-	// The control view walker, kept for the ancestor walk.
-	controlWalker unsafe.Pointer
-
-	focusHandlerVtable = [4]uintptr{
-		syscall.NewCallback(handlerQueryInterface),
-		syscall.NewCallback(handlerAddRef),
-		syscall.NewCallback(handlerRelease),
-		syscall.NewCallback(handlerFocusChanged),
-	}
-	focusHandler = struct{ vtable *[4]uintptr }{&focusHandlerVtable}
-)
-
-// verboseLog traces every COM step of the read. Set QTOOLBAR_DEBUG=1 to turn
-// it on; the selection result is logged either way.
-var verboseLog = os.Getenv("QTOOLBAR_DEBUG") != ""
-
-func logVerbosef(format string, args ...any) {
-	if verboseLog {
-		log.Printf("selection: "+format, args...)
-	}
-}
-
 const (
-	clsctxInprocServer = 1
-	coinitApartment    = 2
-
 	uiaTextPatternID = 10014
 
 	uiaControlTypePropertyID = 30003
@@ -107,93 +69,6 @@ const (
 	ancestorDeadline = 250 * time.Millisecond
 	pointDeadline    = 400 * time.Millisecond
 )
-
-var (
-	clsidCUIAutomation = windows.GUID{
-		Data1: 0xFF48DBA4, Data2: 0x60EF, Data3: 0x4201,
-		Data4: [8]byte{0xAA, 0x87, 0x54, 0x10, 0x3E, 0xEF, 0x59, 0x4E},
-	}
-	iidIUIAutomation = windows.GUID{
-		Data1: 0x30CBE57D, Data2: 0xD9D0, Data3: 0x452A,
-		Data4: [8]byte{0xAB, 0x13, 0x7A, 0xC5, 0xAC, 0x48, 0x25, 0xEE},
-	}
-	iidIUnknown = windows.GUID{
-		Data4: [8]byte{0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46},
-	}
-	iidIAgileObject = windows.GUID{
-		Data1: 0x94EA2B94, Data2: 0xE9CC, Data3: 0x49E0,
-		Data4: [8]byte{0xC0, 0xFF, 0xEE, 0x64, 0xCA, 0x8F, 0x5B, 0x90},
-	}
-	// IID_IUIAutomationFocusChangedEventHandler
-	iidFocusChangedHandler = windows.GUID{
-		Data1: 0xC270F6B5, Data2: 0x5C69, Data3: 0x4290,
-		Data4: [8]byte{0x97, 0x45, 0x7A, 0x7F, 0x97, 0x16, 0x94, 0x68},
-	}
-)
-
-const (
-	sOK          = 0
-	eNoInterface = 0x80004002
-)
-
-// The handler is stateless, so it claims IAgileObject and COM calls it
-// directly instead of marshalling events onto our non-pumping STA thread.
-func handlerQueryInterface(this uintptr, riid *windows.GUID, ppv unsafe.Pointer) uintptr {
-	if *riid != iidIUnknown && *riid != iidIAgileObject && *riid != iidFocusChangedHandler {
-		return eNoInterface
-	}
-	*(*uintptr)(ppv) = this
-	return sOK
-}
-
-func handlerAddRef(uintptr) uintptr  { return 2 }
-func handlerRelease(uintptr) uintptr { return 1 }
-
-// handlerFocusChanged is a no-op callback. Registering it is what makes
-// UiaClientsAreListening report true, which in turn makes Chromium, Electron,
-// Firefox and Qt build their accessibility tree for selection reads.
-func handlerFocusChanged(uintptr, uintptr) uintptr {
-	return sOK
-}
-
-// initAutomation creates the UIA client once and registers a focus handler so
-// it counts as a listener. Registering any handler is what makes
-// UiaClientsAreListening() true, which in turn makes Chromium, Electron,
-// Firefox and Qt build their accessibility tree; without it those apps expose
-// no TextPattern at all.
-func initAutomation() bool {
-	if automation != nil {
-		return true
-	}
-
-	var p unsafe.Pointer
-	hr, _, _ := procCoCreateInstance.Call(
-		uintptr(unsafe.Pointer(&clsidCUIAutomation)), 0, clsctxInprocServer,
-		uintptr(unsafe.Pointer(&iidIUIAutomation)), uintptr(unsafe.Pointer(&p)),
-	)
-	logVerbosef("CoCreateInstance IUIAutomation hr=%#x ok=%v", uint32(hr), p != nil)
-	if failed(hr) || p == nil {
-		return false
-	}
-	automation = p
-
-	hr = comCall(automation, automationAddFocusChangedEventHandler, 0, uintptr(unsafe.Pointer(&focusHandler)))
-	if failed(hr) {
-		// Without the handler lazily enabled providers stay dark; already
-		// enabled apps still work, so this is not fatal.
-		log.Printf("selection: AddFocusChangedEventHandler hr=%#x", uint32(hr))
-	}
-	return true
-}
-
-func comCall(obj unsafe.Pointer, index int, args ...uintptr) uintptr {
-	vtable := *(**[64]uintptr)(obj)
-	fn := vtable[index]
-	r, _, _ := syscall.SyscallN(fn, append([]uintptr{uintptr(obj)}, args...)...)
-	return r
-}
-
-func failed(hr uintptr) bool { return int32(uint32(hr)) < 0 }
 
 // errNoTextPattern means the element has no text pattern at all, which is
 // what a provider that is still building its tree reports.
@@ -312,10 +187,13 @@ func viewWalker() unsafe.Pointer {
 		return controlWalker
 	}
 	var w unsafe.Pointer
-	if hr := comCall(automation, automationGetControlViewWalker, uintptr(unsafe.Pointer(&w))); failed(hr) || w == nil {
+	hr := comCall(automation, automationGetControlViewWalker, uintptr(unsafe.Pointer(&w)))
+	if failed(hr) || w == nil {
+		logVerbosef("GetControlViewWalker hr=%#x ok=%v", uint32(hr), w != nil)
 		return nil
 	}
 	controlWalker = w
+	logVerbosef("control walker ready ptr=%p", w)
 	return w
 }
 
@@ -325,7 +203,9 @@ func parentElement(element unsafe.Pointer) unsafe.Pointer {
 		return nil
 	}
 	var parent unsafe.Pointer
-	if hr := comCall(w, treeWalkerGetParentElement, uintptr(element), uintptr(unsafe.Pointer(&parent))); failed(hr) {
+	hr := comCall(w, treeWalkerGetParentElement, uintptr(element), uintptr(unsafe.Pointer(&parent)))
+	if failed(hr) {
+		logVerbosef("GetParentElement element=%p hr=%#x", element, uint32(hr))
 		return nil
 	}
 	return parent

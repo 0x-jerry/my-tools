@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"sync/atomic"
 
@@ -51,11 +52,14 @@ func newState(ctrl *controller.Controller) *formState {
 }
 
 func (st *formState) attach(post func(func())) {
+	log.Printf("selection-toolbar: config form attach")
 	st.post = post
 	st.unwatch = st.ctrl.Subscribe(func() {
 		if st.disposed.Load() {
+			log.Printf("selection-toolbar: config form change ignored after dispose")
 			return
 		}
+		log.Printf("selection-toolbar: config form controller changed")
 		if st.post != nil {
 			st.post(st.refresh)
 		} else {
@@ -65,10 +69,12 @@ func (st *formState) attach(post func(func())) {
 }
 
 func (st *formState) close() {
+	log.Printf("selection-toolbar: config form close")
 	st.disposed.Store(true)
 	if st.unwatch != nil {
 		st.unwatch()
 	}
+	log.Printf("selection-toolbar: config form closed")
 }
 
 func buildItems(items []controller.Item) []*itemForm {
@@ -125,8 +131,10 @@ func (st *formState) applyStatus() {
 
 func (st *formState) refresh() {
 	if st.disposed.Load() {
+		log.Printf("selection-toolbar: config form refresh ignored after dispose")
 		return
 	}
+	log.Printf("selection-toolbar: config form refresh")
 	draft := st.ctrl.Draft()
 	if !sameItems(st.currentItems(), draft.Items) {
 		st.rebuildItems(draft.Items)
@@ -171,6 +179,7 @@ func (st *formState) moveItem(index, delta int) {
 }
 
 func (st *formState) save() {
+	log.Printf("selection-toolbar: config form save")
 	if err := st.ctrl.Save(); err == nil {
 		st.saved.Set(true)
 	}
@@ -178,6 +187,7 @@ func (st *formState) save() {
 }
 
 func (st *formState) discard() {
+	log.Printf("selection-toolbar: config form discard")
 	st.ctrl.Discard()
 	st.saved.Set(false)
 	st.refresh()

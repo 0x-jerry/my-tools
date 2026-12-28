@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"log"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -18,6 +19,7 @@ func firstGlyph(label string) string {
 }
 
 func (r *Runtime) render() {
+	log.Printf("selection-toolbar: toolbar view render")
 	components.Install(ui.Current())
 	state := r.state
 
