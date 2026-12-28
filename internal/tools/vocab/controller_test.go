@@ -237,22 +237,34 @@ func TestControllerPreviewSourceURL(t *testing.T) {
 
 func TestControllerManualAdapterStays(t *testing.T) {
 	en, zh := makeAdapters()
-	env := newTestEnv(t, en, zh)
+	other := &fakeAdapter{
+		id: "other-en", name: "Other EN",
+		source: dictionary.LanguageEnglish, target: dictionary.LanguageEnglish,
+		support: func(fromLang, toLang string) bool {
+			return fromLang == dictionary.LanguageEnglish && toLang == dictionary.LanguageEnglish
+		},
+	}
+	env := newTestEnv(t, en, zh, other)
 	c := env.ctrl
 	c.SetTerm("apple")
 	waitState(t, c, func(s State) bool { return s.PreviewStatus == PreviewSuccess })
-	c.SetAdapter(zh.ID())
+	c.SetAdapter(other.ID())
 	st := waitState(t, c, func(s State) bool {
-		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == zh.ID()
+		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == other.ID()
 	})
-	if st.Preview.Definitions[0].Meaning != "wiktionary-zh meaning of apple" {
-		t.Fatalf("zh preview = %#v", st.Preview)
+	if st.Preview.Definitions[0].Meaning != "other-en meaning of apple" {
+		t.Fatalf("other preview = %#v", st.Preview)
+	}
+	c.SetAdapter(zh.ID())
+	st = c.State()
+	if st.AdapterID != other.ID() || st.PreviewAdapterID != other.ID() || zh.calls.Load() != 0 {
+		t.Fatalf("mismatched adapter switched: %#v calls=%d", st, zh.calls.Load())
 	}
 	c.SetTerm("banana")
 	st = waitState(t, c, func(s State) bool {
 		return s.PreviewStatus == PreviewSuccess && s.Preview.Term == "banana"
 	})
-	if st.AdapterID != zh.ID() || st.PreviewAdapterID != zh.ID() {
+	if st.AdapterID != other.ID() || st.PreviewAdapterID != other.ID() {
 		t.Fatalf("adapter changed after manual choice: %#v", st)
 	}
 }
@@ -292,6 +304,13 @@ func TestControllerDebounceAndNotifications(t *testing.T) {
 
 func TestControllerSwitchingAdapterCancelsAndDropsLateResult(t *testing.T) {
 	en, zh := makeAdapters()
+	other := &fakeAdapter{
+		id: "other-en", name: "Other EN",
+		source: dictionary.LanguageEnglish, target: dictionary.LanguageEnglish,
+		support: func(fromLang, toLang string) bool {
+			return fromLang == dictionary.LanguageEnglish && toLang == dictionary.LanguageEnglish
+		},
+	}
 	enStarted := make(chan struct{})
 	enCanceled := make(chan struct{})
 	enRelease := make(chan struct{})
@@ -306,7 +325,7 @@ func TestControllerSwitchingAdapterCancelsAndDropsLateResult(t *testing.T) {
 		close(enReturned)
 		return ResultFor(term, en.ID()), nil
 	}
-	env := newTestEnv(t, en, zh)
+	env := newTestEnv(t, en, zh, other)
 	c := env.ctrl
 	events := make(chan State, 8)
 	unwatch := c.Watch(func() { events <- c.State() })
@@ -316,65 +335,19 @@ func TestControllerSwitchingAdapterCancelsAndDropsLateResult(t *testing.T) {
 	<-enStarted
 	<-events // querying
 	// Switch immediately while the first request is blocked.
-	c.SetAdapter(zh.ID())
+	c.SetAdapter(other.ID())
 	st := waitState(t, c, func(s State) bool {
-		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == zh.ID()
+		return s.PreviewStatus == PreviewSuccess && s.PreviewAdapterID == other.ID()
 	})
-	if st.Preview.Definitions[0].Meaning != "wiktionary-zh meaning of apple" {
-		t.Fatalf("zh preview = %#v", st.Preview)
+	if st.Preview.Definitions[0].Meaning != "other-en meaning of apple" {
+		t.Fatalf("other preview = %#v", st.Preview)
 	}
 	<-enCanceled
 	close(enRelease)
 	<-enReturned
-	// The late old result must not replace the zh preview.
+	// The late old result must not replace the other preview.
 	st = c.State()
-	if st.PreviewAdapterID != zh.ID() || st.Preview.Definitions[0].Meaning != "wiktionary-zh meaning of apple" {
+	if st.PreviewAdapterID != other.ID() || st.Preview.Definitions[0].Meaning != "other-en meaning of apple" {
 		t.Fatalf("late result overwrote preview: %#v", st.Preview)
-	}
-}
-
-func TestControllerConfigureFiltersAdapters(t *testing.T) {
-	en, zh := makeAdapters()
-	env := newTestEnv(t, en, zh)
-	c := env.ctrl
-	c.Configure([]string{zh.ID()}, dictionary.LanguageChinese)
-	st := c.State()
-	if len(st.Adapters) != 1 || st.Adapters[0].ID != zh.ID() || st.AdapterID != zh.ID() {
-		t.Fatalf("state after configure = %#v", st)
-	}
-	c.SetTerm("龘")
-	st = waitState(t, c, func(s State) bool { return s.PreviewStatus == PreviewSuccess })
-	if st.PreviewAdapterID != zh.ID() || st.Preview.Definitions[0].Meaning != "wiktionary-zh meaning of 龘" {
-		t.Fatalf("lookup after configure = %#v", st)
-	}
-	c.Configure(nil, "")
-	st = c.State()
-	if len(st.Adapters) != 2 {
-		t.Fatalf("adapters after reset = %#v", st.Adapters)
-	}
-}
-
-func TestControllerOnlyQueriesEnabledDictionaries(t *testing.T) {
-	en, zh := makeAdapters()
-	env := newTestEnv(t, en, zh)
-	c := env.ctrl
-	c.Configure([]string{en.ID()}, dictionary.LanguageEnglish)
-	c.SetTerm("apple")
-	waitState(t, c, func(s State) bool { return s.PreviewStatus == PreviewSuccess })
-	enCalls := en.calls.Load()
-
-	c.SetAdapter(zh.ID())
-	st := c.State()
-	if st.AdapterID != en.ID() || st.PreviewAdapterID != en.ID() || zh.calls.Load() != 0 {
-		t.Fatalf("disabled adapter queried: state=%#v zhCalls=%d", st, zh.calls.Load())
-	}
-
-	c.Configure([]string{}, "")
-	st = waitState(t, c, func(s State) bool { return s.PreviewStatus == PreviewError })
-	if st.PreviewError != "没有启用的词典，请先在设置中启用词典" {
-		t.Fatalf("no adapter error = %q", st.PreviewError)
-	}
-	if en.calls.Load() != enCalls || zh.calls.Load() != 0 {
-		t.Fatalf("queries with no enabled dictionaries: en=%d zh=%d", en.calls.Load(), zh.calls.Load())
 	}
 }

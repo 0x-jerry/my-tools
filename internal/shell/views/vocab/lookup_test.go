@@ -198,6 +198,56 @@ func TestVocabPageDictionarySourceShowsOnlyEnabledAdapters(t *testing.T) {
 	}
 }
 
+func TestVocabPageDictionarySourceFiltersByTermLanguage(t *testing.T) {
+	en := &fakeAdapter{id: "fake-en", name: "Fake EN", source: dictionary.LanguageEnglish}
+	zh := &fakeAdapter{id: "fake-zh", name: "Fake ZH", source: dictionary.LanguageChinese}
+	h := newVocabPageHarness(t, en, zh)
+	if err := h.tt.Focus("词条输入框"); err != nil {
+		t.Fatal(err)
+	}
+	h.tt.Type("apple")
+	waitUI(t, h.tt, "english preview", func() bool {
+		st := h.ctrl.State()
+		return st.PreviewStatus == vocab.PreviewSuccess && st.AdapterID == en.id
+	})
+	if err := h.tt.Click("选择字典来源"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "english source option", func() bool {
+		_, ok := h.tt.Find("Fake EN")
+		return ok
+	})
+	if _, ok := h.tt.Find("Fake ZH"); ok {
+		t.Fatalf("mismatched source shown for english term: %v", h.tt.Texts())
+	}
+	if err := h.tt.Click("选择字典来源"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := h.tt.Click("新增"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "new draft", func() bool { return h.tt.HasText("新增词条") })
+	if err := h.tt.Focus("词条输入框"); err != nil {
+		t.Fatal(err)
+	}
+	h.tt.Type("汉字")
+	waitUI(t, h.tt, "chinese preview", func() bool {
+		st := h.ctrl.State()
+		return st.PreviewStatus == vocab.PreviewSuccess && st.AdapterID == zh.id
+	})
+	if err := h.tt.Click("选择字典来源"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "chinese source option", func() bool {
+		_, ok := h.tt.Find("Fake ZH")
+		return ok
+	})
+	if _, ok := h.tt.Find("Fake EN"); ok {
+		t.Fatalf("mismatched source shown for chinese term: %v", h.tt.Texts())
+	}
+}
+
 func TestVocabPageDictionarySourceEmptyPlaceholderAndHint(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabPageHarness(t, en)

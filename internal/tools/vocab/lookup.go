@@ -32,10 +32,12 @@ func (c *Controller) SetTerm(raw string) {
 	c.state.Term = raw
 	c.state.Message = ""
 	term := strings.TrimSpace(raw)
-	if c.baseline == nil && !c.adapterManual && term != "" {
-		if id := c.defaultAdapterIDForLocked(term); id != "" {
-			c.state.AdapterID = id
-		}
+	c.state.Adapters = c.adapterOptionsLocked(term)
+	if term != "" && c.baseline == nil && !c.adapterManual {
+		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
+	} else if term != "" && !c.adapterAvailableLocked(c.state.AdapterID, term) {
+		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
+		c.adapterManual = false
 	}
 	c.startForCurrentLocked(c.debounce)
 	c.refreshDerivedLocked()
@@ -46,11 +48,7 @@ func (c *Controller) SetTerm(raw string) {
 // SetAdapter selects an adapter and immediately queries with it.
 func (c *Controller) SetAdapter(id string) {
 	c.mu.Lock()
-	if !c.adapterEnabledLocked(id) {
-		c.mu.Unlock()
-		return
-	}
-	if _, ok := c.registry.Lookup(id); !ok {
+	if !c.adapterAvailableLocked(id, c.state.Term) {
 		c.mu.Unlock()
 		return
 	}
@@ -76,8 +74,8 @@ func (c *Controller) Requery() {
 func (c *Controller) startForCurrentLocked(delay time.Duration) {
 	term, err := normalizeTerm(c.state.Term)
 	adapterID := c.state.AdapterID
-	if !c.adapterEnabledLocked(adapterID) || adapterID == "" {
-		adapterID = c.defaultAdapterIDForLocked(strings.TrimSpace(c.state.Term))
+	if adapterID == "" || !c.adapterAvailableLocked(adapterID, c.state.Term) {
+		adapterID = c.defaultAdapterIDForLocked(c.state.Term)
 		c.state.AdapterID = adapterID
 	}
 	if err != nil {

@@ -200,107 +200,6 @@ func (c *Controller) canSaveLocked() bool {
 	return c.dirtyLocked()
 }
 
-func (c *Controller) adapterNameLocked(id string) string {
-	if a, ok := c.registry.Lookup(id); ok {
-		return a.Name()
-	}
-	for _, opt := range c.state.Adapters {
-		if opt.ID == id {
-			return opt.Name
-		}
-	}
-	return id
-}
-
-func (c *Controller) Configure(enabled []string, targetLanguage string) {
-	c.mu.Lock()
-	if enabled == nil {
-		c.enabled = nil
-	} else {
-		c.enabled = make(map[string]bool, len(enabled))
-		for _, id := range enabled {
-			c.enabled[id] = true
-		}
-	}
-	c.targetLanguage = targetLanguage
-	c.state.Adapters = c.adapterOptionsLocked()
-	if c.state.PreviewStatus == PreviewQuerying && !c.adapterEnabledLocked(c.state.PreviewAdapterID) {
-		c.cancelPendingLocked()
-		c.state.Preview = dictionary.Result{}
-		c.state.PreviewStatus = PreviewIdle
-		c.state.PreviewError = ""
-	}
-	term := strings.TrimSpace(c.state.Term)
-	prevAdapter := c.state.AdapterID
-	if c.baseline == nil && !c.adapterManual {
-		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
-		if term != "" && c.state.AdapterID != prevAdapter {
-			c.startForCurrentLocked(0)
-		}
-	} else if !c.adapterEnabledLocked(c.state.AdapterID) {
-		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
-		if c.baseline == nil && term != "" {
-			c.startForCurrentLocked(0)
-		}
-	}
-	c.refreshDerivedLocked()
-	c.mu.Unlock()
-	c.fire()
-}
-
-func (c *Controller) adapterEnabledLocked(id string) bool {
-	return c.enabled == nil || c.enabled[id]
-}
-
-func (c *Controller) adapterOptionsLocked() []AdapterOption {
-	adapters := c.registry.All()
-	options := make([]AdapterOption, 0, len(adapters))
-	for _, a := range adapters {
-		if c.adapterEnabledLocked(a.ID()) {
-			options = append(options, AdapterOption{ID: a.ID(), Name: a.Name()})
-		}
-	}
-	return options
-}
-
-func (c *Controller) defaultAdapterID() string {
-	return c.defaultAdapterIDForLocked("")
-}
-
-func (c *Controller) preferredTargetLanguageLocked() string {
-	if c.targetLanguage == "system" {
-		return ""
-	}
-	return c.targetLanguage
-}
-
-func (c *Controller) defaultAdapterIDForLocked(term string) string {
-	fromLang := dictionary.DetectLanguage(term)
-	targetLang := c.preferredTargetLanguageLocked()
-	adapters := c.registry.All()
-	for _, a := range adapters {
-		if c.adapterEnabledLocked(a.ID()) && a.Supports(fromLang, targetLang) {
-			return a.ID()
-		}
-	}
-	for _, a := range adapters {
-		if c.adapterEnabledLocked(a.ID()) && fromLang != "" && a.Supports(fromLang, a.TargetLanguage()) {
-			return a.ID()
-		}
-	}
-	for _, a := range adapters {
-		if c.adapterEnabledLocked(a.ID()) && (targetLang == "" || a.TargetLanguage() == targetLang) {
-			return a.ID()
-		}
-	}
-	for _, a := range adapters {
-		if c.adapterEnabledLocked(a.ID()) {
-			return a.ID()
-		}
-	}
-	return ""
-}
-
 func (c *Controller) cancelPendingLocked() {
 	if c.timer != nil {
 		c.timer.Stop()
@@ -378,7 +277,9 @@ func (c *Controller) BeginDraft(raw string) {
 	c.cancelPendingLocked()
 	c.state.SelectedID = 0
 	c.state.Term = raw
-	c.state.AdapterID = c.defaultAdapterID()
+	term := strings.TrimSpace(raw)
+	c.state.Adapters = c.adapterOptionsLocked(term)
+	c.state.AdapterID = c.defaultAdapterIDForLocked(term)
 	c.adapterManual = false
 	c.baseline = nil
 	c.state.PreviewStatus = PreviewIdle
@@ -387,11 +288,6 @@ func (c *Controller) BeginDraft(raw string) {
 	c.state.PreviewAdapterName = ""
 	c.state.PreviewError = ""
 	c.state.Message = ""
-	if term := strings.TrimSpace(raw); term != "" {
-		if id := c.defaultAdapterIDForLocked(term); id != "" {
-			c.state.AdapterID = id
-		}
-	}
 	c.startForCurrentLocked(c.debounce)
 	c.refreshDerivedLocked()
 	c.mu.Unlock()
@@ -407,6 +303,7 @@ func (c *Controller) CancelEdit() {
 		base := cloneEntry(*c.baseline)
 		c.state.SelectedID = base.ID
 		c.state.Term = base.Term
+		c.state.Adapters = c.adapterOptionsLocked(base.Term)
 		c.state.AdapterID = base.AdapterID
 		c.adapterManual = true
 		c.state.PreviewStatus = PreviewSuccess
@@ -416,6 +313,7 @@ func (c *Controller) CancelEdit() {
 	} else {
 		c.state.SelectedID = 0
 		c.state.Term = ""
+		c.state.Adapters = c.adapterOptionsLocked("")
 		c.state.AdapterID = c.defaultAdapterID()
 		c.adapterManual = false
 		c.state.PreviewStatus = PreviewIdle

@@ -15,6 +15,7 @@ func (c *Controller) applyEntryLocked(e Entry) {
 	c.baseline = &base
 	c.state.SelectedID = base.ID
 	c.state.Term = base.Term
+	c.state.Adapters = c.adapterOptionsLocked(base.Term)
 	c.state.AdapterID = base.AdapterID
 	c.adapterManual = true
 	c.state.PreviewStatus = PreviewSuccess
@@ -188,6 +189,7 @@ func (c *Controller) DeleteSelected() error {
 	c.baseline = nil
 	c.state.SelectedID = 0
 	c.state.Term = ""
+	c.state.Adapters = c.adapterOptionsLocked("")
 	c.state.AdapterID = c.defaultAdapterID()
 	c.adapterManual = false
 	c.state.PreviewStatus = PreviewIdle
