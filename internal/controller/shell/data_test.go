@@ -48,7 +48,7 @@ func TestExportDataAddsZipExtension(t *testing.T) {
 	s.SetDataService(service)
 	dest := filepath.Join(t.TempDir(), "backup")
 	s.pickExport = func() (string, error) { return dest, nil }
-	got, err := s.exportData()
+	got, err := s.exportData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestImportDataPreparesAndConfirmsReload(t *testing.T) {
 	s.pickImport = func() (string, error) { return "backup.zip", nil }
 	relaunched := false
 	s.relaunch = func() { relaunched = true }
-	confirm, err := s.importData()
+	confirm, err := s.importData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestImportDataCancelsAndDiscardsStage(t *testing.T) {
 	service := &fakeDataService{}
 	s.SetDataService(service)
 	s.pickImport = func() (string, error) { return "backup.zip", nil }
-	confirm, err := s.importData()
+	confirm, err := s.importData("zh-Hans")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestImportDataSurfacesPrepareError(t *testing.T) {
 	service := &fakeDataService{prepareErr: errors.New("bad archive")}
 	s.SetDataService(service)
 	s.pickImport = func() (string, error) { return "backup.zip", nil }
-	confirm, err := s.importData()
+	confirm, err := s.importData("zh-Hans")
 	if err == nil || err.Error() != "bad archive" || confirm != nil {
 		t.Fatalf("importData = %v, %v", confirm != nil, err)
 	}

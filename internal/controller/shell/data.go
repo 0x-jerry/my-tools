@@ -8,9 +8,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/i18n"
-
-	"my-tools/internal/components"
 	"my-tools/internal/tool"
 	"my-tools/locales"
 )
@@ -27,21 +24,13 @@ func (s *Shell) SetDataService(service DataService) {
 	s.data = service
 }
 
-func (s *Shell) dataMessages() locales.Messages {
-	tag := components.SelectedLanguage()
-	if tag == "" {
-		tag = i18n.Locale()
-	}
-	return locales.In(tag)
-}
-
-func (s *Shell) exportData() (string, error) {
+func (s *Shell) exportData(locale string) (string, error) {
 	if s.data == nil {
-		return "", errors.New(s.dataMessages().SettingsDataUnavailable())
+		return "", errors.New(locales.In(locale).SettingsDataUnavailable())
 	}
 	pick := s.pickExport
 	if pick == nil {
-		pick = s.pickExportPath
+		pick = func() (string, error) { return s.pickExportPath(locale) }
 	}
 	dest, err := pick()
 	if err != nil || dest == "" {
@@ -56,13 +45,13 @@ func (s *Shell) exportData() (string, error) {
 	return dest, nil
 }
 
-func (s *Shell) importData() (func(), error) {
+func (s *Shell) importData(locale string) (func(), error) {
 	if s.data == nil {
-		return nil, errors.New(s.dataMessages().SettingsDataUnavailable())
+		return nil, errors.New(locales.In(locale).SettingsDataUnavailable())
 	}
 	pick := s.pickImport
 	if pick == nil {
-		pick = s.pickImportPath
+		pick = func() (string, error) { return s.pickImportPath(locale) }
 	}
 	src, err := pick()
 	if err != nil || src == "" {
@@ -72,7 +61,7 @@ func (s *Shell) importData() (func(), error) {
 		return nil, err
 	}
 	return func() {
-		m := s.dataMessages()
+		m := locales.In(locale)
 		ok := s.showConfirmAction(tool.ConfirmRequest{
 			Title:        m.SettingsDataImportConfirmTitle(),
 			Message:      m.SettingsDataImportConfirmMessage(),
@@ -91,8 +80,8 @@ func (s *Shell) importData() (func(), error) {
 	}, nil
 }
 
-func (s *Shell) pickExportPath() (string, error) {
-	m := s.dataMessages()
+func (s *Shell) pickExportPath(locale string) (string, error) {
+	m := locales.In(locale)
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent:      s.window,
 		Title:       m.SettingsDataExportDialogTitle(),
@@ -102,8 +91,8 @@ func (s *Shell) pickExportPath() (string, error) {
 	return path, err
 }
 
-func (s *Shell) pickImportPath() (string, error) {
-	m := s.dataMessages()
+func (s *Shell) pickImportPath(locale string) (string, error) {
+	m := locales.In(locale)
 	paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 		Parent:  s.window,
 		Title:   m.SettingsDataImportDialogTitle(),

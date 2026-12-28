@@ -8,8 +8,8 @@ import (
 
 // DataActions exports and imports application data archives.
 type DataActions struct {
-	Export func() (string, error)
-	Import func() (func(), error)
+	Export func(locale string) (string, error)
+	Import func(locale string) (func(), error)
 }
 
 func dataCard(actions DataActions, success, failure *ui.Signal[string], busy *ui.Signal[bool]) {
@@ -35,8 +35,9 @@ func dataCard(actions DataActions, success, failure *ui.Signal[string], busy *ui
 						failure.Set("")
 						busy.Set(true)
 						ctx := ui.Current()
+						locale := components.CurrentLocale()
 						go func() {
-							confirm, err := actions.Import()
+							confirm, err := actions.Import(locale)
 							ctx.Post(func() {
 								busy.Set(false)
 								if err != nil {
@@ -64,8 +65,9 @@ func dataCard(actions DataActions, success, failure *ui.Signal[string], busy *ui
 						failure.Set("")
 						busy.Set(true)
 						ctx := ui.Current()
+						locale := components.CurrentLocale()
 						go func() {
-							path, err := actions.Export()
+							path, err := actions.Export(locale)
 							ctx.Post(func() {
 								busy.Set(false)
 								if err != nil {

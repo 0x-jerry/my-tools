@@ -348,11 +348,11 @@ func TestSettingsPageDataCardActions(t *testing.T) {
 	exported := 0
 	imported := 0
 	data := &DataActions{
-		Export: func() (string, error) {
+		Export: func(string) (string, error) {
 			exported++
 			return "/tmp/my-tools-backup.zip", nil
 		},
-		Import: func() (func(), error) {
+		Import: func(string) (func(), error) {
 			imported++
 			return nil, os.ErrInvalid
 		},
