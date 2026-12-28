@@ -9,11 +9,11 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// VARIANT is 16 bytes on amd64 with the union at offset 8; elementInfo reads
-// both VT_I4 and VT_BSTR through that layout.
+// VARIANT is 24 bytes on amd64 (2-byte vt, 6 reserved bytes, 16-byte union);
+// elementInfo reads both VT_I4 and VT_BSTR through that layout.
 func TestVariantLayout(t *testing.T) {
-	if size := unsafe.Sizeof(variant{}); size != 16 {
-		t.Fatalf("variant size = %d, want 16", size)
+	if size := unsafe.Sizeof(variant{}); size != 24 {
+		t.Fatalf("variant size = %d, want 24", size)
 	}
 	if off := unsafe.Offsetof(variant{}.value); off != 8 {
 		t.Fatalf("variant value offset = %d, want 8", off)

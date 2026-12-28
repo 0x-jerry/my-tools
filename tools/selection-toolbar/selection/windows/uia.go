@@ -82,6 +82,9 @@ type variant struct {
 	vt       uint16
 	reserved [3]uint16
 	value    unsafe.Pointer
+	// VARIANT's union is 16 bytes on x64, not one pointer. COM writes the
+	// whole 24-byte struct, so a shorter Go type overflows the heap object.
+	_ uintptr
 }
 
 func variantString(v *variant) string {
