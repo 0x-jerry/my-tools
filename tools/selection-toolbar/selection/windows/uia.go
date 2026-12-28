@@ -5,7 +5,6 @@ package windows
 import (
 	"errors"
 	"fmt"
-	"log"
 	"strings"
 	"time"
 	"unsafe"
@@ -383,6 +382,5 @@ func walkSelection(element unsafe.Pointer, maxDepth int, deadline time.Time) (ca
 // logSelectionResult traces one completed read. The tier names which reader
 // answered, so an app that reads nothing shows where to look.
 func logSelectionResult(tier, reason, text string) {
-	log.Printf("selection: tier=%s reason=%s len=%d", tier, reason, len(text))
-	logVerbosef("selection: preview=%q", preview(text))
+	logVerbosef("selection: tier=%s reason=%s len=%d preview=%q", tier, reason, len(text), preview(text))
 }

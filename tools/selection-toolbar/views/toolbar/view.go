@@ -1,7 +1,6 @@
 package toolbar
 
 import (
-	"log"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -43,7 +42,6 @@ func selectedIndex(state ViewState) int {
 
 // View renders the floating toolbar window content and shortcuts.
 func View(state ViewState, hide func(), onLocale func(string)) {
-	log.Printf("selection-toolbar: toolbar view render")
 	components.Install(ui.Current())
 	ui.Current().Root().Style(style.Background(style.Transparent))
 

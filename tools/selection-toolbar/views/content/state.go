@@ -71,7 +71,6 @@ func newState(ctrl *controller.Controller, catalog tool.ActionCatalog) *formStat
 }
 
 func (st *formState) attach(post func(func())) {
-	log.Printf("selection-toolbar: config form attach")
 	st.post = post
 	st.unwatch = st.ctrl.Subscribe(func() {
 		if st.disposed.Load() {

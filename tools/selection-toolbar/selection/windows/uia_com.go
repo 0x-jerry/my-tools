@@ -130,7 +130,6 @@ func initAutomation() bool {
 	}
 
 	thread := windows.GetCurrentThreadId()
-	log.Printf("selection: UIA init thread=%d", thread)
 	var p unsafe.Pointer
 	hr, _, _ := procCoCreateInstance.Call(
 		uintptr(unsafe.Pointer(&clsidCUIAutomation)), 0, clsctxInprocServer,
@@ -142,7 +141,6 @@ func initAutomation() bool {
 		return false
 	}
 	automation = p
-	log.Printf("selection: UIA automation ready ptr=%p thread=%d", p, thread)
 
 	hr = comCall(automation, automationAddFocusChangedEventHandler, 0, uintptr(unsafe.Pointer(&focusHandler)))
 	if failed(hr) {
@@ -151,7 +149,6 @@ func initAutomation() bool {
 		log.Printf("selection: AddFocusChangedEventHandler hr=%#x thread=%d", uint32(hr), thread)
 		return true
 	}
-	log.Printf("selection: UIA focus handler registered thread=%d", thread)
 	return true
 }
 

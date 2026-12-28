@@ -72,16 +72,13 @@ var (
 // SetGesture turns the mouse trigger on or off. The hook stays installed
 // either way: the toolbar still needs the releases to dismiss itself.
 func SetGesture(on bool) {
-	if gesturesOff.Swap(!on) != !on {
-		log.Printf("selection: gesture trigger=%v", on)
-	}
+	gesturesOff.Store(!on)
 }
 
 // Start installs a low-level mouse hook that notices drag selections and
 // reports selected text. The hook callback only classifies the gesture; every
 // read runs on another goroutine so a slow app can never stall the mouse.
 func Start(onSelect func(string, placement.Rect, bool)) {
-	log.Printf("selection: hook start")
 	var listener func(captureResult)
 	if onSelect != nil {
 		listener = func(result captureResult) {
@@ -94,14 +91,12 @@ func Start(onSelect func(string, placement.Rect, bool)) {
 	enabled.Store(true)
 	hookOnce.Do(func() {
 		hookJobs = make(chan captureRequest, 4)
-		log.Printf("selection: hook starting worker and loop")
 		go worker()
 		go loop()
 	})
 }
 
 func Stop() {
-	log.Printf("selection: hook stop")
 	enabled.Store(false)
 	hookMu.Lock()
 	hookOnText = nil
@@ -138,9 +133,6 @@ func requestCapture(req captureRequest) {
 // window shown at the cursor can tell a click on it from a click away.
 func OnRelease(fn func(x, y int, at time.Time)) {
 	if fn == nil {
-		log.Printf("selection: release listener cleared")
-	} else {
-		log.Printf("selection: release listener set")
 	}
 	hookMu.Lock()
 	defer hookMu.Unlock()
@@ -166,9 +158,7 @@ func releaseWorker(jobs <-chan release) {
 func loop() {
 	runtime.LockOSThread()
 	thread := windows.GetCurrentThreadId()
-	log.Printf("selection: hook loop thread=%d", thread)
 	defer func() {
-		log.Printf("selection: hook loop exit thread=%d", thread)
 		runtime.UnlockOSThread()
 	}()
 
@@ -178,7 +168,6 @@ func loop() {
 		log.Printf("selection: SetWindowsHookEx failed: %v", err)
 		return
 	}
-	log.Printf("selection: hook installed handle=%#x cb=%#x thread=%d", h, hookCb, thread)
 
 	var msg windowMessage
 	for {
@@ -215,7 +204,6 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			hookMu.Unlock()
 			logVerbosef("hook left up (%d,%d) trigger=%v gesture=%v", p.X, p.Y, trigger, !gesturesOff.Load())
 			if trigger && !gesturesOff.Load() {
-				log.Printf("selection: gesture trigger (%d,%d)", p.X, p.Y)
 				requestCapture(captureRequest{
 					point:    p,
 					start:    down,
@@ -249,9 +237,7 @@ func cursorPos() (point, bool) {
 func worker() {
 	runtime.LockOSThread()
 	thread := windows.GetCurrentThreadId()
-	log.Printf("selection: worker thread=%d", thread)
 	defer func() {
-		log.Printf("selection: worker exit thread=%d", thread)
 		runtime.UnlockOSThread()
 	}()
 
@@ -275,7 +261,6 @@ func worker() {
 			logVerbosef("selection: skipped, own window focused (%s)", req.reason)
 			continue
 		}
-		log.Printf("selection: capture start reason=%s thread=%d", req.reason, thread)
 
 		result, tier, err := readSelectionAt(req)
 		if err != nil && req.reason == reasonGesture {

@@ -1,8 +1,6 @@
 package runtime
 
 import (
-	"log"
-
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
@@ -44,17 +42,14 @@ type mygoPlatform struct{}
 
 func (mygoPlatform) Post(fn func()) {
 	if fn == nil {
-		log.Printf("selection-toolbar: Post ignored nil callback")
 		return
 	}
 	mygo.RunOnMain(fn)
 }
 func (mygoPlatform) SelectionStart(fn func(selection.Selection)) {
-	log.Printf("selection-toolbar: platform selection start")
 	selection.Start(fn)
 }
 func (mygoPlatform) SelectionStop() {
-	log.Printf("selection-toolbar: platform selection stop")
 	selection.Stop()
 }
 func (mygoPlatform) SetGesture(on bool) { selection.SetGesture(on) }
@@ -65,10 +60,8 @@ func (mygoPlatform) OnRelease(fn func(selection.MouseRelease)) {
 	selection.OnRelease(fn)
 }
 func (mygoPlatform) ClipboardWatch(fn func()) func() {
-	log.Printf("selection-toolbar: clipboard watch registered")
 	off := mygo.Clipboard.OnChanged(fn)
 	return func() {
-		log.Printf("selection-toolbar: clipboard watch removed")
 		if off != nil {
 			off()
 		}
@@ -82,7 +75,6 @@ func (mygoPlatform) UnregisterShortcut(acc string) {
 	mygo.GlobalShortcut.Unregister(acc)
 }
 func (mygoPlatform) NewWindow(content func()) Window {
-	log.Printf("selection-toolbar: creating toolbar window")
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           "Selection Toolbar",
 		Width:           240,
@@ -103,7 +95,6 @@ func (mygoPlatform) NewWindow(content func()) Window {
 			content()
 		}),
 	})
-	log.Printf("selection-toolbar: toolbar window created")
 	return &mygoWindow{win: win}
 }
 
@@ -123,9 +114,7 @@ func (w *mygoWindow) Show()  { w.win.Show() }
 func (w *mygoWindow) Hide()  { w.win.Hide() }
 func (w *mygoWindow) Focus() { w.win.Focus() }
 func (w *mygoWindow) Close() {
-	log.Printf("selection-toolbar: closing toolbar window")
 	w.win.Close()
-	log.Printf("selection-toolbar: toolbar window close returned")
 }
 func (w *mygoWindow) Invalidate()      { w.win.Invalidate() }
 func (w *mygoWindow) IsVisible() bool  { return w.win.IsVisible() }

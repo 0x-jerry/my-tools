@@ -76,7 +76,6 @@ func ReadSelection(onText func(string, placement.Rect, bool)) {
 		log.Printf("selection: ReadSelection ignored with nil callback")
 		return
 	}
-	log.Printf("selection: ReadSelection requested")
 	requestCapture(captureRequest{
 		reason: reasonShortcut,
 		at:     time.Now(),

@@ -2,7 +2,6 @@ package setting
 
 import (
 	"errors"
-	"log"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -45,14 +44,11 @@ func newState(ctrl *controller.Controller) *formState {
 }
 
 func (st *formState) attach(post func(func())) {
-	log.Printf("selection-toolbar: setting form attach")
 	st.post = post
 	st.unwatch = st.ctrl.Subscribe(func() {
 		if st.disposed.Load() {
-			log.Printf("selection-toolbar: setting form change ignored after dispose")
 			return
 		}
-		log.Printf("selection-toolbar: setting form controller changed")
 		if st.post != nil {
 			st.post(st.refresh)
 		} else {
@@ -62,20 +58,16 @@ func (st *formState) attach(post func(func())) {
 }
 
 func (st *formState) close() {
-	log.Printf("selection-toolbar: setting form close")
 	st.disposed.Store(true)
 	if st.unwatch != nil {
 		st.unwatch()
 	}
-	log.Printf("selection-toolbar: setting form closed")
 }
 
 func (st *formState) refresh() {
 	if st.disposed.Load() {
-		log.Printf("selection-toolbar: setting form refresh ignored after dispose")
 		return
 	}
-	log.Printf("selection-toolbar: setting form refresh")
 	draft := st.ctrl.Draft()
 	if st.auto.Peek() != draft.AutoTrigger {
 		st.auto.Set(draft.AutoTrigger)
@@ -98,7 +90,6 @@ func (st *formState) refresh() {
 }
 
 func (st *formState) saveTrigger() {
-	log.Printf("selection-toolbar: setting form save")
 	_ = st.ctrl.Save()
 	st.refresh()
 }
