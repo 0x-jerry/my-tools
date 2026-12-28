@@ -49,19 +49,13 @@ func (s *Shell) openVocabDraft(raw string) {
 			Title:   "离开工具",
 			Message: "有未保存的修改，确定离开吗？",
 		}, func() {
-			s.goToVocab()
+			s.router.Push("/tools/vocab")
 			s.startVocabDraft(term)
 		})
 		return
 	}
-	s.goToVocab()
-	s.startVocabDraft(term)
-}
-
-func (s *Shell) goToVocab() {
-	s.skipPrompt = true
-	defer func() { s.skipPrompt = false }()
 	s.router.Push("/tools/vocab")
+	s.startVocabDraft(term)
 }
 
 func (s *Shell) startVocabDraft(term string) {

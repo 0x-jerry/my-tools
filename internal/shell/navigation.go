@@ -3,39 +3,7 @@ package shell
 import (
 	"net/url"
 	"strings"
-
-	"github.com/egoist/mygo/ui"
-
-	"my-tools/internal/components"
 )
-
-func (s *Shell) beforeNavigate(ev ui.NavigationEvent) bool {
-	if s.skipPrompt {
-		return true
-	}
-	if !s.dirtyAt(ev.From) {
-		return true
-	}
-	m := components.Messages()
-	s.confirm(components.ConfirmRequest{
-		Title:   m.LeaveToolTitle(),
-		Message: m.LeaveToolMessage(),
-	}, func() {
-		s.skipPrompt = true
-		defer func() { s.skipPrompt = false }()
-		switch ev.Kind {
-		case ui.NavigateReplace:
-			s.router.Replace(ev.To)
-		case ui.NavigateBack:
-			s.router.Go(-1)
-		case ui.NavigateForward:
-			s.router.Go(1)
-		default:
-			s.router.Push(ev.To)
-		}
-	})
-	return false
-}
 
 func (s *Shell) dirtyAt(location string) bool {
 	id, ok := toolIDFromLocation(location)

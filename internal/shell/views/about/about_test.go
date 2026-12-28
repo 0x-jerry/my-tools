@@ -45,17 +45,13 @@ func TestAboutPageActions(t *testing.T) {
 		t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
 	}
 	waitUI(t, "about page", func() bool {
-		return tt.HasText("版本 9.9.9") && tt.HasText("app.mytools.desktop") && tt.HasText("软件更新") && tt.HasText("日志")
+		return tt.HasText("版本 9.9.9") && tt.HasText("软件更新") && tt.HasText("日志")
 	})
+	if tt.HasText("app.mytools.desktop") || tt.HasText("复制应用标识符") {
+		t.Fatalf("identifier visible: %v", tt.Texts())
+	}
 	if tt.HasText("MIT License") || tt.HasText("MyGo — MIT 许可证") {
 		t.Fatalf("expanded panels visible before click: %v", tt.Texts())
-	}
-	tt.SetClipboard("before")
-	if err := tt.Click("复制应用标识符"); err != nil {
-		t.Fatal(err)
-	}
-	if got := tt.Clipboard(); got != "app.mytools.desktop" {
-		t.Fatalf("clipboard = %q", got)
 	}
 	if err := tt.Click("查看许可证"); err != nil {
 		t.Fatal(err)

@@ -15,7 +15,7 @@ import (
 	"my-tools/internal/tools/vocab/dictionary"
 )
 
-func TestVocabPageLeavePromptsWhenDirty(t *testing.T) {
+func TestVocabPageLeavesWithoutPromptWhenDirty(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabHarness(t, en)
 	allow := false
@@ -48,16 +48,15 @@ func TestVocabPageLeavePromptsWhenDirty(t *testing.T) {
 	if err := h.tt.Click("首页"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, h.tt, "leave declined", func() bool {
-		return prompts.Load() == 1 && h.tt.HasText("编辑词条")
+	waitUI(t, h.tt, "left without prompt", func() bool {
+		return h.tt.HasText("选择下面的工具开始使用。") && !h.tt.HasText("离开工具")
 	})
-	allow = true
-	if err := h.tt.Click("首页"); err != nil {
-		t.Fatal(err)
+	if prompts.Load() != 0 {
+		t.Fatalf("leave prompted %d times", prompts.Load())
 	}
-	waitUI(t, h.tt, "leave accepted", func() bool {
-		return h.tt.HasText("选择下面的工具开始使用。")
-	})
+	if !h.ctrl.Dirty() {
+		t.Fatal("leaving cleared the dirty draft")
+	}
 }
 
 func TestVocabLazyDatabaseAndNoLookup(t *testing.T) {

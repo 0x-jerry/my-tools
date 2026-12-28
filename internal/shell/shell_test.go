@@ -226,16 +226,16 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if err := tt.Click("首页"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "leave prompt", func() bool {
-		return tt.HasText("离开工具") && tt.HasText("有未保存的修改，确定离开吗？")
+	waitUI(t, tt, "left dirty page", func() bool {
+		return tt.HasText("选择下面的工具开始使用。") && !tt.HasText("离开工具")
 	})
-	if err := tt.Click("取消"); err != nil {
+	if !ctrl.Dirty() {
+		t.Fatal("leaving cleared the dirty draft")
+	}
+	if err := tt.Click("脏工具"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "leave prompt closed", func() bool { return !tt.HasText("离开工具") })
-	if !tt.HasText("脏工具页面") {
-		t.Fatalf("navigated away despite declined confirm: %v", tt.Texts())
-	}
+	waitUI(t, tt, "dirty page reopened", func() bool { return tt.HasText("脏工具页面") })
 
 	ev := &mygo.CloseEvent{}
 	s.OnWindowClose(ev)
@@ -287,11 +287,7 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 	if err := tt.Click("首页"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "leave prompt again", func() bool { return tt.HasText("离开工具") })
-	if err := tt.Click("确定"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, tt, "left after confirming", func() bool {
+	waitUI(t, tt, "left again", func() bool {
 		return tt.HasText("选择下面的工具开始使用。") && !tt.HasText("离开工具")
 	})
 }

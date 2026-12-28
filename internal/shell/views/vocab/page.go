@@ -279,15 +279,7 @@ func (p *vocabPage) save() {
 }
 
 func (p *vocabPage) resetDraft() {
-	if !p.ctrl.Dirty() {
-		p.ctrl.CancelEdit()
-		return
-	}
-	m := components.Messages()
-	p.confirm(components.ConfirmRequest{
-		Title:   m.VocabConfirmDiscardTitle(),
-		Message: m.VocabDiscardChanges(),
-	}, p.ctrl.CancelEdit)
+	p.ctrl.CancelEdit()
 }
 
 func (p *vocabPage) deleteSelected() {

@@ -26,7 +26,6 @@ type Shell struct {
 	confirmOpen   *ui.Signal[bool]
 	confirmReq    components.ConfirmRequest
 	confirmAction func()
-	skipPrompt    bool
 
 	pendingVocab    string
 	hasPendingVocab bool
@@ -68,7 +67,6 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 	s.confirm = s.showConfirm
 	s.router = ui.NewRouter("/")
 	s.router.Transition = ui.PageFade
-	s.router.BeforeNavigate = s.beforeNavigate
 	return s
 }
 

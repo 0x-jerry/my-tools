@@ -20,13 +20,10 @@ var openLogFolder = func() {
 	}
 }
 
-const appIdentifier = "app.mytools.desktop"
-
 // About renders the about page with the running app's version and actions.
 func About() {
 	Page(PageProps{
 		Version:         mygo.App.Version(),
-		Identifier:      appIdentifier,
 		OnCheckUpdates:  func() { checkForUpdates() },
 		OnOpenLogFolder: func() { openLogFolder() },
 	})

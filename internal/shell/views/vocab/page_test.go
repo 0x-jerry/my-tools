@@ -166,12 +166,7 @@ func TestVocabPageConflictEditAndCancel(t *testing.T) {
 		t.Fatalf("duplicate created, entries = %d", got)
 	}
 
-	// Cancel a new draft with input: the page returns to the idle state.
-	confirmCalls := 0
-	h.confirm = func(string, string) bool {
-		confirmCalls++
-		return true
-	}
+	// Reset a new draft with input: the page returns to the idle state.
 	if err := h.tt.Click("重置"); err != nil {
 		t.Fatal(err)
 	}
@@ -179,9 +174,6 @@ func TestVocabPageConflictEditAndCancel(t *testing.T) {
 		return h.ctrl.State().SelectedID == 0 && h.ctrl.State().Term == "" &&
 			h.tt.HasText("新增词条")
 	})
-	if confirmCalls != 1 {
-		t.Fatalf("cancel confirm calls = %d", confirmCalls)
-	}
 
 	// Re-open the saved apple and edit it, then cancel the edit.
 	h.ctrl.SetQuery("app")

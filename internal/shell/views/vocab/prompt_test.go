@@ -104,7 +104,7 @@ func TestVocabPageUnsavedPrompts(t *testing.T) {
 		return h.ctrl.State().SelectedID == ids["banana"] && h.ctrl.State().Term == "banana" && !h.ctrl.Dirty()
 	})
 
-	// New draft and cancel also ask while dirty.
+	// New draft asks while dirty; reset discards without asking.
 	allow = false
 	if err := h.tt.Focus("词条输入框"); err != nil {
 		t.Fatal(err)
@@ -124,14 +124,7 @@ func TestVocabPageUnsavedPrompts(t *testing.T) {
 	if err := h.tt.Click("重置"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, h.tt, "cancel declined", func() bool {
-		return promptCount.Load() == before+2 && h.ctrl.State().Term == "bananas"
-	})
-	allow = true
-	if err := h.tt.Click("重置"); err != nil {
-		t.Fatal(err)
-	}
-	waitUI(t, h.tt, "cancel accepted", func() bool {
-		return h.ctrl.State().Term == "banana" && !h.ctrl.Dirty()
+	waitUI(t, h.tt, "reset without prompt", func() bool {
+		return promptCount.Load() == before+1 && h.ctrl.State().Term == "banana" && !h.ctrl.Dirty()
 	})
 }
