@@ -8,6 +8,7 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/controller"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 func toolbarTester(r *Runtime) *ui.Tester {
@@ -16,7 +17,7 @@ func toolbarTester(r *Runtime) *ui.Tester {
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 		).Children(func() {
-			r.render()
+			toolbar.View(r.state, r.hide, func(locale string) { r.locale = locale })
 		})
 	}
 	return ui.NewTester(view, 480, 200)
@@ -35,14 +36,14 @@ func waitToolbar(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 
 func TestToolbarViewEmptyFallbackAndErrors(t *testing.T) {
 	r := &Runtime{state: NewState()}
-	r.state.Show(nil, "sel")
+	r.state.Show(nil, "sel", false)
 	tt := toolbarTester(r)
 	waitToolbar(t, tt, "empty message", func() bool { return tt.HasText("没有可用的工具栏项目") })
 
 	r.state.Show([]controller.Item{
 		{Label: "翻译", Icon: "", Link: "mytools://tool/a", Enabled: true},
 		{Label: "查词", Icon: "book", Link: "mytools://tool/b", Enabled: true},
-	}, "sel")
+	}, "sel", true)
 	waitToolbar(t, tt, "items and glyph", func() bool {
 		return tt.HasText("翻译") && tt.HasText("翻") && tt.HasText("查词")
 	})
@@ -67,7 +68,7 @@ func TestToolbarViewKeyboardClickAndFailureFeedback(t *testing.T) {
 	r.state.Show([]controller.Item{
 		{Label: "第一项", Link: "mytools://tool/a", Enabled: true},
 		{Label: "第二项", Link: "mytools://tool/b", Enabled: true},
-	}, "sel")
+	}, "sel", true)
 	tt := toolbarTester(r)
 	waitToolbar(t, tt, "toolbar", func() bool { return tt.HasText("第一项") && tt.HasText("第二项") })
 
@@ -95,4 +96,26 @@ func TestToolbarViewKeyboardClickAndFailureFeedback(t *testing.T) {
 	win.visible = true
 	tt.Key(0, ui.KeyEscape)
 	waitToolbar(t, tt, "escape hides", func() bool { return !win.IsVisible() && hidden == 3 })
+}
+
+func TestToolbarViewFollowsShowToolbarLabel(t *testing.T) {
+	r := &Runtime{state: NewState()}
+	items := []controller.Item{{Label: "翻译", Link: "mytools://tool/a", Enabled: true}}
+	r.state.Show(items, "sel", false)
+	tt := toolbarTester(r)
+	var compact float32
+	waitToolbar(t, tt, "hidden labels", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleButton, "翻译")
+		if !ok || info.UnclippedBounds.W <= 0 {
+			return false
+		}
+		compact = info.UnclippedBounds.W
+		return true
+	})
+
+	r.state.Show(items, "sel", true)
+	waitToolbar(t, tt, "shown labels", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleButton, "翻译")
+		return ok && info.UnclippedBounds.W > compact
+	})
 }

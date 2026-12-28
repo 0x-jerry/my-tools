@@ -20,6 +20,7 @@ type fakeWindow struct {
 	invalidated  int
 	blur         func()
 	contains     bool
+	layout       WindowLayout
 	lastW, lastH int
 }
 
@@ -49,9 +50,10 @@ func (w *fakeWindow) IsVisible() bool {
 	defer w.mu.Unlock()
 	return w.visible
 }
-func (w *fakeWindow) Place(width, height, _ int, _ bool) {
+func (w *fakeWindow) Place(layout WindowLayout, _ bool) {
 	w.mu.Lock()
-	w.lastW, w.lastH = width, height
+	w.layout = layout
+	w.lastW, w.lastH = layout.Width, layout.Height
 	w.mu.Unlock()
 	w.Invalidate()
 }

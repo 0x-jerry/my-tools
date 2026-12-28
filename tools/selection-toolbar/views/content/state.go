@@ -25,12 +25,12 @@ type itemForm struct {
 type formState struct {
 	ctrl *controller.Controller
 
-	itemsVersion   *ui.Signal[int]
-	items          []*itemForm
-	previewVersion *ui.Signal[int]
-	previewValue   controller.Settings
-	previewLabels  *ui.Signal[bool]
-	saveErr        *ui.Signal[string]
+	itemsVersion     *ui.Signal[int]
+	items            []*itemForm
+	previewVersion   *ui.Signal[int]
+	previewValue     controller.Settings
+	showToolbarLabel *ui.Signal[bool]
+	saveErr          *ui.Signal[string]
 
 	post     func(func())
 	unwatch  func()
@@ -52,7 +52,7 @@ func newState(ctrl *controller.Controller) *formState {
 		itemsVersion:      ui.NewSignal(0),
 		previewValue:      ctrl.Settings(),
 		previewVersion:    ui.NewSignal(0),
-		previewLabels:     ui.NewSignal(false),
+		showToolbarLabel:  ui.NewSignal(draft.ShowToolbarLabel),
 		saveErr:           ui.NewSignal(localizedError(ctrl.SaveError())),
 		editorOpen:        ui.NewSignal(false),
 		editorIcon:        ui.NewSignal(""),
@@ -135,7 +135,7 @@ func sameItems(a, b []controller.Item) bool {
 }
 
 func (st *formState) applyStatus() {
-	if applied := st.ctrl.Settings(); !sameItems(st.previewValue.Items, applied.Items) {
+	if applied := st.ctrl.Settings(); !sameItems(st.previewValue.Items, applied.Items) || st.previewValue.ShowToolbarLabel != applied.ShowToolbarLabel {
 		st.previewValue = applied
 		st.previewVersion.Set(st.previewVersion.Peek() + 1)
 	}
@@ -151,6 +151,9 @@ func (st *formState) refresh() {
 	draft := st.ctrl.Draft()
 	if !sameItems(st.currentItems(), draft.Items) {
 		st.rebuildItems(draft.Items)
+	}
+	if st.showToolbarLabel.Peek() != draft.ShowToolbarLabel {
+		st.showToolbarLabel.Set(draft.ShowToolbarLabel)
 	}
 	st.applyStatus()
 }
@@ -220,6 +223,11 @@ func (st *formState) removeItem(index int) {
 func (st *formState) moveItem(index, delta int) {
 	st.ctrl.MoveItem(index, delta)
 	st.rebuildItems(st.ctrl.Draft().Items)
+	st.persist()
+}
+
+func (st *formState) setShowToolbarLabel(show bool) {
+	st.ctrl.SetShowToolbarLabel(show)
 	st.persist()
 }
 

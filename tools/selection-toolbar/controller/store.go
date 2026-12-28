@@ -126,6 +126,7 @@ func (s *ConfigStore) Load(ctx context.Context) (Settings, error) {
 		out.ListenClipboard = quick.ListenClipboard
 		out.ShortcutEnabled = quick.ShortcutEnabled
 		out.Shortcut = quick.Shortcut
+		out.ShowToolbarLabel = quick.ShowToolbarLabel
 	}
 	if s.items != nil {
 		items, err := s.items.LoadItems(ctx)

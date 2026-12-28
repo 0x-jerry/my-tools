@@ -28,7 +28,7 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	if !p.win.IsVisible() {
 		t.Fatal("selection did not show toolbar")
 	}
-	items, _, _ := r.state.Snapshot()
+	items, _, _, _ := r.state.Snapshot()
 	if len(items) != 1 || items[0].Label != "加入生词本" {
 		t.Fatalf("items = %+v", items)
 	}
@@ -93,7 +93,7 @@ func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
 	if !r.visible {
 		t.Fatal("failed open hid toolbar")
 	}
-	_, _, msg := r.state.Snapshot()
+	_, _, msg, _ := r.state.Snapshot()
 	if msg == "" || !strings.Contains(msg, "mytools://tool/vocab") {
 		t.Fatalf("failure message = %q", msg)
 	}
@@ -113,7 +113,7 @@ func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.emitSelection("many")
-	items, _, _ := r.state.Snapshot()
+	items, _, _, _ := r.state.Snapshot()
 	if len(items) != controller.MaxItems {
 		t.Fatalf("items shown = %d, want %d", len(items), controller.MaxItems)
 	}
@@ -123,7 +123,7 @@ func TestRuntimeOpenLinkEncodingFailureAndItemLimit(t *testing.T) {
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
 	}
-	items, _, _ = r.state.Snapshot()
+	items, _, _, _ = r.state.Snapshot()
 	if len(items) != controller.MaxItems-1 {
 		t.Fatalf("disabled item not filtered: %d", len(items))
 	}
@@ -136,7 +136,7 @@ func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
 	}
-	items, _, _ := r.state.Snapshot()
+	items, _, _, _ := r.state.Snapshot()
 	if len(items) != 1 || items[0].Label != "changed" {
 		t.Fatalf("visible toolbar not refreshed: %+v", items)
 	}
@@ -227,4 +227,35 @@ func TestRuntimeStopIsIdempotent(t *testing.T) {
 		t.Fatal("stopped runtime opened toolbar")
 	}
 	_ = ctrl.Close()
+}
+
+func TestRuntimeFollowsShowToolbarLabelSetting(t *testing.T) {
+	r, ctrl, p, _ := newRuntimeTest(t)
+	p.emitSelection("hello")
+	_, _, _, show := r.state.Snapshot()
+	if show {
+		t.Fatal("default settings should hide labels")
+	}
+	compact := p.win.lastW
+	ctrl.SetShowToolbarLabel(true)
+	if err := ctrl.Save(); err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, show = r.state.Snapshot()
+	if !show {
+		t.Fatal("toolbar did not follow show labels setting")
+	}
+	if p.win.lastW <= compact {
+		t.Fatalf("toolbar width did not grow with labels: compact=%d wide=%d", compact, p.win.lastW)
+	}
+	ctrl.SetShowToolbarLabel(false)
+	if err := ctrl.Save(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, show = r.state.Snapshot(); show {
+		t.Fatal("toolbar did not hide labels again")
+	}
+	if p.win.lastW != compact {
+		t.Fatalf("toolbar width = %d, want %d", p.win.lastW, compact)
+	}
 }

@@ -30,11 +30,12 @@ type Item struct {
 
 // Settings is the saved configuration of the selection toolbar.
 type Settings struct {
-	AutoTrigger     bool   `json:"autoTrigger"`
-	ListenClipboard bool   `json:"listenClipboard"`
-	ShortcutEnabled bool   `json:"shortcutEnabled"`
-	Shortcut        string `json:"shortcut"`
-	Items           []Item `json:"items"`
+	AutoTrigger      bool   `json:"autoTrigger"`
+	ListenClipboard  bool   `json:"listenClipboard"`
+	ShortcutEnabled  bool   `json:"shortcutEnabled"`
+	Shortcut         string `json:"shortcut"`
+	ShowToolbarLabel bool   `json:"showToolbarLabel"`
+	Items            []Item `json:"items"`
 }
 
 // FieldError describes a validation failure in a stable, localizable form.
@@ -60,11 +61,12 @@ func itemError(index int, field, code string) error {
 }
 
 type settingsWire struct {
-	AutoTrigger     *bool      `json:"autoTrigger"`
-	ListenClipboard *bool      `json:"listenClipboard"`
-	ShortcutEnabled *bool      `json:"shortcutEnabled"`
-	Shortcut        *string    `json:"shortcut"`
-	Items           []itemWire `json:"items"`
+	AutoTrigger      *bool      `json:"autoTrigger"`
+	ListenClipboard  *bool      `json:"listenClipboard"`
+	ShortcutEnabled  *bool      `json:"shortcutEnabled"`
+	Shortcut         *string    `json:"shortcut"`
+	ShowToolbarLabel *bool      `json:"showToolbarLabel"`
+	Items            []itemWire `json:"items"`
 }
 
 type itemWire struct {
@@ -78,10 +80,11 @@ type itemWire struct {
 // Defaults returns the initial configuration.
 func Defaults() Settings {
 	return Settings{
-		AutoTrigger:     true,
-		ListenClipboard: false,
-		ShortcutEnabled: true,
-		Shortcut:        "Alt+Shift+Space",
+		AutoTrigger:      true,
+		ListenClipboard:  false,
+		ShortcutEnabled:  true,
+		Shortcut:         "Alt+Shift+Space",
+		ShowToolbarLabel: false,
 		Items: []Item{
 			{
 				Label:   "加入生词本",
@@ -93,7 +96,7 @@ func Defaults() Settings {
 	}
 }
 
-// QuickSettingsModel validates and normalizes trigger settings stored in app settings.
+// QuickSettingsModel validates and normalizes quick settings stored in app settings.
 type QuickSettingsModel struct{}
 
 func (QuickSettingsModel) Defaults() json.RawMessage {
@@ -109,24 +112,26 @@ func (QuickSettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error
 }
 
 type quickWire struct {
-	AutoTrigger     *bool   `json:"autoTrigger"`
-	ListenClipboard *bool   `json:"listenClipboard"`
-	ShortcutEnabled *bool   `json:"shortcutEnabled"`
-	Shortcut        *string `json:"shortcut"`
+	AutoTrigger      *bool   `json:"autoTrigger"`
+	ListenClipboard  *bool   `json:"listenClipboard"`
+	ShortcutEnabled  *bool   `json:"shortcutEnabled"`
+	Shortcut         *string `json:"shortcut"`
+	ShowToolbarLabel *bool   `json:"showToolbarLabel"`
 }
 
-// ParseQuickSettings decodes and validates trigger settings from app settings.
+// ParseQuickSettings decodes and validates quick settings from app settings.
 func ParseQuickSettings(raw json.RawMessage) (Settings, error) {
 	return parseQuickSettings(raw)
 }
 
-// MarshalQuickSettings encodes trigger settings without toolbar items.
+// MarshalQuickSettings encodes quick settings without toolbar items.
 func MarshalQuickSettings(settings Settings) json.RawMessage {
 	wire := quickWire{
-		AutoTrigger:     &settings.AutoTrigger,
-		ListenClipboard: &settings.ListenClipboard,
-		ShortcutEnabled: &settings.ShortcutEnabled,
-		Shortcut:        &settings.Shortcut,
+		AutoTrigger:      &settings.AutoTrigger,
+		ListenClipboard:  &settings.ListenClipboard,
+		ShortcutEnabled:  &settings.ShortcutEnabled,
+		Shortcut:         &settings.Shortcut,
+		ShowToolbarLabel: &settings.ShowToolbarLabel,
 	}
 	raw, _ := json.Marshal(wire)
 	return raw
@@ -135,10 +140,11 @@ func MarshalQuickSettings(settings Settings) json.RawMessage {
 func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	defaults := Defaults()
 	out := Settings{
-		AutoTrigger:     defaults.AutoTrigger,
-		ListenClipboard: defaults.ListenClipboard,
-		ShortcutEnabled: defaults.ShortcutEnabled,
-		Shortcut:        defaults.Shortcut,
+		AutoTrigger:      defaults.AutoTrigger,
+		ListenClipboard:  defaults.ListenClipboard,
+		ShortcutEnabled:  defaults.ShortcutEnabled,
+		Shortcut:         defaults.Shortcut,
+		ShowToolbarLabel: defaults.ShowToolbarLabel,
 	}
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -159,6 +165,9 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	}
 	if wire.Shortcut != nil {
 		out.Shortcut = *wire.Shortcut
+	}
+	if wire.ShowToolbarLabel != nil {
+		out.ShowToolbarLabel = *wire.ShowToolbarLabel
 	}
 	out.Shortcut = strings.TrimSpace(out.Shortcut)
 	if out.ShortcutEnabled && out.Shortcut == "" {
@@ -198,6 +207,9 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 	}
 	if wire.Shortcut != nil {
 		out.Shortcut = *wire.Shortcut
+	}
+	if wire.ShowToolbarLabel != nil {
+		out.ShowToolbarLabel = *wire.ShowToolbarLabel
 	}
 	if wire.Items != nil {
 		out.Items = make([]Item, 0, len(wire.Items))

@@ -95,13 +95,16 @@ func TestSettingsDefaultsAndExplicitFalse(t *testing.T) {
 		settings.ListenClipboard != defaults.ListenClipboard || settings.Shortcut != defaults.Shortcut {
 		t.Fatalf("defaults mismatch: %+v", settings)
 	}
-	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","items":[{"label":" X ","icon":"","link":"mytools://tool/vocab?action=add&word={selection}","enabled":false}]}`)
+	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","showToolbarLabel":true,"items":[{"label":" X ","icon":"","link":"mytools://tool/vocab?action=add&word={selection}","enabled":false}]}`)
 	settings, err := ParseSettings(explicit)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if settings.AutoTrigger || !settings.ListenClipboard || settings.ShortcutEnabled || settings.Shortcut != "" {
 		t.Fatalf("explicit booleans lost: %+v", settings)
+	}
+	if !settings.ShowToolbarLabel {
+		t.Fatalf("explicit show labels lost: %+v", settings)
 	}
 	if len(settings.Items) != 1 || settings.Items[0].Label != "X" || settings.Items[0].Enabled {
 		t.Fatalf("items = %+v", settings.Items)
@@ -201,6 +204,7 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 	}
 	ctrl.SetAutoTrigger(false)
 	ctrl.SetShortcutEnabled(false)
+	ctrl.SetShowToolbarLabel(true)
 	ctrl.SetShortcut("")
 	ctrl.AddItem(Item{Label: "翻译", Icon: "link", Link: "mytools://tool/llm?agent=translate&text={selection}", Enabled: true})
 	if !ctrl.Dirty() {
@@ -212,7 +216,7 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 	if ctrl.Dirty() || store.saves != 1 {
 		t.Fatalf("save state dirty=%v saves=%d", ctrl.Dirty(), store.saves)
 	}
-	if got := ctrl.Settings(); got.AutoTrigger || got.ShortcutEnabled || len(got.Items) != 2 {
+	if got := ctrl.Settings(); got.AutoTrigger || got.ShortcutEnabled || !got.ShowToolbarLabel || len(got.Items) != 2 {
 		t.Fatalf("applied = %+v", got)
 	}
 

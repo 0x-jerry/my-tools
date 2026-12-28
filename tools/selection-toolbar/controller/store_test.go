@@ -41,6 +41,7 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	settings := Defaults()
 	settings.AutoTrigger = false
 	settings.Shortcut = "Ctrl+Shift+K"
+	settings.ShowToolbarLabel = true
 	settings.Items = []Item{
 		{Label: "翻译", Icon: "link", Description: "翻译选中的文字", Link: "mytools://tool/llm?text={selection}", Enabled: true},
 		{Label: "查词", Icon: "", Description: "", Link: "mytools://tool/vocab?word={selection}", Enabled: false},
@@ -58,14 +59,14 @@ func TestConfigStorePersistsItemsInSQLiteAndQuickSettingsInAppSettings(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.AutoTrigger || loaded.Shortcut != "Ctrl+Shift+K" || len(loaded.Items) != 2 {
+	if loaded.AutoTrigger || loaded.Shortcut != "Ctrl+Shift+K" || !loaded.ShowToolbarLabel || len(loaded.Items) != 2 {
 		t.Fatalf("loaded = %+v", loaded)
 	}
 	if loaded.Items[0].Label != "翻译" || loaded.Items[0].Description != "翻译选中的文字" || loaded.Items[1].Enabled {
 		t.Fatalf("items = %+v", loaded.Items)
 	}
 	raw := string(quick.ToolSettings(ToolID))
-	if !strings.Contains(raw, `"shortcut":"Ctrl+Shift+K"`) || strings.Contains(raw, "items") {
+	if !strings.Contains(raw, `"shortcut":"Ctrl+Shift+K"`) || !strings.Contains(raw, `"showToolbarLabel":true`) || strings.Contains(raw, "items") {
 		t.Fatalf("quick settings JSON = %s", raw)
 	}
 	var settingsTables int
@@ -105,6 +106,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	defer triggerCtrl.Close()
 
 	itemsCtrl.AddItem(Item{Label: "翻译", Icon: "link", Link: "mytools://tool/llm?text={selection}", Enabled: true})
+	itemsCtrl.SetShowToolbarLabel(true)
 	if err := itemsCtrl.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +125,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	if len(got.Items) != 2 || got.Items[1].Label != "翻译" {
 		t.Fatalf("item edits lost: %+v", got.Items)
 	}
-	if got.AutoTrigger || got.Shortcut != "Ctrl+Alt+X" {
+	if got.AutoTrigger || got.Shortcut != "Ctrl+Alt+X" || !got.ShowToolbarLabel {
 		t.Fatalf("trigger edits lost: %+v", got)
 	}
 }

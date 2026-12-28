@@ -10,6 +10,7 @@ import (
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 	"my-tools/tools/selection-toolbar/selection"
+	"my-tools/tools/selection-toolbar/selection/placement"
 	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
@@ -52,7 +53,7 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 		state:    NewState(),
 	}
 	r.state.SetCallbacks(r.open, r.hide, r.layout)
-	r.win = platform.NewWindow(r.render)
+	r.win = platform.NewWindow(func() { toolbar.View(r.state, r.hide, func(locale string) { r.locale = locale }) })
 	r.win.OnBlur(func() {
 		log.Printf("selection-toolbar: window blur")
 		platform.Post(r.hide)
@@ -151,7 +152,7 @@ func (r *Runtime) reload() {
 	}
 	r.platform.SetGesture(settings.AutoTrigger)
 	if r.visible && r.win != nil {
-		r.state.Refresh(enabledItems(settings))
+		r.state.Refresh(enabledItems(settings), settings.ShowToolbarLabel)
 	}
 }
 
@@ -201,9 +202,10 @@ func (r *Runtime) showText(text string) {
 	if text == "" || r.stopped.Load() || r.win == nil {
 		return
 	}
-	items := enabledItems(r.ctrl.Settings())
+	settings := r.ctrl.Settings()
+	items := enabledItems(settings)
 	log.Printf("selection-toolbar: showing toolbar len=%d items=%d", len(text), len(items))
-	r.state.Show(items, text)
+	r.state.Show(items, text, settings.ShowToolbarLabel)
 	r.visible = true
 	r.shownAt = time.Now()
 	r.win.Show()
@@ -250,7 +252,7 @@ func (r *Runtime) layout() {
 	if r.win == nil {
 		return
 	}
-	items, _, message := r.state.Snapshot()
+	items, _, message, showToolbarLabel := r.state.Snapshot()
 	width := 180
 	if len(items) > 0 {
 		width = 0
@@ -258,11 +260,15 @@ func (r *Runtime) layout() {
 			if i > 0 {
 				width++
 			}
-			width += itemWidth(item.Label)
+			width += itemWidth(item.Label, showToolbarLabel)
 		}
 	}
-	if width < 80 {
-		width = 80
+	minWidth := 80
+	if !showToolbarLabel {
+		minWidth = 31
+	}
+	if width < minWidth {
+		width = minWidth
 	}
 	height := toolbar.ItemHeight
 	if message != "" {
@@ -271,11 +277,23 @@ func (r *Runtime) layout() {
 			width = 220
 		}
 	}
-	r.win.Place(width, height, toolbar.Pad, false)
+	r.win.Place(WindowLayout{
+		Width:  width + 2*toolbar.Pad,
+		Height: toolbar.Pad + toolbar.TooltipSpace + height + toolbar.Pad,
+		Pane: placement.Rect{
+			X:      toolbar.Pad,
+			Y:      toolbar.Pad + toolbar.TooltipSpace,
+			Width:  width,
+			Height: toolbar.ItemHeight,
+		},
+	}, false)
 	r.win.Invalidate()
 }
 
-func itemWidth(label string) int {
+func itemWidth(label string, showToolbarLabel bool) int {
+	if !showToolbarLabel {
+		return 31
+	}
 	width := 20 + 15 + 5
 	for _, r := range label {
 		if r > 127 {

@@ -1,15 +1,24 @@
-package runtime
+package toolbar
 
 import (
 	"log"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
-	"my-tools/tools/selection-toolbar/views/toolbar"
 )
+
+// ViewState is the runtime state the floating toolbar renders.
+type ViewState interface {
+	Version() *ui.Signal[int]
+	Snapshot() ([]controller.Item, int, string, bool)
+	Move(delta int)
+	Open(index int)
+}
 
 func firstGlyph(label string) string {
 	label = strings.TrimSpace(label)
@@ -19,12 +28,18 @@ func firstGlyph(label string) string {
 	return "?"
 }
 
-func (r *Runtime) render() {
+func selectedIndex(state ViewState) int {
+	_, index, _, _ := state.Snapshot()
+	return index
+}
+
+// View renders the floating toolbar window content and shortcuts.
+func View(state ViewState, hide func(), onLocale func(string)) {
 	log.Printf("selection-toolbar: toolbar view render")
 	components.Install(ui.Current())
-	state := r.state
+	ui.Current().Root().Style(style.Background(style.Transparent))
 
-	ui.Shortcut(0, ui.KeyEscape, r.hide)
+	ui.Shortcut(0, ui.KeyEscape, hide)
 	ui.Shortcut(0, ui.KeyRight, func() { state.Move(1) })
 	ui.Shortcut(0, ui.KeyDown, func() { state.Move(1) })
 	ui.Shortcut(0, ui.KeyLeft, func() { state.Move(-1) })
@@ -36,19 +51,21 @@ func (r *Runtime) render() {
 	}
 
 	ui.DynamicOn(components.SelectedLanguage, func(current string) {
-		r.locale = current
+		if onLocale != nil {
+			onLocale(current)
+		}
 		m := locales.In(current)
-		ui.DynamicOn(state.version.Get, func(int) {
-			items, index, message := state.Snapshot()
-			toolbar.Surface(func() {
-				toolbar.Panel(func() {
+		ui.DynamicOn(state.Version().Get, func(int) {
+			items, index, message, showToolbarLabel := state.Snapshot()
+			Surface(func() {
+				Panel(func() {
 					if len(items) == 0 {
-						toolbar.Message(m.SelectionToolbarToolbarEmpty())
+						Message(m.SelectionToolbarToolbarEmpty())
 						return
 					}
 					for i, item := range items {
 						if i > 0 {
-							toolbar.Divider()
+							Divider()
 						}
 						var icon *ui.SVG
 						glyph := ""
@@ -58,25 +75,21 @@ func (r *Runtime) render() {
 							glyph = firstGlyph(item.Label)
 						}
 						current := i
-						toolbar.Item(toolbar.ItemProps{
+						Item(ItemProps{
 							Label:       item.Label,
 							Description: item.Description,
 							Icon:        icon,
 							Glyph:       glyph,
+							HideLabel:   !showToolbarLabel,
 							Selected:    i == index,
 							OnClick:     func() { state.Open(current) },
 						})
 					}
 				})
 				if message != "" {
-					toolbar.ErrorBar(message)
+					ErrorBar(message)
 				}
 			})
 		})
 	})
-}
-
-func selectedIndex(state *State) int {
-	_, index, _ := state.Snapshot()
-	return index
 }

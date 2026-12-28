@@ -156,6 +156,9 @@ func (c *Controller) SetShortcutEnabled(v bool) {
 	c.updateDraft(func(s *Settings) { s.ShortcutEnabled = v })
 }
 func (c *Controller) SetShortcut(v string) { c.updateDraft(func(s *Settings) { s.Shortcut = v }) }
+func (c *Controller) SetShowToolbarLabel(v bool) {
+	c.updateDraft(func(s *Settings) { s.ShowToolbarLabel = v })
+}
 
 // UpdateItem edits one item in the draft.
 func (c *Controller) UpdateItem(index int, item Item) {
@@ -223,6 +226,9 @@ func (c *Controller) Save() error {
 		merged.ListenClipboard = normalized.ListenClipboard
 		merged.ShortcutEnabled = normalized.ShortcutEnabled
 		merged.Shortcut = normalized.Shortcut
+	}
+	if draft.ShowToolbarLabel != applied.ShowToolbarLabel {
+		merged.ShowToolbarLabel = normalized.ShowToolbarLabel
 	}
 	merged, err = normalize(merged)
 	if err != nil {

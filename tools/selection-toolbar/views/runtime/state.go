@@ -10,20 +10,23 @@ import (
 
 // State holds the toolbar content shown by the floating window.
 type State struct {
-	mu        sync.Mutex
-	version   *ui.Signal[int]
-	items     []controller.Item
-	selection string
-	index     int
-	message   string
-	onOpen    func(index int, item controller.Item) string
-	onHide    func()
-	onLayout  func()
+	mu               sync.Mutex
+	version          *ui.Signal[int]
+	items            []controller.Item
+	selection        string
+	index            int
+	message          string
+	showToolbarLabel bool
+	onOpen           func(index int, item controller.Item) string
+	onHide           func()
+	onLayout         func()
 }
 
 func NewState() *State {
 	return &State{version: ui.NewSignal(0), index: -1}
 }
+
+func (s *State) Version() *ui.Signal[int] { return s.version }
 
 func (s *State) SetCallbacks(onOpen func(int, controller.Item) string, onHide, onLayout func()) {
 	s.mu.Lock()
@@ -44,7 +47,7 @@ func (s *State) layout() {
 	}
 }
 
-func (s *State) Show(items []controller.Item, selection string) {
+func (s *State) Show(items []controller.Item, selection string, showToolbarLabel bool) {
 	s.mu.Lock()
 	s.items = append([]controller.Item(nil), items...)
 	if len(s.items) > controller.MaxItems {
@@ -53,12 +56,13 @@ func (s *State) Show(items []controller.Item, selection string) {
 	s.selection = selection
 	s.index = -1
 	s.message = ""
+	s.showToolbarLabel = showToolbarLabel
 	s.mu.Unlock()
 	s.notify()
 	s.layout()
 }
 
-func (s *State) Refresh(items []controller.Item) {
+func (s *State) Refresh(items []controller.Item, showToolbarLabel bool) {
 	s.mu.Lock()
 	s.items = append([]controller.Item(nil), items...)
 	if len(s.items) > controller.MaxItems {
@@ -68,15 +72,16 @@ func (s *State) Refresh(items []controller.Item) {
 		s.index = -1
 	}
 	s.message = ""
+	s.showToolbarLabel = showToolbarLabel
 	s.mu.Unlock()
 	s.notify()
 	s.layout()
 }
 
-func (s *State) Snapshot() ([]controller.Item, int, string) {
+func (s *State) Snapshot() ([]controller.Item, int, string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]controller.Item(nil), s.items...), s.index, s.message
+	return append([]controller.Item(nil), s.items...), s.index, s.message, s.showToolbarLabel
 }
 
 func (s *State) Selection() string {

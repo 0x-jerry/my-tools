@@ -9,6 +9,7 @@ import (
 	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/selection"
 	"my-tools/tools/selection-toolbar/selection/placement"
+	"my-tools/tools/selection-toolbar/views/toolbar"
 )
 
 // Platform owns the OS integrations used by the runtime.
@@ -34,7 +35,7 @@ type Window interface {
 	Close()
 	Invalidate()
 	IsVisible() bool
-	Place(width, height, pad int, above bool)
+	Place(layout WindowLayout, above bool)
 	Contains(x, y int) bool
 	OnBlur(fn func())
 }
@@ -85,7 +86,7 @@ func (mygoPlatform) NewWindow(content func()) Window {
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           "Selection Toolbar",
 		Width:           240,
-		Height:          62,
+		Height:          toolbar.ItemHeight + 2*toolbar.Pad + toolbar.TooltipSpace,
 		Hidden:          true,
 		Panel:           true,
 		Frameless:       true,
@@ -93,7 +94,6 @@ func (mygoPlatform) NewWindow(content func()) Window {
 		AlwaysOnTop:     true,
 		SkipTaskbar:     true,
 		DisableResize:   true,
-		DisableMove:     true,
 		DisableShadow:   true,
 		DisableMinimize: true,
 		DisableMaximize: true,
@@ -107,9 +107,16 @@ func (mygoPlatform) NewWindow(content func()) Window {
 	return &mygoWindow{win: win}
 }
 
+// WindowLayout is the window content size and the clickable toolbar pane
+// inside it, in DIPs.
+type WindowLayout struct {
+	Width, Height int
+	Pane          placement.Rect
+}
+
 type mygoWindow struct {
-	win *mygo.Window
-	pad int
+	win    *mygo.Window
+	layout WindowLayout
 }
 
 func (w *mygoWindow) Show()  { w.win.Show() }
@@ -124,22 +131,29 @@ func (w *mygoWindow) Invalidate()      { w.win.Invalidate() }
 func (w *mygoWindow) IsVisible() bool  { return w.win.IsVisible() }
 func (w *mygoWindow) OnBlur(fn func()) { w.win.OnBlur(fn) }
 
-func (w *mygoWindow) Place(width, height, pad int, above bool) {
-	w.pad = pad
-	w.win.SetContentSize(width+2*pad, height+2*pad)
+func (w *mygoWindow) Place(layout WindowLayout, above bool) {
+	w.layout = layout
+	w.win.SetContentSize(layout.Width, layout.Height)
 	cursor := mygo.Screen.CursorScreenPoint()
 	area := mygo.Screen.DisplayNearestPoint(cursor).WorkArea
 	pos := placement.PlaceAt(
 		placement.Point{X: cursor.X, Y: cursor.Y},
 		placement.Rect{X: area.X, Y: area.Y, Width: area.Width, Height: area.Height},
-		width, height, above, pad,
+		layout.Width, layout.Height, layout.Pane, above,
 	)
 	w.win.SetPosition(pos.X, pos.Y)
-	w.win.SetInputRegion([]mygo.Rectangle{{X: pad, Y: pad, Width: width, Height: height}})
+	w.win.SetInputRegion([]mygo.Rectangle{{
+		X: layout.Pane.X, Y: layout.Pane.Y, Width: layout.Pane.Width, Height: layout.Pane.Height,
+	}})
 }
 
 func (w *mygoWindow) Contains(x, y int) bool {
 	b := w.win.Bounds()
-	inner := placement.Inset(placement.Rect{X: b.X, Y: b.Y, Width: b.Width, Height: b.Height}, w.pad)
-	return placement.Contains(inner, x, y)
+	pane := placement.Rect{
+		X:      b.X + w.layout.Pane.X,
+		Y:      b.Y + w.layout.Pane.Y,
+		Width:  w.layout.Pane.Width,
+		Height: w.layout.Pane.Height,
+	}
+	return placement.Contains(pane, x, y)
 }

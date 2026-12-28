@@ -287,14 +287,14 @@ func TestConfigFormExternalRefreshAndValidationRecovery(t *testing.T) {
 }
 
 func TestPreviewNamesToggle(t *testing.T) {
-	_, _, tt := openConfig(t)
+	ctrl, store, tt := openConfig(t)
 	waitConfig(t, tt, "preview", func() bool { return tt.HasText("工具栏预览") })
 
 	box, ok := tt.AccessByRole(ui.RoleCheckBox, "显示名称")
 	if !ok {
 		t.Fatal("preview names checkbox not found")
 	}
-	if box.Checked {
+	if box.Checked || ctrl.Settings().ShowToolbarLabel {
 		t.Fatal("preview names checkbox should default to unchecked")
 	}
 	compact, ok := tt.AccessByRole(ui.RoleButton, "加入生词本")
@@ -310,7 +310,11 @@ func TestPreviewNamesToggle(t *testing.T) {
 	}
 	waitConfig(t, tt, "names shown", func() bool {
 		info, ok := tt.AccessByRole(ui.RoleCheckBox, "显示名称")
-		return ok && info.Checked
+		if !ok || !info.Checked || !ctrl.Settings().ShowToolbarLabel {
+			return false
+		}
+		settings, err := store.Load(context.Background())
+		return err == nil && settings.ShowToolbarLabel
 	})
 	expanded, ok := tt.AccessByRole(ui.RoleButton, "加入生词本")
 	if !ok {

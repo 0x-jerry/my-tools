@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	ItemHeight  = 30
-	Pad         = 16
-	ErrorGap    = 4
-	ErrorHeight = 28
+	ItemHeight   = 30
+	Pad          = 16
+	TooltipSpace = 32
+	ErrorGap     = 4
+	ErrorHeight  = 28
 )
 
 // ItemProps describes one clickable toolbar item.
@@ -33,7 +34,7 @@ func Surface(children func()) ui.Element {
 		style.Width(style.Fill),
 		style.Height(style.Fill),
 		style.Background(style.Transparent),
-		style.Padding(Pad),
+		style.Padding(style.Pad(Pad+TooltipSpace, Pad, Pad, Pad)),
 		style.Gap(ErrorGap),
 		style.Align(style.Center),
 		style.Justify(style.Center),

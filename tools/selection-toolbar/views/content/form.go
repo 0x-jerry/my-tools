@@ -28,8 +28,11 @@ func previewCard(st *formState, m locales.Messages) {
 					components.Text(m.SelectionToolbarConfigPreviewHint(), components.TextMuted)
 				})
 				components.Checkbox(components.CheckboxProps{
-					Checked: st.previewLabels,
+					Checked: st.showToolbarLabel,
 					Label:   m.SelectionToolbarConfigPreviewShowLabel(),
+					OnChange: func() {
+						st.setShowToolbarLabel(st.showToolbarLabel.Peek())
+					},
 				})
 			})
 			ui.DynamicOn(st.previewVersion.Get, func(int) {
@@ -43,7 +46,7 @@ func previewCard(st *formState, m locales.Messages) {
 				if len(enabled) > controller.MaxItems {
 					enabled = enabled[:controller.MaxItems]
 				}
-				ui.DynamicOn(st.previewLabels.Get, func(showLabels bool) {
+				ui.DynamicOn(st.showToolbarLabel.Get, func(showToolbarLabel bool) {
 					toolbar.Surface(func() {
 						if len(enabled) == 0 {
 							toolbar.Message(m.SelectionToolbarConfigPreviewEmpty())
@@ -66,7 +69,7 @@ func previewCard(st *formState, m locales.Messages) {
 									Description: item.Label,
 									Icon:        icon,
 									Glyph:       glyph,
-									HideLabel:   !showLabels,
+									HideLabel:   !showToolbarLabel,
 								})
 							}
 						})
