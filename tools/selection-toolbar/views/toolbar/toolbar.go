@@ -19,13 +19,13 @@ const (
 
 // ItemProps describes one clickable toolbar item.
 type ItemProps struct {
-	Label       string
-	Description string
-	Icon        *ui.SVG
-	Glyph       string
-	HideLabel   bool
-	Selected    bool
-	OnClick     func()
+	Label     string
+	Name      string
+	Icon      *ui.SVG
+	Glyph     string
+	HideLabel bool
+	Selected  bool
+	OnClick   func()
 }
 
 // Surface is the transparent window root that leaves room for the shadow and tooltips.
@@ -103,8 +103,8 @@ func Item(p ItemProps) ui.Element {
 		style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
 	}
 	el := ui.Button("").Label(p.Label).Style(style.Of(attrs...))
-	if p.Description != "" {
-		el = el.Tooltip(p.Description)
+	if p.Name != "" {
+		el = el.Tooltip(p.Name)
 	}
 	if p.OnClick != nil {
 		el = el.OnClick(p.OnClick)

@@ -123,16 +123,16 @@ func (r *Runtime) displayItems(settings controller.Settings) []toolbar.DisplayIt
 		if !ok {
 			continue
 		}
-		label := item.Label
-		if label == "" && info.Name != nil {
-			label = info.Name()
+		name := ""
+		if info.Name != nil {
+			name = info.Name()
 		}
-		description := ""
-		if info.Description != nil {
-			description = info.Description()
+		label := item.Label
+		if label == "" {
+			label = name
 		}
 		items = append(items, toolbar.DisplayItem{
-			Label: label, Description: description, Icon: item.Icon,
+			Label: label, Name: name, Icon: item.Icon,
 			Action: item.Action, Config: append([]byte(nil), item.Config...),
 		})
 		if len(items) == controller.MaxItems {

@@ -12,11 +12,11 @@ import (
 
 // DisplayItem is one resolved toolbar button.
 type DisplayItem struct {
-	Label       string
-	Description string
-	Icon        string
-	Action      string
-	Config      []byte
+	Label  string
+	Name   string
+	Icon   string
+	Action string
+	Config []byte
 }
 
 // ViewState is the runtime state the floating toolbar renders.
@@ -82,12 +82,12 @@ func View(state ViewState, hide func(), onLocale func(string)) {
 						}
 						current := i
 						Item(ItemProps{
-							Label:       item.Label,
-							Description: item.Description,
-							Icon:        icon,
-							Glyph:       glyph,
-							HideLabel:   !showToolbarLabel,
-							Selected:    i == index,
+							Label:     item.Label,
+							Name:      item.Name,
+							Icon:      icon,
+							Glyph:     glyph,
+							HideLabel: !showToolbarLabel,
+							Selected:  i == index,
 							OnClick: func() {
 								ui.Current().Blur()
 								state.Open(current)

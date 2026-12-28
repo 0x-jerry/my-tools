@@ -35,7 +35,7 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 		t.Fatalf("toolbar anchor = %+v, %v; want %+v", p.win.anchor, p.win.hasAnchor, bounds)
 	}
 	items, _, _, _ := r.state.Snapshot()
-	if len(items) != 1 || items[0].Label != "测试按钮" {
+	if len(items) != 1 || items[0].Label != "测试按钮" || items[0].Name != "测试动作" {
 		t.Fatalf("items = %+v", items)
 	}
 	if got := r.state.Selection(); got != "hello & world" {

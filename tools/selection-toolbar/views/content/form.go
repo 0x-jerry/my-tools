@@ -75,11 +75,11 @@ func previewCard(st *formState, m locales.Messages) {
 									glyph = firstRune(label)
 								}
 								toolbar.Item(toolbar.ItemProps{
-									Label:       label,
-									Description: actionDescription(item.Info),
-									Icon:        icon,
-									Glyph:       glyph,
-									HideLabel:   !showToolbarLabel,
+									Label:     label,
+									Name:      actionName(item.Info),
+									Icon:      icon,
+									Glyph:     glyph,
+									HideLabel: !showToolbarLabel,
 								})
 							}
 						})
