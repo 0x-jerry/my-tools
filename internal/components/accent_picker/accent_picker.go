@@ -98,7 +98,6 @@ func Picker(p Props) ui.Element {
 	))
 	group.Children(func() {
 		for _, option := range presets {
-			option := option
 			selected := func() bool { return strings.EqualFold(p.Value.Get(), option.Hex) }
 			swatchColor := parseAccent(option.Hex)
 			btn := ui.ButtonBase().Role(ui.RoleRadio).Label(option.Name()).Checked(selected)

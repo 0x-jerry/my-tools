@@ -33,7 +33,6 @@ func Picker(p Props) ui.Element {
 	))
 	group.Children(func() {
 		for _, option := range p.Options {
-			option := option
 			name := option.Name
 			if name == "" {
 				name = option.Label

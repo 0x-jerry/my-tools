@@ -63,7 +63,7 @@ func TestVocabPageAdapterSwitchDropsLateResult(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("first lookup did not finish")
 	}
-	for i := 0; i < 20; i++ {
+	for range 20 {
 		h.tt.Frame()
 	}
 	st := h.ctrl.State()

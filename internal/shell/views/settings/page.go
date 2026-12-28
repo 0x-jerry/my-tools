@@ -143,7 +143,6 @@ func Page(p PageProps) func() {
 			}
 		})
 		for _, tool := range tools {
-			tool := tool
 			ui.Watch(tool.Enabled.Get, func(value, _ bool) {
 				if ctrl.ToolDisabled(tool.ID) == !value {
 					return
@@ -241,7 +240,6 @@ func Page(p PageProps) func() {
 						}
 					})
 					for _, toolSection := range sections {
-						toolSection := toolSection
 						ui.Show(func() bool { return section.Get() == toolSection.ID }, func() {
 							toolSection.View(ctrl)()
 						})

@@ -34,7 +34,6 @@ func toolsCard(tools []ToolToggle) {
 			Wrap:      true,
 		}, func() {
 			for _, tool := range tools {
-				tool := tool
 				components.CheckCard(components.CheckCardProps{
 					Checked: tool.Enabled,
 					Label:   m.SettingsToolEnableLabel(tool.Name()),

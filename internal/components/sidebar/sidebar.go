@@ -74,12 +74,10 @@ func Sidebar(p SidebarProps) ui.Element {
 			p.Header()
 		}
 		for _, item := range p.Items {
-			item := item
 			entries = append(entries, navEntry{el: NavItem(item), selected: item.Selected})
 		}
 		ui.Box().Style(style.Grow(1))
 		for _, item := range p.Footer {
-			item := item
 			entries = append(entries, navEntry{el: NavItem(item), selected: item.Selected})
 		}
 	})

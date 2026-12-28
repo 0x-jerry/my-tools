@@ -2,6 +2,7 @@ package setting
 
 import (
 	"encoding/json"
+	"slices"
 
 	"github.com/egoist/mygo/ui"
 
@@ -33,12 +34,7 @@ func newDictionaryToggles(enabled []string) []dictionaryToggle {
 }
 
 func containsString(values []string, want string) bool {
-	for _, value := range values {
-		if value == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(values, want)
 }
 
 func enabledDictionaryIDs(toggles []dictionaryToggle) []string {
@@ -195,7 +191,6 @@ func Setting(ctrl *appsettings.Controller, model controller.SettingsModel) func(
 			save(settings)
 		})
 		for _, toggle := range dictionaryToggles {
-			toggle := toggle
 			ui.Watch(toggle.checked.Get, func(value, _ bool) {
 				settings := current()
 				ids := enabledDictionaryIDs(dictionaryToggles)

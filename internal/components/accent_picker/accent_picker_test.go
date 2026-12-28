@@ -11,7 +11,7 @@ import (
 
 func waitPickerUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 1000; i++ {
+	for range 1000 {
 		tt.Frame()
 		if cond() {
 			return

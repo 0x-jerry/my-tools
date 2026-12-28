@@ -85,7 +85,6 @@ func ToolCard(p ToolCardProps) ui.Element {
 				style.Align(style.Center),
 			)).Children(func() {
 				for _, tag := range p.Tags {
-					tag := tag
 					ui.Text(tag).Style(style.Of(
 						style.PaddingX(7),
 						style.PaddingY(4),

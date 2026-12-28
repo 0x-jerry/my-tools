@@ -39,7 +39,6 @@ func Page(p PageProps) {
 		}
 		components.ToolGrid(func() {
 			for _, tool := range tools {
-				tool := tool
 				components.ToolCard(components.ToolCardProps{
 					Name:    tool.Name,
 					Summary: tool.Summary,

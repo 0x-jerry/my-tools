@@ -50,10 +50,7 @@ func (p *vocabPage) currentPage() int {
 }
 
 func (p *vocabPage) clampPage() {
-	page := p.sig.page.Peek()
-	if page < 1 {
-		page = 1
-	}
+	page := max(p.sig.page.Peek(), 1)
 	if max := p.totalPagesPeek(); page > max {
 		page = max
 	}
@@ -70,10 +67,7 @@ func (p *vocabPage) slicePage() []controller.Entry {
 	if start >= len(items) {
 		return nil
 	}
-	end := start + size
-	if end > len(items) {
-		end = len(items)
-	}
+	end := min(start+size, len(items))
 	return items[start:end]
 }
 
@@ -98,9 +92,6 @@ func (p *vocabPage) pageSummary() string {
 	}
 	size := p.pageSizeValue()
 	start := (p.currentPage()-1)*size + 1
-	end := start + size - 1
-	if end > total {
-		end = total
-	}
+	end := min(start+size-1, total)
 	return m.VocabPageSummary(start, end, total)
 }

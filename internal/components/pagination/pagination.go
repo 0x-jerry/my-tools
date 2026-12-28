@@ -82,10 +82,7 @@ func Pagination(p PaginationProps) ui.Element {
 				OnClick:  func() { p.OnPage(p.Page.Peek() - 1) },
 			})
 			pages := ui.NewMemoFunc(func() []int {
-				total := p.TotalPages()
-				if total < 1 {
-					total = 1
-				}
+				total := max(p.TotalPages(), 1)
 				out := make([]int, total)
 				for i := range out {
 					out[i] = i + 1
@@ -135,10 +132,7 @@ func Pagination(p PaginationProps) ui.Element {
 				Icon:  icons.ChevronRight,
 				Size:  26,
 				Disabled: func() bool {
-					total := p.TotalPages()
-					if total < 1 {
-						total = 1
-					}
+					total := max(p.TotalPages(), 1)
 					return p.Page.Get() >= total
 				},
 				OnClick: func() { p.OnPage(p.Page.Peek() + 1) },

@@ -27,7 +27,7 @@ func openPage(t *testing.T, ctrl *appsettings.Controller) *ui.Tester {
 
 func waitFor(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 10000; i++ {
+	for range 10000 {
 		tt.Frame()
 		if cond() {
 			return

@@ -181,7 +181,7 @@ func DatePicker(p DatePickerProps) ui.Element {
 		next := first.AddDate(0, 1, 0)
 		days := next.AddDate(0, 0, -1).Day()
 		out := make([]calendarDay, 0, offset+days)
-		for i := 0; i < offset; i++ {
+		for i := range offset {
 			out = append(out, calendarDay{key: fmt.Sprintf("blank-%d", i), blank: true})
 		}
 		for d := 1; d <= days; d++ {
@@ -265,7 +265,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 			style.Height(24),
 		)).Children(func() {
 			for _, w := range weekdays {
-				w := w
 				ui.Text(w).Style(style.Of(
 					style.Height(24),
 					style.LineHeight(24.0/10),

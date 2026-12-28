@@ -17,7 +17,7 @@ func testLocalDate(year int, month time.Month, day int) string {
 
 func waitFor(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 200; i++ {
+	for range 200 {
 		tt.Frame()
 		if cond() {
 			return

@@ -64,7 +64,7 @@ func TestVocabPagePaginationAndPageSize(t *testing.T) {
 	now := time.Now()
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
-		for i := 0; i < 30; i++ {
+		for i := range 30 {
 			seedVocabEntry(t, db, fmt.Sprintf("word%02d", i), now.Add(time.Duration(i)*time.Minute))
 		}
 	}, en)

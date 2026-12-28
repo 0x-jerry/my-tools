@@ -16,7 +16,6 @@ func (s *Shell) sidebar() {
 		},
 	}
 	for _, def := range defs {
-		def := def
 		items = append(items, components.NavItemProps{
 			Label:    def.Name(),
 			Icon:     components.IconByName(def.Icon),

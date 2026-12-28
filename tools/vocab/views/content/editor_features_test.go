@@ -31,7 +31,7 @@ func TestVocabPagePreviousNextWithDirtyGuard(t *testing.T) {
 	})
 	firstID := h.ctrl.State().SelectedID
 	_ = h.tt.Click("上一个词条")
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		h.tt.Frame()
 	}
 	if h.ctrl.State().SelectedID != firstID {
@@ -82,7 +82,7 @@ func TestVocabPageSaveHiddenEntryClearsFiltersAndPage(t *testing.T) {
 	now := time.Now()
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabPageHarnessWithSeed(t, func(db *sql.DB) {
-		for i := 0; i < 12; i++ {
+		for i := range 12 {
 			seedVocabEntry(t, db, fmt.Sprintf("word%02d", i), now.Add(time.Duration(i)*time.Minute))
 		}
 	}, en)

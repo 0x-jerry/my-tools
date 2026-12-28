@@ -147,14 +147,12 @@ func TestRegistryConcurrentLoadRunsOnce(t *testing.T) {
 	const n = 8
 	var wg sync.WaitGroup
 	errs := make(chan error, n)
-	for i := 0; i < n; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range n {
+		wg.Go(func() {
 			if _, err := r.Load(context.Background(), "slow", Env{}); err != nil {
 				errs <- err
 			}
-		}()
+		})
 	}
 	<-entered
 	close(release)

@@ -13,6 +13,9 @@ go tool mygo dev
 go tool mygo generate                      # regenerate root locales/catalog_gen.go
 go tool mygo generate ./tools/vocab  # regenerate a tool's locale accessors
 
+go fix ./...                         # apply Go modernize fixes after changing Go files
+go fix -diff ./...                   # preview modernize fixes without applying them
+
 go build ./...
 go test ./...
 CGO_ENABLED=0 go test ./...

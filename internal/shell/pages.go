@@ -38,7 +38,6 @@ func (s *Shell) home() {
 	defs := s.registry.Enabled()
 	tools := make([]homeview.Tool, 0, len(defs))
 	for _, def := range defs {
-		def := def
 		var tags []string
 		if def.Tags != nil {
 			tags = def.Tags()
@@ -214,7 +213,6 @@ func (s *Shell) toolToggles() []settingsview.ToolToggle {
 	defs := s.registry.List()
 	toggles := make([]settingsview.ToolToggle, 0, len(defs))
 	for _, def := range defs {
-		def := def
 		toggles = append(toggles, settingsview.ToolToggle{
 			ID:      def.ID,
 			Name:    def.Name,

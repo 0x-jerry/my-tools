@@ -74,10 +74,8 @@ func TestDatabaseConcurrentGetReturnsOneHandle(t *testing.T) {
 		mu      sync.Mutex
 		handles = map[*sql.DB]bool{}
 	)
-	for i := 0; i < 16; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range 16 {
+		wg.Go(func() {
 			h, err := db.Get(ctx)
 			if err != nil {
 				t.Errorf("Get: %v", err)
@@ -86,7 +84,7 @@ func TestDatabaseConcurrentGetReturnsOneHandle(t *testing.T) {
 			mu.Lock()
 			handles[h] = true
 			mu.Unlock()
-		}()
+		})
 	}
 	wg.Wait()
 	if len(handles) != 1 {

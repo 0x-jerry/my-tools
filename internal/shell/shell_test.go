@@ -53,7 +53,7 @@ func openShellTester(t *testing.T, defs ...tool.Definition) (*Shell, *ui.Tester)
 
 func waitUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
-	for i := 0; i < 10000; i++ {
+	for range 10000 {
 		tt.Frame()
 		if cond() {
 			return

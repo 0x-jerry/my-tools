@@ -36,7 +36,7 @@ func TestAboutPageActions(t *testing.T) {
 	tt := ui.NewTester(view, 1200, 1200)
 	waitUI := func(t *testing.T, what string, cond func() bool) {
 		t.Helper()
-		for i := 0; i < 10000; i++ {
+		for range 10000 {
 			tt.Frame()
 			if cond() {
 				return
