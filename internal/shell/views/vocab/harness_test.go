@@ -28,9 +28,11 @@ type fakeAdapter struct {
 	queried   []string
 }
 
-func (a *fakeAdapter) ID() string   { return a.id }
-func (a *fakeAdapter) Name() string { return a.name }
-func (a *fakeAdapter) Supports(string) bool {
+func (a *fakeAdapter) ID() string             { return a.id }
+func (a *fakeAdapter) Name() string           { return a.name }
+func (a *fakeAdapter) SourceLanguage() string { return dictionary.LanguageEnglish }
+func (a *fakeAdapter) TargetLanguage() string { return dictionary.LanguageEnglish }
+func (a *fakeAdapter) Supports(string, string) bool {
 	return true
 }
 func (a *fakeAdapter) Lookup(ctx context.Context, term string) (dictionary.Result, error) {

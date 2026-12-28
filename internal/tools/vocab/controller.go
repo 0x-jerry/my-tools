@@ -28,6 +28,9 @@ type Controller struct {
 	baseline      *Entry
 	adapterManual bool
 
+	enabled        map[string]bool
+	targetLanguage string
+
 	seq    uint64
 	timer  *time.Timer
 	cancel context.CancelFunc
@@ -56,7 +59,7 @@ func NewController(ctx context.Context, store *Store, registry *dictionary.Regis
 		options = append(options, AdapterOption{ID: a.ID(), Name: a.Name()})
 	}
 	defaultID := ""
-	if def := registry.DefaultFor(""); def != nil {
+	if def := registry.DefaultFor("", ""); def != nil {
 		defaultID = def.ID()
 	}
 	c := &Controller{
@@ -209,9 +212,91 @@ func (c *Controller) adapterNameLocked(id string) string {
 	return id
 }
 
+func (c *Controller) Configure(enabled []string, targetLanguage string) {
+	c.mu.Lock()
+	if enabled == nil {
+		c.enabled = nil
+	} else {
+		c.enabled = make(map[string]bool, len(enabled))
+		for _, id := range enabled {
+			c.enabled[id] = true
+		}
+	}
+	c.targetLanguage = targetLanguage
+	c.state.Adapters = c.adapterOptionsLocked()
+	if c.state.PreviewStatus == PreviewQuerying && !c.adapterEnabledLocked(c.state.PreviewAdapterID) {
+		c.cancelPendingLocked()
+		c.state.Preview = dictionary.Result{}
+		c.state.PreviewStatus = PreviewIdle
+		c.state.PreviewError = ""
+	}
+	term := strings.TrimSpace(c.state.Term)
+	prevAdapter := c.state.AdapterID
+	if c.baseline == nil && !c.adapterManual {
+		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
+		if term != "" && c.state.AdapterID != prevAdapter {
+			c.startForCurrentLocked(0)
+		}
+	} else if !c.adapterEnabledLocked(c.state.AdapterID) {
+		c.state.AdapterID = c.defaultAdapterIDForLocked(term)
+		if c.baseline == nil && term != "" {
+			c.startForCurrentLocked(0)
+		}
+	}
+	c.refreshDerivedLocked()
+	c.mu.Unlock()
+	c.fire()
+}
+
+func (c *Controller) adapterEnabledLocked(id string) bool {
+	return c.enabled == nil || c.enabled[id]
+}
+
+func (c *Controller) adapterOptionsLocked() []AdapterOption {
+	adapters := c.registry.All()
+	options := make([]AdapterOption, 0, len(adapters))
+	for _, a := range adapters {
+		if c.adapterEnabledLocked(a.ID()) {
+			options = append(options, AdapterOption{ID: a.ID(), Name: a.Name()})
+		}
+	}
+	return options
+}
+
 func (c *Controller) defaultAdapterID() string {
-	if def := c.registry.DefaultFor(""); def != nil {
-		return def.ID()
+	return c.defaultAdapterIDForLocked("")
+}
+
+func (c *Controller) preferredTargetLanguageLocked() string {
+	if c.targetLanguage == "system" {
+		return ""
+	}
+	return c.targetLanguage
+}
+
+func (c *Controller) defaultAdapterIDForLocked(term string) string {
+	fromLang := dictionary.DetectLanguage(term)
+	targetLang := c.preferredTargetLanguageLocked()
+	adapters := c.registry.All()
+	for _, a := range adapters {
+		if c.adapterEnabledLocked(a.ID()) && a.Supports(fromLang, targetLang) {
+			return a.ID()
+		}
+	}
+	for _, a := range adapters {
+		if c.adapterEnabledLocked(a.ID()) && fromLang != "" && a.Supports(fromLang, a.TargetLanguage()) {
+			return a.ID()
+		}
+	}
+	for _, a := range adapters {
+		if c.adapterEnabledLocked(a.ID()) && (targetLang == "" || a.TargetLanguage() == targetLang) {
+			return a.ID()
+		}
+	}
+	for _, a := range adapters {
+		if c.adapterEnabledLocked(a.ID()) {
+			return a.ID()
+		}
 	}
 	return ""
 }
@@ -303,8 +388,8 @@ func (c *Controller) BeginDraft(raw string) {
 	c.state.PreviewError = ""
 	c.state.Message = ""
 	if term := strings.TrimSpace(raw); term != "" {
-		if def := c.registry.DefaultFor(term); def != nil {
-			c.state.AdapterID = def.ID()
+		if id := c.defaultAdapterIDForLocked(term); id != "" {
+			c.state.AdapterID = id
 		}
 	}
 	c.startForCurrentLocked(c.debounce)

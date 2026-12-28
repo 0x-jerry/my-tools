@@ -259,3 +259,32 @@ func TestControllerUpdatePreferencesPreserveAndPublish(t *testing.T) {
 		t.Fatalf("failed state theme=%q frequency=%q message=%q", bad.Theme(), bad.UpdateFrequency(), bad.Message())
 	}
 }
+
+func TestVocabSettingsDefaultsPersistenceAndValidation(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	ctrl := NewController(store, DefaultPreferences())
+	if ctrl.VocabTargetLanguage() != VocabTargetLanguageSystem {
+		t.Fatalf("default target language = %q", ctrl.VocabTargetLanguage())
+	}
+	if ids := ctrl.VocabDictionaries(); len(ids) != 2 || ids[0] != VocabDictionaryFreeDictionary || ids[1] != VocabDictionaryHwxnet {
+		t.Fatalf("default dictionaries = %v", ids)
+	}
+	if err := ctrl.SetVocabTargetLanguage(VocabTargetLanguageChinese); err != nil {
+		t.Fatal(err)
+	}
+	if err := ctrl.SetVocabDictionaries([]string{VocabDictionaryHwxnet}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := store.Load()
+	if err != nil || got.VocabTargetLanguage != VocabTargetLanguageChinese ||
+		len(got.VocabDictionaries) != 1 || got.VocabDictionaries[0] != VocabDictionaryHwxnet {
+		t.Fatalf("saved = %+v, %v", got, err)
+	}
+	if err := ctrl.SetVocabTargetLanguage(VocabTargetLanguage("fr")); !errors.Is(err, ErrInvalidVocabTargetLanguage) {
+		t.Fatalf("invalid target language err = %v", err)
+	}
+	if err := ctrl.SetVocabDictionaries([]string{"missing"}); !errors.Is(err, ErrInvalidVocabDictionaries) {
+		t.Fatalf("invalid dictionaries err = %v", err)
+	}
+}

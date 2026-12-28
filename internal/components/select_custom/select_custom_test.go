@@ -62,3 +62,35 @@ func TestCustomSelectChooseAndOpenUpward(t *testing.T) {
 		t.Fatalf("trigger did not update: %v", tt.Texts())
 	}
 }
+
+func TestCustomSelectEmptyPlaceholderAndHint(t *testing.T) {
+	value := ui.NewSignal("")
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(80, 20, 20, 20))).Children(func() {
+				CustomSelect(CustomSelectProps{
+					Value:       value,
+					Label:       "选择来源",
+					Placeholder: "未启用词典",
+					EmptyText:   "请先在设置中启用词典",
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 300)
+	if !tt.HasText("未启用词典") {
+		t.Fatalf("placeholder missing: %v", tt.Texts())
+	}
+	if tt.HasText("请先在设置中启用词典") {
+		t.Fatalf("empty hint visible before open: %v", tt.Texts())
+	}
+	if err := tt.Click("选择来源"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && !tt.HasText("请先在设置中启用词典"); i++ {
+		tt.Frame()
+	}
+	if !tt.HasText("请先在设置中启用词典") {
+		t.Fatalf("empty hint missing: %v", tt.Texts())
+	}
+}

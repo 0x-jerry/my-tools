@@ -74,14 +74,14 @@ internal/shell/views/<tool>/     per-tool views and page tests built only from c
 
 ## Dictionary adapters
 
-`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `Supports(term)`, `Lookup(ctx, term)`, `SourceURL(term)`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
+`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
 
 - `freedict-en`: `dictionaryapi.dev` English words.
 - `wiktionary-zh`: display name `在线新华字典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
 
 The preview source badge has a trailing external-link button that opens the adapter's `SourceURL` for the previewed term in the default browser.
 
-`DefaultFor(term)` returns the first adapter whose `Supports` is true, otherwise the first registered adapter. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `normalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
+`DefaultFor(fromLang, toLang)` prefers an adapter whose `Supports` matches the pair, then one with the same source language, otherwise the first registered adapter. The vocabulary controller only queries adapters from the enabled dictionaries setting and prefers the configured target language when auto-selecting an adapter; the target language defaults to `system`. Adapters return `ErrNotFound` only for normal "not found" responses; clean/trim/deduplicate/limit results in `normalizeResult` (max 50 definitions, 50 examples). HTTP helper sets MyTools UA, Accept-Language, 10s timeout, 2 MiB response cap, and maps 404 to `ErrNotFound`.
 
 Audio: HTTP/HTTPS URLs are downloaded (5 MiB cap), decoded with `mygo/audio/mp3`, and played via `mygo/audio`. `speech://<lang>/<text>` is spoken through Windows SAPI via PowerShell `System.Speech.Synthesis.SpeechSynthesizer`. `FallbackSpeechURL(term)` picks `zh-CN` for Han and `en-US` otherwise; `normalizeResult` fills it when no remote audio exists. The vocab page always shows a pronounce button, tries primary audio, then falls back to system speech if missing or playback fails; only shows an error if both fail.
 

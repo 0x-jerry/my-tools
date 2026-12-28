@@ -92,6 +92,7 @@ type PageHeaderProps struct {
 	Subtitle string
 	Meta     func() string
 	MetaIcon *ui.SVG
+	Actions  func()
 }
 
 // PageHeader renders the page heading row.
@@ -136,6 +137,12 @@ func PageHeader(p PageHeaderProps) ui.Element {
 					style.NoWrap(true),
 				))
 			})
+		}
+		if p.Actions != nil {
+			ui.Row().Style(style.Of(
+				style.Align(style.Center),
+				style.NoShrink(true),
+			)).Children(p.Actions)
 		}
 	})
 	return el

@@ -26,11 +26,13 @@ func NewFreeDictionary(client *http.Client) *FreeDictionary {
 	return &FreeDictionary{client: client, baseURL: "https://api.dictionaryapi.dev"}
 }
 
-func (a *FreeDictionary) ID() string   { return "freedict-en" }
-func (a *FreeDictionary) Name() string { return locales.DictFreeDictionary() }
+func (a *FreeDictionary) ID() string             { return "freedict-en" }
+func (a *FreeDictionary) Name() string           { return locales.DictFreeDictionary() }
+func (a *FreeDictionary) SourceLanguage() string { return LanguageEnglish }
+func (a *FreeDictionary) TargetLanguage() string { return LanguageEnglish }
 
-func (a *FreeDictionary) Supports(term string) bool {
-	return hasLatin(term) && !hasHan(term)
+func (a *FreeDictionary) Supports(fromLang, toLang string) bool {
+	return fromLang == LanguageEnglish && toLang == LanguageEnglish
 }
 
 func (a *FreeDictionary) entryURL(term string) string {

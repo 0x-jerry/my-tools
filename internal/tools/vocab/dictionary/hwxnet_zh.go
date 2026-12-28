@@ -28,11 +28,13 @@ func NewHwxnetZH(client *http.Client) *HwxnetZH {
 }
 
 // ID stays wiktionary-zh so previously saved entries keep resolving their source.
-func (a *HwxnetZH) ID() string   { return "wiktionary-zh" }
-func (a *HwxnetZH) Name() string { return locales.DictHwxnet() }
+func (a *HwxnetZH) ID() string             { return "wiktionary-zh" }
+func (a *HwxnetZH) Name() string           { return locales.DictHwxnet() }
+func (a *HwxnetZH) SourceLanguage() string { return LanguageChinese }
+func (a *HwxnetZH) TargetLanguage() string { return LanguageChinese }
 
-func (a *HwxnetZH) Supports(term string) bool {
-	return hasHan(term)
+func (a *HwxnetZH) Supports(fromLang, toLang string) bool {
+	return fromLang == LanguageChinese && toLang == LanguageChinese
 }
 
 func (a *HwxnetZH) searchURL(term string) string {

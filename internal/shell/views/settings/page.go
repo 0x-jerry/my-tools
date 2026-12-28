@@ -21,7 +21,10 @@ func Page(ctrl *appsettings.Controller) func() {
 		fontSize := ui.NewSignal(strconv.Itoa(ctrl.FontSize()))
 		language := ui.NewSignal(string(ctrl.Language()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
+		vocabLanguage := ui.NewSignal(string(ctrl.VocabTargetLanguage()))
+		dictionaryToggles := newDictionaryToggles(ctrl.VocabDictionaries())
 		message := ui.NewSignal(ctrl.Message())
+		section := ui.NewSignal("system")
 		unwatch := ctrl.Watch(func() {
 			prefs := ctrl.Preferences()
 			if value := string(prefs.Theme); value != theme.Peek() {
@@ -49,6 +52,14 @@ func Page(ctrl *appsettings.Controller) func() {
 				language.Set(value)
 			}
 			components.SelectLanguage(string(prefs.Language))
+			if value := string(prefs.VocabTargetLanguage); value != vocabLanguage.Peek() {
+				vocabLanguage.Set(value)
+			}
+			for _, toggle := range dictionaryToggles {
+				if on := containsString(prefs.VocabDictionaries, toggle.id); on != toggle.checked.Peek() {
+					toggle.checked.Set(on)
+				}
+			}
 			if value := ctrl.Message(); value != message.Peek() {
 				message.Set(value)
 			}
@@ -119,62 +130,102 @@ func Page(ctrl *appsettings.Controller) func() {
 				language.Set(string(ctrl.Language()))
 			}
 		})
+		ui.Watch(vocabLanguage.Get, func(value, _ string) {
+			if string(ctrl.VocabTargetLanguage()) == value {
+				return
+			}
+			if err := ctrl.SetVocabTargetLanguage(appsettings.VocabTargetLanguage(value)); err != nil {
+				vocabLanguage.Set(string(ctrl.VocabTargetLanguage()))
+			}
+		})
+		for _, toggle := range dictionaryToggles {
+			toggle := toggle
+			ui.Watch(toggle.checked.Get, func(value, _ bool) {
+				ids := enabledDictionaryIDs(dictionaryToggles)
+				if sameStrings(ids, ctrl.VocabDictionaries()) {
+					return
+				}
+				if err := ctrl.SetVocabDictionaries(ids); err != nil {
+					toggle.checked.Set(!value)
+				}
+			})
+		}
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := components.Messages()
 			components.PageScroll(func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.SettingsTitle(),
 					Subtitle: m.SettingsSubtitle(),
+					Actions: func() {
+						components.Segmented(components.SegmentedProps{
+							Value: section,
+							Label: m.SettingsSectionLabel(),
+							Options: []components.SegmentedOption{
+								{Value: "system", Label: m.SettingsSectionSystem()},
+								{Value: "vocab", Label: m.SettingsSectionVocab()},
+							},
+						})
+					},
 				})
 				components.Column(components.Layout{
 					FillWidth: true,
 					Gap:       components.SpaceMedium,
 				}, func() {
-					components.Card(func() {
-						languageRow(language)
-					})
-					components.Card(func() {
-						components.Column(components.Layout{
-							FillWidth: true,
-							Gap:       components.SpaceMedium,
-						}, func() {
-							appearanceRow(theme)
-							themePickerRow(lightTheme, darkTheme)
-							accentRow(accent)
+					ui.Show(func() bool { return section.Get() == "system" }, func() {
+						components.Card(func() {
+							languageRow(language)
 						})
-					})
-					components.Card(func() {
-						fontRow(font)
-					})
-					components.Card(func() {
-						fontSizeRow(fontSize)
-					})
-					components.Card(func() {
-						components.Row(components.Layout{
-							FillWidth: true,
-							Gap:       components.SpaceLarge,
-						}, func() {
+						components.Card(func() {
 							components.Column(components.Layout{
-								Grow: true,
-								Gap:  components.SpaceSmall,
+								FillWidth: true,
+								Gap:       components.SpaceMedium,
 							}, func() {
-								components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
-								components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+								appearanceRow(theme)
+								themePickerRow(lightTheme, darkTheme)
+								accentRow(accent)
 							})
-							components.Column(components.Layout{
-								Gap: components.SpaceSmall,
+						})
+						components.Card(func() {
+							fontRow(font)
+						})
+						components.Card(func() {
+							fontSizeRow(fontSize)
+						})
+						components.Card(func() {
+							components.Row(components.Layout{
+								FillWidth: true,
+								Gap:       components.SpaceLarge,
 							}, func() {
-								components.CustomSelect(components.CustomSelectProps{
-									Value:    frequency,
-									Label:    m.UpdatesFrequencySelectLabel(),
-									MinWidth: 180,
-									Options: []components.SelectOption{
-										{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
-										{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
-										{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
-									},
+								components.Column(components.Layout{
+									Grow: true,
+									Gap:  components.SpaceSmall,
+								}, func() {
+									components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
+									components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+								})
+								components.Column(components.Layout{
+									Gap: components.SpaceSmall,
+								}, func() {
+									components.CustomSelect(components.CustomSelectProps{
+										Value:    frequency,
+										Label:    m.UpdatesFrequencySelectLabel(),
+										MinWidth: 180,
+										Options: []components.SelectOption{
+											{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
+											{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
+											{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
+										},
+									})
 								})
 							})
+						})
+					})
+					ui.Show(func() bool { return section.Get() == "vocab" }, func() {
+						components.Card(func() {
+							targetLanguageRow(vocabLanguage)
+						})
+						components.Card(func() {
+							dictionariesRow(dictionaryToggles)
 						})
 					})
 					ui.Show(func() bool { return message.Get() != "" }, func() {

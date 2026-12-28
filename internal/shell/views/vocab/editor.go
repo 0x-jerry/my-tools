@@ -80,9 +80,13 @@ func (p *vocabPage) editorCard(width func() float32) {
 								FillWidth: true,
 							}, func() {
 								components.CustomSelect(components.CustomSelectProps{
-									Value:   p.sig.adapter,
-									Options: p.adapterOpts,
-									Label:   m.VocabChooseSource(),
+									Value: p.sig.adapter,
+									OptionsFunc: func() []components.SelectOption {
+										return p.adapterOptions(p.sig.snap.Get().Adapters, components.Messages())
+									},
+									Label:       m.VocabChooseSource(),
+									Placeholder: m.VocabDictionaryPlaceholder(),
+									EmptyText:   m.VocabDictionaryEmptyHint(),
 								})
 							})
 							components.Button(components.ButtonProps{

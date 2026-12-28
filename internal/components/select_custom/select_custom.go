@@ -15,15 +15,18 @@ type SelectOption struct {
 
 // CustomSelectProps describes a styled select bound to a string signal.
 type CustomSelectProps struct {
-	Value    *ui.Signal[string]
-	Options  []SelectOption
-	Label    string
-	Top      bool
-	Compact  bool
-	MinWidth float32
+	Value       *ui.Signal[string]
+	Options     []SelectOption
+	OptionsFunc func() []SelectOption
+	Label       string
+	Placeholder string
+	EmptyText   string
+	Top         bool
+	Compact     bool
+	MinWidth    float32
 }
 
-func selectedOptionLabel(options []SelectOption, value string) string {
+func selectedOptionLabel(options []SelectOption, value, placeholder string) string {
 	for _, o := range options {
 		if o.Value == value {
 			return o.Label
@@ -32,7 +35,7 @@ func selectedOptionLabel(options []SelectOption, value string) string {
 	if len(options) > 0 {
 		return options[0].Label
 	}
-	return ""
+	return placeholder
 }
 
 // CustomSelect renders a headless MyGo select with the app's look.
@@ -46,6 +49,12 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		height = 26
 		paddingX = 7
 		fontSize = 11
+	}
+	options := func() []SelectOption {
+		if p.OptionsFunc != nil {
+			return p.OptionsFunc()
+		}
+		return p.Options
 	}
 	attrs := []style.Attr{
 		style.Width(style.Fill),
@@ -69,11 +78,12 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 	}
 	trigger := sel.Trigger.Label(p.Label).Style(style.Of(attrs...))
 	trigger.Children(func() {
-		ui.Text(func() string { return selectedOptionLabel(p.Options, p.Value.Get()) }).Style(style.Of(
+		ui.Text(func() string { return selectedOptionLabel(options(), p.Value.Get(), p.Placeholder) }).Style(style.Of(
 			style.Grow(1),
 			style.MinWidth(0),
 			style.NoWrap(true),
 			style.TextColor(style.Palette.Text),
+			style.When(func() bool { return len(options()) == 0 }, style.TextColor(style.Palette.TextMuted)),
 		))
 		ui.Icon(icons.ChevronDown).Style(style.Of(
 			style.Width(14),
@@ -101,8 +111,15 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 				style.BoxShadow{Y: 4, Blur: 12, Color: style.RGBA(15, 23, 42, 0.16)},
 			),
 		))
-		for _, opt := range p.Options {
-			opt := opt
+		ui.Show(func() bool { return len(options()) == 0 && p.EmptyText != "" }, func() {
+			ui.Text(p.EmptyText).Style(style.Of(
+				style.PaddingX(8),
+				style.PaddingY(6),
+				style.FontSize(theme.TextSize(12)),
+				style.TextColor(style.Palette.TextMuted),
+			))
+		})
+		ui.For(options, func(opt SelectOption) string { return opt.Value }, func(opt SelectOption) {
 			item := sel.Item(opt.Value)
 			item.Label(opt.Label)
 			item.Style(style.Of(
@@ -141,7 +158,7 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 					))
 				})
 			})
-		}
+		})
 	}, ui.Placement{Side: side, Align: style.Start, Offset: 5, MatchWidth: true})
 	return sel.Trigger
 }

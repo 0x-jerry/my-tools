@@ -44,8 +44,8 @@ func TestHwxnetLookup(t *testing.T) {
 	if len(res.Examples) != 0 {
 		t.Fatalf("examples = %#v", res.Examples)
 	}
-	if a.ID() != "wiktionary-zh" || a.Name() != "在线新华字典" || !a.Supports("酆") || a.Supports("record") {
-		t.Fatalf("metadata/supports mismatch: %q %q", a.ID(), a.Name())
+	if a.ID() != "wiktionary-zh" || a.Name() != "在线新华字典" || a.SourceLanguage() != LanguageChinese || a.TargetLanguage() != LanguageChinese || !a.Supports(LanguageChinese, LanguageChinese) || a.Supports(LanguageEnglish, LanguageEnglish) {
+		t.Fatalf("metadata/supports mismatch: %q %q %q->%q", a.ID(), a.Name(), a.SourceLanguage(), a.TargetLanguage())
 	}
 }
 

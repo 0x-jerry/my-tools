@@ -87,6 +87,18 @@ func (c *Controller) Message() string {
 	return c.message
 }
 
+func (c *Controller) VocabTargetLanguage() VocabTargetLanguage {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.prefs.VocabTargetLanguage
+}
+
+func (c *Controller) VocabDictionaries() []string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]string(nil), c.prefs.VocabDictionaries...)
+}
+
 // Watch registers a change callback and returns a function that removes
 // only this callback. Callbacks run on the goroutine that calls a setter.
 func (c *Controller) Watch(fn func()) func() {
@@ -194,6 +206,29 @@ func (c *Controller) SetLanguage(language Language) error {
 	c.mu.Lock()
 	next := c.prefs
 	next.Language = language
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetVocabTargetLanguage(language VocabTargetLanguage) error {
+	if !language.valid() {
+		c.fail(locales.SettingsErrorInvalidVocabTargetLanguage())
+		return ErrInvalidVocabTargetLanguage
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.VocabTargetLanguage = language
+	return c.saveLocked(next)
+}
+
+func (c *Controller) SetVocabDictionaries(ids []string) error {
+	normalized, ok := normalizeVocabDictionaries(ids)
+	if !ok {
+		c.fail(locales.SettingsErrorInvalidVocabDictionaries())
+		return ErrInvalidVocabDictionaries
+	}
+	c.mu.Lock()
+	next := c.prefs
+	next.VocabDictionaries = normalized
 	return c.saveLocked(next)
 }
 

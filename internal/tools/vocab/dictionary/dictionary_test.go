@@ -72,11 +72,14 @@ func TestFreeDictionaryLookup(t *testing.T) {
 	if len(res.Examples) != 2 || res.Examples[0] != "keep a record" || res.Examples[1] != "record the meeting" {
 		t.Fatalf("examples = %#v", res.Examples)
 	}
-	if a.ID() != "freedict-en" || a.Name() == "" {
-		t.Fatalf("metadata: %q %q", a.ID(), a.Name())
+	if a.ID() != "freedict-en" || a.Name() == "" || a.SourceLanguage() != LanguageEnglish || a.TargetLanguage() != LanguageEnglish {
+		t.Fatalf("metadata: %q %q %q->%q", a.ID(), a.Name(), a.SourceLanguage(), a.TargetLanguage())
 	}
-	if !a.Supports("record") || a.Supports("龘") || a.Supports("a龘") {
+	if !a.Supports(LanguageEnglish, LanguageEnglish) || a.Supports(LanguageChinese, LanguageChinese) {
 		t.Fatal("Supports mismatch")
+	}
+	if DetectLanguage("record") != LanguageEnglish || DetectLanguage("龘") != LanguageChinese || DetectLanguage("a龘") != LanguageChinese || DetectLanguage("123") != "" {
+		t.Fatal("DetectLanguage mismatch")
 	}
 }
 
@@ -214,18 +217,31 @@ func TestNormalizeResult(t *testing.T) {
 }
 
 type stubAdapter struct {
-	id, name string
-	support  func(string) bool
-	lookup   func(context.Context, string) (Result, error)
+	id, name       string
+	source, target string
+	support        func(fromLang, toLang string) bool
+	lookup         func(context.Context, string) (Result, error)
 }
 
 func (s *stubAdapter) ID() string   { return s.id }
 func (s *stubAdapter) Name() string { return s.name }
-func (s *stubAdapter) Supports(term string) bool {
+func (s *stubAdapter) SourceLanguage() string {
+	if s.source == "" {
+		return LanguageEnglish
+	}
+	return s.source
+}
+func (s *stubAdapter) TargetLanguage() string {
+	if s.target == "" {
+		return s.source
+	}
+	return s.target
+}
+func (s *stubAdapter) Supports(fromLang, toLang string) bool {
 	if s.support == nil {
 		return false
 	}
-	return s.support(term)
+	return s.support(fromLang, toLang)
 }
 func (s *stubAdapter) Lookup(ctx context.Context, term string) (Result, error) {
 	if s.lookup != nil {
@@ -241,22 +257,26 @@ func (s *stubAdapter) SourceURL(term string) string {
 }
 
 func TestRegistry(t *testing.T) {
-	en := &stubAdapter{id: "en", name: "English", support: func(s string) bool { return hasLatin(s) && !hasHan(s) }}
-	zh := &stubAdapter{id: "zh", name: "Chinese", support: func(s string) bool { return hasHan(s) }}
+	en := &stubAdapter{id: "en", name: "English", source: LanguageEnglish, target: LanguageEnglish, support: func(from, to string) bool {
+		return from == LanguageEnglish && to == LanguageEnglish
+	}}
+	zh := &stubAdapter{id: "zh", name: "Chinese", source: LanguageChinese, target: LanguageChinese, support: func(from, to string) bool {
+		return from == LanguageChinese && to == LanguageChinese
+	}}
 	r, err := NewRegistry(en, zh)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := r.DefaultFor("apple"); got != en {
-		t.Fatalf("DefaultFor apple = %v", got)
+	if got := r.DefaultFor(LanguageEnglish, LanguageEnglish); got != en {
+		t.Fatalf("DefaultFor en->en = %v", got)
 	}
-	if got := r.DefaultFor("龘"); got != zh {
-		t.Fatalf("DefaultFor 龘 = %v", got)
+	if got := r.DefaultFor(LanguageChinese, LanguageChinese); got != zh {
+		t.Fatalf("DefaultFor zh->zh = %v", got)
 	}
-	if got := r.DefaultFor("a龘"); got != zh {
-		t.Fatalf("DefaultFor mixed = %v", got)
+	if got := r.DefaultFor(LanguageEnglish, LanguageChinese); got != en {
+		t.Fatalf("DefaultFor fallback source = %v", got)
 	}
-	if got := r.DefaultFor("123"); got != en {
+	if got := r.DefaultFor("", ""); got != en {
 		t.Fatalf("fallback = %v", got)
 	}
 	if got, ok := r.Lookup("zh"); !ok || got != zh {
@@ -274,7 +294,7 @@ func TestRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if empty.DefaultFor("x") != nil || len(empty.All()) != 0 {
+	if empty.DefaultFor("", "") != nil || len(empty.All()) != 0 {
 		t.Fatal("empty registry mismatch")
 	}
 	if _, err := NewRegistry(nil); err == nil {

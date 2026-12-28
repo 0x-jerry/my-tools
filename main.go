@@ -84,8 +84,9 @@ func main() {
 	var database *data.Database
 	mygo.App.WhenReady(func() {
 		env := tool.Env{
-			Ctx:   context.Background(),
-			Audio: audio.NewPlayer(),
+			Ctx:      context.Background(),
+			Audio:    audio.NewPlayer(),
+			Settings: settingsCtrl,
 		}
 		if userDataErr != nil {
 			env.DB = func(context.Context) (*sql.DB, error) {

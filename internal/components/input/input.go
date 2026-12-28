@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/components/icons"
 	"my-tools/internal/components/language"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
@@ -117,6 +118,90 @@ func Select(p SelectProps) ui.Element {
 		el = el.Disabled(p.Disabled)
 	}
 	return el.Style(selectStyle(t))
+}
+
+// CheckboxProps describes a labelled check box bound to a bool signal.
+type CheckboxProps struct {
+	Checked *ui.Signal[bool]
+	Label   string
+}
+
+// Checkbox renders a themed check box.
+func Checkbox(p CheckboxProps) ui.Element {
+	t := theme.T()
+	return ui.Checkbox(p.Checked, p.Label).Style(style.Of(
+		style.FontSize(theme.TextSize(12.5)),
+		style.TextColor(style.Palette.Text),
+		style.Gap(8),
+		style.Cursor(style.CursorPointer),
+		style.Radius(t.Radius-1),
+	))
+}
+
+// CheckCardProps describes a bordered checkbox card with a detail label.
+type CheckCardProps struct {
+	Checked        *ui.Signal[bool]
+	Label          string
+	DetailChildren func()
+}
+
+// CheckCard renders a selectable bordered card.
+func CheckCard(p CheckCardProps) ui.Element {
+	t := theme.T()
+	card := ui.CheckboxBase(p.Checked).Label(p.Label).Style(style.Of(
+		style.MinWidth(240),
+		style.Grow(1),
+		style.Direction(style.Horizontal),
+		style.Padding(10, 12, 10, 12),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.Background(theme.SurfaceSubtle()),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
+		style.Focused(style.BorderColor(style.Palette.Accent)),
+	))
+	card.Children(func() {
+		ui.Box().Style(style.Of(
+			style.Width(16),
+			style.Height(16),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			style.BorderWidth(1),
+			style.BorderColor(func() style.Color {
+				if p.Checked.Get() {
+					return style.Palette.Accent
+				}
+				return style.Palette.BorderStrong
+			}),
+			style.Background(func() style.Color {
+				if p.Checked.Get() {
+					return style.Palette.Accent
+				}
+				return style.Palette.Surface
+			}),
+			style.Radius(3),
+		)).Children(func() {
+			ui.Show(func() bool { return p.Checked.Get() }, func() {
+				ui.Icon(icons.Check).Style(style.Of(
+					style.Width(11),
+					style.Height(11),
+					style.TextColor(style.Palette.AccentText),
+				))
+			})
+		})
+		ui.Text(p.Label).Style(style.Of(
+			style.Grow(1),
+			style.FontSize(theme.TextSize(12.5)),
+			style.TextColor(style.Palette.Text),
+		))
+		if p.DetailChildren != nil {
+			p.DetailChildren()
+		}
+	})
+	return card
 }
 
 // SegmentedOption is one choice of a Segmented control.

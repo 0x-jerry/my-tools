@@ -1138,6 +1138,150 @@ func (msgs Messages) SettingsErrorInvalidLanguage() string {
 	return Catalog.Format(msgs.locale, "settingsErrorInvalidLanguage", nil)
 }
 
+// SettingsSectionLabel says "设置分组"
+// in the language the app shows.
+func SettingsSectionLabel() string {
+	return Catalog.Say("settingsSectionLabel", nil)
+}
+
+// SettingsSectionLabel says "设置分组"
+// in the language of msgs.
+func (msgs Messages) SettingsSectionLabel() string {
+	return Catalog.Format(msgs.locale, "settingsSectionLabel", nil)
+}
+
+// SettingsSectionSystem says "系统"
+// in the language the app shows.
+func SettingsSectionSystem() string {
+	return Catalog.Say("settingsSectionSystem", nil)
+}
+
+// SettingsSectionSystem says "系统"
+// in the language of msgs.
+func (msgs Messages) SettingsSectionSystem() string {
+	return Catalog.Format(msgs.locale, "settingsSectionSystem", nil)
+}
+
+// SettingsSectionVocab says "生词本"
+// in the language the app shows.
+func SettingsSectionVocab() string {
+	return Catalog.Say("settingsSectionVocab", nil)
+}
+
+// SettingsSectionVocab says "生词本"
+// in the language of msgs.
+func (msgs Messages) SettingsSectionVocab() string {
+	return Catalog.Format(msgs.locale, "settingsSectionVocab", nil)
+}
+
+// VocabSettingsTargetLanguageHeading says "目标语言"
+// in the language the app shows.
+func VocabSettingsTargetLanguageHeading() string {
+	return Catalog.Say("vocabSettingsTargetLanguageHeading", nil)
+}
+
+// VocabSettingsTargetLanguageHeading says "目标语言"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsTargetLanguageHeading() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsTargetLanguageHeading", nil)
+}
+
+// VocabSettingsTargetLanguageDescription says "生词本查询和播放读音时优先使用的语言。"
+// in the language the app shows.
+func VocabSettingsTargetLanguageDescription() string {
+	return Catalog.Say("vocabSettingsTargetLanguageDescription", nil)
+}
+
+// VocabSettingsTargetLanguageDescription says "生词本查询和播放读音时优先使用的语言。"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsTargetLanguageDescription() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsTargetLanguageDescription", nil)
+}
+
+// VocabSettingsTargetLanguageSelectLabel says "目标语言选择"
+// in the language the app shows.
+func VocabSettingsTargetLanguageSelectLabel() string {
+	return Catalog.Say("vocabSettingsTargetLanguageSelectLabel", nil)
+}
+
+// VocabSettingsTargetLanguageSelectLabel says "目标语言选择"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsTargetLanguageSelectLabel() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsTargetLanguageSelectLabel", nil)
+}
+
+// VocabTargetLanguageEnglish says "英语"
+// in the language the app shows.
+func VocabTargetLanguageEnglish() string {
+	return Catalog.Say("vocabTargetLanguageEnglish", nil)
+}
+
+// VocabTargetLanguageEnglish says "英语"
+// in the language of msgs.
+func (msgs Messages) VocabTargetLanguageEnglish() string {
+	return Catalog.Format(msgs.locale, "vocabTargetLanguageEnglish", nil)
+}
+
+// VocabTargetLanguageChinese says "中文"
+// in the language the app shows.
+func VocabTargetLanguageChinese() string {
+	return Catalog.Say("vocabTargetLanguageChinese", nil)
+}
+
+// VocabTargetLanguageChinese says "中文"
+// in the language of msgs.
+func (msgs Messages) VocabTargetLanguageChinese() string {
+	return Catalog.Format(msgs.locale, "vocabTargetLanguageChinese", nil)
+}
+
+// VocabSettingsDictionariesHeading says "启用词典"
+// in the language the app shows.
+func VocabSettingsDictionariesHeading() string {
+	return Catalog.Say("vocabSettingsDictionariesHeading", nil)
+}
+
+// VocabSettingsDictionariesHeading says "启用词典"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsDictionariesHeading() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsDictionariesHeading", nil)
+}
+
+// VocabSettingsDictionariesDescription says "选择生词本中可用的词典来源。"
+// in the language the app shows.
+func VocabSettingsDictionariesDescription() string {
+	return Catalog.Say("vocabSettingsDictionariesDescription", nil)
+}
+
+// VocabSettingsDictionariesDescription says "选择生词本中可用的词典来源。"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsDictionariesDescription() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsDictionariesDescription", nil)
+}
+
+// SettingsErrorInvalidVocabTargetLanguage says "无效的目标语言选项"
+// in the language the app shows.
+func SettingsErrorInvalidVocabTargetLanguage() string {
+	return Catalog.Say("settingsErrorInvalidVocabTargetLanguage", nil)
+}
+
+// SettingsErrorInvalidVocabTargetLanguage says "无效的目标语言选项"
+// in the language of msgs.
+func (msgs Messages) SettingsErrorInvalidVocabTargetLanguage() string {
+	return Catalog.Format(msgs.locale, "settingsErrorInvalidVocabTargetLanguage", nil)
+}
+
+// SettingsErrorInvalidVocabDictionaries says "无效的词典选项"
+// in the language the app shows.
+func SettingsErrorInvalidVocabDictionaries() string {
+	return Catalog.Say("settingsErrorInvalidVocabDictionaries", nil)
+}
+
+// SettingsErrorInvalidVocabDictionaries says "无效的词典选项"
+// in the language of msgs.
+func (msgs Messages) SettingsErrorInvalidVocabDictionaries() string {
+	return Catalog.Format(msgs.locale, "settingsErrorInvalidVocabDictionaries", nil)
+}
+
 // SettingsErrorSaveFailed says "保存设置失败：{error}"
 // in the language the app shows.
 func SettingsErrorSaveFailed(error string) string {
@@ -1870,6 +2014,30 @@ func (msgs Messages) VocabDictionarySource() string {
 	return Catalog.Format(msgs.locale, "vocabDictionarySource", nil)
 }
 
+// VocabDictionaryPlaceholder says "未启用词典"
+// in the language the app shows.
+func VocabDictionaryPlaceholder() string {
+	return Catalog.Say("vocabDictionaryPlaceholder", nil)
+}
+
+// VocabDictionaryPlaceholder says "未启用词典"
+// in the language of msgs.
+func (msgs Messages) VocabDictionaryPlaceholder() string {
+	return Catalog.Format(msgs.locale, "vocabDictionaryPlaceholder", nil)
+}
+
+// VocabDictionaryEmptyHint says "请先在设置中启用词典"
+// in the language the app shows.
+func VocabDictionaryEmptyHint() string {
+	return Catalog.Say("vocabDictionaryEmptyHint", nil)
+}
+
+// VocabDictionaryEmptyHint says "请先在设置中启用词典"
+// in the language of msgs.
+func (msgs Messages) VocabDictionaryEmptyHint() string {
+	return Catalog.Format(msgs.locale, "vocabDictionaryEmptyHint", nil)
+}
+
 // VocabChooseSource says "选择字典来源"
 // in the language the app shows.
 func VocabChooseSource() string {
@@ -2252,6 +2420,18 @@ func VocabLookupUnknownAdapter(adapter string) string {
 // in the language of msgs.
 func (msgs Messages) VocabLookupUnknownAdapter(adapter string) string {
 	return Catalog.Format(msgs.locale, "vocabLookupUnknownAdapter", map[string]any{"adapter": adapter})
+}
+
+// VocabLookupNoAdapter says "没有启用的词典，请先在设置中启用词典"
+// in the language the app shows.
+func VocabLookupNoAdapter() string {
+	return Catalog.Say("vocabLookupNoAdapter", nil)
+}
+
+// VocabLookupNoAdapter says "没有启用的词典，请先在设置中启用词典"
+// in the language of msgs.
+func (msgs Messages) VocabLookupNoAdapter() string {
+	return Catalog.Format(msgs.locale, "vocabLookupNoAdapter", nil)
 }
 
 // VocabLookupEmpty says "{adapter}：没有返回可用的释义"

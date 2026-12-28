@@ -55,14 +55,19 @@ func (r *Registry) Lookup(id string) (Adapter, bool) {
 	return a, ok
 }
 
-// DefaultFor picks the first adapter that supports term, falling back to the
-// first registered adapter when none claims it.
-func (r *Registry) DefaultFor(term string) Adapter {
+// DefaultFor picks the first adapter that supports the language pair, falling
+// back to one with the same source language, then the first registered.
+func (r *Registry) DefaultFor(fromLang, toLang string) Adapter {
 	if r == nil || len(r.ordered) == 0 {
 		return nil
 	}
 	for _, a := range r.ordered {
-		if a.Supports(term) {
+		if a.Supports(fromLang, toLang) {
+			return a
+		}
+	}
+	for _, a := range r.ordered {
+		if fromLang != "" && a.Supports(fromLang, a.TargetLanguage()) {
 			return a
 		}
 	}

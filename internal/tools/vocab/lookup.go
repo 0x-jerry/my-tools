@@ -33,8 +33,8 @@ func (c *Controller) SetTerm(raw string) {
 	c.state.Message = ""
 	term := strings.TrimSpace(raw)
 	if c.baseline == nil && !c.adapterManual && term != "" {
-		if def := c.registry.DefaultFor(term); def != nil {
-			c.state.AdapterID = def.ID()
+		if id := c.defaultAdapterIDForLocked(term); id != "" {
+			c.state.AdapterID = id
 		}
 	}
 	c.startForCurrentLocked(c.debounce)
@@ -46,6 +46,14 @@ func (c *Controller) SetTerm(raw string) {
 // SetAdapter selects an adapter and immediately queries with it.
 func (c *Controller) SetAdapter(id string) {
 	c.mu.Lock()
+	if !c.adapterEnabledLocked(id) {
+		c.mu.Unlock()
+		return
+	}
+	if _, ok := c.registry.Lookup(id); !ok {
+		c.mu.Unlock()
+		return
+	}
 	c.state.AdapterID = id
 	c.adapterManual = true
 	c.state.Message = ""
@@ -67,11 +75,16 @@ func (c *Controller) Requery() {
 
 func (c *Controller) startForCurrentLocked(delay time.Duration) {
 	term, err := normalizeTerm(c.state.Term)
+	adapterID := c.state.AdapterID
+	if !c.adapterEnabledLocked(adapterID) || adapterID == "" {
+		adapterID = c.defaultAdapterIDForLocked(strings.TrimSpace(c.state.Term))
+		c.state.AdapterID = adapterID
+	}
 	if err != nil {
 		c.cancelPendingLocked()
 		c.state.Preview = dictionary.Result{}
-		c.state.PreviewAdapterID = c.state.AdapterID
-		c.state.PreviewAdapterName = c.adapterNameLocked(c.state.AdapterID)
+		c.state.PreviewAdapterID = adapterID
+		c.state.PreviewAdapterName = c.adapterNameLocked(adapterID)
 		if errors.Is(err, ErrEmptyTerm) {
 			c.state.PreviewStatus = PreviewIdle
 			c.state.PreviewError = ""
@@ -81,11 +94,19 @@ func (c *Controller) startForCurrentLocked(delay time.Duration) {
 		}
 		return
 	}
+	if adapterID == "" {
+		c.cancelPendingLocked()
+		c.state.Preview = dictionary.Result{}
+		c.state.PreviewStatus = PreviewError
+		c.state.PreviewAdapterID = ""
+		c.state.PreviewAdapterName = ""
+		c.state.PreviewError = locales.VocabLookupNoAdapter()
+		return
+	}
 	c.cancelPendingLocked()
 	seq := c.seq
 	ctx, cancel := context.WithCancel(c.ctx)
 	c.cancel = cancel
-	adapterID := c.state.AdapterID
 	name := c.adapterNameLocked(adapterID)
 	c.state.Preview = dictionary.Result{}
 	c.state.PreviewStatus = PreviewQuerying

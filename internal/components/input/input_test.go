@@ -66,3 +66,29 @@ func TestSegmentedSliderMovesToSelectedOption(t *testing.T) {
 		t.Fatalf("slider did not settle on second segment: slider=%+v second=%+v", slider, second)
 	}
 }
+
+func TestCheckCardClickAnywhereToggles(t *testing.T) {
+	checked := ui.NewSignal(false)
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Row().Style(style.Of(style.Width(style.Fill), style.Padding(20))).Children(func() {
+				CheckCard(CheckCardProps{
+					Checked: checked,
+					Label:   "示例词典",
+					DetailChildren: func() {
+						ui.Text("详情区域")
+					},
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 160)
+	if err := tt.Click("详情区域"); err != nil {
+		t.Fatal(err)
+	}
+	waitInputUI(t, tt, "checked by detail click", func() bool { return checked.Get() })
+	if err := tt.Click("示例词典"); err != nil {
+		t.Fatal(err)
+	}
+	waitInputUI(t, tt, "unchecked by label click", func() bool { return !checked.Get() })
+}

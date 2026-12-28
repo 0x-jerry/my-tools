@@ -140,6 +140,7 @@ func TrashIcon() *ui.SVG             { return icons.TrashIcon() }
 func RotateIcon() *ui.SVG            { return icons.RotateIcon() }
 func ChevronLeftIcon() *ui.SVG       { return icons.ChevronLeftIcon() }
 func ChevronRightIcon() *ui.SVG      { return icons.ChevronRightIcon() }
+func MoveRightIcon() *ui.SVG         { return icons.MoveRightIcon() }
 
 // Text
 
@@ -212,12 +213,16 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 
 type TextInputProps = input.TextInputProps
 type SelectProps = input.SelectProps
+type CheckboxProps = input.CheckboxProps
+type CheckCardProps = input.CheckCardProps
 type SegmentedOption = input.SegmentedOption
 type SegmentedProps = input.SegmentedProps
 type FieldProps = input.FieldProps
 
 func TextInput(p TextInputProps) ui.Element { return input.TextInput(p) }
 func Select(p SelectProps) ui.Element       { return input.Select(p) }
+func Checkbox(p CheckboxProps) ui.Element   { return input.Checkbox(p) }
+func CheckCard(p CheckCardProps) ui.Element { return input.CheckCard(p) }
 func Segmented(p SegmentedProps) ui.Element { return input.Segmented(p) }
 func Field(p FieldProps) ui.Element         { return input.Field(p) }
 

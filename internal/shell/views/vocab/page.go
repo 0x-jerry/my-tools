@@ -36,8 +36,6 @@ type vocabPage struct {
 
 	sig vocabSignals
 
-	adapters        []vocab.AdapterOption
-	adapterOpts     []components.SelectOption
 	lastAudioKey    string
 	ignoreSelection int64
 }
@@ -73,7 +71,6 @@ func newVocabPage(ctrl *vocab.Controller, confirm components.ConfirmHandler, aud
 		audio:   audio,
 		sig:     newVocabSignals(initial),
 	}
-	p.adapters = append([]vocab.AdapterOption(nil), initial.Adapters...)
 	p.sig.paged = ui.NewMemoFunc(p.slicePage, pageEqual)
 	return p
 }
@@ -154,7 +151,6 @@ func Vocab(ctrl *vocab.Controller, confirm components.ConfirmHandler, audio tool
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := components.Messages()
-			p.adapterOpts = p.adapterOptions(m)
 			components.Page(func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.VocabTitle(),
@@ -212,9 +208,9 @@ func (p *vocabPage) apply(s vocab.State) {
 	p.clampPage()
 }
 
-func (p *vocabPage) adapterOptions(m locales.Messages) []components.SelectOption {
-	options := make([]components.SelectOption, 0, len(p.adapters))
-	for _, a := range p.adapters {
+func (p *vocabPage) adapterOptions(adapters []vocab.AdapterOption, m locales.Messages) []components.SelectOption {
+	options := make([]components.SelectOption, 0, len(adapters))
+	for _, a := range adapters {
 		options = append(options, components.SelectOption{Value: a.ID, Label: localizedAdapterName(a.ID, a.Name, m)})
 	}
 	return options

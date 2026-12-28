@@ -32,7 +32,21 @@ func Tool() tool.Definition {
 				client.CloseIdleConnections()
 				return nil, err
 			}
-			ctrl.close = client.CloseIdleConnections
+			var unwatch func()
+			if env.Settings != nil {
+				apply := func() {
+					prefs := env.Settings.Preferences()
+					ctrl.Configure(prefs.VocabDictionaries, string(prefs.VocabTargetLanguage))
+				}
+				apply()
+				unwatch = env.Settings.Watch(apply)
+			}
+			ctrl.close = func() {
+				client.CloseIdleConnections()
+				if unwatch != nil {
+					unwatch()
+				}
+			}
 			return ctrl, nil
 		},
 	}

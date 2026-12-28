@@ -42,6 +42,21 @@ const (
 	LanguageEnglish Language = "en"
 )
 
+// VocabTargetLanguage selects the language of vocabulary lookups.
+type VocabTargetLanguage string
+
+const (
+	VocabTargetLanguageSystem  VocabTargetLanguage = "system"
+	VocabTargetLanguageEnglish VocabTargetLanguage = "en"
+	VocabTargetLanguageChinese VocabTargetLanguage = "zh-Hans"
+)
+
+// Built-in vocabulary dictionary IDs shared with the vocabulary tool.
+const (
+	VocabDictionaryFreeDictionary = "freedict-en"
+	VocabDictionaryHwxnet         = "wiktionary-zh"
+)
+
 // AccentColor is an optional custom accent color as #RRGGBB.
 type AccentColor string
 
@@ -51,6 +66,9 @@ var (
 	ErrInvalidDarkTheme  = errors.New("settings: invalid dark theme")
 	ErrInvalidAccent     = errors.New("settings: invalid accent color")
 	ErrInvalidLanguage   = errors.New("settings: invalid language")
+
+	ErrInvalidVocabTargetLanguage = errors.New("settings: invalid vocabulary target language")
+	ErrInvalidVocabDictionaries   = errors.New("settings: invalid vocabulary dictionaries")
 )
 
 const (
@@ -84,6 +102,9 @@ type Preferences struct {
 	FontSize        int             `json:"fontSize,omitempty"`
 	UpdateFrequency UpdateFrequency `json:"updateFrequency,omitempty"`
 	Language        Language        `json:"language,omitempty"`
+
+	VocabTargetLanguage VocabTargetLanguage `json:"vocabTargetLanguage,omitempty"`
+	VocabDictionaries   []string            `json:"vocabDictionaries"`
 }
 
 func DefaultPreferences() Preferences {
@@ -94,11 +115,42 @@ func DefaultPreferences() Preferences {
 		FontSize:        DefaultFontSize,
 		UpdateFrequency: UpdateFrequencyDaily,
 		Language:        LanguageSystem,
+
+		VocabTargetLanguage: VocabTargetLanguageSystem,
+		VocabDictionaries:   defaultVocabDictionaries(),
 	}
+}
+
+func defaultVocabDictionaries() []string {
+	return []string{VocabDictionaryFreeDictionary, VocabDictionaryHwxnet}
 }
 
 func (l Language) valid() bool {
 	return l == LanguageSystem || l == LanguageChinese || l == LanguageEnglish
+}
+
+func (l VocabTargetLanguage) valid() bool {
+	return l == VocabTargetLanguageSystem || l == VocabTargetLanguageEnglish || l == VocabTargetLanguageChinese
+}
+
+func normalizeVocabDictionaries(ids []string) ([]string, bool) {
+	out := make([]string, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if !validVocabDictionary(id) {
+			return nil, false
+		}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out, true
+}
+
+func validVocabDictionary(id string) bool {
+	return id == VocabDictionaryFreeDictionary || id == VocabDictionaryHwxnet
 }
 
 func (t Theme) valid() bool {
@@ -203,6 +255,21 @@ func normalizePreferences(p Preferences) (Preferences, error) {
 	}
 	if !p.Language.valid() {
 		return DefaultPreferences(), fmt.Errorf("unknown language %q", p.Language)
+	}
+	if p.VocabTargetLanguage == "" {
+		p.VocabTargetLanguage = VocabTargetLanguageSystem
+	}
+	if !p.VocabTargetLanguage.valid() {
+		return DefaultPreferences(), fmt.Errorf("unknown vocabulary target language %q", p.VocabTargetLanguage)
+	}
+	if p.VocabDictionaries == nil {
+		p.VocabDictionaries = defaultVocabDictionaries()
+	} else {
+		ids, ok := normalizeVocabDictionaries(p.VocabDictionaries)
+		if !ok {
+			return DefaultPreferences(), fmt.Errorf("unknown vocabulary dictionary in %v", p.VocabDictionaries)
+		}
+		p.VocabDictionaries = ids
 	}
 	return p, nil
 }

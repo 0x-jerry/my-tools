@@ -27,11 +27,19 @@ type Result struct {
 	Examples    []string
 }
 
+// Built-in dictionary languages use BCP 47 tags.
+const (
+	LanguageEnglish = "en"
+	LanguageChinese = "zh-Hans"
+)
+
 // Adapter is a dictionary source.
 type Adapter interface {
 	ID() string
 	Name() string
-	Supports(term string) bool
+	SourceLanguage() string
+	TargetLanguage() string
+	Supports(fromLang, toLang string) bool
 	Lookup(ctx context.Context, term string) (Result, error)
 	SourceURL(term string) string
 }
@@ -112,6 +120,17 @@ func normalizeAudioURL(raw string) string {
 		return "https:" + s
 	}
 	return s
+}
+
+// DetectLanguage returns the language tag of a term when it is apparent from the script.
+func DetectLanguage(term string) string {
+	if hasHan(term) {
+		return LanguageChinese
+	}
+	if hasLatin(term) {
+		return LanguageEnglish
+	}
+	return ""
 }
 
 func hasHan(s string) bool {

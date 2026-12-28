@@ -177,3 +177,38 @@ func TestVocabPageRequeryThenUpdate(t *testing.T) {
 		t.Fatalf("stored id=%d json=%q", storedID, storedJSON)
 	}
 }
+
+func TestVocabPageDictionarySourceShowsOnlyEnabledAdapters(t *testing.T) {
+	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
+	zh := &fakeAdapter{id: "fake-zh", name: "Fake ZH"}
+	h := newVocabPageHarness(t, en, zh)
+	h.ctrl.Configure([]string{en.id}, dictionary.LanguageEnglish)
+	waitUI(t, h.tt, "enabled adapter only", func() bool {
+		return len(h.ctrl.State().Adapters) == 1 && h.ctrl.State().Adapters[0].ID == en.id
+	})
+	if err := h.tt.Click("选择字典来源"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "enabled adapter option", func() bool {
+		_, ok := h.tt.Find("Fake EN")
+		return ok
+	})
+	if _, ok := h.tt.Find("Fake ZH"); ok {
+		t.Fatalf("disabled adapter shown in source options: %v", h.tt.Texts())
+	}
+}
+
+func TestVocabPageDictionarySourceEmptyPlaceholderAndHint(t *testing.T) {
+	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
+	h := newVocabPageHarness(t, en)
+	h.ctrl.Configure([]string{}, "")
+	waitUI(t, h.tt, "empty dictionary source placeholder", func() bool {
+		return h.tt.HasText("未启用词典")
+	})
+	if err := h.tt.Click("选择字典来源"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "empty dictionary source hint", func() bool {
+		return h.tt.HasText("请先在设置中启用词典")
+	})
+}
