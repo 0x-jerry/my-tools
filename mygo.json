@@ -1,7 +1,7 @@
 {
   "name": "My Tools",
   "identifier": "app.mytools.desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "out": "build",
   "urlSchemes": ["mytools"],
   "windows": {
