@@ -1,0 +1,189 @@
+package runtime
+
+import (
+	"context"
+	"database/sql"
+	"sync"
+	"testing"
+
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/database"
+	"my-tools/internal/tool"
+	"my-tools/tools/selection-toolbar/controller"
+	"my-tools/tools/selection-toolbar/selection"
+)
+
+type fakeWindow struct {
+	mu           sync.Mutex
+	visible      bool
+	closed       bool
+	invalidated  int
+	blur         func()
+	contains     bool
+	lastW, lastH int
+}
+
+func (w *fakeWindow) Show() {
+	w.mu.Lock()
+	w.visible = true
+	w.mu.Unlock()
+}
+func (w *fakeWindow) Hide() {
+	w.mu.Lock()
+	w.visible = false
+	w.mu.Unlock()
+}
+func (w *fakeWindow) Focus() {}
+func (w *fakeWindow) Close() {
+	w.mu.Lock()
+	w.closed = true
+	w.mu.Unlock()
+}
+func (w *fakeWindow) Invalidate() {
+	w.mu.Lock()
+	w.invalidated++
+	w.mu.Unlock()
+}
+func (w *fakeWindow) IsVisible() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.visible
+}
+func (w *fakeWindow) Place(width, height, _ int, _ bool) {
+	w.mu.Lock()
+	w.lastW, w.lastH = width, height
+	w.mu.Unlock()
+	w.Invalidate()
+}
+func (w *fakeWindow) Contains(int, int) bool { return w.contains }
+func (w *fakeWindow) OnBlur(fn func())       { w.blur = fn }
+
+type fakePlatform struct {
+	mu            sync.Mutex
+	win           *fakeWindow
+	selectionFn   func(string)
+	selectionStop bool
+	gesture       bool
+	events        bool
+	releaseFn     func(selection.MouseRelease)
+	clipboardFn   func()
+	clipboardOff  bool
+	clipboardText string
+	readCalls     int
+	readText      string
+	registerErr   error
+	registered    map[string]func()
+	unregistered  []string
+}
+
+func newFakePlatform() *fakePlatform {
+	return &fakePlatform{registered: map[string]func(){}}
+}
+func (p *fakePlatform) Post(fn func()) { fn() }
+func (p *fakePlatform) SelectionStart(fn func(string)) {
+	p.selectionFn = fn
+}
+func (p *fakePlatform) SelectionStop() {
+	p.selectionStop = true
+	p.selectionFn = nil
+}
+func (p *fakePlatform) SetGesture(on bool)         { p.gesture = on }
+func (p *fakePlatform) SetSelectionEvents(on bool) { p.events = on }
+func (p *fakePlatform) ReadSelection(fn func(string)) {
+	p.readCalls++
+	fn(p.readText)
+}
+func (p *fakePlatform) OnRelease(fn func(selection.MouseRelease)) {
+	p.releaseFn = fn
+}
+func (p *fakePlatform) ClipboardWatch(fn func()) func() {
+	p.clipboardFn = fn
+	return func() { p.clipboardOff = true }
+}
+func (p *fakePlatform) ReadClipboard() string { return p.clipboardText }
+func (p *fakePlatform) RegisterShortcut(acc string, fn func()) error {
+	if p.registerErr != nil {
+		return p.registerErr
+	}
+	p.registered[acc] = fn
+	return nil
+}
+func (p *fakePlatform) UnregisterShortcut(acc string) {
+	delete(p.registered, acc)
+	p.unregistered = append(p.unregistered, acc)
+}
+func (p *fakePlatform) NewWindow(func()) Window {
+	p.win = &fakeWindow{}
+	return p.win
+}
+func (p *fakePlatform) emitSelection(text string) {
+	if p.selectionFn != nil {
+		p.selectionFn(text)
+	}
+}
+func (p *fakePlatform) emitClipboard() {
+	if p.clipboardFn != nil {
+		p.clipboardFn()
+	}
+}
+func (p *fakePlatform) hotkey(acc string) {
+	if fn := p.registered[acc]; fn != nil {
+		fn()
+	}
+}
+
+type fakeHost struct {
+	mu     sync.Mutex
+	opened []string
+	ok     bool
+}
+
+func (h *fakeHost) Confirm(tool.ConfirmRequest, func())    {}
+func (h *fakeHost) OpenTool(string, func(tool.Controller)) {}
+func (h *fakeHost) Activate()                              {}
+func (h *fakeHost) CloseTray()                             {}
+func (h *fakeHost) Audio() tool.AudioPlayer                { return nil }
+func (h *fakeHost) OpenLink(raw string) bool {
+	h.mu.Lock()
+	h.opened = append(h.opened, raw)
+	h.mu.Unlock()
+	return h.ok
+}
+func (h *fakeHost) Settings() *appsettings.Controller { return nil }
+
+var _ tool.Host = (*fakeHost)(nil)
+
+func openRuntimeStore(t *testing.T) *controller.ConfigStore {
+	t.Helper()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	if err := db.Ping(); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.Migrate(context.Background(), db, controller.ToolID); err != nil {
+		t.Fatal(err)
+	}
+	quick := appsettings.NewController(appsettings.NewStore(t.TempDir()), appsettings.DefaultPreferences())
+	return controller.NewConfigStore(controller.NewSQLiteStore(db), quick)
+}
+
+func newRuntimeTest(t *testing.T) (*Runtime, *controller.Controller, *fakePlatform, *fakeHost) {
+	t.Helper()
+	store := openRuntimeStore(t)
+	ctrl, err := controller.NewController(context.Background(), store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	platform := newFakePlatform()
+	host := &fakeHost{ok: true}
+	r, stop := activate(ctrl, host, platform)
+	t.Cleanup(func() {
+		stop()
+		_ = ctrl.Close()
+	})
+	return r, ctrl, platform, host
+}

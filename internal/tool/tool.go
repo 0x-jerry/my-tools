@@ -32,6 +32,8 @@ type Host interface {
 	Activate()
 	CloseTray()
 	Audio() AudioPlayer
+	OpenLink(raw string) bool
+	Settings() *appsettings.Controller
 }
 
 // Closer releases resources owned by an opened controller.
@@ -75,12 +77,14 @@ type Controller interface {
 
 // Definition describes a tool without opening it.
 type Definition struct {
-	ID          string
-	Icon        string
-	Name        func() string
-	Summary     func() string
-	Tags        func() []string
-	Open        func(Env) (Controller, error)
+	ID      string
+	Icon    string
+	Name    func() string
+	Summary func() string
+	Tags    func() []string
+	Open    func(Env) (Controller, error)
+	// Activate runs once after launch for enabled tools that own background hooks or windows.
+	Activate    func(Controller, Host) (stop func(), err error)
 	ContentView func(Controller, Host) (func(), bool)
 	SettingView func(*appsettings.Controller) func()
 	TrayView    func(Host) func()

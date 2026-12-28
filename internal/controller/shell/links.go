@@ -8,12 +8,12 @@ import (
 )
 
 // OpenLink validates the app scheme and routes the link to its tool ID.
-func (s *Shell) OpenLink(raw string) {
+func (s *Shell) OpenLink(raw string) bool {
 	toolID, query, ok := parseLink(raw)
 	if !ok {
-		return
+		return false
 	}
-	s.registry.DispatchLink(toolID, tool.LinkRequest{Query: query}, s.host)
+	return s.registry.DispatchLink(toolID, tool.LinkRequest{Query: query}, s.host)
 }
 
 func parseLink(raw string) (string, url.Values, bool) {

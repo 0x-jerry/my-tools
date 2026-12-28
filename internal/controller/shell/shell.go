@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"log"
+	"sync"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
@@ -35,6 +36,11 @@ type Shell struct {
 	quit         func()
 	quitApproved bool
 	hooksAdded   bool
+
+	lifeMu  sync.Mutex
+	started bool
+	closed  bool
+	stops   []func()
 }
 
 // New creates the shell with the given tool registry and environment.

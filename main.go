@@ -88,6 +88,7 @@ func main() {
 		log.Fatal(err)
 	}
 	var appDB *database.Database
+	var appShell *shell.Shell
 	mygo.App.WhenReady(func() {
 		env := tool.Env{
 			Ctx:      context.Background(),
@@ -103,7 +104,7 @@ func main() {
 			appDB = database.NewDatabase(filepath.Join(userDataDir, "my-tools.db"))
 			env.DB = appDB.Get
 		}
-		appShell := shell.New(registry, env, settingsCtrl, func(prefs settings.Preferences) {
+		appShell = shell.New(registry, env, settingsCtrl, func(prefs settings.Preferences) {
 			appearance.ApplyTheme(prefs)
 			appearance.ApplyLanguage(prefs)
 		})
@@ -122,10 +123,11 @@ func main() {
 		if err := mygo.App.RegisterURLScheme("mytools"); err != nil {
 			log.Printf("register URL scheme: %v", err)
 		}
-		links.attach(appShell)
 		if err := appShell.EnableTray(trayIcon); err != nil {
 			log.Printf("tray: %v", err)
 		}
+		appShell.Start()
+		links.attach(appShell)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
@@ -135,7 +137,11 @@ func main() {
 			log.Printf("close database: %v", err)
 		}
 	}
-	if err := registry.Close(); err != nil {
+	if appShell != nil {
+		if err := appShell.Close(); err != nil {
+			log.Printf("close tools: %v", err)
+		}
+	} else if err := registry.Close(); err != nil {
 		log.Printf("close tools: %v", err)
 	}
 	log.Printf("%s stopped", mygo.App.Name())

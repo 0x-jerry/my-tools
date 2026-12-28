@@ -32,6 +32,7 @@ import (
 	"my-tools/internal/components/theme"
 	theme_picker "my-tools/internal/components/theme_picker"
 	tool_card "my-tools/internal/components/tool_card"
+	"my-tools/internal/components/toolbar"
 	"my-tools/internal/components/visual"
 	"my-tools/locales"
 )
@@ -215,16 +216,20 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 
 type TextInputProps = input.TextInputProps
 type CheckboxProps = input.CheckboxProps
+type SwitchProps = input.SwitchProps
+type ShortcutRecorderProps = input.ShortcutRecorderProps
 type CheckCardProps = input.CheckCardProps
 type SegmentedOption = input.SegmentedOption
 type SegmentedProps = input.SegmentedProps
 type FieldProps = input.FieldProps
 
-func TextInput(p TextInputProps) ui.Element { return input.TextInput(p) }
-func Checkbox(p CheckboxProps) ui.Element   { return input.Checkbox(p) }
-func CheckCard(p CheckCardProps) ui.Element { return input.CheckCard(p) }
-func Segmented(p SegmentedProps) ui.Element { return input.Segmented(p) }
-func Field(p FieldProps) ui.Element         { return input.Field(p) }
+func TextInput(p TextInputProps) ui.Element               { return input.TextInput(p) }
+func Checkbox(p CheckboxProps) ui.Element                 { return input.Checkbox(p) }
+func Switch(p SwitchProps) ui.Element                     { return input.Switch(p) }
+func ShortcutRecorder(p ShortcutRecorderProps) ui.Element { return input.ShortcutRecorder(p) }
+func CheckCard(p CheckCardProps) ui.Element               { return input.CheckCard(p) }
+func Segmented(p SegmentedProps) ui.Element               { return input.Segmented(p) }
+func Field(p FieldProps) ui.Element                       { return input.Field(p) }
 
 // Alert / Empty
 
@@ -301,3 +306,26 @@ func DefinitionRow(part, meaning string) ui.Element     { return preview.Definit
 func PreviewPlaceholder(message string) ui.Element      { return preview.PreviewPlaceholder(message) }
 func FormNote(p FormNoteProps) ui.Element               { return preview.FormNote(p) }
 func PronounceButton(p PronounceButtonProps) ui.Element { return preview.PronounceButton(p) }
+
+// Toolbar
+
+type ToolbarItemProps = toolbar.ItemProps
+
+func ToolbarSurface(children func()) ui.Element { return toolbar.Surface(children) }
+func ToolbarPanel(children func()) ui.Element   { return toolbar.Panel(children) }
+func ToolbarDivider() ui.Element                { return toolbar.Divider() }
+func ToolbarItem(p ToolbarItemProps) ui.Element { return toolbar.Item(p) }
+func ToolbarErrorBar(message string) ui.Element { return toolbar.ErrorBar(message) }
+func IconNames() []string                       { return icons.IconNames() }
+func IconExists(name string) bool               { return icons.Has(name) }
+func LinkIcon() *ui.SVG                         { return icons.LinkIcon() }
+func ArrowUpIcon() *ui.SVG                      { return icons.ArrowUpIcon() }
+func ArrowDownIcon() *ui.SVG                    { return icons.ArrowDownIcon() }
+func ToolbarMessage(message string) ui.Element  { return toolbar.Message(message) }
+
+const (
+	ToolbarItemHeight  = toolbar.ItemHeight
+	ToolbarPad         = toolbar.Pad
+	ToolbarErrorGap    = toolbar.ErrorGap
+	ToolbarErrorHeight = toolbar.ErrorHeight
+)

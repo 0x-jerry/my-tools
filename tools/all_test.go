@@ -6,22 +6,29 @@ import (
 	"my-tools/internal/tool"
 )
 
-func TestAllIncludesVocab(t *testing.T) {
+func TestAllIncludesBuiltInTools(t *testing.T) {
 	reg, err := tool.NewRegistry(All()...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defs := reg.List()
-	if len(defs) != 1 || defs[0].ID != "vocab" || defs[0].Name() != "生词本" || defs[0].Summary() == "" {
-		t.Fatalf("tools = %+v", defs)
+	vocabDef, ok := reg.Lookup("vocab")
+	if !ok || vocabDef.Name() != "生词本" || vocabDef.Summary() == "" {
+		t.Fatalf("vocab tool missing: %+v", vocabDef)
 	}
-	if defs[0].ContentView == nil || defs[0].SettingView == nil || defs[0].TrayView == nil || defs[0].Settings == nil {
+	if vocabDef.ContentView == nil || vocabDef.SettingView == nil || vocabDef.TrayView == nil || vocabDef.Settings == nil {
 		t.Fatal("vocab tool views or settings model missing")
 	}
-	if defs[0].Icon != "notebook-pen" || defs[0].DeepLink == nil {
-		t.Fatalf("vocab icon or deep link missing: icon=%q", defs[0].Icon)
+	if vocabDef.Icon != "notebook-pen" || vocabDef.DeepLink == nil {
+		t.Fatalf("vocab icon or deep link missing: icon=%q", vocabDef.Icon)
 	}
-	if _, ok := reg.Lookup("vocab"); !ok {
-		t.Fatal("vocab tool missing")
+	sel, ok := reg.Lookup("selection-toolbar")
+	if !ok || sel.Name() == "" || sel.Summary() == "" {
+		t.Fatalf("selection-toolbar missing: %+v", sel)
+	}
+	if sel.ContentView == nil || sel.SettingView == nil || sel.TrayView == nil || sel.Settings == nil || sel.Activate == nil || sel.Open == nil {
+		t.Fatal("selection-toolbar wiring missing")
+	}
+	if sel.DeepLink != nil || sel.NativeLink != nil {
+		t.Fatal("selection-toolbar must not handle deep links")
 	}
 }

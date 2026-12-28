@@ -16,6 +16,7 @@ type SelectOption struct {
 // SelectProps describes a styled select bound to a string signal.
 type SelectProps struct {
 	Value       *ui.Signal[string]
+	OnChange    func()
 	Options     []SelectOption
 	OptionsFunc func() []SelectOption
 	Label       string
@@ -82,6 +83,9 @@ func Select(p SelectProps) ui.Element {
 		attrs = append(attrs, style.MinWidth(p.MinWidth))
 	}
 	trigger := sel.Trigger.Label(p.Label).Style(style.Of(attrs...))
+	if p.OnChange != nil {
+		trigger = trigger.OnChange(p.OnChange)
+	}
 	trigger.Children(func() {
 		labelAttrs := []style.Attr{
 			style.SingleLine(true),

@@ -2,6 +2,7 @@ package shell
 
 import (
 	"my-tools/internal/components"
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 )
 
@@ -32,6 +33,14 @@ func (h shellHost) CloseTray() {
 
 func (h shellHost) Audio() tool.AudioPlayer {
 	return h.shell.env.Audio
+}
+
+func (h shellHost) OpenLink(raw string) bool {
+	return h.shell.OpenLink(raw)
+}
+
+func (h shellHost) Settings() *appsettings.Controller {
+	return h.shell.env.Settings
 }
 
 func (s *Shell) openTool(id string, apply func(tool.Controller)) {

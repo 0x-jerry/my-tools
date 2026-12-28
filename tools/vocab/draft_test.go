@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"my-tools/internal/database"
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/dictionary"
@@ -32,6 +33,8 @@ func (h *testHost) OpenTool(id string, apply func(tool.Controller)) {
 func (h *testHost) Activate()               {}
 func (h *testHost) CloseTray()              {}
 func (h *testHost) Audio() tool.AudioPlayer { return nil }
+func (h *testHost) OpenLink(string) bool     { return false }
+func (h *testHost) Settings() *appsettings.Controller { return nil }
 
 func newTestController(t *testing.T) *controller.Controller {
 	t.Helper()
