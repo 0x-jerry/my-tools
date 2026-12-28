@@ -86,6 +86,9 @@ func TestCheckCardClickAnywhereToggles(t *testing.T) {
 	if err := tt.Click("详情区域"); err != nil {
 		t.Fatal(err)
 	}
+	if !tt.Animating() {
+		t.Fatal("checkbox toggle should animate")
+	}
 	waitInputUI(t, tt, "checked by detail click", func() bool { return checked.Get() })
 	if err := tt.Click("示例词典"); err != nil {
 		t.Fatal(err)
