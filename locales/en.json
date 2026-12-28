@@ -190,6 +190,5 @@
     }
   },
   "toolDisabledMessage": "This tool is disabled. Enable it in Settings and restart the app.",
-  "goSettings": "Open settings",
-  "settingsSectionTool": "{tool} settings"
+  "goSettings": "Open settings"
 }

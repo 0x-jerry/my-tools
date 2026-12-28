@@ -1773,15 +1773,3 @@ func GoSettings() string {
 func (msgs Messages) GoSettings() string {
 	return Catalog.Format(msgs.locale, "goSettings", nil)
 }
-
-// SettingsSectionTool says "{tool}设置"
-// in the language the app shows.
-func SettingsSectionTool(tool string) string {
-	return Catalog.Say("settingsSectionTool", map[string]any{"tool": tool})
-}
-
-// SettingsSectionTool says "{tool}设置"
-// in the language of msgs.
-func (msgs Messages) SettingsSectionTool(tool string) string {
-	return Catalog.Format(msgs.locale, "settingsSectionTool", map[string]any{"tool": tool})
-}

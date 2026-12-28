@@ -199,11 +199,9 @@ func (s *Shell) settingsSections() []settingsview.ToolSection {
 			continue
 		}
 		sections = append(sections, settingsview.ToolSection{
-			ID: def.ID,
-			Label: func() string {
-				return components.Messages().SettingsSectionTool(def.Name())
-			},
-			View: def.SettingView,
+			ID:    def.ID,
+			Label: def.Name,
+			View:  def.SettingView,
 		})
 	}
 	return sections

@@ -119,7 +119,8 @@ func TestSettingsPageShowsToolOwnedSection(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "settings page", func() bool {
-		return tt.HasText("外观") && tt.HasText("假工具设置")
+		_, hasSection := tt.AccessByRole(ui.RoleRadio, "假工具")
+		return tt.HasText("外观") && hasSection
 	})
 	group, ok := tt.AccessByRole(ui.RoleRadioGroup, "设置分组")
 	if !ok {
@@ -132,9 +133,11 @@ func TestSettingsPageShowsToolOwnedSection(t *testing.T) {
 	if title.X+title.W >= group.UnclippedBounds.X {
 		t.Fatalf("section segment not at the right of the title: title=%+v segment=%+v", title, group.UnclippedBounds)
 	}
-	if err := tt.Click("假工具设置"); err != nil {
-		t.Fatal(err)
+	sectionOption, ok := tt.AccessByRole(ui.RoleRadio, "假工具")
+	if !ok {
+		t.Fatal("fake tool settings section not found")
 	}
+	tt.ClickAt(sectionOption.UnclippedBounds.Center())
 	waitUI(t, tt, "fake tool settings", func() bool {
 		_, hasFake := tt.Find("假工具设置内容")
 		_, hasAppearance := tt.Find("外观")

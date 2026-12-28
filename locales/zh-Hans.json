@@ -190,6 +190,5 @@
     }
   },
   "toolDisabledMessage": "此工具已停用，请到设置中启用并重新启动应用。",
-  "goSettings": "前往设置",
-  "settingsSectionTool": "{tool}设置"
+  "goSettings": "前往设置"
 }
