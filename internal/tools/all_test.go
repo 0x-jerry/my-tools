@@ -18,8 +18,8 @@ func TestAllIncludesVocab(t *testing.T) {
 	if defs[0].ContentView == nil || defs[0].SettingView == nil || defs[0].TrayView == nil || defs[0].Settings == nil {
 		t.Fatal("vocab tool views or settings model missing")
 	}
-	if defs[0].Icon != "notebook-pen" || len(defs[0].Links) != 1 {
-		t.Fatalf("vocab icon or links missing: icon=%q links=%d", defs[0].Icon, len(defs[0].Links))
+	if defs[0].Icon != "notebook-pen" || defs[0].DeepLink == nil {
+		t.Fatalf("vocab icon or deep link missing: icon=%q", defs[0].Icon)
 	}
 	if _, ok := reg.Lookup("vocab"); !ok {
 		t.Fatal("vocab tool missing")

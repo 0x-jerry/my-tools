@@ -2,6 +2,7 @@ package shell
 
 import (
 	"context"
+	"net/url"
 	"sync/atomic"
 	"testing"
 
@@ -17,27 +18,54 @@ type leaveController struct {
 
 func (c *leaveController) LeaveConfirm() tool.ConfirmRequest { return c.req }
 
-func TestOpenLinkDispatchesOnlyAppScheme(t *testing.T) {
-	var calls atomic.Int32
-	def := tool.Definition{
+func TestOpenLinkRoutesByToolID(t *testing.T) {
+	var firstCalls, linkCalls atomic.Int32
+	var got url.Values
+	first := tool.Definition{
+		ID:      "first",
+		Name:    func() string { return "第一个工具" },
+		Summary: func() string { return "测试深链" },
+		Open:    func(tool.Env) (tool.Controller, error) { return &fakeController{}, nil },
+		DeepLink: func(tool.LinkRequest, tool.Host) {
+			firstCalls.Add(1)
+		},
+	}
+	link := tool.Definition{
 		ID:      "link",
 		Name:    func() string { return "链接工具" },
 		Summary: func() string { return "测试深链" },
 		Open:    func(tool.Env) (tool.Controller, error) { return &fakeController{}, nil },
-		Links: []tool.LinkHandler{{
-			Match:  func(raw string) bool { return raw == "mytools://tool/link" },
-			Handle: func(string, tool.Host) { calls.Add(1) },
-		}},
+		DeepLink: func(req tool.LinkRequest, _ tool.Host) {
+			linkCalls.Add(1)
+			got = req.Query
+		},
 	}
-	s, _ := openShellTester(t, def)
-	s.OpenLink("https://example.test/")
-	s.OpenLink("mytools://tool/other")
-	if calls.Load() != 0 {
-		t.Fatalf("unexpected dispatch: %d", calls.Load())
+	s, _ := openShellTester(t, first, link)
+	for _, raw := range []string{
+		"https://example.test/",
+		"mytools://other/link?action=add",
+		"mytools://tool",
+		"mytools://tool/",
+		"mytools://tool/link/extra?action=add",
+		"mytools://tool/link/?action=add",
+		"mytools://tool:80/link?action=add",
+		"mytools://user@tool/link?action=add",
+		"mytools:tool/link?action=add",
+		"mytools://tool/link?word=%zz",
+		"mytools://tool/link#fragment",
+		"mytools://tool/unknown?action=add",
+	} {
+		s.OpenLink(raw)
 	}
-	s.OpenLink("mytools://tool/link")
-	if calls.Load() != 1 {
-		t.Fatalf("dispatch = %d", calls.Load())
+	if firstCalls.Load() != 0 || linkCalls.Load() != 0 {
+		t.Fatalf("unexpected dispatch: first=%d link=%d", firstCalls.Load(), linkCalls.Load())
+	}
+	s.OpenLink("MYTOOLS://TOOL/link?action=add&word=apple")
+	if firstCalls.Load() != 0 || linkCalls.Load() != 1 {
+		t.Fatalf("dispatch: first=%d link=%d", firstCalls.Load(), linkCalls.Load())
+	}
+	if got.Get("action") != "add" || got.Get("word") != "apple" {
+		t.Fatalf("query = %v", got)
 	}
 }
 
@@ -51,10 +79,9 @@ func TestDisabledToolLinkIgnoredAtStartup(t *testing.T) {
 		Name:    func() string { return "链接工具" },
 		Summary: func() string { return "测试深链" },
 		Open:    func(tool.Env) (tool.Controller, error) { return &fakeController{}, nil },
-		Links: []tool.LinkHandler{{
-			Match:  func(string) bool { return true },
-			Handle: func(string, tool.Host) { calls.Add(1) },
-		}},
+		DeepLink: func(tool.LinkRequest, tool.Host) {
+			calls.Add(1)
+		},
 	}
 	reg, err := tool.NewRegistry(def)
 	if err != nil {

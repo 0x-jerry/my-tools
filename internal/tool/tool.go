@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"net/url"
 
 	appsettings "my-tools/internal/settings"
 )
@@ -43,11 +44,13 @@ type LeaveConfirmer interface {
 	LeaveConfirm() ConfirmRequest
 }
 
-// LinkHandler lets a tool own parsing and handling of deep links.
-type LinkHandler struct {
-	Match  func(raw string) bool
-	Handle func(raw string, host Host)
+// LinkRequest is the shell-parsed part of a tool deep link.
+type LinkRequest struct {
+	Query url.Values
 }
+
+// LinkHandler handles a deep link routed to its tool.
+type LinkHandler func(LinkRequest, Host)
 
 // SettingsModel validates and normalizes a tool's persisted settings.
 type SettingsModel interface {
@@ -82,6 +85,6 @@ type Definition struct {
 	SettingView func(*appsettings.Controller) func()
 	TrayView    func(Host) func()
 	NativeLink  func(json.RawMessage) (string, error)
-	Links       []LinkHandler
+	DeepLink    LinkHandler
 	Settings    SettingsModel
 }

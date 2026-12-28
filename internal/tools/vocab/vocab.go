@@ -19,7 +19,7 @@ import (
 // Tool is the vocab tool definition registered by internal/tools.
 func Tool() tool.Definition {
 	return tool.Definition{
-		ID:      "vocab",
+		ID:      toolID,
 		Icon:    "notebook-pen",
 		Name:    locales.VocabTitle,
 		Summary: locales.VocabSummary,
@@ -34,25 +34,19 @@ func Tool() tool.Definition {
 			}
 			return VocabAddURL(word), nil
 		},
-		Links: []tool.LinkHandler{{
-			Match: func(raw string) bool {
-				_, ok := ParseVocabAdd(raw)
-				return ok
-			},
-			Handle: func(raw string, host tool.Host) {
-				word, ok := ParseVocabAdd(raw)
-				if !ok || host == nil {
+		DeepLink: func(req tool.LinkRequest, host tool.Host) {
+			word, ok := ParseVocabAdd(req.Query)
+			if !ok || host == nil {
+				return
+			}
+			host.OpenTool(toolID, func(ctrl tool.Controller) {
+				c, ok := ctrl.(*controller.Controller)
+				if !ok {
 					return
 				}
-				host.OpenTool("vocab", func(ctrl tool.Controller) {
-					c, ok := ctrl.(*controller.Controller)
-					if !ok {
-						return
-					}
-					OpenDraft(c, word, host)
-				})
-			},
-		}},
+				OpenDraft(c, word, host)
+			})
+		},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {
 			c, ok := ctrl.(*controller.Controller)
 			if !ok {
@@ -65,7 +59,7 @@ func Tool() tool.Definition {
 		},
 		TrayView: func(host tool.Host) func() {
 			return tray.View(tray.Props{OnAdd: func(term string) {
-				host.OpenTool("vocab", func(ctrl tool.Controller) {
+				host.OpenTool(toolID, func(ctrl tool.Controller) {
 					c, ok := ctrl.(*controller.Controller)
 					if !ok {
 						return
@@ -79,7 +73,7 @@ func Tool() tool.Definition {
 			if err != nil {
 				return nil, err
 			}
-			if err := data.Migrate(env.Ctx, db, "vocab"); err != nil {
+			if err := data.Migrate(env.Ctx, db, toolID); err != nil {
 				return nil, err
 			}
 			client := &http.Client{}
@@ -95,7 +89,7 @@ func Tool() tool.Definition {
 			var unwatch func()
 			if env.Settings != nil {
 				apply := func() {
-					settings, err := controller.ParseSettings(env.Settings.ToolSettings("vocab"))
+					settings, err := controller.ParseSettings(env.Settings.ToolSettings(toolID))
 					if err != nil {
 						settings = controller.DefaultSettings()
 					}

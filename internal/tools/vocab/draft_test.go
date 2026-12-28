@@ -3,6 +3,7 @@ package vocab
 import (
 	"context"
 	"database/sql"
+	"net/url"
 	"testing"
 
 	"my-tools/internal/data"
@@ -81,14 +82,14 @@ func TestVocabLinkHandlerOpensOwnDraft(t *testing.T) {
 	ctrl := newTestController(t)
 	host := &testHost{}
 	def := Tool()
-	if len(def.Links) != 1 {
-		t.Fatalf("links = %d", len(def.Links))
+	if def.DeepLink == nil {
+		t.Fatal("deep link handler missing")
 	}
-	raw := VocabAddURL("apple")
-	if !def.Links[0].Match(raw) {
-		t.Fatal("link did not match")
+	u, err := url.Parse(VocabAddURL("apple"))
+	if err != nil {
+		t.Fatal(err)
 	}
-	def.Links[0].Handle(raw, host)
+	def.DeepLink(tool.LinkRequest{Query: u.Query()}, host)
 	if host.openID != "vocab" || host.openApply == nil {
 		t.Fatalf("open = %q apply=%v", host.openID, host.openApply != nil)
 	}

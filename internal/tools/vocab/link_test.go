@@ -1,37 +1,32 @@
 package vocab
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 func TestParseVocabAdd(t *testing.T) {
 	tests := []struct {
-		name string
-		raw  string
-		word string
-		ok   bool
+		name  string
+		query url.Values
+		word  string
+		ok    bool
 	}{
-		{name: "word", raw: "mytools://tool/vocab?action=add&word=apple", word: "apple", ok: true},
-		{name: "trimmed", raw: "mytools://tool/vocab?action=add&word=%20banana%20", word: "banana", ok: true},
-		{name: "chinese", raw: "mytools://tool/vocab?action=add&word=%E8%8B%B9%E6%9E%9C", word: "苹果", ok: true},
-		{name: "encoded plus", raw: "mytools://tool/vocab?action=add&word=C%2B%2B", word: "C++", ok: true},
-		{name: "extra param", raw: "mytools://tool/vocab?action=add&word=apple&source=test", word: "apple", ok: true},
-		{name: "uppercase scheme and host", raw: "MYTOOLS://TOOL/vocab?action=add&word=apple", word: "apple", ok: true},
-		{name: "empty word", raw: "mytools://tool/vocab?action=add&word=%20"},
-		{name: "missing word", raw: "mytools://tool/vocab?action=add"},
-		{name: "missing action", raw: "mytools://tool/vocab?word=apple"},
-		{name: "wrong action", raw: "mytools://tool/vocab?action=save&word=apple"},
-		{name: "wrong scheme", raw: "mytool://tool/vocab?action=add&word=apple"},
-		{name: "wrong host", raw: "mytools://other/vocab?action=add&word=apple"},
-		{name: "wrong path", raw: "mytools://tool/vocab/extra?action=add&word=apple"},
-		{name: "port", raw: "mytools://tool:80/vocab?action=add&word=apple"},
-		{name: "userinfo", raw: "mytools://user@tool/vocab?action=add&word=apple"},
-		{name: "malformed query", raw: "mytools://tool/vocab?action=add&word=%zz"},
-		{name: "opaque", raw: "mytools:tool/vocab?action=add&word=apple"},
+		{name: "word", query: url.Values{"action": {"add"}, "word": {"apple"}}, word: "apple", ok: true},
+		{name: "trimmed", query: url.Values{"action": {"add"}, "word": {" banana "}}, word: "banana", ok: true},
+		{name: "chinese", query: url.Values{"action": {"add"}, "word": {"苹果"}}, word: "苹果", ok: true},
+		{name: "encoded plus", query: url.Values{"action": {"add"}, "word": {"C++"}}, word: "C++", ok: true},
+		{name: "extra param", query: url.Values{"action": {"add"}, "word": {"apple"}, "source": {"test"}}, word: "apple", ok: true},
+		{name: "empty word", query: url.Values{"action": {"add"}, "word": {" "}}},
+		{name: "missing word", query: url.Values{"action": {"add"}}},
+		{name: "missing action", query: url.Values{"word": {"apple"}}},
+		{name: "wrong action", query: url.Values{"action": {"save"}, "word": {"apple"}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			word, ok := ParseVocabAdd(tt.raw)
+			word, ok := ParseVocabAdd(tt.query)
 			if ok != tt.ok || word != tt.word {
-				t.Fatalf("ParseVocabAdd(%q) = %q, %v; want %q, %v", tt.raw, word, ok, tt.word, tt.ok)
+				t.Fatalf("ParseVocabAdd(%v) = %q, %v; want %q, %v", tt.query, word, ok, tt.word, tt.ok)
 			}
 		})
 	}
@@ -39,7 +34,14 @@ func TestParseVocabAdd(t *testing.T) {
 
 func TestVocabAddURLRoundTrip(t *testing.T) {
 	for _, word := range []string{"apple", "苹果", "C++", "two words"} {
-		got, ok := ParseVocabAdd(VocabAddURL(word))
+		u, err := url.Parse(VocabAddURL(word))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if u.Scheme != "mytools" || u.Host != "tool" || u.Path != "/vocab" {
+			t.Fatalf("url = %q", u.String())
+		}
+		got, ok := ParseVocabAdd(u.Query())
 		if !ok || got != word {
 			t.Fatalf("round trip %q = %q, %v", word, got, ok)
 		}
@@ -71,7 +73,14 @@ func TestNativeLinkBuildsVocabURL(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if word, ok := ParseVocabAdd(link); !ok || word != "apple" {
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Scheme != "mytools" || u.Host != "tool" || u.Path != "/vocab" {
+		t.Fatalf("link = %q", link)
+	}
+	if word, ok := ParseVocabAdd(u.Query()); !ok || word != "apple" {
 		t.Fatalf("link = %q", link)
 	}
 }

@@ -206,24 +206,23 @@ func (r *Registry) Unload(id string) error {
 	return nil
 }
 
-// DispatchLink gives the first matching enabled tool a chance to handle raw.
-func (r *Registry) DispatchLink(raw string, host Host) bool {
+// DispatchLink sends req to the enabled tool with the given ID.
+func (r *Registry) DispatchLink(toolID string, req LinkRequest, host Host) bool {
 	if r == nil {
 		return false
 	}
-	defs := r.Enabled()
-	for _, def := range defs {
-		for _, link := range def.Links {
-			if link.Match == nil || !link.Match(raw) {
-				continue
-			}
-			if link.Handle != nil {
-				link.Handle(raw, host)
-			}
-			return true
-		}
+	e, ok := r.entries[toolID]
+	if !ok {
+		return false
 	}
-	return false
+	e.mu.Lock()
+	enabled := e.enabled
+	e.mu.Unlock()
+	if !enabled || e.def.DeepLink == nil {
+		return false
+	}
+	e.def.DeepLink(req, host)
+	return true
 }
 
 // Close unloads all loaded controllers.

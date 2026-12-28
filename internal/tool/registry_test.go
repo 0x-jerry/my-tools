@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -227,29 +228,46 @@ func TestRegistryEnabledUnloadAndCloseOnce(t *testing.T) {
 	}
 }
 
-func TestRegistryDispatchLinkSkipsDisabled(t *testing.T) {
-	var calls atomic.Int32
-	def := Definition{
-		ID: "link", Name: func() string { return "Link" }, Summary: func() string { return "sum" },
-		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
-		Links: []LinkHandler{{
-			Match: func(raw string) bool { return raw == "mytools://x" },
-			Handle: func(string, Host) {
+func TestRegistryDispatchLinkRoutesByID(t *testing.T) {
+	var aCalls, bCalls atomic.Int32
+	var got url.Values
+	mk := func(id string, calls *atomic.Int32, handle func(LinkRequest)) Definition {
+		return Definition{
+			ID: id, Name: func() string { return id }, Summary: func() string { return "sum" },
+			Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+			DeepLink: func(req LinkRequest, _ Host) {
 				calls.Add(1)
+				if handle != nil {
+					handle(req)
+				}
 			},
-		}},
+		}
 	}
-	r, err := NewRegistry(def)
+	r, err := NewRegistry(
+		mk("a", &aCalls, func(req LinkRequest) { got = req.Query }),
+		mk("b", &bCalls, nil),
+		Definition{
+			ID: "none", Name: func() string { return "None" }, Summary: func() string { return "sum" },
+			Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+		},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.DispatchLink("mytools://x", nil) || calls.Load() != 1 {
-		t.Fatalf("dispatch = %d", calls.Load())
+	req := LinkRequest{Query: url.Values{"action": {"add"}, "word": {"apple"}}}
+	if !r.DispatchLink("a", req, nil) || aCalls.Load() != 1 || got.Get("action") != "add" || got.Get("word") != "apple" {
+		t.Fatalf("a dispatch = %d, query = %v", aCalls.Load(), got)
 	}
-	if err := r.SetEnabled("link", false); err != nil {
+	if !r.DispatchLink("b", req, nil) || bCalls.Load() != 1 || aCalls.Load() != 1 {
+		t.Fatalf("b dispatch = %d, a calls = %d", bCalls.Load(), aCalls.Load())
+	}
+	if r.DispatchLink("missing", req, nil) || r.DispatchLink("none", req, nil) {
+		t.Fatal("unknown or handlerless tool accepted link")
+	}
+	if err := r.SetEnabled("a", false); err != nil {
 		t.Fatal(err)
 	}
-	if r.DispatchLink("mytools://x", nil) || calls.Load() != 1 {
+	if r.DispatchLink("a", req, nil) || aCalls.Load() != 1 {
 		t.Fatal("disabled tool handled link")
 	}
 }
