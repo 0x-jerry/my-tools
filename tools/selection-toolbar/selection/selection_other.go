@@ -9,8 +9,8 @@ type MouseRelease struct {
 	At   time.Time
 }
 
-func Start(func(string))           {}
-func Stop()                        {}
-func SetGesture(bool)              {}
-func ReadSelection(func(string))   {}
-func OnRelease(func(MouseRelease)) {}
+func Start(func(Selection))         {}
+func Stop()                         {}
+func SetGesture(bool)               {}
+func ReadSelection(func(Selection)) {}
+func OnRelease(func(MouseRelease))  {}

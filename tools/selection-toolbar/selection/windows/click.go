@@ -5,6 +5,8 @@ package windows
 import (
 	"math"
 	"time"
+
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 type point struct{ X, Y int }
@@ -54,3 +56,14 @@ func (s *clickState) Release(p point, now time.Time) bool {
 
 // Gesture returns the points of the last press and release.
 func (s *clickState) Gesture() (down, up point) { return s.down, s.up }
+
+// gestureBounds is the drag rectangle used when a provider reports text but no
+// visual range, such as legacy edit and accessibility bridges.
+func gestureBounds(start, end point) (placement.Rect, bool) {
+	left, right := min(start.X, end.X), max(start.X, end.X)
+	top, bottom := min(start.Y, end.Y), max(start.Y, end.Y)
+	if left == right && top == bottom {
+		return placement.Rect{}, false
+	}
+	return placement.Rect{X: left, Y: top, Width: right - left, Height: bottom - top}, true
+}

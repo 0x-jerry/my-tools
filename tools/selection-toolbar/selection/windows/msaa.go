@@ -68,10 +68,10 @@ func accessibleFromWindow(hwnd uintptr, objectID uint32) unsafe.Pointer {
 // readAccessibleSelection is the last resort: the legacy tree of the window,
 // which older MFC, Delphi and Qt apps still expose when they expose no UIA
 // text pattern.
-func readAccessibleSelection() (string, error) {
+func readAccessibleSelection() (captureResult, error) {
 	hwnd := targetWindow()
 	if hwnd == 0 {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 
 	for _, objectID := range []uint32{objIDClient, objIDCaret} {
@@ -79,42 +79,45 @@ func readAccessibleSelection() (string, error) {
 		if acc == nil {
 			continue
 		}
-		text, err := selectionFromAccessible(acc)
+		result, err := selectionFromAccessible(acc)
 		comCall(acc, iUnknownRelease)
 		if err != nil {
 			logVerbosef("msaa: object=%#x %v", objectID, err)
 			continue
 		}
-		if s := normalizeSelection(text); s != "" {
+		if s := normalizeSelection(result.text); s != "" {
 			logVerbosef("msaa: object=%#x hit len=%d", objectID, len(s))
-			return s, nil
+			result.text = s
+			return result, nil
 		}
 	}
-	return "", errNoTextPattern
+	return captureResult{}, errNoTextPattern
 }
 
-func selectionFromAccessible(acc unsafe.Pointer) (string, error) {
+func selectionFromAccessible(acc unsafe.Pointer) (captureResult, error) {
 	var v variant
 	if hr := comCall(acc, accGetAccSelection, uintptr(unsafe.Pointer(&v))); failed(hr) {
 		logVerbosef("msaa: get_accSelection acc=%p hr=%#x", acc, uint32(hr))
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	if v.vt == 0 { // VT_EMPTY: nothing selected.
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	defer procVariantClear.Call(uintptr(unsafe.Pointer(&v)))
 
 	switch v.vt {
 	case vtI4:
 		// A child id, resolved by asking the parent for that child's name.
-		return accName(acc, *(*int32)(unsafe.Pointer(&v.value)))
+		name, err := accName(acc, *(*int32)(unsafe.Pointer(&v.value)))
+		return captureResult{text: name}, err
 	case vtDispatch:
 		// A selected object: its own name is the text.
-		return accName(v.value, childIDSelf)
+		name, err := accName(v.value, childIDSelf)
+		return captureResult{text: name}, err
 	}
 
 	logVerbosef("msaa: selection vt=%d unsupported", v.vt)
-	return "", errNoTextPattern
+	return captureResult{}, errNoTextPattern
 }
 
 // dispParams is DISPPARAMS: the arguments of one IDispatch::Invoke.

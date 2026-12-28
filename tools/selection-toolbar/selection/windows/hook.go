@@ -16,6 +16,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 const (
@@ -54,7 +56,7 @@ var (
 	hookOnce      sync.Once
 	enabled       atomic.Bool
 	hookJobs      chan captureRequest
-	hookOnText    func(string)
+	hookOnText    func(captureResult)
 	hookState     clickState
 	hookMu        sync.Mutex
 	hookCb        uintptr
@@ -78,10 +80,16 @@ func SetGesture(on bool) {
 // Start installs a low-level mouse hook that notices drag selections and
 // reports selected text. The hook callback only classifies the gesture; every
 // read runs on another goroutine so a slow app can never stall the mouse.
-func Start(onSelect func(string)) {
+func Start(onSelect func(string, placement.Rect, bool)) {
 	log.Printf("selection: hook start")
+	var listener func(captureResult)
+	if onSelect != nil {
+		listener = func(result captureResult) {
+			onSelect(result.text, result.bounds, result.hasBounds)
+		}
+	}
 	hookMu.Lock()
-	hookOnText = onSelect
+	hookOnText = listener
 	hookMu.Unlock()
 	enabled.Store(true)
 	hookOnce.Do(func() {
@@ -202,6 +210,7 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			now := time.Now()
 			hookMu.Lock()
 			trigger := hookState.Release(p, now)
+			down, _ := hookState.Gesture()
 			releases := releaseJobs
 			hookMu.Unlock()
 			logVerbosef("hook left up (%d,%d) trigger=%v gesture=%v", p.X, p.Y, trigger, !gesturesOff.Load())
@@ -209,7 +218,9 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 				log.Printf("selection: gesture trigger (%d,%d)", p.X, p.Y)
 				requestCapture(captureRequest{
 					point:    p,
+					start:    down,
 					hasPoint: true,
+					hasStart: true,
 					reason:   reasonGesture,
 					at:       now,
 				})
@@ -266,13 +277,13 @@ func worker() {
 		}
 		log.Printf("selection: capture start reason=%s thread=%d", req.reason, thread)
 
-		text, tier, err := readSelectionAt(req)
+		result, tier, err := readSelectionAt(req)
 		if err != nil && req.reason == reasonGesture {
 			// A lazily enabled provider builds its tree asynchronously; the
 			// click that woke it up usually finds nothing yet.
 			logVerbosef("selection: retrying gesture read after 150ms: %v", err)
 			time.Sleep(150 * time.Millisecond)
-			text, tier, err = readSelectionAt(req)
+			result, tier, err = readSelectionAt(req)
 		}
 		if err != nil {
 			// "Nothing selected" is the ordinary outcome of a click or a caret move;
@@ -284,31 +295,36 @@ func worker() {
 			}
 			continue
 		}
-		if text == "" {
+		if !result.hasBounds && req.hasStart {
+			if bounds, ok := gestureBounds(req.start, req.point); ok {
+				result.bounds, result.hasBounds = bounds, true
+			}
+		}
+		if result.text == "" {
 			logVerbosef("selection: skipped, empty text (%s)", req.reason)
 			continue
 		}
-		if !req.explicit() && !captureGate.Allow(text, time.Now()) {
+		if !req.explicit() && !captureGate.Allow(result.text, time.Now()) {
 			logVerbosef("selection: skipped, repeat (%s)", req.reason)
 			continue
 		}
 
 		suppressFor(emitWindow)
 		logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
-		logSelectionResult(tier, req.reason, text)
+		logSelectionResult(tier, req.reason, result.text)
 		if req.reply != nil {
-			logVerbosef("selection: replying to explicit request len=%d", len(text))
-			req.reply(text)
+			logVerbosef("selection: replying to explicit request len=%d", len(result.text))
+			req.reply(result)
 			continue
 		}
 		hookMu.Lock()
 		cb := hookOnText
 		hookMu.Unlock()
 		if cb != nil {
-			logVerbosef("selection: emitting to listener len=%d", len(text))
-			cb(text)
+			logVerbosef("selection: emitting to listener len=%d", len(result.text))
+			cb(result)
 		} else {
-			log.Printf("selection: text dropped, no listener len=%d", len(text))
+			log.Printf("selection: text dropped, no listener len=%d", len(result.text))
 		}
 	}
 }

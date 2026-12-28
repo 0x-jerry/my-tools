@@ -11,6 +11,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 const (
@@ -217,9 +219,9 @@ func parentElement(element unsafe.Pointer) unsafe.Pointer {
 // selectionFromElement reads the selected text of one element through
 // IUIAutomationTextPattern. It reports errNoTextPattern when the element has
 // no text pattern, which is the usual case for anything that is not text.
-func selectionFromElement(element unsafe.Pointer) (string, error) {
+func selectionFromElement(element unsafe.Pointer) (captureResult, error) {
 	if element == nil {
-		return "", errNoSelection
+		return captureResult{}, errNoSelection
 	}
 
 	var pattern unsafe.Pointer
@@ -228,7 +230,7 @@ func selectionFromElement(element unsafe.Pointer) (string, error) {
 		logVerbosef("GetCurrentPattern(%d) hr=%#x ok=%v %s", uiaTextPatternID, uint32(hr), pattern != nil, elementInfo(element))
 	}
 	if failed(hr) || pattern == nil {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	defer comCall(pattern, iUnknownRelease)
 
@@ -236,22 +238,24 @@ func selectionFromElement(element unsafe.Pointer) (string, error) {
 	hr = comCall(pattern, textPatternGetSelection, uintptr(unsafe.Pointer(&ranges)))
 	logVerbosef("TextPattern.GetSelection hr=%#x ok=%v", uint32(hr), ranges != nil)
 	if failed(hr) || ranges == nil {
-		return "", errNoSelection
+		return captureResult{}, errNoSelection
 	}
 	defer comCall(ranges, iUnknownRelease)
 
 	return textFromRanges(ranges)
 }
 
-func textFromRanges(ranges unsafe.Pointer) (string, error) {
+func textFromRanges(ranges unsafe.Pointer) (captureResult, error) {
 	var count int32
 	hr := comCall(ranges, textRangeArrayLength, uintptr(unsafe.Pointer(&count)))
 	logVerbosef("TextRangeArray.Length hr=%#x count=%d", uint32(hr), count)
 	if failed(hr) {
-		return "", errors.New("selection length failed")
+		return captureResult{}, errors.New("selection length failed")
 	}
 
 	var text strings.Builder
+	var bounds placement.Rect
+	hasBounds := false
 	for i := int32(0); i < count; i++ {
 		var textRange unsafe.Pointer
 		hr = comCall(ranges, textRangeArrayGetElement, uintptr(i), uintptr(unsafe.Pointer(&textRange)))
@@ -266,10 +270,17 @@ func textFromRanges(ranges unsafe.Pointer) (string, error) {
 		} else {
 			logVerbosef("GetText(%d) empty", i)
 		}
+		if b, ok := boundsOfRange(textRange); ok {
+			if hasBounds {
+				bounds = unionRect(bounds, b)
+			} else {
+				bounds, hasBounds = b, true
+			}
+		}
 		comCall(textRange, iUnknownRelease)
 	}
 
-	return text.String(), nil
+	return captureResult{text: text.String(), bounds: bounds, hasBounds: hasBounds}, nil
 }
 
 // textOfRange reads the whole text of one range.
@@ -285,10 +296,10 @@ func textOfRange(textRange unsafe.Pointer) (string, bool) {
 
 // readFocusedSelection is the direct case: the focused control has a text
 // pattern and reports its selection.
-func readFocusedSelection() (string, error) {
+func readFocusedSelection() (captureResult, error) {
 	element, err := focusedElement()
 	if err != nil {
-		return "", err
+		return captureResult{}, err
 	}
 	defer comCall(element, iUnknownRelease)
 	return selectionFromElement(element)
@@ -297,15 +308,15 @@ func readFocusedSelection() (string, error) {
 // readAncestorSelection walks up from the focused element. It covers the case
 // where focus sits on a child while the selection lives in the document above
 // it, such as a page inside an iframe.
-func readAncestorSelection() (string, error) {
+func readAncestorSelection() (captureResult, error) {
 	element, err := focusedElement()
 	if err != nil {
-		return "", err
+		return captureResult{}, err
 	}
 	parent := parentElement(element)
 	comCall(element, iUnknownRelease)
 	if parent == nil {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	return walkSelection(parent, maxAncestorDepth, time.Now().Add(ancestorDeadline))
 }
@@ -318,7 +329,7 @@ func readAncestorSelection() (string, error) {
 // The window chain is walked deepest first, because the render or edit window
 // is where the text lives, and each window's element is tried with its own
 // ancestors.
-func readPointSelection(p point) (string, error) {
+func readPointSelection(p point) (captureResult, error) {
 	hwnd := windowFromPoint(p)
 	logVerbosef("WindowFromPoint(%d,%d) hwnd=%#x class=%q", p.X, p.Y, hwnd, className(hwnd))
 
@@ -326,41 +337,41 @@ func readPointSelection(p point) (string, error) {
 	deadline := time.Now().Add(pointDeadline)
 	for depth := 0; hwnd != 0 && depth < maxWindowChain; depth++ {
 		if windowOwnedByUs(hwnd) {
-			return "", errNoSelection
+			return captureResult{}, errNoSelection
 		}
 		element, err := elementFromHandle(hwnd)
 		if err == nil {
-			text, err := walkSelection(element, maxPointDepth, deadline)
-			if err == nil && normalizeSelection(text) != "" {
-				return text, nil
+			result, err := walkSelection(element, maxPointDepth, deadline)
+			if err == nil && normalizeSelection(result.text) != "" {
+				return result, nil
 			}
 		}
 		hwnd = parentWindow(hwnd)
 	}
-	return "", errNoTextPattern
+	return captureResult{}, errNoTextPattern
 }
 
 // walkSelection tries an element and its ancestors, taking over the reference.
-func walkSelection(element unsafe.Pointer, maxDepth int, deadline time.Time) (string, error) {
+func walkSelection(element unsafe.Pointer, maxDepth int, deadline time.Time) (captureResult, error) {
 	for depth := 0; ; depth++ {
 		if element == nil {
-			return "", errNoTextPattern
+			return captureResult{}, errNoTextPattern
 		}
 		if depth >= maxDepth || time.Now().After(deadline) {
 			comCall(element, iUnknownRelease)
 			logVerbosef("ancestor walk stopped at depth=%d", depth)
-			return "", errNoTextPattern
+			return captureResult{}, errNoTextPattern
 		}
 		if elementOwnedByUs(element) {
 			comCall(element, iUnknownRelease)
-			return "", errNoTextPattern
+			return captureResult{}, errNoTextPattern
 		}
 
-		text, err := selectionFromElement(element)
-		if err == nil && normalizeSelection(text) != "" {
+		result, err := selectionFromElement(element)
+		if err == nil && normalizeSelection(result.text) != "" {
 			logVerbosef("ancestor depth=%d hit", depth)
 			comCall(element, iUnknownRelease)
-			return text, nil
+			return result, nil
 		}
 
 		parent := parentElement(element)

@@ -23,6 +23,8 @@ type Runtime struct {
 	win      Window
 
 	stopped            atomic.Bool
+	anchor             placement.Rect
+	hasAnchor          bool
 	reloading          bool
 	visible            bool
 	shownAt            time.Time
@@ -59,9 +61,9 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 		platform.Post(r.hide)
 	})
 
-	platform.SelectionStart(func(text string) {
-		log.Printf("selection-toolbar: native selection callback len=%d", len(text))
-		platform.Post(func() { r.onSelection(text) })
+	platform.SelectionStart(func(result selection.Selection) {
+		log.Printf("selection-toolbar: native selection callback len=%d", len(result.Text))
+		platform.Post(func() { r.onSelection(result) })
 	})
 	platform.OnRelease(func(ev selection.MouseRelease) {
 		platform.Post(func() { r.onRelease(ev) })
@@ -165,19 +167,19 @@ func (r *Runtime) toggleShortcut() {
 		r.hide()
 		return
 	}
-	r.platform.ReadSelection(func(text string) {
-		log.Printf("selection-toolbar: shortcut selection len=%d", len(text))
-		r.platform.Post(func() { r.showText(text) })
+	r.platform.ReadSelection(func(result selection.Selection) {
+		log.Printf("selection-toolbar: shortcut selection len=%d", len(result.Text))
+		r.platform.Post(func() { r.showSelection(result) })
 	})
 }
 
-func (r *Runtime) onSelection(text string) {
+func (r *Runtime) onSelection(result selection.Selection) {
 	if r.stopped.Load() || !r.ctrl.Settings().AutoTrigger {
 		log.Printf("selection-toolbar: selection ignored stopped=%v autoTrigger=%v", r.stopped.Load(), r.ctrl.Settings().AutoTrigger)
 		return
 	}
-	log.Printf("selection-toolbar: selection received len=%d", len(text))
-	r.showText(text)
+	log.Printf("selection-toolbar: selection received len=%d", len(result.Text))
+	r.showSelection(result)
 }
 
 func (r *Runtime) onClipboard() {
@@ -198,12 +200,18 @@ func (r *Runtime) onClipboard() {
 }
 
 func (r *Runtime) showText(text string) {
-	text = strings.TrimSpace(text)
+	r.showSelection(selection.Selection{Text: text})
+}
+
+func (r *Runtime) showSelection(result selection.Selection) {
+	text := strings.TrimSpace(result.Text)
 	if text == "" || r.stopped.Load() || r.win == nil {
 		return
 	}
 	settings := r.ctrl.Settings()
 	items := enabledItems(settings)
+	r.anchor = result.Bounds
+	r.hasAnchor = result.HasBounds
 	log.Printf("selection-toolbar: showing toolbar len=%d items=%d", len(text), len(items))
 	r.state.Show(items, text, settings.ShowToolbarLabel)
 	r.visible = true
@@ -287,7 +295,7 @@ func (r *Runtime) layout() {
 			Width:  width,
 			Height: toolbar.ItemHeight,
 		},
-	}, true)
+	}, r.anchor, r.hasAnchor)
 	r.win.Invalidate()
 }
 

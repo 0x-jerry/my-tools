@@ -9,18 +9,28 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 // captureRequest is one attempt to read the selection. A mouse gesture knows
 // where it happened; the global shortcut does not, so the readers that need a
 // point are skipped for it. reply answers an explicit request instead of
 // emitting the text as a trigger.
+type captureResult struct {
+	text      string
+	bounds    placement.Rect
+	hasBounds bool
+}
+
 type captureRequest struct {
 	point    point
+	start    point
 	hasPoint bool
+	hasStart bool
 	reason   string
 	at       time.Time
-	reply    func(string)
+	reply    func(captureResult)
 }
 
 const (
@@ -61,13 +71,19 @@ func admit(req captureRequest, now time.Time) bool {
 // ReadSelection reads the selection now, for the global shortcut, which
 // arrives with no gesture behind it. The read runs on the worker, which owns
 // the automation object; onText is not called when nothing is selected.
-func ReadSelection(onText func(string)) {
+func ReadSelection(onText func(string, placement.Rect, bool)) {
 	if onText == nil {
 		log.Printf("selection: ReadSelection ignored with nil callback")
 		return
 	}
 	log.Printf("selection: ReadSelection requested")
-	requestCapture(captureRequest{reason: reasonShortcut, at: time.Now(), reply: onText})
+	requestCapture(captureRequest{
+		reason: reasonShortcut,
+		at:     time.Now(),
+		reply: func(result captureResult) {
+			onText(result.text, result.bounds, result.hasBounds)
+		},
+	})
 }
 
 // suppressUntil is a deadline in Unix nanoseconds read by the worker.
@@ -119,20 +135,20 @@ func (g *gate) Allow(text string, now time.Time) bool {
 // selectionTier is one way of reading the selection, named for the log.
 type selectionTier struct {
 	name string
-	read func() (string, error)
+	read func() (captureResult, error)
 }
 
 // firstSelection returns the first tier that reads something, in order. It
 // reports errNoTextPattern only when every tier said that, so the worker can
 // still retry a provider that is still building its tree.
-func firstSelection(tiers []selectionTier) (text, tier string, err error) {
+func firstSelection(tiers []selectionTier) (captureResult, string, error) {
 	var lastErr error
 	noPattern := len(tiers) > 0
 
 	for _, t := range tiers {
 		logVerbosef("tier=%s begin", t.name)
-		raw, e := t.read()
-		logVerbosef("tier=%s done len=%d err=%v", t.name, len(raw), e)
+		result, e := t.read()
+		logVerbosef("tier=%s done len=%d err=%v", t.name, len(result.text), e)
 		if e != nil {
 			if e != errNoTextPattern {
 				noPattern = false
@@ -141,25 +157,26 @@ func firstSelection(tiers []selectionTier) (text, tier string, err error) {
 			continue
 		}
 		noPattern = false
-		if s := normalizeSelection(raw); s != "" {
-			return s, t.name, nil
+		if s := normalizeSelection(result.text); s != "" {
+			result.text = s
+			return result, t.name, nil
 		}
 	}
 
 	if noPattern {
-		return "", "", errNoTextPattern
+		return captureResult{}, "", errNoTextPattern
 	}
 	if lastErr != nil {
-		return "", "", lastErr
+		return captureResult{}, "", lastErr
 	}
-	return "", "", errNoSelection
+	return captureResult{}, "", errNoSelection
 }
 
 // readSelectionAt reads the selection through every reader that can see it,
 // in order of decreasing reliability.
-func readSelectionAt(req captureRequest) (string, string, error) {
+func readSelectionAt(req captureRequest) (captureResult, string, error) {
 	if !initAutomation() {
-		return "", "", errors.New("UI Automation unavailable")
+		return captureResult{}, "", errors.New("UI Automation unavailable")
 	}
 
 	tiers := []selectionTier{
@@ -168,7 +185,7 @@ func readSelectionAt(req captureRequest) (string, string, error) {
 	}
 	if req.hasPoint {
 		p := req.point
-		tiers = append(tiers, selectionTier{name: tierPoint, read: func() (string, error) {
+		tiers = append(tiers, selectionTier{name: tierPoint, read: func() (captureResult, error) {
 			return readPointSelection(p)
 		}})
 	}

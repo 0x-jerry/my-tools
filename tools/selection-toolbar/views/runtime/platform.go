@@ -15,10 +15,10 @@ import (
 // Platform owns the OS integrations used by the runtime.
 type Platform interface {
 	Post(fn func())
-	SelectionStart(onSelect func(string))
+	SelectionStart(onSelect func(selection.Selection))
 	SelectionStop()
 	SetGesture(on bool)
-	ReadSelection(onText func(string))
+	ReadSelection(onText func(selection.Selection))
 	OnRelease(fn func(selection.MouseRelease))
 	ClipboardWatch(fn func()) func()
 	ReadClipboard() string
@@ -35,7 +35,7 @@ type Window interface {
 	Close()
 	Invalidate()
 	IsVisible() bool
-	Place(layout WindowLayout, above bool)
+	Place(layout WindowLayout, anchor placement.Rect, hasAnchor bool)
 	Contains(x, y int) bool
 	OnBlur(fn func())
 }
@@ -49,7 +49,7 @@ func (mygoPlatform) Post(fn func()) {
 	}
 	mygo.RunOnMain(fn)
 }
-func (mygoPlatform) SelectionStart(fn func(string)) {
+func (mygoPlatform) SelectionStart(fn func(selection.Selection)) {
 	log.Printf("selection-toolbar: platform selection start")
 	selection.Start(fn)
 }
@@ -58,7 +58,7 @@ func (mygoPlatform) SelectionStop() {
 	selection.Stop()
 }
 func (mygoPlatform) SetGesture(on bool) { selection.SetGesture(on) }
-func (mygoPlatform) ReadSelection(fn func(string)) {
+func (mygoPlatform) ReadSelection(fn func(selection.Selection)) {
 	selection.ReadSelection(fn)
 }
 func (mygoPlatform) OnRelease(fn func(selection.MouseRelease)) {
@@ -131,15 +131,22 @@ func (w *mygoWindow) Invalidate()      { w.win.Invalidate() }
 func (w *mygoWindow) IsVisible() bool  { return w.win.IsVisible() }
 func (w *mygoWindow) OnBlur(fn func()) { w.win.OnBlur(fn) }
 
-func (w *mygoWindow) Place(layout WindowLayout, above bool) {
+func (w *mygoWindow) Place(layout WindowLayout, anchor placement.Rect, hasAnchor bool) {
 	w.layout = layout
 	w.win.SetContentSize(layout.Width, layout.Height)
-	cursor := mygo.Screen.CursorScreenPoint()
-	area := mygo.Screen.DisplayNearestPoint(cursor).WorkArea
+	displayPoint := mygo.Point{}
+	if hasAnchor {
+		displayPoint = mygo.Point{X: anchor.X + anchor.Width/2, Y: anchor.Y + anchor.Height/2}
+	} else {
+		cursor := mygo.Screen.CursorScreenPoint()
+		anchor = placement.Rect{X: cursor.X, Y: cursor.Y}
+		displayPoint = mygo.Point{X: cursor.X, Y: cursor.Y}
+	}
+	area := mygo.Screen.DisplayNearestPoint(displayPoint).WorkArea
 	pos := placement.PlaceAt(
-		placement.Point{X: cursor.X, Y: cursor.Y},
+		anchor,
 		placement.Rect{X: area.X, Y: area.Y, Width: area.Width, Height: area.Height},
-		layout.Width, layout.Height, layout.Pane, above,
+		layout.Width, layout.Height, layout.Pane,
 	)
 	w.win.SetPosition(pos.X, pos.Y)
 	w.win.SetInputRegion([]mygo.Rectangle{{

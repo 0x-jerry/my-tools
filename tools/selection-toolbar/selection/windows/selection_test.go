@@ -60,24 +60,24 @@ func TestGateRejectsEmpty(t *testing.T) {
 
 func TestFirstSelectionPrefersFirstTier(t *testing.T) {
 	tiers := []selectionTier{
-		{name: tierFocus, read: func() (string, error) { return "", errNoTextPattern }},
-		{name: tierPoint, read: func() (string, error) { return "from point", nil }},
-		{name: tierAccess, read: func() (string, error) { return "from msaa", nil }},
+		{name: tierFocus, read: func() (captureResult, error) { return captureResult{}, errNoTextPattern }},
+		{name: tierPoint, read: func() (captureResult, error) { return captureResult{text: "from point"}, nil }},
+		{name: tierAccess, read: func() (captureResult, error) { return captureResult{text: "from msaa"}, nil }},
 	}
-	text, tier, err := firstSelection(tiers)
-	if err != nil || text != "from point" || tier != tierPoint {
-		t.Fatalf("got %q/%s/%v, want %q/%s", text, tier, err, "from point", tierPoint)
+	result, tier, err := firstSelection(tiers)
+	if err != nil || result.text != "from point" || tier != tierPoint {
+		t.Fatalf("got %q/%s/%v, want %q/%s", result.text, tier, err, "from point", tierPoint)
 	}
 }
 
 func TestFirstSelectionSkipsEmptySuccess(t *testing.T) {
 	tiers := []selectionTier{
-		{name: tierFocus, read: func() (string, error) { return "   ", nil }},
-		{name: tierPoint, read: func() (string, error) { return "real", nil }},
+		{name: tierFocus, read: func() (captureResult, error) { return captureResult{text: "   "}, nil }},
+		{name: tierPoint, read: func() (captureResult, error) { return captureResult{text: "real"}, nil }},
 	}
-	text, tier, err := firstSelection(tiers)
-	if err != nil || text != "real" || tier != tierPoint {
-		t.Fatalf("got %q/%s/%v", text, tier, err)
+	result, tier, err := firstSelection(tiers)
+	if err != nil || result.text != "real" || tier != tierPoint {
+		t.Fatalf("got %q/%s/%v", result.text, tier, err)
 	}
 }
 
@@ -85,8 +85,8 @@ func TestFirstSelectionSkipsEmptySuccess(t *testing.T) {
 // the worker uses that to retry after a short pause.
 func TestFirstSelectionReportsNoTextPattern(t *testing.T) {
 	tiers := []selectionTier{
-		{name: tierFocus, read: func() (string, error) { return "", errNoTextPattern }},
-		{name: tierPoint, read: func() (string, error) { return "", errNoTextPattern }},
+		{name: tierFocus, read: func() (captureResult, error) { return captureResult{}, errNoTextPattern }},
+		{name: tierPoint, read: func() (captureResult, error) { return captureResult{}, errNoTextPattern }},
 	}
 	if _, _, err := firstSelection(tiers); err != errNoTextPattern {
 		t.Fatalf("err = %v, want errNoTextPattern", err)
@@ -96,8 +96,8 @@ func TestFirstSelectionReportsNoTextPattern(t *testing.T) {
 func TestFirstSelectionReportsOtherErrors(t *testing.T) {
 	boom := errors.New("boom")
 	tiers := []selectionTier{
-		{name: tierFocus, read: func() (string, error) { return "", errNoTextPattern }},
-		{name: tierPoint, read: func() (string, error) { return "", boom }},
+		{name: tierFocus, read: func() (captureResult, error) { return captureResult{}, errNoTextPattern }},
+		{name: tierPoint, read: func() (captureResult, error) { return captureResult{}, boom }},
 	}
 	if _, _, err := firstSelection(tiers); err != boom {
 		t.Fatalf("err = %v, want boom", err)

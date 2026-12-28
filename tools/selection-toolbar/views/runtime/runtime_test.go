@@ -10,6 +10,7 @@ import (
 
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/selection"
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
@@ -24,12 +25,13 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	if p.win.IsVisible() {
 		t.Fatal("empty selection showed toolbar")
 	}
-	p.emitSelection("  hello & world  ")
+	bounds := placement.Rect{X: 300, Y: 200, Width: 100, Height: 20}
+	p.emitSelectionAt(selection.Selection{Text: "  hello & world  ", Bounds: bounds, HasBounds: true})
 	if !p.win.IsVisible() {
 		t.Fatal("selection did not show toolbar")
 	}
-	if !p.win.lastAbove {
-		t.Fatal("toolbar was not placed above the cursor")
+	if !p.win.hasAnchor || p.win.anchor != bounds {
+		t.Fatalf("toolbar anchor = %+v, %v; want %+v", p.win.anchor, p.win.hasAnchor, bounds)
 	}
 	items, _, _, _ := r.state.Snapshot()
 	if len(items) != 1 || items[0].Label != "加入生词本" {
@@ -43,16 +45,20 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 		t.Fatal("blur did not hide toolbar")
 	}
 
-	p.readText = "shortcut text"
+	shortcutBounds := placement.Rect{X: 120, Y: 80, Width: 70, Height: 18}
+	p.readSelection = selection.Selection{Text: "shortcut text", Bounds: shortcutBounds, HasBounds: true}
 	p.hotkey("Alt+Shift+Space")
 	if !p.win.IsVisible() || p.readCalls != 1 {
 		t.Fatalf("shortcut did not open toolbar: visible=%v reads=%d", p.win.IsVisible(), p.readCalls)
+	}
+	if !p.win.hasAnchor || p.win.anchor != shortcutBounds {
+		t.Fatalf("shortcut anchor = %+v, %v; want %+v", p.win.anchor, p.win.hasAnchor, shortcutBounds)
 	}
 	p.hotkey("Alt+Shift+Space")
 	if p.win.IsVisible() || p.readCalls != 1 {
 		t.Fatal("shortcut did not hide visible toolbar")
 	}
-	p.readText = "  "
+	p.readSelection = selection.Selection{Text: "  "}
 	p.hotkey("Alt+Shift+Space")
 	if p.win.IsVisible() {
 		t.Fatal("empty shortcut selection showed toolbar")

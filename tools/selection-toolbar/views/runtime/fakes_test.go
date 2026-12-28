@@ -11,6 +11,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/selection"
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 type fakeWindow struct {
@@ -22,7 +23,8 @@ type fakeWindow struct {
 	contains     bool
 	layout       WindowLayout
 	lastW, lastH int
-	lastAbove    bool
+	anchor       placement.Rect
+	hasAnchor    bool
 }
 
 func (w *fakeWindow) Show() {
@@ -51,11 +53,12 @@ func (w *fakeWindow) IsVisible() bool {
 	defer w.mu.Unlock()
 	return w.visible
 }
-func (w *fakeWindow) Place(layout WindowLayout, above bool) {
+func (w *fakeWindow) Place(layout WindowLayout, anchor placement.Rect, hasAnchor bool) {
 	w.mu.Lock()
 	w.layout = layout
 	w.lastW, w.lastH = layout.Width, layout.Height
-	w.lastAbove = above
+	w.anchor = anchor
+	w.hasAnchor = hasAnchor
 	w.mu.Unlock()
 	w.Invalidate()
 }
@@ -65,7 +68,7 @@ func (w *fakeWindow) OnBlur(fn func())       { w.blur = fn }
 type fakePlatform struct {
 	mu            sync.Mutex
 	win           *fakeWindow
-	selectionFn   func(string)
+	selectionFn   func(selection.Selection)
 	selectionStop bool
 	gesture       bool
 	releaseFn     func(selection.MouseRelease)
@@ -73,7 +76,7 @@ type fakePlatform struct {
 	clipboardOff  bool
 	clipboardText string
 	readCalls     int
-	readText      string
+	readSelection selection.Selection
 	registerErr   error
 	registered    map[string]func()
 	unregistered  []string
@@ -83,7 +86,7 @@ func newFakePlatform() *fakePlatform {
 	return &fakePlatform{registered: map[string]func(){}}
 }
 func (p *fakePlatform) Post(fn func()) { fn() }
-func (p *fakePlatform) SelectionStart(fn func(string)) {
+func (p *fakePlatform) SelectionStart(fn func(selection.Selection)) {
 	p.selectionFn = fn
 }
 func (p *fakePlatform) SelectionStop() {
@@ -91,9 +94,9 @@ func (p *fakePlatform) SelectionStop() {
 	p.selectionFn = nil
 }
 func (p *fakePlatform) SetGesture(on bool) { p.gesture = on }
-func (p *fakePlatform) ReadSelection(fn func(string)) {
+func (p *fakePlatform) ReadSelection(fn func(selection.Selection)) {
 	p.readCalls++
-	fn(p.readText)
+	fn(p.readSelection)
 }
 func (p *fakePlatform) OnRelease(fn func(selection.MouseRelease)) {
 	p.releaseFn = fn
@@ -119,8 +122,11 @@ func (p *fakePlatform) NewWindow(func()) Window {
 	return p.win
 }
 func (p *fakePlatform) emitSelection(text string) {
+	p.emitSelectionAt(selection.Selection{Text: text})
+}
+func (p *fakePlatform) emitSelectionAt(result selection.Selection) {
 	if p.selectionFn != nil {
-		p.selectionFn(text)
+		p.selectionFn(result)
 	}
 }
 func (p *fakePlatform) emitClipboard() {

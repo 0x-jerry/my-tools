@@ -19,6 +19,12 @@ var (
 	procSysFreeString    = oleaut32.NewProc("SysFreeString")
 	procVariantClear     = oleaut32.NewProc("VariantClear")
 
+	procSafeArrayAccessData   = oleaut32.NewProc("SafeArrayAccessData")
+	procSafeArrayUnaccessData = oleaut32.NewProc("SafeArrayUnaccessData")
+	procSafeArrayDestroy      = oleaut32.NewProc("SafeArrayDestroy")
+	procSafeArrayGetLBound    = oleaut32.NewProc("SafeArrayGetLBound")
+	procSafeArrayGetUBound    = oleaut32.NewProc("SafeArrayGetUBound")
+
 	// Kept for the process lifetime: releasing it drops the client-listening
 	// state that lazy accessibility providers wait for.
 	automation unsafe.Pointer

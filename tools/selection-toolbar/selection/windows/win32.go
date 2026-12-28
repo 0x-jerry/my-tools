@@ -168,32 +168,32 @@ func sliceSelection(text string, start, end int) (string, bool) {
 
 // readEditSelection reads a classic edit control: the whole text through
 // WM_GETTEXT, then the offsets through EM_GETSEL.
-func readEditSelection() (string, error) {
+func readEditSelection() (captureResult, error) {
 	hwnd := caretWindow()
 	if hwnd == 0 {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	class := className(hwnd)
 	if !editLikeClass(class) {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 
 	text, err := windowText(hwnd)
 	if err != nil || text == "" {
 		logVerbosef("edit: no text %v", err)
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	start, end, err := editSelection(hwnd)
 	if err != nil {
 		logVerbosef("edit: %v", err)
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
 	selected, ok := sliceSelection(text, start, end)
 	logVerbosef("edit: class=%s start=%d end=%d ok=%v", class, start, end, ok)
 	if !ok {
-		return "", errNoTextPattern
+		return captureResult{}, errNoTextPattern
 	}
-	return selected, nil
+	return captureResult{text: selected}, nil
 }
 
 // leftButtonDown reports whether the primary button is held, which means a
