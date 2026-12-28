@@ -22,16 +22,34 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 						renderAddButton(st, m)
 					},
 				})
-				components.Scroll(components.Layout{
-					FillWidth: true,
-				}, func() {
-					components.Column(components.Layout{
+				ui.DynamicOn(st.itemsVersion.Get, func(int) {
+					if len(st.items) == 0 {
+						components.Column(components.Layout{
+							FillWidth: true,
+							Grow:      true,
+							Gap:       components.SpaceMedium,
+						}, func() {
+							saveErrorAlert(st)
+							components.Spacer()
+							components.EmptyState(components.EmptyStateProps{
+								Icon:    components.IconByName("text-cursor"),
+								Message: m.SelectionToolbarConfigEmptyItems(),
+							})
+							components.Spacer()
+						})
+						return
+					}
+					components.Scroll(components.Layout{
 						FillWidth: true,
-						Gap:       components.SpaceMedium,
-						PadBottom: 8,
 					}, func() {
-						saveErrorAlert(st)
-						renderItems(st, m)
+						components.Column(components.Layout{
+							FillWidth: true,
+							Gap:       components.SpaceMedium,
+							PadBottom: 8,
+						}, func() {
+							saveErrorAlert(st)
+							renderItems(st, m)
+						})
 					})
 				})
 				components.Column(components.Layout{

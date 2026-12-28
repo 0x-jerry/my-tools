@@ -22,6 +22,26 @@ func renderEditorDialog(st *formState, m locales.Messages) {
 		OnConfirm:    st.submitEditor,
 		Children: func() {
 			components.FormRow(components.FormRowProps{
+				Label: m.SelectionToolbarConfigItemIcon(),
+				Children: func() {
+					components.IconPicker(components.IconPickerProps{
+						Value:        st.editorIcon,
+						Label:        m.SelectionToolbarConfigIconPicker(),
+						DefaultLabel: m.SelectionToolbarConfigIconDefault(),
+					})
+				},
+			})
+			components.FormRow(components.FormRowProps{
+				Label: m.SelectionToolbarConfigItemLabel(),
+				Children: func() {
+					components.TextInput(components.TextInputProps{
+						Value:       st.editorLabel,
+						Label:       m.SelectionToolbarConfigItemLabelInput(),
+						Placeholder: m.SelectionToolbarConfigItemLabel(),
+					})
+				},
+			})
+			components.FormRow(components.FormRowProps{
 				Label: m.SelectionToolbarConfigItemAction(),
 				Children: func() {
 					components.Select(components.SelectProps{
@@ -76,26 +96,6 @@ func renderEditorDialog(st *formState, m locales.Messages) {
 					},
 				})
 				components.FormNote(components.FormNoteProps{Text: func() string { return m.SelectionToolbarConfigTemplateHint("{selection}") }})
-			})
-			components.FormRow(components.FormRowProps{
-				Label: m.SelectionToolbarConfigItemIcon(),
-				Children: func() {
-					components.IconPicker(components.IconPickerProps{
-						Value:        st.editorIcon,
-						Label:        m.SelectionToolbarConfigIconPicker(),
-						DefaultLabel: m.SelectionToolbarConfigIconDefault(),
-					})
-				},
-			})
-			components.FormRow(components.FormRowProps{
-				Label: m.SelectionToolbarConfigItemLabel(),
-				Children: func() {
-					components.TextInput(components.TextInputProps{
-						Value:       st.editorLabel,
-						Label:       m.SelectionToolbarConfigItemLabelInput(),
-						Placeholder: m.SelectionToolbarConfigItemLabel(),
-					})
-				},
 			})
 		},
 	})

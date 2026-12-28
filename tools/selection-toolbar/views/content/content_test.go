@@ -105,8 +105,8 @@ func TestConfigAddsActionAndValidatesTemplate(t *testing.T) {
 	if err := tt.Click("打开外部链接"); err != nil {
 		t.Fatal(err)
 	}
-	waitConfig(t, tt, "template field", func() bool { return tt.HasText("外部链接模板") })
-	if err := tt.Focus("外部链接模板输入框"); err != nil {
+	waitConfig(t, tt, "template field", func() bool { return tt.HasText("链接模板") })
+	if err := tt.Focus("链接模板输入框"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Type("https://example.com/search?q={selection}")
@@ -129,7 +129,7 @@ func TestConfigAddsActionAndValidatesTemplate(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitConfig(t, tt, "edit dialog", func() bool { return tt.HasText("编辑工具栏") })
-	if err := tt.Focus("外部链接模板输入框"); err != nil {
+	if err := tt.Focus("链接模板输入框"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(ui.Ctrl, ui.KeyA)

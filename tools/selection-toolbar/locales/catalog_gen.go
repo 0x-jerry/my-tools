@@ -706,25 +706,25 @@ func (msgs Messages) SelectionToolbarConfigActionUnavailableLabel() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigActionUnavailableLabel", nil)
 }
 
-// SelectionToolbarConfigItemTemplate says "外部链接模板"
+// SelectionToolbarConfigItemTemplate says "链接模板"
 // in the language the app shows.
 func SelectionToolbarConfigItemTemplate() string {
 	return Catalog.Say("selectionToolbarConfigItemTemplate", nil)
 }
 
-// SelectionToolbarConfigItemTemplate says "外部链接模板"
+// SelectionToolbarConfigItemTemplate says "链接模板"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigItemTemplate() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemTemplate", nil)
 }
 
-// SelectionToolbarConfigItemTemplateInput says "外部链接模板输入框"
+// SelectionToolbarConfigItemTemplateInput says "链接模板输入框"
 // in the language the app shows.
 func SelectionToolbarConfigItemTemplateInput() string {
 	return Catalog.Say("selectionToolbarConfigItemTemplateInput", nil)
 }
 
-// SelectionToolbarConfigItemTemplateInput says "外部链接模板输入框"
+// SelectionToolbarConfigItemTemplateInput says "链接模板输入框"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigItemTemplateInput() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigItemTemplateInput", nil)
@@ -778,37 +778,37 @@ func (msgs Messages) SelectionToolbarErrorConfigInvalid() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorConfigInvalid", nil)
 }
 
-// SelectionToolbarErrorTemplateEmpty says "请填写外部链接模板"
+// SelectionToolbarErrorTemplateEmpty says "请填写链接模板"
 // in the language the app shows.
 func SelectionToolbarErrorTemplateEmpty() string {
 	return Catalog.Say("selectionToolbarErrorTemplateEmpty", nil)
 }
 
-// SelectionToolbarErrorTemplateEmpty says "请填写外部链接模板"
+// SelectionToolbarErrorTemplateEmpty says "请填写链接模板"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorTemplateEmpty() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateEmpty", nil)
 }
 
-// SelectionToolbarErrorTemplateLong says "外部链接模板过长"
+// SelectionToolbarErrorTemplateLong says "链接模板过长"
 // in the language the app shows.
 func SelectionToolbarErrorTemplateLong() string {
 	return Catalog.Say("selectionToolbarErrorTemplateLong", nil)
 }
 
-// SelectionToolbarErrorTemplateLong says "外部链接模板过长"
+// SelectionToolbarErrorTemplateLong says "链接模板过长"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorTemplateLong() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateLong", nil)
 }
 
-// SelectionToolbarErrorTemplateInvalid says "外部链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
+// SelectionToolbarErrorTemplateInvalid says "链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
 // in the language the app shows.
 func SelectionToolbarErrorTemplateInvalid() string {
 	return Catalog.Say("selectionToolbarErrorTemplateInvalid", nil)
 }
 
-// SelectionToolbarErrorTemplateInvalid says "外部链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
+// SelectionToolbarErrorTemplateInvalid says "链接模板必须是合法的绝对地址，且不能使用文件或脚本协议"
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarErrorTemplateInvalid() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorTemplateInvalid", nil)

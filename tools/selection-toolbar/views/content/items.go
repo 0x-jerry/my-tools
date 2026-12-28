@@ -44,8 +44,8 @@ func renderItem(st *formState, m locales.Messages, index int) {
 					st.updateItem(index)
 				},
 			})
-			info, available := findAction(st.catalog, item.action.Get())
-			label := item.label.Get()
+			info, available := findAction(st.catalog, item.action.Peek())
+			label := item.label.Peek()
 			if available {
 				label = buttonLabel(info, label)
 			}
@@ -54,7 +54,7 @@ func renderItem(st *formState, m locales.Messages, index int) {
 			if available {
 				description = actionDescription(info)
 			} else {
-				description = m.SelectionToolbarConfigActionUnavailableLabel() + "：" + item.action.Get()
+				description = m.SelectionToolbarConfigActionUnavailableLabel() + "：" + item.action.Peek()
 			}
 			components.Row(components.Layout{
 				Grow: true,
@@ -113,10 +113,6 @@ func renderItems(st *formState, m locales.Messages) {
 		Gap:       components.SpaceMedium,
 	}, func() {
 		ui.DynamicOn(st.itemsVersion.Get, func(int) {
-			if len(st.items) == 0 {
-				components.Text(m.SelectionToolbarConfigEmptyItems(), components.TextMuted)
-				return
-			}
 			for i := range st.items {
 				renderItem(st, m, i)
 			}

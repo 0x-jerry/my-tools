@@ -28,7 +28,7 @@ func EmptyState(p EmptyStateProps) ui.Element {
 		style.Gap(8),
 	)).Children(func() {
 		if p.Icon != nil {
-			visual.IconBadge(p.Icon, t.Space(13))
+			visual.SubtleIcon(p.Icon, t.Space(13))
 		} else if p.Glyph != "" {
 			visual.GlyphBadge(p.Glyph, t.Space(13))
 		}
