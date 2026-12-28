@@ -16,7 +16,6 @@ type MouseRelease struct {
 func Start(onSelect func(string)) { windows.Start(onSelect) }
 func Stop()                       { windows.Stop() }
 func SetGesture(on bool)          { windows.SetGesture(on) }
-func SetSelectionEvents(on bool)  { windows.SetSelectionEvents(on) }
 func ReadSelection(onText func(string)) {
 	windows.ReadSelection(onText)
 }

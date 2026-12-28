@@ -20,17 +20,15 @@ func TestVariantLayout(t *testing.T) {
 	}
 }
 
-// UIA refuses the handlers (E_NOINTERFACE) unless QI answers the handler IID
+// UIA refuses the handler (E_NOINTERFACE) unless QI answers the handler IID
 // and IAgileObject; anything else must be declined or COM tries to marshal.
-// Both handlers are stateless, so one QI serves the focus handler and the
-// selection-changed handler.
+// The handler is stateless.
 func TestFocusHandlerQueryInterface(t *testing.T) {
 	var out uintptr
 	for _, iid := range []windows.GUID{
 		iidIUnknown,
 		iidIAgileObject,
 		iidFocusChangedHandler,
-		iidAutomationEventHandler,
 	} {
 		out = 0
 		if hr := handlerQueryInterface(0x1234, &iid, unsafe.Pointer(&out)); hr != sOK || out != 0x1234 {
@@ -41,19 +39,5 @@ func TestFocusHandlerQueryInterface(t *testing.T) {
 	var unknown windows.GUID
 	if hr := handlerQueryInterface(0x1234, &unknown, unsafe.Pointer(&out)); hr != eNoInterface {
 		t.Fatalf("unknown IID: hr=%#x, want %#x", hr, eNoInterface)
-	}
-}
-
-// The selection handler is called with (this, sender, eventId) and must only
-// record a timestamp: it runs on a UIA thread and may not touch COM.
-func TestHandleAutomationEventRecordsTime(t *testing.T) {
-	selectionEventAt.Store(0)
-	defer selectionEventAt.Store(0)
-
-	if hr := handleAutomationEvent(0, 0x1234, uintptr(uiaTextSelectionChangedEventID)); hr != sOK {
-		t.Fatalf("handleAutomationEvent hr=%#x, want 0", hr)
-	}
-	if selectionEventAt.Load() == 0 {
-		t.Fatal("the event time was not recorded")
 	}
 }

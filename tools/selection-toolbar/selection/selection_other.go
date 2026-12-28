@@ -12,6 +12,5 @@ type MouseRelease struct {
 func Start(func(string))           {}
 func Stop()                        {}
 func SetGesture(bool)              {}
-func SetSelectionEvents(bool)      {}
 func ReadSelection(func(string))   {}
 func OnRelease(func(MouseRelease)) {}

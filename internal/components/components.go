@@ -27,6 +27,7 @@ import (
 	"my-tools/internal/components/preview"
 	"my-tools/internal/components/search"
 	"my-tools/internal/components/select"
+	setting_row_card "my-tools/internal/components/setting_row_card"
 	"my-tools/internal/components/sidebar"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
@@ -195,6 +196,10 @@ func SideCard(width func() float32, children func()) ui.Element {
 func CardHeader(children func()) ui.Element { return card.CardHeader(children) }
 func CardFooter(children func()) ui.Element { return card.CardFooter(children) }
 func Panel(children func()) ui.Element      { return card.Panel(children) }
+
+type SettingRowCardProps = setting_row_card.SettingRowCardProps
+
+func SettingRowCard(p SettingRowCardProps) ui.Element { return setting_row_card.SettingRowCard(p) }
 
 // Button
 

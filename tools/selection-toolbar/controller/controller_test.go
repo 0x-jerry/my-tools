@@ -91,17 +91,16 @@ func (s *fakeStore) Watch(fn func()) func() {
 func TestSettingsDefaultsAndExplicitFalse(t *testing.T) {
 	settings := Defaults()
 	defaults := Defaults()
-	if settings.AutoTrigger != defaults.AutoTrigger || settings.MouseGesture != defaults.MouseGesture ||
-		settings.SelectionEvents != defaults.SelectionEvents || settings.ShortcutEnabled != defaults.ShortcutEnabled ||
+	if settings.AutoTrigger != defaults.AutoTrigger || settings.ShortcutEnabled != defaults.ShortcutEnabled ||
 		settings.ListenClipboard != defaults.ListenClipboard || settings.Shortcut != defaults.Shortcut {
 		t.Fatalf("defaults mismatch: %+v", settings)
 	}
-	explicit := json.RawMessage(`{"autoTrigger":false,"mouseGesture":false,"selectionEvents":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","items":[{"label":" X ","icon":"","link":"mytools://tool/vocab?action=add&word={selection}","enabled":false}]}`)
+	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","items":[{"label":" X ","icon":"","link":"mytools://tool/vocab?action=add&word={selection}","enabled":false}]}`)
 	settings, err := ParseSettings(explicit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.AutoTrigger || settings.MouseGesture || settings.SelectionEvents || !settings.ListenClipboard || settings.ShortcutEnabled || settings.Shortcut != "" {
+	if settings.AutoTrigger || !settings.ListenClipboard || settings.ShortcutEnabled || settings.Shortcut != "" {
 		t.Fatalf("explicit booleans lost: %+v", settings)
 	}
 	if len(settings.Items) != 1 || settings.Items[0].Label != "X" || settings.Items[0].Enabled {

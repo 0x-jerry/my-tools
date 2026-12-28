@@ -23,20 +23,13 @@ type itemForm struct {
 type formState struct {
 	ctrl *controller.Controller
 
-	auto            *ui.Signal[bool]
-	gesture         *ui.Signal[bool]
-	events          *ui.Signal[bool]
-	clipboard       *ui.Signal[bool]
-	shortcutEnabled *ui.Signal[bool]
-	shortcut        *ui.Signal[ui.KeyShortcut]
-	itemsVersion    *ui.Signal[int]
-	items           []*itemForm
-	previewVersion  *ui.Signal[int]
-	previewValue    controller.Settings
-	dirty           *ui.Signal[bool]
-	saved           *ui.Signal[bool]
-	saveErr         *ui.Signal[string]
-	shortcutErr     *ui.Signal[string]
+	itemsVersion   *ui.Signal[int]
+	items          []*itemForm
+	previewVersion *ui.Signal[int]
+	previewValue   controller.Settings
+	dirty          *ui.Signal[bool]
+	saved          *ui.Signal[bool]
+	saveErr        *ui.Signal[string]
 
 	post     func(func())
 	unwatch  func()
@@ -45,42 +38,16 @@ type formState struct {
 
 func newState(ctrl *controller.Controller) *formState {
 	draft := ctrl.Draft()
-	shortcut, err := ui.ParseKeyShortcut(draft.Shortcut)
-	if err != nil {
-		shortcut = ui.KeyShortcut{}
-	}
 	return &formState{
-		ctrl:            ctrl,
-		auto:            ui.NewSignal(draft.AutoTrigger),
-		gesture:         ui.NewSignal(draft.MouseGesture),
-		events:          ui.NewSignal(draft.SelectionEvents),
-		clipboard:       ui.NewSignal(draft.ListenClipboard),
-		shortcutEnabled: ui.NewSignal(draft.ShortcutEnabled),
-		shortcut:        ui.NewSignal(shortcut),
-		items:           buildItems(draft.Items),
-		itemsVersion:    ui.NewSignal(0),
-		previewValue:    ctrl.Settings(),
-		previewVersion:  ui.NewSignal(0),
-		dirty:           ui.NewSignal(ctrl.Dirty()),
-		saved:           ui.NewSignal(false),
-		saveErr:         ui.NewSignal(localizedError(ctrl.SaveError())),
-		shortcutErr:     ui.NewSignal(localizedShortcutError(ctrl.ShortcutError())),
+		ctrl:           ctrl,
+		items:          buildItems(draft.Items),
+		itemsVersion:   ui.NewSignal(0),
+		previewValue:   ctrl.Settings(),
+		previewVersion: ui.NewSignal(0),
+		dirty:          ui.NewSignal(ctrl.Dirty()),
+		saved:          ui.NewSignal(false),
+		saveErr:        ui.NewSignal(localizedError(ctrl.SaveError())),
 	}
-}
-
-func settingsEqual(a, b controller.Settings) bool {
-	if a.AutoTrigger != b.AutoTrigger || a.MouseGesture != b.MouseGesture ||
-		a.SelectionEvents != b.SelectionEvents || a.ListenClipboard != b.ListenClipboard ||
-		a.ShortcutEnabled != b.ShortcutEnabled || a.Shortcut != b.Shortcut ||
-		len(a.Items) != len(b.Items) {
-		return false
-	}
-	for i := range a.Items {
-		if a.Items[i] != b.Items[i] {
-			return false
-		}
-	}
-	return true
 }
 
 func (st *formState) attach(post func(func())) {
@@ -148,20 +115,12 @@ func sameItems(a, b []controller.Item) bool {
 }
 
 func (st *formState) applyStatus() {
-	if applied := st.ctrl.Settings(); !settingsEqual(st.previewValue, applied) {
+	if applied := st.ctrl.Settings(); !sameItems(st.previewValue.Items, applied.Items) {
 		st.previewValue = applied
 		st.previewVersion.Set(st.previewVersion.Peek() + 1)
 	}
 	st.dirty.Set(st.ctrl.Dirty())
 	st.saveErr.Set(localizedError(st.ctrl.SaveError()))
-	st.shortcutErr.Set(localizedShortcutError(st.ctrl.ShortcutError()))
-}
-
-func localizedShortcutError(raw string) string {
-	if raw == "" {
-		return ""
-	}
-	return locales.In(components.CurrentLocale()).SelectionToolbarErrorShortcutRegister(raw)
 }
 
 func (st *formState) refresh() {
@@ -169,28 +128,6 @@ func (st *formState) refresh() {
 		return
 	}
 	draft := st.ctrl.Draft()
-	if st.auto.Peek() != draft.AutoTrigger {
-		st.auto.Set(draft.AutoTrigger)
-	}
-	if st.gesture.Peek() != draft.MouseGesture {
-		st.gesture.Set(draft.MouseGesture)
-	}
-	if st.events.Peek() != draft.SelectionEvents {
-		st.events.Set(draft.SelectionEvents)
-	}
-	if st.clipboard.Peek() != draft.ListenClipboard {
-		st.clipboard.Set(draft.ListenClipboard)
-	}
-	if st.shortcutEnabled.Peek() != draft.ShortcutEnabled {
-		st.shortcutEnabled.Set(draft.ShortcutEnabled)
-	}
-	shortcut, err := ui.ParseKeyShortcut(draft.Shortcut)
-	if err != nil {
-		shortcut = ui.KeyShortcut{}
-	}
-	if st.shortcut.Peek() != shortcut {
-		st.shortcut.Set(shortcut)
-	}
 	if !sameItems(st.currentItems(), draft.Items) {
 		st.rebuildItems(draft.Items)
 	}

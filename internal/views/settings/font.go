@@ -11,53 +11,33 @@ import (
 
 func fontRow(font *ui.Signal[string]) {
 	m := components.Messages()
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceLarge,
-	}, func() {
-		components.Column(components.Layout{
-			Grow: true,
-			Gap:  components.SpaceSmall,
-		}, func() {
-			components.Text(m.FontHeading(), components.TextHeading)
-			components.Text(m.FontDescription(), components.TextMuted)
-		})
-		components.Column(components.Layout{
-			Gap: components.SpaceSmall,
-		}, func() {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.FontHeading(),
+		Description: m.FontDescription(),
+		Suffix: func() {
 			components.Select(components.SelectProps{
 				Value:     font,
 				Label:     m.FontSelectLabel(),
 				AutoWidth: true,
 				Options:   fontOptions(font.Peek()),
 			})
-		})
+		},
 	})
 }
 
 func fontSizeRow(fontSize *ui.Signal[string]) {
 	m := components.Messages()
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceLarge,
-	}, func() {
-		components.Column(components.Layout{
-			Grow: true,
-			Gap:  components.SpaceSmall,
-		}, func() {
-			components.Text(m.FontSizeHeading(), components.TextHeading)
-			components.Text(m.FontSizeDescription(), components.TextMuted)
-		})
-		components.Column(components.Layout{
-			Gap: components.SpaceSmall,
-		}, func() {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.FontSizeHeading(),
+		Description: m.FontSizeDescription(),
+		Suffix: func() {
 			components.Select(components.SelectProps{
 				Value:     fontSize,
 				Label:     m.FontSizeSelectLabel(),
 				AutoWidth: true,
 				Options:   fontSizeOptions(),
 			})
-		})
+		},
 	})
 }
 
@@ -96,20 +76,10 @@ func fontSizeOptions() []components.SelectOption {
 
 func languageRow(language *ui.Signal[string]) {
 	m := components.Messages()
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceLarge,
-	}, func() {
-		components.Column(components.Layout{
-			Grow: true,
-			Gap:  components.SpaceSmall,
-		}, func() {
-			components.Text(m.LanguageHeading(), components.TextHeading)
-			components.Text(m.LanguageDescription(), components.TextMuted)
-		})
-		components.Column(components.Layout{
-			Gap: components.SpaceSmall,
-		}, func() {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.LanguageHeading(),
+		Description: m.LanguageDescription(),
+		Suffix: func() {
 			components.Select(components.SelectProps{
 				Value:     language,
 				Label:     m.LanguageSelectLabel(),
@@ -120,6 +90,6 @@ func languageRow(language *ui.Signal[string]) {
 					{Value: string(appsettings.LanguageEnglish), Label: m.LanguageEnglish()},
 				},
 			})
-		})
+		},
 	})
 }

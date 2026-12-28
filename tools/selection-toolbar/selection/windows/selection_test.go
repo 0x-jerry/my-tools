@@ -147,8 +147,8 @@ func TestAdmitLetsTheShortcutThroughASuppression(t *testing.T) {
 	suppressFor(time.Second)
 
 	now := time.Now()
-	if admit(captureRequest{reason: reasonEvent}, now) {
-		t.Fatal("a suppressed event request should be dropped")
+	if admit(captureRequest{reason: reasonGesture}, now) {
+		t.Fatal("a suppressed gesture request should be dropped")
 	}
 	if !admit(captureRequest{reason: reasonShortcut}, now) {
 		t.Fatal("the shortcut should be read even while suppressed")

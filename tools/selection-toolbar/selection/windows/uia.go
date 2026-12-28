@@ -26,8 +26,6 @@ var (
 	// Kept for the process lifetime: releasing it drops the client-listening
 	// state that lazy accessibility providers wait for.
 	automation unsafe.Pointer
-	// The desktop root the selection-changed handler is registered on.
-	automationRoot unsafe.Pointer
 	// The control view walker, kept for the ancestor walk.
 	controlWalker unsafe.Pointer
 
@@ -60,11 +58,6 @@ const (
 	uiaNamePropertyID        = 30005
 	uiaClassNamePropertyID   = 30012
 
-	// UIA_Text_TextSelectionChangedEventId
-	uiaTextSelectionChangedEventID = 20014
-	// TreeScope_Subtree
-	treeScopeSubtree = 7
-
 	vtBSTR = 8
 )
 
@@ -77,11 +70,9 @@ const iUnknownRelease = 2
 // UIAutomationCore in this app, so a point is resolved to a window and then
 // to an element with ElementFromHandle, which does no hit-testing of its own.
 const (
-	automationGetRootElement              = 5
 	automationElementFromHandle           = 6
 	automationGetFocusedElement           = 8
 	automationGetControlViewWalker        = 14
-	automationAddAutomationEventHandler   = 32
 	automationAddFocusChangedEventHandler = 39
 )
 
@@ -138,11 +129,6 @@ var (
 		Data1: 0xC270F6B5, Data2: 0x5C69, Data3: 0x4290,
 		Data4: [8]byte{0x97, 0x45, 0x7A, 0x7F, 0x97, 0x16, 0x94, 0x68},
 	}
-	// IID_IUIAutomationEventHandler
-	iidAutomationEventHandler = windows.GUID{
-		Data1: 0x146C3C17, Data2: 0xF12E, Data3: 0x4E22,
-		Data4: [8]byte{0x8C, 0x27, 0xF8, 0x94, 0xB9, 0xB7, 0x9C, 0x69},
-	}
 )
 
 const (
@@ -150,12 +136,10 @@ const (
 	eNoInterface = 0x80004002
 )
 
-// The handlers are stateless, so they claim IAgileObject and COM calls them
+// The handler is stateless, so it claims IAgileObject and COM calls it
 // directly instead of marshalling events onto our non-pumping STA thread.
-// Answering either handler IID is safe: the objects hold no state.
 func handlerQueryInterface(this uintptr, riid *windows.GUID, ppv unsafe.Pointer) uintptr {
-	if *riid != iidIUnknown && *riid != iidIAgileObject &&
-		*riid != iidFocusChangedHandler && *riid != iidAutomationEventHandler {
+	if *riid != iidIUnknown && *riid != iidIAgileObject && *riid != iidFocusChangedHandler {
 		return eNoInterface
 	}
 	*(*uintptr)(ppv) = this
@@ -165,15 +149,15 @@ func handlerQueryInterface(this uintptr, riid *windows.GUID, ppv unsafe.Pointer)
 func handlerAddRef(uintptr) uintptr  { return 2 }
 func handlerRelease(uintptr) uintptr { return 1 }
 
-// handlerFocusChanged only records the time. It runs on a UIA thread, and the
-// apartment that owns the automation object is the worker's.
+// handlerFocusChanged is a no-op callback. Registering it is what makes
+// UiaClientsAreListening report true, which in turn makes Chromium, Electron,
+// Firefox and Qt build their accessibility tree for selection reads.
 func handlerFocusChanged(uintptr, uintptr) uintptr {
-	noteFocusEvent()
 	return sOK
 }
 
-// initAutomation creates the UIA client once and registers the event handlers
-// that make it a listener. Registering any handler is what makes
+// initAutomation creates the UIA client once and registers a focus handler so
+// it counts as a listener. Registering any handler is what makes
 // UiaClientsAreListening() true, which in turn makes Chromium, Electron,
 // Firefox and Qt build their accessibility tree; without it those apps expose
 // no TextPattern at all.
@@ -199,7 +183,6 @@ func initAutomation() bool {
 		// enabled apps still work, so this is not fatal.
 		log.Printf("selection: AddFocusChangedEventHandler hr=%#x", uint32(hr))
 	}
-	startSelectionEvents()
 	return true
 }
 

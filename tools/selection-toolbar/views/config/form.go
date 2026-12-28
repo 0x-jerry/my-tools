@@ -8,81 +8,6 @@ import (
 	"my-tools/tools/selection-toolbar/locales"
 )
 
-func triggerCard(st *formState, m locales.Messages) {
-	components.Card(func() {
-		components.Column(components.Layout{
-			FillWidth: true,
-			Gap:       components.SpaceMedium,
-		}, func() {
-			components.Column(components.Layout{
-				FillWidth: true,
-				Gap:       components.SpaceSmall,
-			}, func() {
-				components.Text(m.SelectionToolbarConfigTriggers(), components.TextHeading)
-				components.Text(m.SelectionToolbarConfigTriggersDescription(), components.TextMuted)
-			})
-			components.Switch(components.SwitchProps{
-				Checked: st.auto,
-				Label:   m.SelectionToolbarConfigAutoTrigger(),
-				OnChange: func() {
-					st.markEdited()
-					st.ctrl.SetAutoTrigger(st.auto.Peek())
-				},
-			})
-			components.Switch(components.SwitchProps{
-				Checked: st.gesture,
-				Label:   m.SelectionToolbarConfigMouseGesture(),
-				OnChange: func() {
-					st.markEdited()
-					st.ctrl.SetMouseGesture(st.gesture.Peek())
-				},
-			})
-			components.Switch(components.SwitchProps{
-				Checked: st.events,
-				Label:   m.SelectionToolbarConfigSelectionEvents(),
-				OnChange: func() {
-					st.markEdited()
-					st.ctrl.SetSelectionEvents(st.events.Peek())
-				},
-			})
-			components.Switch(components.SwitchProps{
-				Checked: st.clipboard,
-				Label:   m.SelectionToolbarConfigListenClipboard(),
-				OnChange: func() {
-					st.markEdited()
-					st.ctrl.SetListenClipboard(st.clipboard.Peek())
-				},
-			})
-			components.Switch(components.SwitchProps{
-				Checked: st.shortcutEnabled,
-				Label:   m.SelectionToolbarConfigShortcutEnabled(),
-				OnChange: func() {
-					st.markEdited()
-					st.ctrl.SetShortcutEnabled(st.shortcutEnabled.Peek())
-				},
-			})
-			components.Field(components.FieldProps{
-				Label: m.SelectionToolbarConfigShortcut(),
-				Children: func() {
-					components.ShortcutRecorder(components.ShortcutRecorderProps{
-						Value:       st.shortcut,
-						Label:       m.SelectionToolbarConfigShortcut(),
-						Placeholder: m.SelectionToolbarConfigShortcutPlaceholder(),
-						Disabled: func() bool {
-							return !st.shortcutEnabled.Get()
-						},
-						OnChange: func() {
-							st.markEdited()
-							st.ctrl.SetShortcut(st.shortcut.Peek().Accelerator())
-						},
-					})
-				},
-			})
-			components.Text(m.SelectionToolbarConfigShortcutRecordingHint(), components.TextCaption)
-		})
-	})
-}
-
 func previewCard(st *formState, m locales.Messages) {
 	components.Card(func() {
 		components.Column(components.Layout{
@@ -189,20 +114,6 @@ func renderContentForm(st *formState, m locales.Messages) {
 	})
 }
 
-func renderTriggerForm(st *formState, m locales.Messages) {
-	components.Column(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceMedium,
-	}, func() {
-		actionsRow(st, m)
-		saveErrorAlert(st)
-		ui.Show(func() bool { return st.shortcutErr.Get() != "" }, func() {
-			components.Alert(func() string { return st.shortcutErr.Get() }, components.AlertError)
-		})
-		triggerCard(st, m)
-	})
-}
-
 func mountForm(ctrl *controller.Controller, render func(*formState, locales.Messages)) func() {
 	return func() {
 		st := newState(ctrl)
@@ -219,9 +130,4 @@ func mountForm(ctrl *controller.Controller, render func(*formState, locales.Mess
 // Content builds the toolbar items and preview form for the tool page.
 func Content(ctrl *controller.Controller) func() {
 	return mountForm(ctrl, renderContentForm)
-}
-
-// Triggers builds the trigger configuration form for the settings page.
-func Triggers(ctrl *controller.Controller) func() {
-	return mountForm(ctrl, renderTriggerForm)
 }

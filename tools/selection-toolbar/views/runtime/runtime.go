@@ -135,8 +135,7 @@ func (r *Runtime) reload() {
 	} else {
 		r.ctrl.SetShortcutError("")
 	}
-	r.platform.SetGesture(settings.AutoTrigger && settings.MouseGesture)
-	r.platform.SetSelectionEvents(settings.AutoTrigger && settings.SelectionEvents)
+	r.platform.SetGesture(settings.AutoTrigger)
 	if r.visible && r.win != nil {
 		r.state.Refresh(enabledItems(settings))
 	}

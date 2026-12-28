@@ -64,7 +64,6 @@ type fakePlatform struct {
 	selectionFn   func(string)
 	selectionStop bool
 	gesture       bool
-	events        bool
 	releaseFn     func(selection.MouseRelease)
 	clipboardFn   func()
 	clipboardOff  bool
@@ -87,8 +86,7 @@ func (p *fakePlatform) SelectionStop() {
 	p.selectionStop = true
 	p.selectionFn = nil
 }
-func (p *fakePlatform) SetGesture(on bool)         { p.gesture = on }
-func (p *fakePlatform) SetSelectionEvents(on bool) { p.events = on }
+func (p *fakePlatform) SetGesture(on bool) { p.gesture = on }
 func (p *fakePlatform) ReadSelection(fn func(string)) {
 	p.readCalls++
 	fn(p.readText)

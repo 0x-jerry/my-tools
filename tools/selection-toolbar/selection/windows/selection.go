@@ -11,9 +11,9 @@ import (
 )
 
 // captureRequest is one attempt to read the selection. A mouse gesture knows
-// where it happened; a selection-changed event or a focus change does not, so
-// the readers that need a point are skipped for it. reply answers an explicit
-// request instead of emitting the text as a trigger.
+// where it happened; the global shortcut does not, so the readers that need a
+// point are skipped for it. reply answers an explicit request instead of
+// emitting the text as a trigger.
 type captureRequest struct {
 	point    point
 	hasPoint bool
@@ -26,15 +26,8 @@ const (
 	// dedupeWindow drops an immediate repeat of the text just emitted: a drag
 	// reports itself through both the mouse hook and a selection-changed event.
 	dedupeWindow = 800 * time.Millisecond
-	// quietWindow is how long a selection must be still before an event-driven
-	// capture reads it, so a drag or a held Shift+arrow does not read once per
-	// character.
-	quietWindow = 350 * time.Millisecond
 	// emitWindow keeps the UI we just showed from summoning the next capture.
 	emitWindow = 600 * time.Millisecond
-	// selfWindow ignores captures for a moment whenever focus moves into or out
-	// of our own windows: the app it returns to often re-raises its selection.
-	selfWindow = 1200 * time.Millisecond
 )
 
 // The tier names appear in the log, so a machine that reads nothing can be
@@ -51,7 +44,6 @@ const (
 // is the one trigger where a lazily enabled provider has just been woken up.
 const (
 	reasonGesture  = "gesture"
-	reasonEvent    = "event"
 	reasonShortcut = "shortcut"
 )
 
@@ -75,8 +67,7 @@ func ReadSelection(onText func(string)) {
 	requestCapture(captureRequest{reason: reasonShortcut, at: time.Now(), reply: onText})
 }
 
-// suppressUntil is a deadline in Unix nanoseconds, written from UIA callback
-// threads and read by the worker.
+// suppressUntil is a deadline in Unix nanoseconds read by the worker.
 var suppressUntil atomic.Int64
 
 func suppressFor(d time.Duration) {

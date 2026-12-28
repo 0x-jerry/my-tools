@@ -191,55 +191,46 @@ func Page(p PageProps) func() {
 						Gap:       components.SpaceMedium,
 					}, func() {
 						ui.Show(func() bool { return section.Get() == "system" }, func() {
-							components.Card(func() {
-								languageRow(language)
-							})
-							components.Card(func() {
-								components.Column(components.Layout{
-									FillWidth: true,
-									Gap:       components.SpaceMedium,
-								}, func() {
-									appearanceRow(theme)
+							languageRow(language)
+							components.SettingRowCard(components.SettingRowCardProps{
+								Title:       m.AppearanceHeading(),
+								Description: m.AppearanceDescription(),
+								Suffix: func() {
+									components.Segmented(components.SegmentedProps{
+										Value: theme,
+										Label: m.ThemeSelectLabel(),
+										Options: []components.SegmentedOption{
+											{Value: string(appsettings.ThemeSystem), Label: m.ThemeSystem()},
+											{Value: string(appsettings.ThemeLight), Label: m.ThemeLight()},
+											{Value: string(appsettings.ThemeDark), Label: m.ThemeDark()},
+										},
+									})
+								},
+								Children: func() {
 									themePickerRow(lightTheme, darkTheme)
 									accentRow(accent)
-								})
+								},
 							})
-							components.Card(func() {
-								fontRow(font)
-							})
-							components.Card(func() {
-								fontSizeRow(fontSize)
-							})
-							components.Card(func() {
-								components.Row(components.Layout{
-									FillWidth: true,
-									Gap:       components.SpaceLarge,
-								}, func() {
-									components.Column(components.Layout{
-										Grow: true,
-										Gap:  components.SpaceSmall,
-									}, func() {
-										components.Text(m.UpdatesFrequencyHeading(), components.TextHeading)
-										components.Text(m.UpdatesFrequencyDescription(), components.TextMuted)
+							fontRow(font)
+							fontSizeRow(fontSize)
+							components.SettingRowCard(components.SettingRowCardProps{
+								Title:       m.UpdatesFrequencyHeading(),
+								Description: m.UpdatesFrequencyDescription(),
+								Suffix: func() {
+									components.Select(components.SelectProps{
+										Value:     frequency,
+										Label:     m.UpdatesFrequencySelectLabel(),
+										AutoWidth: true,
+										Options: []components.SelectOption{
+											{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
+											{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
+											{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
+										},
 									})
-									components.Column(components.Layout{
-										Gap: components.SpaceSmall,
-									}, func() {
-										components.Select(components.SelectProps{
-											Value:     frequency,
-											Label:     m.UpdatesFrequencySelectLabel(),
-											AutoWidth: true,
-											Options: []components.SelectOption{
-												{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
-												{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},
-												{Value: string(appsettings.UpdateFrequencyMonthly), Label: m.UpdateFrequencyMonthly()},
-											},
-										})
-									})
-								})
+								},
 							})
 							if len(tools) > 0 {
-								components.Card(func() { toolsCard(tools) })
+								toolsCard(tools)
 							}
 						})
 						for _, toolSection := range sections {
@@ -255,31 +246,6 @@ func Page(p PageProps) func() {
 			})
 		})
 	}
-}
-
-func appearanceRow(theme *ui.Signal[string]) {
-	m := components.Messages()
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceLarge,
-	}, func() {
-		components.Column(components.Layout{
-			Grow: true,
-			Gap:  components.SpaceSmall,
-		}, func() {
-			components.Text(m.AppearanceHeading(), components.TextHeading)
-			components.Text(m.AppearanceDescription(), components.TextMuted)
-		})
-		components.Segmented(components.SegmentedProps{
-			Value: theme,
-			Label: m.ThemeSelectLabel(),
-			Options: []components.SegmentedOption{
-				{Value: string(appsettings.ThemeSystem), Label: m.ThemeSystem()},
-				{Value: string(appsettings.ThemeLight), Label: m.ThemeLight()},
-				{Value: string(appsettings.ThemeDark), Label: m.ThemeDark()},
-			},
-		})
-	})
 }
 
 func themePickerRow(lightTheme, darkTheme *ui.Signal[string]) {

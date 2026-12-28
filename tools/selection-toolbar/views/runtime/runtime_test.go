@@ -14,7 +14,7 @@ import (
 
 func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	r, _, p, _ := newRuntimeTest(t)
-	if p.win == nil || !p.gesture || !p.events {
+	if p.win == nil || !p.gesture {
 		t.Fatal("activation did not create window or enable triggers")
 	}
 	if len(p.registered) != 1 || p.registered["Alt+Shift+Space"] == nil {
@@ -147,8 +147,8 @@ func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	p.emitSelection("ignored")
-	if p.win.IsVisible() || p.gesture || p.events {
-		t.Fatalf("auto trigger off: visible=%v gesture=%v events=%v", p.win.IsVisible(), p.gesture, p.events)
+	if p.win.IsVisible() || p.gesture {
+		t.Fatalf("auto trigger off: visible=%v gesture=%v", p.win.IsVisible(), p.gesture)
 	}
 
 	ctrl.SetShortcutEnabled(false)

@@ -108,7 +108,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	if err := itemsCtrl.Save(); err != nil {
 		t.Fatal(err)
 	}
-	triggerCtrl.SetMouseGesture(false)
+	triggerCtrl.SetAutoTrigger(false)
 	triggerCtrl.SetShortcut("Ctrl+Alt+X")
 	if err := triggerCtrl.Save(); err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestControllersMergeSeparateSectionsInSameStore(t *testing.T) {
 	if len(got.Items) != 2 || got.Items[1].Label != "翻译" {
 		t.Fatalf("item edits lost: %+v", got.Items)
 	}
-	if got.MouseGesture || got.Shortcut != "Ctrl+Alt+X" {
+	if got.AutoTrigger || got.Shortcut != "Ctrl+Alt+X" {
 		t.Fatalf("trigger edits lost: %+v", got)
 	}
 }

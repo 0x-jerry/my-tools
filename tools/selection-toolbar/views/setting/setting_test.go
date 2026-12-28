@@ -59,23 +59,19 @@ func waitSetting(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 func TestSettingShowsOnlyTriggerConfigAndSaves(t *testing.T) {
 	store, quick, tt := openSetting(t)
 	waitSetting(t, tt, "trigger form", func() bool {
-		return tt.HasText("触发方式") && tt.HasText("自动触发") && tt.HasText("鼠标拖选") && tt.HasText("启用全局快捷键")
+		return tt.HasText("自动触发") && tt.HasText("监听剪贴板") && tt.HasText("全局快捷键") && tt.HasText("按下组合键，Esc 取消。")
 	})
-	for _, text := range []string{"工具栏项目", "工具栏预览", "加入生词本"} {
+	for _, text := range []string{"工具栏项目", "工具栏预览", "加入生词本", "触发方式", "键盘选择", "保存", "放弃更改", "保存后立即生效"} {
 		if tt.HasText(text) {
 			t.Fatalf("settings view should not render %q", text)
 		}
 	}
-	if err := tt.Click("鼠标拖选"); err != nil {
+	if err := tt.Click("自动触发"); err != nil {
 		t.Fatal(err)
 	}
-	waitSetting(t, tt, "trigger toggled", func() bool { return tt.HasText("有未保存的修改") })
-	if err := tt.Click("保存"); err != nil {
-		t.Fatal(err)
-	}
-	waitSetting(t, tt, "trigger saved", func() bool {
+	waitSetting(t, tt, "trigger saved automatically", func() bool {
 		settings, err := store.Load(context.Background())
-		return err == nil && !settings.MouseGesture && tt.HasText("配置已保存")
+		return err == nil && !settings.AutoTrigger
 	})
 	settings, err := store.Load(context.Background())
 	if err != nil {
@@ -85,14 +81,14 @@ func TestSettingShowsOnlyTriggerConfigAndSaves(t *testing.T) {
 		t.Fatalf("items not preserved: %+v", settings.Items)
 	}
 	raw := string(quick.ToolSettings(controller.ToolID))
-	if !strings.Contains(raw, `"mouseGesture":false`) || strings.Contains(raw, "items") {
+	if !strings.Contains(raw, `"autoTrigger":false`) || strings.Contains(raw, "mouseGesture") || strings.Contains(raw, "items") {
 		t.Fatalf("quick settings = %s", raw)
 	}
 }
 
 func TestSettingShowsSharedShortcutError(t *testing.T) {
 	store, _, tt := openSetting(t)
-	waitSetting(t, tt, "trigger form", func() bool { return tt.HasText("触发方式") })
+	waitSetting(t, tt, "trigger form", func() bool { return tt.HasText("自动触发") && tt.HasText("监听剪贴板") })
 	runtimeCtrl, err := controller.NewController(context.Background(), store)
 	if err != nil {
 		t.Fatal(err)

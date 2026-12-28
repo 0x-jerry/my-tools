@@ -85,20 +85,10 @@ func dictionaryLanguages(id string) (string, string) {
 func targetLanguageRow(language *ui.Signal[string]) {
 	m := toolMessages()
 	shared := components.Messages()
-	components.Row(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceLarge,
-	}, func() {
-		components.Column(components.Layout{
-			Grow: true,
-			Gap:  components.SpaceSmall,
-		}, func() {
-			components.Text(m.VocabSettingsTargetLanguageHeading(), components.TextHeading)
-			components.Text(m.VocabSettingsTargetLanguageDescription(), components.TextMuted)
-		})
-		components.Column(components.Layout{
-			Gap: components.SpaceSmall,
-		}, func() {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.VocabSettingsTargetLanguageHeading(),
+		Description: m.VocabSettingsTargetLanguageDescription(),
+		Suffix: func() {
 			components.Select(components.SelectProps{
 				Value:    language,
 				Label:    m.VocabSettingsTargetLanguageSelectLabel(),
@@ -109,43 +99,37 @@ func targetLanguageRow(language *ui.Signal[string]) {
 					{Value: string(controller.TargetLanguageChinese), Label: m.VocabTargetLanguageChinese()},
 				},
 			})
-		})
+		},
 	})
 }
 
 func dictionariesRow(toggles []dictionaryToggle) {
 	m := toolMessages()
-	components.Column(components.Layout{
-		FillWidth: true,
-		Gap:       components.SpaceMedium,
-	}, func() {
-		components.Column(components.Layout{
-			FillWidth: true,
-			Gap:       components.SpaceSmall,
-		}, func() {
-			components.Text(m.VocabSettingsDictionariesHeading(), components.TextHeading)
-			components.Text(m.VocabSettingsDictionariesDescription(), components.TextMuted)
-		})
-		components.Row(components.Layout{
-			FillWidth: true,
-			GapPX:     12,
-			Wrap:      true,
-		}, func() {
-			for _, toggle := range toggles {
-				from, to := dictionaryLanguages(toggle.id)
-				components.CheckCard(components.CheckCardProps{
-					Checked: toggle.checked,
-					Label:   dictionaryName(toggle.id),
-					DetailChildren: func() {
-						components.Row(components.Layout{GapPX: 2}, func() {
-							components.Text(from, components.TextMuted)
-							components.SubtleIcon(components.MoveRightIcon(), 20)
-							components.Text(to, components.TextMuted)
-						})
-					},
-				})
-			}
-		})
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.VocabSettingsDictionariesHeading(),
+		Description: m.VocabSettingsDictionariesDescription(),
+		Children: func() {
+			components.Row(components.Layout{
+				FillWidth: true,
+				GapPX:     12,
+				Wrap:      true,
+			}, func() {
+				for _, toggle := range toggles {
+					from, to := dictionaryLanguages(toggle.id)
+					components.CheckCard(components.CheckCardProps{
+						Checked: toggle.checked,
+						Label:   dictionaryName(toggle.id),
+						DetailChildren: func() {
+							components.Row(components.Layout{GapPX: 2}, func() {
+								components.Text(from, components.TextMuted)
+								components.SubtleIcon(components.MoveRightIcon(), 20)
+								components.Text(to, components.TextMuted)
+							})
+						},
+					})
+				}
+			})
+		},
 	})
 }
 
@@ -203,12 +187,8 @@ func Setting(ctrl *appsettings.Controller, model controller.SettingsModel) func(
 		}
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
-			components.Card(func() {
-				targetLanguageRow(targetLanguage)
-			})
-			components.Card(func() {
-				dictionariesRow(dictionaryToggles)
-			})
+			targetLanguageRow(targetLanguage)
+			dictionariesRow(dictionaryToggles)
 		})
 	}
 }

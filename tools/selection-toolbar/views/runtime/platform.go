@@ -15,7 +15,6 @@ type Platform interface {
 	SelectionStart(onSelect func(string))
 	SelectionStop()
 	SetGesture(on bool)
-	SetSelectionEvents(on bool)
 	ReadSelection(onText func(string))
 	OnRelease(fn func(selection.MouseRelease))
 	ClipboardWatch(fn func()) func()
@@ -44,7 +43,6 @@ func (mygoPlatform) Post(fn func())                 { mygo.RunOnMain(fn) }
 func (mygoPlatform) SelectionStart(fn func(string)) { selection.Start(fn) }
 func (mygoPlatform) SelectionStop()                 { selection.Stop() }
 func (mygoPlatform) SetGesture(on bool)             { selection.SetGesture(on) }
-func (mygoPlatform) SetSelectionEvents(on bool)     { selection.SetSelectionEvents(on) }
 func (mygoPlatform) ReadSelection(fn func(string)) {
 	selection.ReadSelection(fn)
 }

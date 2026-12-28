@@ -65,20 +65,15 @@ var (
 	// gesturesOff is the settings switch for the mouse trigger. The zero value
 	// leaves gestures on, so nothing has to arm it before the first click.
 	gesturesOff atomic.Bool
-	// lastMouseAt is when a left button was last pressed or released, in Unix
-	// nanoseconds. The event pump reads it to tell a drag from a keyboard
-	// selection, which raises the same UIA event.
-	lastMouseAt atomic.Int64
 )
 
 // SetGesture turns the mouse trigger on or off. The hook stays installed
 // either way: the toolbar still needs the releases to dismiss itself.
 func SetGesture(on bool) { gesturesOff.Store(!on) }
 
-// Start installs a low-level mouse hook and a UI Automation selection-changed
-// handler, and reports selected text. The hook callback only classifies the
-// gesture; every read runs on another goroutine so a slow app can never stall
-// the mouse or a UIA callback.
+// Start installs a low-level mouse hook that notices drag selections and
+// reports selected text. The hook callback only classifies the gesture; every
+// read runs on another goroutine so a slow app can never stall the mouse.
 func Start(onSelect func(string)) {
 	hookMu.Lock()
 	hookOnText = onSelect
@@ -87,14 +82,12 @@ func Start(onSelect func(string)) {
 	hookOnce.Do(func() {
 		hookJobs = make(chan captureRequest, 4)
 		go worker()
-		go eventPump()
 		go loop()
 	})
 }
 
 func Stop() {
 	enabled.Store(false)
-	SetSelectionEvents(false)
 	hookMu.Lock()
 	hookOnText = nil
 	hookOnRelease = nil
@@ -177,13 +170,11 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 		switch wParam {
 		case wmLeftButtonDown:
 			now := time.Now()
-			lastMouseAt.Store(now.UnixNano())
 			hookMu.Lock()
 			hookState.Press(p, now)
 			hookMu.Unlock()
 		case wmLeftButtonUp:
 			now := time.Now()
-			lastMouseAt.Store(now.UnixNano())
 			hookMu.Lock()
 			trigger := hookState.Release(p, now)
 			releases := releaseJobs

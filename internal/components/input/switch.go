@@ -14,31 +14,38 @@ type SwitchProps struct {
 	Checked     *ui.Signal[bool]
 	Label       string
 	Description string
+	HideText    bool
 	Disabled    func() bool
 	OnChange    func()
 }
 
 // Switch renders a switch with its label and optional description.
 func Switch(p SwitchProps) ui.Element {
+	width := style.Fill
+	if p.HideText {
+		width = style.MaxContent
+	}
 	return ui.Row().Style(style.Of(
-		style.Width(style.Fill),
+		style.Width(width),
 		style.Gap(12),
 		style.Align(style.Center),
 		style.Justify(style.SpaceBetween),
 	)).Children(func() {
-		ui.Column().Style(style.Of(style.Grow(1), style.MinWidth(0), style.Gap(2))).Children(func() {
-			ui.Text(p.Label).Style(style.Of(
-				style.FontSize(theme.TextSize(13)),
-				style.TextColor(style.Palette.Text),
-			))
-			if p.Description != "" {
-				ui.Text(p.Description).Style(style.Of(
-					style.FontSize(theme.TextSize(11.5)),
-					style.LineHeight(1.45),
-					style.TextColor(style.Palette.TextMuted),
+		if !p.HideText {
+			ui.Column().Style(style.Of(style.Grow(1), style.MinWidth(0), style.Gap(2))).Children(func() {
+				ui.Text(p.Label).Style(style.Of(
+					style.FontSize(theme.TextSize(13)),
+					style.TextColor(style.Palette.Text),
 				))
-			}
-		})
+				if p.Description != "" {
+					ui.Text(p.Description).Style(style.Of(
+						style.FontSize(theme.TextSize(11.5)),
+						style.LineHeight(1.45),
+						style.TextColor(style.Palette.TextMuted),
+					))
+				}
+			})
+		}
 		control := ui.SwitchBase(p.Checked).Label(p.Label).Style(style.Of(
 			style.Width(34),
 			style.Height(20),

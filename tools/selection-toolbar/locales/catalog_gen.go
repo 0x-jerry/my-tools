@@ -130,30 +130,6 @@ func (msgs Messages) SelectionToolbarTrayListenClipboard() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarTrayListenClipboard", nil)
 }
 
-// SelectionToolbarConfigTriggers says "触发方式"
-// in the language the app shows.
-func SelectionToolbarConfigTriggers() string {
-	return Catalog.Say("selectionToolbarConfigTriggers", nil)
-}
-
-// SelectionToolbarConfigTriggers says "触发方式"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigTriggers() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigTriggers", nil)
-}
-
-// SelectionToolbarConfigTriggersDescription says "选择弹出工具栏的时机，保存后立即生效。"
-// in the language the app shows.
-func SelectionToolbarConfigTriggersDescription() string {
-	return Catalog.Say("selectionToolbarConfigTriggersDescription", nil)
-}
-
-// SelectionToolbarConfigTriggersDescription says "选择弹出工具栏的时机，保存后立即生效。"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigTriggersDescription() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigTriggersDescription", nil)
-}
-
 // SelectionToolbarConfigAutoTrigger says "自动触发"
 // in the language the app shows.
 func SelectionToolbarConfigAutoTrigger() string {
@@ -166,28 +142,16 @@ func (msgs Messages) SelectionToolbarConfigAutoTrigger() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigAutoTrigger", nil)
 }
 
-// SelectionToolbarConfigMouseGesture says "鼠标拖选"
+// SelectionToolbarConfigAutoTriggerDescription says "鼠标拖选文字后自动显示工具栏。"
 // in the language the app shows.
-func SelectionToolbarConfigMouseGesture() string {
-	return Catalog.Say("selectionToolbarConfigMouseGesture", nil)
+func SelectionToolbarConfigAutoTriggerDescription() string {
+	return Catalog.Say("selectionToolbarConfigAutoTriggerDescription", nil)
 }
 
-// SelectionToolbarConfigMouseGesture says "鼠标拖选"
+// SelectionToolbarConfigAutoTriggerDescription says "鼠标拖选文字后自动显示工具栏。"
 // in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigMouseGesture() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigMouseGesture", nil)
-}
-
-// SelectionToolbarConfigSelectionEvents says "键盘选择"
-// in the language the app shows.
-func SelectionToolbarConfigSelectionEvents() string {
-	return Catalog.Say("selectionToolbarConfigSelectionEvents", nil)
-}
-
-// SelectionToolbarConfigSelectionEvents says "键盘选择"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigSelectionEvents() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigSelectionEvents", nil)
+func (msgs Messages) SelectionToolbarConfigAutoTriggerDescription() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigAutoTriggerDescription", nil)
 }
 
 // SelectionToolbarConfigListenClipboard says "监听剪贴板"
@@ -202,16 +166,16 @@ func (msgs Messages) SelectionToolbarConfigListenClipboard() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigListenClipboard", nil)
 }
 
-// SelectionToolbarConfigShortcutEnabled says "启用全局快捷键"
+// SelectionToolbarConfigListenClipboardDescription says "复制文字后自动显示工具栏。"
 // in the language the app shows.
-func SelectionToolbarConfigShortcutEnabled() string {
-	return Catalog.Say("selectionToolbarConfigShortcutEnabled", nil)
+func SelectionToolbarConfigListenClipboardDescription() string {
+	return Catalog.Say("selectionToolbarConfigListenClipboardDescription", nil)
 }
 
-// SelectionToolbarConfigShortcutEnabled says "启用全局快捷键"
+// SelectionToolbarConfigListenClipboardDescription says "复制文字后自动显示工具栏。"
 // in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigShortcutEnabled() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutEnabled", nil)
+func (msgs Messages) SelectionToolbarConfigListenClipboardDescription() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigListenClipboardDescription", nil)
 }
 
 // SelectionToolbarConfigShortcut says "全局快捷键"
@@ -224,6 +188,42 @@ func SelectionToolbarConfigShortcut() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigShortcut() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcut", nil)
+}
+
+// SelectionToolbarConfigShortcutEnabled says "启用全局快捷键"
+// in the language the app shows.
+func SelectionToolbarConfigShortcutEnabled() string {
+	return Catalog.Say("selectionToolbarConfigShortcutEnabled", nil)
+}
+
+// SelectionToolbarConfigShortcutEnabled says "启用全局快捷键"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigShortcutEnabled() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutEnabled", nil)
+}
+
+// SelectionToolbarConfigShortcutRecordingHint says "按下组合键，Esc 取消。"
+// in the language the app shows.
+func SelectionToolbarConfigShortcutRecordingHint() string {
+	return Catalog.Say("selectionToolbarConfigShortcutRecordingHint", nil)
+}
+
+// SelectionToolbarConfigShortcutRecordingHint says "按下组合键，Esc 取消。"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigShortcutRecordingHint() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutRecordingHint", nil)
+}
+
+// SelectionToolbarConfigShortcutInput says "快捷键录制"
+// in the language the app shows.
+func SelectionToolbarConfigShortcutInput() string {
+	return Catalog.Say("selectionToolbarConfigShortcutInput", nil)
+}
+
+// SelectionToolbarConfigShortcutInput says "快捷键录制"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigShortcutInput() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutInput", nil)
 }
 
 // SelectionToolbarConfigShortcutPlaceholder says "例如 Alt+Shift+Space"
@@ -524,18 +524,6 @@ func SelectionToolbarConfigDirty() string {
 // in the language of msgs.
 func (msgs Messages) SelectionToolbarConfigDirty() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigDirty", nil)
-}
-
-// SelectionToolbarConfigShortcutRecordingHint says "按下组合键，Esc 取消。"
-// in the language the app shows.
-func SelectionToolbarConfigShortcutRecordingHint() string {
-	return Catalog.Say("selectionToolbarConfigShortcutRecordingHint", nil)
-}
-
-// SelectionToolbarConfigShortcutRecordingHint says "按下组合键，Esc 取消。"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigShortcutRecordingHint() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigShortcutRecordingHint", nil)
 }
 
 // SelectionToolbarErrorShortcutEmpty says "启用快捷键时必须设置快捷键"

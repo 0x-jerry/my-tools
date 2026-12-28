@@ -148,11 +148,7 @@ func (c *Controller) updateDraft(fn func(*Settings)) {
 	c.notify()
 }
 
-func (c *Controller) SetAutoTrigger(v bool)  { c.updateDraft(func(s *Settings) { s.AutoTrigger = v }) }
-func (c *Controller) SetMouseGesture(v bool) { c.updateDraft(func(s *Settings) { s.MouseGesture = v }) }
-func (c *Controller) SetSelectionEvents(v bool) {
-	c.updateDraft(func(s *Settings) { s.SelectionEvents = v })
-}
+func (c *Controller) SetAutoTrigger(v bool) { c.updateDraft(func(s *Settings) { s.AutoTrigger = v }) }
 func (c *Controller) SetListenClipboard(v bool) {
 	c.updateDraft(func(s *Settings) { s.ListenClipboard = v })
 }
@@ -224,8 +220,6 @@ func (c *Controller) Save() error {
 	}
 	if triggersChanged(draft, applied) {
 		merged.AutoTrigger = normalized.AutoTrigger
-		merged.MouseGesture = normalized.MouseGesture
-		merged.SelectionEvents = normalized.SelectionEvents
 		merged.ListenClipboard = normalized.ListenClipboard
 		merged.ShortcutEnabled = normalized.ShortcutEnabled
 		merged.Shortcut = normalized.Shortcut
@@ -272,8 +266,6 @@ func sameItemList(a, b []Item) bool {
 
 func triggersChanged(a, b Settings) bool {
 	return a.AutoTrigger != b.AutoTrigger ||
-		a.MouseGesture != b.MouseGesture ||
-		a.SelectionEvents != b.SelectionEvents ||
 		a.ListenClipboard != b.ListenClipboard ||
 		a.ShortcutEnabled != b.ShortcutEnabled ||
 		a.Shortcut != b.Shortcut

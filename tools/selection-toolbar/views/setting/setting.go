@@ -8,7 +8,6 @@ import (
 	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
-	"my-tools/tools/selection-toolbar/views/config"
 )
 
 // Setting builds the selection-toolbar trigger form for the app settings page.
@@ -26,7 +25,16 @@ func Setting(provider func() controller.Store) func() {
 			})
 			return
 		}
-		ui.OnCleanup(func() { _ = ctrl.Close() })
-		config.Triggers(ctrl)()
+		st := newState(ctrl)
+		c := ui.Current()
+		st.attach(func(fn func()) { c.Post(fn) })
+		ui.OnCleanup(func() {
+			st.close()
+			_ = ctrl.Close()
+		})
+		ui.DynamicOn(components.SelectedLanguage, func(string) {
+			m := locales.In(components.CurrentLocale())
+			st.render(m)
+		})
 	}
 }

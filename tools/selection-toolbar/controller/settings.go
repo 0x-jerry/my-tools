@@ -29,8 +29,6 @@ type Item struct {
 // Settings is the saved configuration of the selection toolbar.
 type Settings struct {
 	AutoTrigger     bool   `json:"autoTrigger"`
-	MouseGesture    bool   `json:"mouseGesture"`
-	SelectionEvents bool   `json:"selectionEvents"`
 	ListenClipboard bool   `json:"listenClipboard"`
 	ShortcutEnabled bool   `json:"shortcutEnabled"`
 	Shortcut        string `json:"shortcut"`
@@ -61,8 +59,6 @@ func itemError(index int, field, code string) error {
 
 type settingsWire struct {
 	AutoTrigger     *bool      `json:"autoTrigger"`
-	MouseGesture    *bool      `json:"mouseGesture"`
-	SelectionEvents *bool      `json:"selectionEvents"`
 	ListenClipboard *bool      `json:"listenClipboard"`
 	ShortcutEnabled *bool      `json:"shortcutEnabled"`
 	Shortcut        *string    `json:"shortcut"`
@@ -80,8 +76,6 @@ type itemWire struct {
 func Defaults() Settings {
 	return Settings{
 		AutoTrigger:     true,
-		MouseGesture:    true,
-		SelectionEvents: true,
 		ListenClipboard: false,
 		ShortcutEnabled: true,
 		Shortcut:        "Alt+Shift+Space",
@@ -113,8 +107,6 @@ func (QuickSettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error
 
 type quickWire struct {
 	AutoTrigger     *bool   `json:"autoTrigger"`
-	MouseGesture    *bool   `json:"mouseGesture"`
-	SelectionEvents *bool   `json:"selectionEvents"`
 	ListenClipboard *bool   `json:"listenClipboard"`
 	ShortcutEnabled *bool   `json:"shortcutEnabled"`
 	Shortcut        *string `json:"shortcut"`
@@ -129,8 +121,6 @@ func ParseQuickSettings(raw json.RawMessage) (Settings, error) {
 func MarshalQuickSettings(settings Settings) json.RawMessage {
 	wire := quickWire{
 		AutoTrigger:     &settings.AutoTrigger,
-		MouseGesture:    &settings.MouseGesture,
-		SelectionEvents: &settings.SelectionEvents,
 		ListenClipboard: &settings.ListenClipboard,
 		ShortcutEnabled: &settings.ShortcutEnabled,
 		Shortcut:        &settings.Shortcut,
@@ -143,8 +133,6 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	defaults := Defaults()
 	out := Settings{
 		AutoTrigger:     defaults.AutoTrigger,
-		MouseGesture:    defaults.MouseGesture,
-		SelectionEvents: defaults.SelectionEvents,
 		ListenClipboard: defaults.ListenClipboard,
 		ShortcutEnabled: defaults.ShortcutEnabled,
 		Shortcut:        defaults.Shortcut,
@@ -159,12 +147,6 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	}
 	if wire.AutoTrigger != nil {
 		out.AutoTrigger = *wire.AutoTrigger
-	}
-	if wire.MouseGesture != nil {
-		out.MouseGesture = *wire.MouseGesture
-	}
-	if wire.SelectionEvents != nil {
-		out.SelectionEvents = *wire.SelectionEvents
 	}
 	if wire.ListenClipboard != nil {
 		out.ListenClipboard = *wire.ListenClipboard
@@ -204,12 +186,6 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 	out := defaults
 	if wire.AutoTrigger != nil {
 		out.AutoTrigger = *wire.AutoTrigger
-	}
-	if wire.MouseGesture != nil {
-		out.MouseGesture = *wire.MouseGesture
-	}
-	if wire.SelectionEvents != nil {
-		out.SelectionEvents = *wire.SelectionEvents
 	}
 	if wire.ListenClipboard != nil {
 		out.ListenClipboard = *wire.ListenClipboard
