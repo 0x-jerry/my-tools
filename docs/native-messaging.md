@@ -72,5 +72,5 @@ host 只校验信封和分发请求，不解释 `data` 的工具专属字段。�
 
 各工具的载荷格式见对应工具文档：
 
-- [生词本 Native Messaging 协议](../internal/tools/vocab/docs/native-messaging.md)
-- [生词本 Deep Link 协议](../internal/tools/vocab/docs/deep-link.md)
+- [生词本 Native Messaging 协议](../tools/vocab/docs/native-messaging.md)
+- [生词本 Deep Link 协议](../tools/vocab/docs/deep-link.md)

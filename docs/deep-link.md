@@ -39,4 +39,4 @@ Deep Link 是单向通知，没有成功或失败响应。
 
 ## 工具协议
 
-各工具的 URI 格式见对应工具文档，例如[生词本 Deep Link 协议](../internal/tools/vocab/docs/deep-link.md)。
+各工具的 URI 格式见对应工具文档，例如[生词本 Deep Link 协议](../tools/vocab/docs/deep-link.md)。

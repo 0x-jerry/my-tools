@@ -20,7 +20,7 @@ import (
 	"my-tools/internal/settings"
 	"my-tools/internal/shell"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools"
+	"my-tools/tools"
 )
 
 //go:embed resources/icon.png

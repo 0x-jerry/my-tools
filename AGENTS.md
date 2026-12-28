@@ -11,7 +11,7 @@ go tool mygo doctor
 go tool mygo dev
 
 go tool mygo generate                      # regenerate root locales/catalog_gen.go
-go tool mygo generate ./internal/tools/vocab  # regenerate a tool's locale accessors
+go tool mygo generate ./tools/vocab  # regenerate a tool's locale accessors
 
 go build ./...
 go test ./...
@@ -35,15 +35,15 @@ internal/data/migrations/        migrations named <owner>_<4-digit>_<desc>.sql
 internal/audio/                  remote audio download/decode, system speech (SAPI)
 internal/desktop/                console detach, Chromium native messaging host, hidden app launch
 internal/tool/                   tool.Definition, Registry, Controller, Env
-internal/tools/all.go            built-in tool list
-internal/tools/vocab/            vocab tool definition and dictionary wiring
-internal/tools/vocab/controller/ vocab controller, model, store, filters, settings model, tests
-internal/tools/vocab/dictionary/ Adapter interface, registry, HTTP helpers, adapters
-internal/tools/vocab/views/content/  vocab page UI and page tests
-internal/tools/vocab/views/tray/     vocab quick-add tray panel and tests
-internal/tools/vocab/views/setting/  vocab settings UI and tests
-internal/tools/vocab/locales/        vocab-owned ARB catalogs and generated accessors
-internal/tools/vocab/mygo.json   nested MyGo config for tool locale generation
+tools/all.go            built-in tool list
+tools/vocab/            vocab tool definition and dictionary wiring
+tools/vocab/controller/ vocab controller, model, store, filters, settings model, tests
+tools/vocab/dictionary/ Adapter interface, registry, HTTP helpers, adapters
+tools/vocab/views/content/  vocab page UI and page tests
+tools/vocab/views/tray/     vocab quick-add tray panel and tests
+tools/vocab/views/setting/  vocab settings UI and tests
+tools/vocab/locales/        vocab-owned ARB catalogs and generated accessors
+tools/vocab/mygo.json   nested MyGo config for tool locale generation
 internal/components/             only place for styling, themes and reusable controls
 internal/components/<name>/      per-component subpackages; barrel in components.go
 internal/shell/                  window frame, router, page switching, confirm, sidebar
@@ -53,13 +53,13 @@ internal/shell/views/            shell-owned pages (home, settings, about, tray)
 ## Architecture rules
 
 - `internal/components` is the only source of styles/theming (light/dark, follows system preference). Pages must not import `github.com/egoist/mygo/style` or hand-style elements; add/reuse components instead.
-- UI code belongs only in `internal/components`, `internal/shell`, and tool UI packages under `internal/tools/<id>/views/`. Non-UI packages (`internal/tool`, `internal/data`, `internal/tools/*` outside `views`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`. Tool UI packages may use UI packages and components, but must not import `shell`, `data`, SQL, HTTP, or dictionary internals.
-- `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or any `internal/tools/...` package, including in tests. Shell obtains tool metadata and views only through `tool.Registry`/`tool.Definition`. `internal/shell/architecture_test.go` enforces these boundaries by scanning production and shell test imports.
+- UI code belongs only in `internal/components`, `internal/shell`, and tool UI packages under `tools/<id>/views/`. Non-UI packages (`internal/tool`, `internal/data`, `tools/*` outside `views`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`. Tool UI packages may use UI packages and components, but must not import `shell`, `data`, SQL, HTTP, or dictionary internals.
+- `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or any `tools/...` package, including in tests. Shell obtains tool metadata and views only through `tool.Registry`/`tool.Definition`. `internal/shell/architecture_test.go` enforces these boundaries by scanning production and shell test imports.
 - Controllers are the only place that answers "can this preview be saved" and "will this lose unsaved changes". Controllers do not depend on MyGo. Async lookup completion posts back to the UI goroutine via `Context.Post` and unregisters callbacks in `ui.OnCleanup`.
 - Each tool owns its UI, entrypoints, and settings through `tool.Definition`: `Icon` (resolved generically by `components.IconByName`), `ContentView(ctrl, host)`, `SettingView(ctrl)`, `TrayView(host)`, `DeepLink` (tool-owned query parsing/handling), and `Settings` (persisted JSON validation). The shell only routes to these callbacks, collects enabled tools' `SettingView` sections, composes enabled `TrayView` sections, and stores raw settings under `toolSettings.<id>` via `appsettings.Controller.ToolSettings`/`SetToolSettings`.
 - `tool.Host` is the shell capability surface passed to tools: `Confirm`, `OpenTool` (foreground, dirty-leave confirm, lazy load, queue latest action per tool while a confirm is open), `Activate`, `CloseTray`, and `Audio`. Tool controllers may implement `tool.Closer` for resource release and `tool.LeaveConfirmer` for tool-owned unsaved-leave prompts.
 - `tool.Registry` owns load/unload state: `Load`, `Unload`, `SetEnabled`, `Enabled`, `DispatchLink`, and `Close`. Shell initializes enabled state from settings at startup, never changes it during the session, and closes all controllers at shutdown. Settings `DisabledTools` defaults to empty (all enabled); changes take effect on the next launch. The system settings page has a tool enable card and labels the next-launch behavior.
-- Tool metadata and messages are owned by the tool. Tool code (including views) imports its own `internal/tools/<id>/locales`, never the root `my-tools/locales`; root locales hold only shared shell/component messages. Each tool has a nested `mygo.json` with `i18n.dir = "locales"` and generated accessors (`go tool mygo generate ./internal/tools/<id>`). `components.CurrentLocale()` is the single current-language resolver; views use `locales.In(components.CurrentLocale())`.
+- Tool metadata and messages are owned by the tool. Tool code (including views) imports its own `tools/<id>/locales`, never the root `my-tools/locales`; root locales hold only shared shell/component messages. Each tool has a nested `mygo.json` with `i18n.dir = "locales"` and generated accessors (`go tool mygo generate ./tools/<id>`). `components.CurrentLocale()` is the single current-language resolver; views use `locales.In(components.CurrentLocale())`.
 - `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). The shell adapts `tool.ConfirmRequest`/`tool.ConfirmHandler` to `components.ConfirmRequest`/`components.ConfirmHandler`; `ConfirmHandler` is asynchronous: `func(ConfirmRequest, func())`.
 
 ## UI conventions
@@ -86,7 +86,7 @@ internal/shell/views/            shell-owned pages (home, settings, about, tray)
 
 ## Dictionary adapters
 
-`internal/tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Each adapter lives in its own subpackage under `internal/tools/vocab/dictionary/`. Registered in order in `internal/tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
+`tools/vocab/dictionary` defines `Adapter`: `ID()`, `Name()`, `SourceLanguage()`, `TargetLanguage()`, `Supports(fromLang, toLang)`, `Lookup(ctx, term)`, `SourceURL(term)`. Source and target language values use `en` and `zh-Hans`. Each adapter lives in its own subpackage under `tools/vocab/dictionary/`. Registered in order in `tools/vocab`'s `newDictionaryRegistry()`. `vocab.Tool()` returns the tool definition without creating the registry; `Open` lazily creates the `http.Client` and registry and closes idle connections through `Controller.Close()`.
 
 - `cambridge-en-zh`: display name `剑桥词典`, parses `dictionary.cambridge.org` English-Chinese HTML.
 - `wiktionary-zh`: display name `新华词典`, parses `zd.hwxnet.com` HTML. ID is kept as `wiktionary-zh` for saved-entry compatibility.
@@ -113,20 +113,20 @@ The Chromium native messaging host name is `app.mytools.desktop`. `internal/nati
 
 ## Adding a tool
 
-1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers), and a `tool.SettingsModel` if the tool has settings.
+1. Add non-UI logic under `tools/<id>/`: model, store, controller (`Dirty() bool`, observers), and a `tool.SettingsModel` if the tool has settings.
 2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, localized `Name func() string`, `Summary func() string`, `Tags func() []string`, `Settings`, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
 3. Add migrations under `internal/data/migrations/`.
-4. Add the tool's message catalogs under `internal/tools/<id>/locales/{zh-Hans,en}.json`, add `internal/tools/<id>/mygo.json` with `{"i18n":{"dir":"locales","source":"zh-Hans"}}`, add a `//go:generate go tool mygo generate .` directive, and run `go tool mygo generate ./internal/tools/<id>`. Do not add tool keys to the root `locales/`.
-5. Add views under `internal/tools/<id>/views/` using only `internal/components`; implement `ContentView(ctrl, host)` and `SettingView(ctrl)`, plus optional `TrayView(host)` and `DeepLink` (see `internal/tools/vocab/vocab.go` for the pattern) without touching `internal/shell`.
-6. Add the tool definition (with views attached) to `internal/tools/all.go`; the shell picks up `Icon`, `ContentView`, `SettingView`, `TrayView`, `DeepLink`, and `Settings` automatically.
+4. Add the tool's message catalogs under `tools/<id>/locales/{zh-Hans,en}.json`, add `tools/<id>/mygo.json` with `{"i18n":{"dir":"locales","source":"zh-Hans"}}`, add a `//go:generate go tool mygo generate .` directive, and run `go tool mygo generate ./tools/<id>`. Do not add tool keys to the root `locales/`.
+5. Add views under `tools/<id>/views/` using only `internal/components`; implement `ContentView(ctrl, host)` and `SettingView(ctrl)`, plus optional `TrayView(host)` and `DeepLink` (see `tools/vocab/vocab.go` for the pattern) without touching `internal/shell`.
+6. Add the tool definition (with views attached) to `tools/all.go`; the shell picks up `Icon`, `ContentView`, `SettingView`, `TrayView`, `DeepLink`, and `Settings` automatically.
 7. Extend `tool.Env` and `main.go` only if the tool needs a new shared dependency.
-8. Add controller tests with in-memory SQLite in `internal/tools/<id>/` and page tests with `ui.NewTester` in `internal/tools/<id>/views/`.
+8. Add controller tests with in-memory SQLite in `tools/<id>/` and page tests with `ui.NewTester` in `tools/<id>/views/`.
 
 ## Testing and code style
 
 - Tests must never hit real dictionary sites or open real audio output. Use `httptest` + fixtures for HTTP adapters and fake players/audio for playback. Never call PowerShell TTS in tests.
 - Keep tests deterministic: disable transitions with `s.router.Transition = ui.PageNone`, drive async UI with `waitUI`/`tt.Frame()`.
-- Vocab content tests live in `internal/tools/vocab/views/content/` with a direct-view harness, settings tests in `internal/tools/vocab/views/setting/`, and quick-add tray tests in `internal/tools/vocab/views/tray/`; shell tests use fake Definitions only; vocab-specific integration tests live outside `internal/shell`. Regenerate locale accessors after changing any `locales/*.json`; tool packages must not import the root `my-tools/locales`.
+- Vocab content tests live in `tools/vocab/views/content/` with a direct-view harness, settings tests in `tools/vocab/views/setting/`, and quick-add tray tests in `tools/vocab/views/tray/`; shell tests use fake Definitions only; vocab-specific integration tests live outside `internal/shell`. Regenerate locale accessors after changing any `locales/*.json`; tool packages must not import the root `my-tools/locales`.
 - App views: communicate in Chinese; no `python`.
 - Comments are rare and explain only non-obvious "why"; no TODO/FIXME/changelog comments.
 - Keep every file <= 400 lines; split by domain before crossing the limit. Avoid speculative abstractions and `utils`/`helpers`/`manager`/`common` modules.
