@@ -72,7 +72,7 @@ func Segmented(p SegmentedProps) ui.Element {
 		style.Gap(2),
 		style.Radius(t.Radius),
 		style.NoShrink(true),
-		style.Background(style.Palette.Background),
+		style.Background(theme.SurfaceTint()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 	))

@@ -102,7 +102,7 @@ func CheckCard(p CheckCardProps) ui.Element {
 		style.Padding(10, 12, 10, 12),
 		style.Gap(8),
 		style.Align(style.Center),
-		style.Background(theme.SurfaceSubtle()),
+		style.Background(theme.SurfaceTint()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius),

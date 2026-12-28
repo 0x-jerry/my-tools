@@ -136,6 +136,14 @@ func SidebarIndicator() style.Color { return style.Palette.Accent }
 
 func SurfaceSubtle() style.Color { return style.Palette.Background }
 
+// SurfaceTint is a control fill slightly darker than the page background.
+func SurfaceTint() func() style.Color {
+	return func() style.Color {
+		base := ui.Current().Theme().Resolve(style.Palette.Background)
+		return base.Mix(style.RGB(0, 0, 0), 0.05)
+	}
+}
+
 func BorderSoft() style.Color { return style.Palette.Border.Alpha(0.65) }
 
 func TextSubtle() style.Color { return style.Palette.TextMuted.Alpha(0.72) }
