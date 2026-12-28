@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"encoding/json"
+	"maps"
 	"strings"
 	"sync"
 
@@ -30,7 +32,20 @@ func NewController(store *Store, initial Preferences) *Controller {
 func (c *Controller) Preferences() Preferences {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.prefs
+	prefs := c.prefs
+	prefs.ToolSettings = cloneToolSettings(prefs.ToolSettings)
+	return prefs
+}
+
+func cloneToolSettings(settings map[string]json.RawMessage) map[string]json.RawMessage {
+	if settings == nil {
+		return nil
+	}
+	out := make(map[string]json.RawMessage, len(settings))
+	for id, raw := range settings {
+		out[id] = append(json.RawMessage(nil), raw...)
+	}
+	return out
 }
 
 func (c *Controller) Theme() Theme {
@@ -87,16 +102,14 @@ func (c *Controller) Message() string {
 	return c.message
 }
 
-func (c *Controller) VocabTargetLanguage() VocabTargetLanguage {
+func (c *Controller) ToolSettings(id string) json.RawMessage {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.prefs.VocabTargetLanguage
-}
-
-func (c *Controller) VocabDictionaries() []string {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return append([]string(nil), c.prefs.VocabDictionaries...)
+	raw := c.prefs.ToolSettings[id]
+	if raw == nil {
+		return nil
+	}
+	return append(json.RawMessage(nil), raw...)
 }
 
 // Watch registers a change callback and returns a function that removes
@@ -209,26 +222,26 @@ func (c *Controller) SetLanguage(language Language) error {
 	return c.saveLocked(next)
 }
 
-func (c *Controller) SetVocabTargetLanguage(language VocabTargetLanguage) error {
-	if !language.valid() {
-		c.fail(locales.SettingsErrorInvalidVocabTargetLanguage())
-		return ErrInvalidVocabTargetLanguage
+func (c *Controller) SetToolSettings(id string, raw json.RawMessage, normalize func(json.RawMessage) (json.RawMessage, error)) error {
+	if normalize != nil {
+		normalized, err := normalize(raw)
+		if err != nil {
+			c.fail(err.Error())
+			return err
+		}
+		raw = normalized
+	}
+	if id == "" || !validToolSettings(raw) {
+		c.fail(ErrInvalidToolSettings.Error())
+		return ErrInvalidToolSettings
 	}
 	c.mu.Lock()
 	next := c.prefs
-	next.VocabTargetLanguage = language
-	return c.saveLocked(next)
-}
-
-func (c *Controller) SetVocabDictionaries(ids []string) error {
-	normalized, ok := normalizeVocabDictionaries(ids)
-	if !ok {
-		c.fail(locales.SettingsErrorInvalidVocabDictionaries())
-		return ErrInvalidVocabDictionaries
+	next.ToolSettings = maps.Clone(c.prefs.ToolSettings)
+	if next.ToolSettings == nil {
+		next.ToolSettings = map[string]json.RawMessage{}
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.VocabDictionaries = normalized
+	next.ToolSettings[id] = append(json.RawMessage(nil), raw...)
 	return c.saveLocked(next)
 }
 

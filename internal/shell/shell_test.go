@@ -21,21 +21,8 @@ type fakeController struct {
 
 func (c *fakeController) Dirty() bool { return c.dirty.Load() }
 
-func registerTestPage(t *testing.T, id string, builder pageBuilder) {
-	t.Helper()
-	old, had := pageBuilders[id]
-	pageBuilders[id] = builder
-	t.Cleanup(func() {
-		if had {
-			pageBuilders[id] = old
-		} else {
-			delete(pageBuilders, id)
-		}
-	})
-}
-
-func fakeViewBuilder(text string, state func(*fakeController)) pageBuilder {
-	return func(ctrl tool.Controller, confirm ConfirmFunc, _ tool.AudioPlayer) (func(), bool) {
+func fakeViewBuilder(text string, state func(*fakeController)) func(tool.Controller, tool.ConfirmHandler, tool.AudioPlayer) (func(), bool) {
+	return func(ctrl tool.Controller, confirm tool.ConfirmHandler, _ tool.AudioPlayer) (func(), bool) {
 		c, ok := ctrl.(*fakeController)
 		if !ok {
 			return nil, false
@@ -87,8 +74,8 @@ func TestHomeSidebarAndLazyOpen(t *testing.T) {
 			opened = &fakeController{name: "假"}
 			return opened, nil
 		},
+		ContentView: fakeViewBuilder("假工具页面", nil),
 	}
-	registerTestPage(t, "fake", fakeViewBuilder("假工具页面", nil))
 	s, tt := openShellTester(t, def)
 
 	if !tt.HasText("选择下面的工具开始使用。") || !tt.HasText("假工具说明") {
@@ -141,8 +128,8 @@ func TestToolOpenFailureRetries(t *testing.T) {
 			}
 			return &fakeController{name: "重试成功"}, nil
 		},
+		ContentView: fakeViewBuilder("不稳定工具页面", nil),
 	}
-	registerTestPage(t, "flaky", fakeViewBuilder("不稳定工具页面", nil))
 	_, tt := openShellTester(t, def)
 	if err := tt.Click("打开"); err != nil {
 		t.Fatal(err)
@@ -206,8 +193,8 @@ func TestDirtyNavigationAndWindowClose(t *testing.T) {
 			ctrl = &fakeController{name: "脏"}
 			return ctrl, nil
 		},
+		ContentView: fakeViewBuilder("脏工具页面", nil),
 	}
-	registerTestPage(t, "dirty", fakeViewBuilder("脏工具页面", nil))
 	reg, err := tool.NewRegistry(def)
 	if err != nil {
 		t.Fatal(err)

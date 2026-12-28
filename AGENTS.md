@@ -10,6 +10,9 @@ This repository is a Go desktop app built with MyGo (`github.com/egoist/mygo` v1
 go tool mygo doctor
 go tool mygo dev
 
+go tool mygo generate                      # regenerate root locales/catalog_gen.go
+go tool mygo generate ./internal/tools/vocab  # regenerate a tool's locale accessors
+
 go build ./...
 go test ./...
 CGO_ENABLED=0 go test ./...
@@ -33,22 +36,29 @@ internal/audio/                  remote audio download/decode, system speech (SA
 internal/desktop/                console detach, Chromium native messaging host, hidden app launch
 internal/tool/                   tool.Definition, Registry, Controller, Env
 internal/tools/all.go            built-in tool list
-internal/tools/vocab/            vocab model, SQLite store, controller
+internal/tools/vocab/            vocab tool definition and dictionary wiring
+internal/tools/vocab/controller/ vocab controller, model, store, filters, settings model, tests
 internal/tools/vocab/dictionary/ Adapter interface, registry, HTTP helpers, adapters
+internal/tools/vocab/views/content/  vocab page UI and page tests
+internal/tools/vocab/views/tray/     vocab quick-add tray panel and tests
+internal/tools/vocab/views/setting/  vocab settings UI and tests
+internal/tools/vocab/locales/        vocab-owned ARB catalogs and generated accessors
+internal/tools/vocab/mygo.json   nested MyGo config for tool locale generation
 internal/components/             only place for styling, themes and reusable controls
 internal/components/<name>/      per-component subpackages; barrel in components.go
 internal/shell/                  window frame, router, page switching, confirm, sidebar
-internal/shell/views/<tool>/     per-tool views and page tests built only from components
+internal/shell/views/            shell-owned pages (home, settings, about, tray)
 ```
 
 ## Architecture rules
 
 - `internal/components` is the only source of styles/theming (light/dark, follows system preference). Pages must not import `github.com/egoist/mygo/style` or hand-style elements; add/reuse components instead.
-- UI code belongs only in `internal/components` and `internal/shell`. Non-UI packages (`internal/tool`, `internal/data`, `internal/tools/*`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`.
+- UI code belongs only in `internal/components`, `internal/shell`, and tool UI packages under `internal/tools/<id>/views/`. Non-UI packages (`internal/tool`, `internal/data`, `internal/tools/*` outside `views`, `internal/audio`) must not import MyGo UI/style packages, `components`, or `shell`. Tool UI packages may use UI packages and components, but must not import `shell`, `data`, SQL, HTTP, or dictionary internals.
 - `internal/shell` only composes pages, routes, and forwards events. It must not contain SQL, HTTP lookups, migrations, validation, or save-eligibility rules, and must not import `database/sql`, `net/http`, `internal/data`, or `internal/tools/vocab/dictionary` (tests may). `internal/shell/architecture_test.go` enforces these boundaries by scanning imports of production files.
 - Controllers are the only place that answers "can this preview be saved" and "will this lose unsaved changes". Controllers do not depend on MyGo. Async lookup completion posts back to the UI goroutine via `Context.Post` and unregisters callbacks in `ui.OnCleanup`.
-- Shell pages are built per tool in `internal/shell/views/<tool>/` and registered in `internal/shell/pages.go`'s `pageBuilders`.
-- `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). `ConfirmHandler` is asynchronous: `func(components.ConfirmRequest, func())`.
+- Each tool owns its UI and settings through `tool.Definition`: `ContentView` builds the tool page, `SettingView` builds its settings section, and `Settings` validates/normalizes its persisted settings JSON. The shell only routes to `ContentView`, collects `SettingView` sections for the settings page, and stores each tool's raw settings under `toolSettings.<id>` via `appsettings.Controller.ToolSettings`/`SetToolSettings`. The shell migrates the old top-level vocab settings into `toolSettings.vocab` on load.
+- Tool metadata and messages are owned by the tool. Tool code (including views) imports its own `internal/tools/<id>/locales`, never the root `my-tools/locales`; root locales hold only shared shell/component messages. Each tool has a nested `mygo.json` with `i18n.dir = "locales"` and generated accessors (`go tool mygo generate ./internal/tools/<id>`). `components.CurrentLocale()` is the single current-language resolver; views use `locales.In(components.CurrentLocale())`.
+- `internal/shell/shell.go`: `shell.New(registry, env)` has no confirm argument; the shell owns the themed confirm dialog (`confirmOpen`, `showConfirm`, `confirmed`). The shell adapts `tool.ConfirmRequest`/`tool.ConfirmHandler` to `components.ConfirmRequest`/`components.ConfirmHandler`; `ConfirmHandler` is asynchronous: `func(ConfirmRequest, func())`.
 
 ## UI conventions
 
@@ -57,7 +67,7 @@ internal/shell/views/<tool>/     per-tool views and page tests built only from c
 - `style.LineHeight(x)` is a multiplier of `FontSize`, not pixels. Convert pixel line heights with `px/10`.
 - Keep styles inside `internal/components`; theme tokens live in `internal/components/theme`.
 - Window is 1200x820 min 1200x700, title bar height 40.
-- Confirm dialog: `internal/components/confirm/confirm.go`; replace native confirms through the shell's dialog. `ConfirmFunc` is `components.ConfirmHandler`.
+- Confirm dialog: `internal/components/confirm/confirm.go`; replace native confirms through the shell's dialog. Tool views receive `tool.ConfirmHandler`; shell-owned code uses `components.ConfirmHandler`.
 - Themes: each selectable palette is one file in `internal/components/theme` with an `ID` and a `Theme() *ui.Theme`; `theme.go` holds the registry/installer. `system` follows MyGo's appearance source; the light and dark palettes are selected independently as a pair, and an optional custom accent overrides the desktop accent. Tests touching the global selection must reset it to light/dark defaults with no custom accent.
 - Pronounce button is inline (`AlignSelf(Start)`), height 24.
 - Icons live in `internal/components/icons/` using Lucide SVG paths (24x24, stroke-width 2), one icon per file (`home.go`, `book.go`, ...). Shared `strokeIcon`/`IconElement` helpers stay in `icons.go`; custom app icon in `app_icon.go`.
@@ -101,20 +111,20 @@ The Chromium native messaging host name is `app.mytools.desktop`. `internal/nati
 
 ## Adding a tool
 
-1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers).
-2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, localized `Name func() string`, `Summary func() string`, `Tags func() []string`, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
+1. Add non-UI logic under `internal/tools/<id>/`: model, store, controller (`Dirty() bool`, observers), and a `tool.SettingsModel` if the tool has settings.
+2. Define `tool.Definition` with unique ID matching `[a-z0-9][a-z0-9-]*`, localized `Name func() string`, `Summary func() string`, `Tags func() []string`, `Settings`, and lazy `Open` that calls `env.DB(env.Ctx)` and `data.Migrate`.
 3. Add migrations under `internal/data/migrations/`.
-4. Add the definition to `internal/tools/all.go` (controls home/sidebar order).
-5. Add views under `internal/shell/views/<id>/` using only `internal/components`; builders receive controller, `ConfirmFunc`, and `tool.AudioPlayer`.
-6. Register the view builder in `internal/shell/pages.go`'s `pageBuilders`.
+4. Add the tool's message catalogs under `internal/tools/<id>/locales/{zh-Hans,en}.json`, add `internal/tools/<id>/mygo.json` with `{"i18n":{"dir":"locales","source":"zh-Hans"}}`, add a `//go:generate go tool mygo generate .` directive, and run `go tool mygo generate ./internal/tools/<id>`. Do not add tool keys to the root `locales/`.
+5. Add views under `internal/tools/<id>/views/` using only `internal/components`; implement `ContentView(ctrl, confirm, audio)` and `SettingView(ctrl)` (see `views.Tool()` for the pattern) without touching `internal/shell`.
+6. Add the tool definition (with views attached) to `internal/tools/all.go`; the shell picks up `ContentView`, `SettingView`, and `Settings` automatically.
 7. Extend `tool.Env` and `main.go` only if the tool needs a new shared dependency.
-8. Add controller tests with in-memory SQLite in `internal/tools/<id>/` and page tests with `ui.NewTester` in `internal/shell/views/<id>/`.
+8. Add controller tests with in-memory SQLite in `internal/tools/<id>/` and page tests with `ui.NewTester` in `internal/tools/<id>/views/`.
 
 ## Testing and code style
 
 - Tests must never hit real dictionary sites or open real audio output. Use `httptest` + fixtures for HTTP adapters and fake players/audio for playback. Never call PowerShell TTS in tests.
 - Keep tests deterministic: disable transitions with `s.router.Transition = ui.PageNone`, drive async UI with `waitUI`/`tt.Frame()`.
-- Vocab page tests live in `internal/shell/views/vocab/` with a direct-view harness; tests that depend on `Shell` internals (quick-add, lazy DB open, open retry, remount) stay in `internal/shell/`.
+- Vocab content tests live in `internal/tools/vocab/views/content/` with a direct-view harness, settings tests in `internal/tools/vocab/views/setting/`, and quick-add tray tests in `internal/tools/vocab/views/tray/`; tests that depend on `Shell` internals (lazy DB open, open retry, remount) stay in `internal/shell/`. Regenerate locale accessors after changing any `locales/*.json`; tool packages must not import the root `my-tools/locales`.
 - App views: communicate in Chinese; no `python`.
 - Comments are rare and explain only non-obvious "why"; no TODO/FIXME/changelog comments.
 - Keep every file <= 400 lines; split by domain before crossing the limit. Avoid speculative abstractions and `utils`/`helpers`/`manager`/`common` modules.

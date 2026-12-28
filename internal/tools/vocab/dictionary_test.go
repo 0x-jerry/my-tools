@@ -8,6 +8,7 @@ import (
 
 	"my-tools/internal/data"
 	"my-tools/internal/tool"
+	"my-tools/internal/tools/vocab/controller"
 )
 
 func TestDictionaryRegistryOrder(t *testing.T) {
@@ -39,7 +40,7 @@ func TestToolOpensWithDefaultDictionaryRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, ok := ctrl.(*Controller)
+	c, ok := ctrl.(*controller.Controller)
 	if !ok {
 		t.Fatalf("controller = %T", ctrl)
 	}

@@ -9,24 +9,8 @@ import (
 	aboutview "my-tools/internal/shell/views/about"
 	homeview "my-tools/internal/shell/views/home"
 	settingsview "my-tools/internal/shell/views/settings"
-	vocabview "my-tools/internal/shell/views/vocab"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab"
 )
-
-type pageBuilder func(tool.Controller, ConfirmFunc, tool.AudioPlayer) (func(), bool)
-
-// pageBuilders maps a tool ID to its UI builder. Adding a new tool page only
-// needs an entry here and a folder under internal/shell/views.
-var pageBuilders = map[string]pageBuilder{
-	"vocab": func(ctrl tool.Controller, confirm ConfirmFunc, audio tool.AudioPlayer) (func(), bool) {
-		c, ok := ctrl.(*vocab.Controller)
-		if !ok {
-			return nil, false
-		}
-		return vocabview.Vocab(c, confirm, audio), true
-	},
-}
 
 func (s *Shell) page(r *ui.Route) {
 	m := components.Messages()
@@ -36,7 +20,7 @@ func (s *Shell) page(r *ui.Route) {
 		s.home()
 	case r.Match("/settings"):
 		r.Title(m.NavSettings())
-		settingsview.Page(s.settings)()
+		settingsview.Page(s.settings, s.settingsSections())()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
 		aboutview.About()
@@ -77,7 +61,7 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 		return
 	}
 	r.Title(def.Name())
-	if _, ok := pageBuilders[id]; !ok {
+	if def.ContentView == nil {
 		s.noViewPage(def)
 		return
 	}
@@ -89,12 +73,7 @@ func (s *Shell) toolPage(r *ui.Route, id string) {
 			})
 			return
 		}
-		builder, ok := pageBuilders[id]
-		if !ok {
-			s.noViewPage(def)
-			return
-		}
-		view, ok := builder(h.ctrl, s.confirm, s.env.Audio)
+		view, ok := def.ContentView(h.ctrl, s.toolConfirm(), s.env.Audio)
 		if !ok {
 			s.noViewPage(def)
 			return
@@ -197,4 +176,33 @@ func (s *Shell) toolErrorPage(def tool.Definition, message string, retry func())
 			components.Spacer()
 		})
 	})
+}
+
+func (s *Shell) settingsSections() []settingsview.ToolSection {
+	defs := s.registry.List()
+	sections := make([]settingsview.ToolSection, 0, len(defs))
+	for _, def := range defs {
+		if def.SettingView == nil {
+			continue
+		}
+		sections = append(sections, settingsview.ToolSection{
+			ID: def.ID,
+			Label: func() string {
+				return components.Messages().SettingsSectionTool(def.Name())
+			},
+			View: def.SettingView,
+		})
+	}
+	return sections
+}
+
+func (s *Shell) toolConfirm() tool.ConfirmHandler {
+	return func(req tool.ConfirmRequest, onConfirm func()) {
+		s.confirm(components.ConfirmRequest{
+			Title:        req.Title,
+			Message:      req.Message,
+			ConfirmLabel: req.ConfirmLabel,
+			Danger:       req.Danger,
+		}, onConfirm)
+	}
 }

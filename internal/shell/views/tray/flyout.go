@@ -5,7 +5,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/shell/views/tray/quickadd"
+	vocabtray "my-tools/internal/tools/vocab/views/tray"
 )
 
 // Actions are the tray view actions wired by the shell.
@@ -39,7 +39,7 @@ func View(p Actions) func() {
 					OnClick: p.OnOpenApp,
 				})
 			})
-			quickadd.View(quickadd.Props{OnAdd: p.OnAdd})()
+			vocabtray.View(vocabtray.Props{OnAdd: p.OnAdd})()
 			components.Spacer()
 			components.Row(components.Layout{
 				FillWidth: true,

@@ -19,7 +19,7 @@ func openPage(t *testing.T, ctrl *appsettings.Controller) *ui.Tester {
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 		).Children(func() {
-			Page(ctrl)()
+			Page(ctrl, nil)()
 		})
 	}
 	return ui.NewTester(view, 1200, 900)
@@ -292,68 +292,15 @@ func TestSettingsPageUsesRowLayoutWithControlsOnRight(t *testing.T) {
 	}
 }
 
-func TestSettingsPageSwitchesToVocabAndPersists(t *testing.T) {
+func TestSettingsPageHidesSectionSwitcherWithoutTools(t *testing.T) {
 	dir := t.TempDir()
-	store := appsettings.NewStore(dir)
-	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
 	tt := openPage(t, ctrl)
 
 	waitFor(t, tt, "settings page", func() bool {
-		return tt.HasText("设置") && tt.HasText("系统") && tt.HasText("生词本") && tt.HasText("外观")
+		return tt.HasText("设置") && tt.HasText("外观")
 	})
-	group, ok := tt.AccessByRole(ui.RoleRadioGroup, "设置分组")
-	if !ok {
-		t.Fatal("settings section segment not found")
+	if _, ok := tt.AccessByRole(ui.RoleRadioGroup, "设置分组"); ok {
+		t.Fatal("section switcher shown without tool sections")
 	}
-	title, ok := tt.Find("设置")
-	if !ok {
-		t.Fatal("settings title not found")
-	}
-	if title.X+title.W >= group.UnclippedBounds.X {
-		t.Fatalf("section segment not at the right of the title: title=%+v segment=%+v", title, group.UnclippedBounds)
-	}
-
-	if err := tt.Click("生词本"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "vocab settings", func() bool {
-		return tt.HasText("目标语言") && tt.HasText("系统语言") && tt.HasText("启用词典") &&
-			tt.HasText("新华词典") && tt.HasText("剑桥词典") && tt.HasText("英语") && tt.HasText("中文")
-	})
-	if _, ok := tt.Find("外观"); ok {
-		t.Fatalf("system settings still visible on vocab tab: %v", tt.Texts())
-	}
-
-	if err := tt.Click("目标语言选择"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "target language options", func() bool { return tt.HasText("英语") && tt.HasText("中文") })
-	if err := tt.Click("中文"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "saved target language", func() bool {
-		return ctrl.VocabTargetLanguage() == appsettings.VocabTargetLanguageChinese
-	})
-
-	if err := tt.Click("新华词典"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "saved dictionaries", func() bool {
-		ids := ctrl.VocabDictionaries()
-		return len(ids) == 1 && ids[0] == appsettings.VocabDictionaryCambridge
-	})
-	saved, err := store.Load()
-	if err != nil || saved.VocabTargetLanguage != appsettings.VocabTargetLanguageChinese ||
-		len(saved.VocabDictionaries) != 1 || saved.VocabDictionaries[0] != appsettings.VocabDictionaryCambridge {
-		t.Fatalf("saved = %+v, %v", saved, err)
-	}
-
-	if err := tt.Click("系统"); err != nil {
-		t.Fatal(err)
-	}
-	waitFor(t, tt, "system settings again", func() bool {
-		_, hasAppearance := tt.Find("外观")
-		_, hasDictionaries := tt.Find("启用词典")
-		return hasAppearance && !hasDictionaries
-	})
 }

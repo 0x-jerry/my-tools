@@ -37,7 +37,43 @@ func (s *Store) Load() (Preferences, error) {
 	if err := json.Unmarshal(data, &p); err != nil {
 		return DefaultPreferences(), fmt.Errorf("decode settings: %w", err)
 	}
+	migrateLegacyVocab(data, &p)
 	return normalizePreferences(p)
+}
+
+func migrateLegacyVocab(data []byte, p *Preferences) {
+	if _, ok := p.ToolSettings["vocab"]; ok {
+		return
+	}
+	var raw map[string]json.RawMessage
+	if json.Unmarshal(data, &raw) != nil {
+		return
+	}
+	var legacy struct {
+		TargetLanguage string   `json:"vocabTargetLanguage"`
+		Dictionaries   []string `json:"vocabDictionaries"`
+	}
+	if json.Unmarshal(data, &legacy) != nil {
+		return
+	}
+	settings := map[string]any{}
+	if legacy.TargetLanguage != "" {
+		settings["targetLanguage"] = legacy.TargetLanguage
+	}
+	if legacy.Dictionaries != nil {
+		settings["dictionaries"] = legacy.Dictionaries
+	}
+	if len(settings) == 0 {
+		return
+	}
+	encoded, err := json.Marshal(settings)
+	if err != nil {
+		return
+	}
+	if p.ToolSettings == nil {
+		p.ToolSettings = map[string]json.RawMessage{}
+	}
+	p.ToolSettings["vocab"] = encoded
 }
 
 func (s *Store) Save(p Preferences) error {

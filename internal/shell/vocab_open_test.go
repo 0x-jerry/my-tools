@@ -11,7 +11,7 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/controller"
 	"my-tools/internal/tools/vocab/dictionary"
 )
 
@@ -29,7 +29,7 @@ func TestQuickAddOpensVocabDraftWithoutSaving(t *testing.T) {
 	}
 	waitUI(t, h.tt, "draft lookup", func() bool {
 		st := h.ctrl.State()
-		return st.Term == "banana" && st.PreviewStatus == vocab.PreviewSuccess
+		return st.Term == "banana" && st.PreviewStatus == controller.PreviewSuccess
 	})
 	if countEntries(t, h.db) != 0 {
 		t.Fatalf("quick add wrote entries: %d", countEntries(t, h.db))
@@ -43,7 +43,7 @@ func TestQuickAddVocabDirtyConfirm(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabHarness(t, en)
 	h.ctrl.BeginDraft("apple")
-	waitUI(t, h.tt, "vocab state", func() bool { return h.ctrl.State().PreviewStatus == vocab.PreviewSuccess })
+	waitUI(t, h.tt, "vocab state", func() bool { return h.ctrl.State().PreviewStatus == controller.PreviewSuccess })
 
 	var prompts atomic.Int32
 	allow := atomic.Bool{}
@@ -63,7 +63,7 @@ func TestQuickAddVocabDirtyConfirm(t *testing.T) {
 	h.shell.openVocabDraft("banana")
 	waitUI(t, h.tt, "banana draft", func() bool {
 		st := h.ctrl.State()
-		return st.Term == "banana" && st.PreviewStatus == vocab.PreviewSuccess
+		return st.Term == "banana" && st.PreviewStatus == controller.PreviewSuccess
 	})
 	if prompts.Load() != 2 || countEntries(t, h.db) != 0 {
 		t.Fatalf("prompts=%d entries=%d", prompts.Load(), countEntries(t, h.db))
@@ -85,8 +85,8 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 			dirty = &fakeController{name: "脏"}
 			return dirty, nil
 		},
+		ContentView: fakeViewBuilder("脏工具页面", nil),
 	}
-	registerTestPage(t, "dirty", fakeViewBuilder("脏工具页面", nil))
 	reg, err := tool.NewRegistry(vocabTestTool(dictReg), dirtyDef)
 	if err != nil {
 		t.Fatal(err)
@@ -110,7 +110,7 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 	}
 	dirty.dirty.Store(true)
 	holder := s.loadTool("vocab")
-	ctrl, ok := holder.ctrl.(*vocab.Controller)
+	ctrl, ok := holder.ctrl.(*controller.Controller)
 	if !ok {
 		t.Fatalf("vocab controller = %T", holder.ctrl)
 	}
@@ -127,6 +127,6 @@ func TestQuickAddFromOtherToolDirty(t *testing.T) {
 	}
 	waitUI(t, tt, "vocab draft", func() bool {
 		st := ctrl.State()
-		return st.Term == "banana" && st.PreviewStatus == vocab.PreviewSuccess
+		return st.Term == "banana" && st.PreviewStatus == controller.PreviewSuccess
 	})
 }

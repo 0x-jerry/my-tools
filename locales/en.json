@@ -19,7 +19,11 @@
   "homeSubtitle": "Choose a tool below to get started. All data stays on this computer.",
   "homeToolCount": "{count, plural, one {# tool} other {# tools}}",
   "@homeToolCount": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "homeEmpty": "No tools are registered yet.",
   "devVersion": "Development build",
@@ -97,16 +101,6 @@
   "settingsErrorInvalidLanguage": "Invalid language option",
   "settingsSectionLabel": "Settings section",
   "settingsSectionSystem": "System",
-  "settingsSectionVocab": "Vocabulary",
-  "vocabSettingsTargetLanguageHeading": "Target language",
-  "vocabSettingsTargetLanguageDescription": "Preferred language for vocabulary lookup and pronunciation.",
-  "vocabSettingsTargetLanguageSelectLabel": "Target language",
-  "vocabTargetLanguageEnglish": "English",
-  "vocabTargetLanguageChinese": "Chinese",
-  "vocabSettingsDictionariesHeading": "Enabled dictionaries",
-  "vocabSettingsDictionariesDescription": "Choose which dictionary sources are available in the vocabulary tool.",
-  "settingsErrorInvalidVocabTargetLanguage": "Invalid target language option",
-  "settingsErrorInvalidVocabDictionaries": "Invalid dictionary option",
   "settingsErrorSaveFailed": "Failed to save settings: {error}",
   "confirmOk": "Confirm",
   "confirmCancel": "Cancel",
@@ -122,13 +116,21 @@
   "paginationPageSizeLabel": "Rows per page",
   "paginationPageSizeOption": "{count}",
   "@paginationPageSizeOption": {
-    "placeholders": { "count": { "type": "int" } }
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "paginationPrevious": "Previous page",
   "paginationNext": "Next page",
   "paginationPage": "Page {page}",
   "@paginationPage": {
-    "placeholders": { "page": { "type": "int" } }
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
   },
   "dateFilterLabel": "Filter by date",
   "dateFilterPlaceholder": "All dates",
@@ -138,8 +140,12 @@
   "dateMonthTitle": "{month}/{year}",
   "@dateMonthTitle": {
     "placeholders": {
-      "year": { "type": "String" },
-      "month": { "type": "String" }
+      "year": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
     }
   },
   "dateWeekdayMon": "Mon",
@@ -157,98 +163,20 @@
   "quickAddLabel": "Quick add entry",
   "quickAddPlaceholder": "Enter a word",
   "quickAddSubmit": "Add",
-  "vocabTitle": "Vocabulary",
-  "vocabSummary": "Enter a word or rare character to look up pronunciation, definitions, and examples, then save it to this device after confirming.",
-  "vocabTagPronunciation": "Pronunciation",
-  "vocabTagDefinitions": "Definitions",
-  "vocabCountFiltered": "{matched} / {total} entries",
-  "@vocabCountFiltered": {
-    "placeholders": {
-      "matched": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
-  "vocabCountAll": "{count, plural, one {# entry} other {# entries}}",
-  "@vocabCountAll": {
-    "placeholders": { "count": { "type": "int" } }
-  },
-  "vocabConfirmDiscardTitle": "Discard unsaved changes",
-  "vocabDiscardSwitch": "This entry has unsaved changes. Switch entries anyway?",
-  "vocabDiscardNew": "This entry has unsaved changes. Create a new entry anyway?",
-  "vocabDiscardChanges": "Discard the current changes?",
-  "vocabDeleteTitle": "Delete entry",
-  "vocabDeleteMessage": "Delete this entry? This cannot be undone.",
-  "vocabDeleteConfirm": "Delete",
-  "vocabNewEntry": "New entry",
-  "vocabEditEntry": "Edit entry",
-  "vocabPrevEntry": "Previous entry",
-  "vocabNextEntry": "Next entry",
-  "vocabEntryLabel": "Entry",
-  "vocabEntryInputLabel": "Entry input",
-  "vocabEntryPlaceholder": "Enter an English word or rare Chinese character",
-  "vocabDictionarySource": "Dictionary source",
-  "vocabDictionaryPlaceholder": "No dictionaries",
-  "vocabDictionaryEmptyHint": "Enable a dictionary in Settings first",
-  "vocabChooseSource": "Choose dictionary source",
-  "vocabRequery": "Look up again",
-  "vocabDelete": "Delete",
-  "vocabReset": "Reset",
-  "vocabSave": "Save",
-  "vocabUpdate": "Update",
-  "vocabHintSave": "Click Save when everything looks right.",
-  "vocabHintUpdate": "Click Update when everything looks right.",
-  "vocabListHeading": "Entries",
-  "vocabSearchLabel": "Search input",
-  "vocabSearchPlaceholder": "Search terms, phonetics, or definitions",
-  "vocabNewButton": "New",
-  "vocabListLabel": "Entry list",
-  "vocabListEmpty": "No matching entries. Try another date or keyword.",
-  "vocabPreviewPlaceholder": "Enter an entry and look it up again to see definitions and examples here.",
-  "vocabPreviewQuerying": "Looking up via {adapter}…",
-  "vocabPreviewNotFound": "Not found: {adapter} has no entry for this term. Try another source or retry.",
-  "vocabPreviewDefinitions": "Definitions",
-  "vocabPreviewExamples": "Examples",
-  "vocabPlayTerm": "Play pronunciation of {term}",
-  "vocabPlayAudio": "Play pronunciation",
-  "vocabPageSummaryEmpty": "0 entries",
-  "vocabPageSummary": "{start}-{end} of {total}",
-  "@vocabPageSummary": {
-    "placeholders": {
-      "start": { "type": "int" },
-      "end": { "type": "int" },
-      "total": { "type": "int" }
-    }
-  },
-  "vocabAudioUnavailable": "Playback failed: audio service is not configured",
-  "vocabAudioFailed": "Playback failed: {error}",
-  "vocabLeaveToAdd": "This entry has unsaved changes. Create a new entry for “{term}”?",
-  "vocabErrTermExists": "This term already exists",
-  "vocabLoadFailed": "Failed to load: {error}",
-  "vocabSaveFailed": "Failed to save: {error}",
-  "vocabSavedRefreshFailed": "Saved, but refreshing the list failed: {error}",
-  "vocabDeleteFailed": "Delete failed: {error}",
-  "vocabLookupUnknownAdapter": "Unknown dictionary adapter {adapter}",
-  "vocabLookupNoAdapter": "No dictionaries are enabled. Enable one in Settings first.",
-  "vocabLookupEmpty": "{adapter}: no usable definitions returned",
-  "vocabLookupError": "{adapter}: {error}",
-  "vocabErrEmptyTerm": "Enter a word or Chinese character",
-  "vocabErrTermTooLong": "A term cannot exceed 200 characters",
-  "vocabErrNoDefinitions": "An entry needs at least one definition",
-  "vocabErrInvalidEntry": "Invalid entry content",
-  "vocabErrNotFound": "Entry not found",
-  "vocabErrPreviewMissing": "Look up a valid definition first",
-  "vocabErrNoChanges": "No changes to save",
   "audioInvalidURL": "Invalid pronunciation URL",
   "audioDownloadFailed": "Failed to download pronunciation: HTTP {status}",
   "@audioDownloadFailed": {
-    "placeholders": { "status": { "type": "int" } }
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
   },
   "audioTooLarge": "Pronunciation file is too large",
   "audioDecodeFailed": "Failed to decode pronunciation: {error}",
   "audioSpeechUnsupported": "Speech playback is not supported on this system",
   "audioSpeechServiceMissing": "Windows speech service not found: {error}",
   "audioSpeechFailed": "Speech playback failed: {detail}",
-  "dictCambridge": "Cambridge Dictionary",
-  "dictHwxnet": "Xinhua Dictionary",
-  "mygo.colorName": "{color, select, red {Red swatch} orange {Orange swatch} yellow {Yellow swatch} green {Green swatch} teal {Teal swatch} blue {Blue swatch} indigo {Indigo swatch} purple {Purple swatch} pink {Pink swatch} brown {Brown swatch} gray {Gray swatch} black {Black swatch} other {{color}}}"
+  "mygo.colorName": "{color, select, red {Red swatch} orange {Orange swatch} yellow {Yellow swatch} green {Green swatch} teal {Teal swatch} blue {Blue swatch} indigo {Indigo swatch} purple {Purple swatch} pink {Pink swatch} brown {Brown swatch} gray {Gray swatch} black {Black swatch} other {{color}}}",
+  "settingsSectionTool": "{tool} settings"
 }

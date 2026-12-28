@@ -11,7 +11,7 @@ import (
 	"golang.org/x/net/html"
 
 	"my-tools/internal/tools/vocab/dictionary"
-	"my-tools/locales"
+	"my-tools/internal/tools/vocab/locales"
 )
 
 // HwxnetZH implements the Chinese adapter backed by zd.hwxnet.com search HTML.

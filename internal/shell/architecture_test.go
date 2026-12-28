@@ -35,6 +35,8 @@ func TestArchitectureImports(t *testing.T) {
 			pkgKind = "components"
 		case rel == "internal/shell" || strings.HasPrefix(rel, "internal/shell/"):
 			pkgKind = "shell"
+		case isToolUI(rel):
+			pkgKind = "toolview"
 		}
 		for _, imp := range file.Imports {
 			importPath, err := strconv.Unquote(imp.Path.Value)
@@ -43,6 +45,9 @@ func TestArchitectureImports(t *testing.T) {
 			}
 			switch pkgKind {
 			case "business":
+				if isToolPackage(rel) && importPath == "my-tools/locales" {
+					t.Errorf("%s imports app locales instead of its own tool locales", path)
+				}
 				if importPath == "github.com/egoist/mygo/ui" ||
 					importPath == "github.com/egoist/mygo/style" ||
 					importPath == "github.com/egoist/mygo" ||
@@ -56,12 +61,16 @@ func TestArchitectureImports(t *testing.T) {
 					t.Errorf("%s imports business package %q", path, importPath)
 				}
 			case "shell":
-				if importPath == "database/sql" ||
-					importPath == "net/http" ||
-					importPath == "my-tools/internal/data" ||
-					strings.HasPrefix(importPath, "my-tools/internal/data/") ||
-					importPath == "my-tools/internal/tools/vocab/dictionary" ||
-					strings.HasPrefix(importPath, "my-tools/internal/tools/vocab/dictionary/") {
+				if forbiddenDataImport(importPath) {
+					t.Errorf("%s imports forbidden package %q", path, importPath)
+				}
+			case "toolview":
+				if isToolPackage(rel) && importPath == "my-tools/locales" {
+					t.Errorf("%s imports app locales instead of its own tool locales", path)
+				}
+				if forbiddenDataImport(importPath) ||
+					importPath == "my-tools/internal/shell" ||
+					strings.HasPrefix(importPath, "my-tools/internal/shell/") {
 					t.Errorf("%s imports forbidden package %q", path, importPath)
 				}
 			}
@@ -71,4 +80,22 @@ func TestArchitectureImports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func isToolPackage(rel string) bool {
+	return rel == "internal/tools" || strings.HasPrefix(rel, "internal/tools/")
+}
+
+func isToolUI(rel string) bool {
+	parts := strings.Split(rel, "/")
+	return len(parts) >= 4 && parts[0] == "internal" && parts[1] == "tools" && parts[3] == "views"
+}
+
+func forbiddenDataImport(importPath string) bool {
+	return importPath == "database/sql" ||
+		importPath == "net/http" ||
+		importPath == "my-tools/internal/data" ||
+		strings.HasPrefix(importPath, "my-tools/internal/data/") ||
+		importPath == "my-tools/internal/tools/vocab/dictionary" ||
+		strings.HasPrefix(importPath, "my-tools/internal/tools/vocab/dictionary/")
 }

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"my-tools/internal/components"
-	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/controller"
 )
 
 func TestOpenVocabDraftQueuesWhileConfirmOpen(t *testing.T) {
@@ -26,7 +26,7 @@ func TestOpenVocabDraftQueuesWhileConfirmOpen(t *testing.T) {
 	h.shell.confirmed()
 	waitUI(t, h.tt, "queued term", func() bool {
 		st := h.ctrl.State()
-		return st.Term == "third" && st.PreviewStatus == vocab.PreviewSuccess
+		return st.Term == "third" && st.PreviewStatus == controller.PreviewSuccess
 	})
 	if countEntries(t, h.db) != 0 {
 		t.Fatalf("deep link wrote entries: %d", countEntries(t, h.db))
@@ -57,6 +57,6 @@ func TestOpenVocabDraftWaitsForChainedConfirm(t *testing.T) {
 	h.shell.confirmed()
 	waitUI(t, h.tt, "queued term", func() bool {
 		st := h.ctrl.State()
-		return st.Term == "queued" && st.PreviewStatus == vocab.PreviewSuccess
+		return st.Term == "queued" && st.PreviewStatus == controller.PreviewSuccess
 	})
 }

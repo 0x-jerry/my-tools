@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"my-tools/internal/components"
-	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/controller"
 )
 
 // OpenVocabDraft opens a new draft for a term from outside the vocabulary page.
@@ -63,7 +63,7 @@ func (s *Shell) startVocabDraft(term string) {
 	if holder.err != "" {
 		return
 	}
-	ctrl, ok := holder.ctrl.(*vocab.Controller)
+	ctrl, ok := holder.ctrl.(*controller.Controller)
 	if !ok {
 		return
 	}

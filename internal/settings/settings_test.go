@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -260,31 +261,101 @@ func TestControllerUpdatePreferencesPreserveAndPublish(t *testing.T) {
 	}
 }
 
-func TestVocabSettingsDefaultsPersistenceAndValidation(t *testing.T) {
+func TestToolSettingsPersistNormalizeAndValidate(t *testing.T) {
 	dir := t.TempDir()
 	store := NewStore(dir)
 	ctrl := NewController(store, DefaultPreferences())
-	if ctrl.VocabTargetLanguage() != VocabTargetLanguageSystem {
-		t.Fatalf("default target language = %q", ctrl.VocabTargetLanguage())
+	if ctrl.ToolSettings("vocab") != nil {
+		t.Fatal("unexpected default tool settings")
 	}
-	if ids := ctrl.VocabDictionaries(); len(ids) != 2 || ids[0] != VocabDictionaryCambridge || ids[1] != VocabDictionaryHwxnet {
-		t.Fatalf("default dictionaries = %v", ids)
+	normalize := func(raw json.RawMessage) (json.RawMessage, error) {
+		var value map[string]any
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return nil, err
+		}
+		value["normalized"] = true
+		return json.Marshal(value)
 	}
-	if err := ctrl.SetVocabTargetLanguage(VocabTargetLanguageChinese); err != nil {
+	if err := ctrl.SetToolSettings("vocab", json.RawMessage(`{"a":1}`), normalize); err != nil {
 		t.Fatal(err)
 	}
-	if err := ctrl.SetVocabDictionaries([]string{VocabDictionaryHwxnet}); err != nil {
+	raw := ctrl.ToolSettings("vocab")
+	if !strings.Contains(string(raw), `"normalized":true`) {
+		t.Fatalf("tool settings = %s", raw)
+	}
+	saved, err := store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var savedValue map[string]any
+	if err := json.Unmarshal(saved.ToolSettings["vocab"], &savedValue); err != nil || savedValue["normalized"] != true {
+		t.Fatalf("saved = %+v, %v", saved, err)
+	}
+	raw[0] = '['
+	if got := ctrl.ToolSettings("vocab"); got[0] != '{' {
+		t.Fatalf("returned tool settings aliased controller state: %s", got)
+	}
+
+	normalizeErr := errors.New("bad tool settings")
+	if err := ctrl.SetToolSettings("vocab", json.RawMessage(`{"a":2}`), func(json.RawMessage) (json.RawMessage, error) {
+		return nil, normalizeErr
+	}); !errors.Is(err, normalizeErr) {
+		t.Fatalf("normalize err = %v", err)
+	}
+	if ctrl.Message() != "bad tool settings" {
+		t.Fatalf("message = %q", ctrl.Message())
+	}
+	if got := ctrl.ToolSettings("vocab"); !strings.Contains(string(got), `"a":1`) {
+		t.Fatalf("invalid tool settings changed state: %s", got)
+	}
+	if err := ctrl.SetToolSettings("vocab", json.RawMessage(`[]`), nil); !errors.Is(err, ErrInvalidToolSettings) {
+		t.Fatalf("invalid raw err = %v", err)
+	}
+	if err := ctrl.SetToolSettings("", json.RawMessage(`{}`), nil); !errors.Is(err, ErrInvalidToolSettings) {
+		t.Fatalf("empty id err = %v", err)
+	}
+}
+
+func TestStoreMigratesLegacyVocabSettings(t *testing.T) {
+	dir := t.TempDir()
+	store := NewStore(dir)
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"dark","vocabTargetLanguage":"zh-Hans","vocabDictionaries":["wiktionary-zh"]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	got, err := store.Load()
-	if err != nil || got.VocabTargetLanguage != VocabTargetLanguageChinese ||
-		len(got.VocabDictionaries) != 1 || got.VocabDictionaries[0] != VocabDictionaryHwxnet {
-		t.Fatalf("saved = %+v, %v", got, err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err := ctrl.SetVocabTargetLanguage(VocabTargetLanguage("fr")); !errors.Is(err, ErrInvalidVocabTargetLanguage) {
-		t.Fatalf("invalid target language err = %v", err)
+	if got.Theme != ThemeDark {
+		t.Fatalf("theme = %q", got.Theme)
 	}
-	if err := ctrl.SetVocabDictionaries([]string{"missing"}); !errors.Is(err, ErrInvalidVocabDictionaries) {
-		t.Fatalf("invalid dictionaries err = %v", err)
+	var migrated map[string]any
+	if err := json.Unmarshal(got.ToolSettings["vocab"], &migrated); err != nil {
+		t.Fatal(err)
+	}
+	if migrated["targetLanguage"] != "zh-Hans" {
+		t.Fatalf("migrated targetLanguage = %v", migrated["targetLanguage"])
+	}
+	ids, ok := migrated["dictionaries"].([]any)
+	if !ok || len(ids) != 1 || ids[0] != "wiktionary-zh" {
+		t.Fatalf("migrated dictionaries = %v", migrated["dictionaries"])
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, fileName), []byte(`{"theme":"light","vocabTargetLanguage":"en","toolSettings":{"vocab":{"targetLanguage":"zh-Hans"}}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err = store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var current map[string]any
+	if err := json.Unmarshal(got.ToolSettings["vocab"], &current); err != nil {
+		t.Fatal(err)
+	}
+	if current["targetLanguage"] != "zh-Hans" {
+		t.Fatalf("existing tool settings overwritten: %v", current)
+	}
+	if _, ok := current["dictionaries"]; ok {
+		t.Fatalf("legacy dictionaries merged into existing settings: %v", current)
 	}
 }

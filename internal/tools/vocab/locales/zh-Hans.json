@@ -1,0 +1,106 @@
+{
+  "vocabSettingsTargetLanguageHeading": "目标语言",
+  "vocabSettingsTargetLanguageDescription": "生词本查询和播放读音时优先使用的语言。",
+  "vocabSettingsTargetLanguageSelectLabel": "目标语言选择",
+  "vocabTargetLanguageEnglish": "英语",
+  "vocabTargetLanguageChinese": "中文",
+  "vocabSettingsDictionariesHeading": "启用词典",
+  "vocabSettingsDictionariesDescription": "选择生词本中可用的词典来源。",
+  "vocabSettingsErrorInvalidTargetLanguage": "无效的目标语言选项",
+  "vocabSettingsErrorInvalidDictionaries": "无效的词典选项",
+  "vocabTitle": "生词本",
+  "vocabSummary": "输入单词或生僻字，查询读音、释义和例句，确认后保存到本机。",
+  "vocabTagPronunciation": "读音",
+  "vocabTagDefinitions": "释义",
+  "vocabCountFiltered": "{matched} / {total} 条词条",
+  "@vocabCountFiltered": {
+    "placeholders": {
+      "matched": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabCountAll": "{count, plural, other {# 条词条}}",
+  "@vocabCountAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabConfirmDiscardTitle": "放弃未保存的修改",
+  "vocabDiscardSwitch": "当前修改尚未保存，确定切换词条吗？",
+  "vocabDiscardNew": "当前修改尚未保存，确定新增词条吗？",
+  "vocabDeleteTitle": "删除词条",
+  "vocabDeleteMessage": "确定删除这条词条吗？删除后无法恢复。",
+  "vocabDeleteConfirm": "确认删除",
+  "vocabNewEntry": "新增词条",
+  "vocabEditEntry": "编辑词条",
+  "vocabPrevEntry": "上一个词条",
+  "vocabNextEntry": "下一个词条",
+  "vocabEntryLabel": "词条",
+  "vocabEntryInputLabel": "词条输入框",
+  "vocabEntryPlaceholder": "输入英文单词或生僻汉字",
+  "vocabDictionarySource": "字典来源",
+  "vocabDictionaryPlaceholder": "未启用词典",
+  "vocabDictionaryEmptyHint": "请先在设置中启用词典",
+  "vocabChooseSource": "选择字典来源",
+  "vocabRequery": "重新查询",
+  "vocabDelete": "删除",
+  "vocabReset": "重置",
+  "vocabSave": "保存",
+  "vocabUpdate": "更新",
+  "vocabHintSave": "确认无误后点击保存。",
+  "vocabHintUpdate": "确认无误后点击更新。",
+  "vocabListHeading": "词条库",
+  "vocabSearchLabel": "搜索输入框",
+  "vocabSearchPlaceholder": "搜索词、读音或释义",
+  "vocabNewButton": "新增",
+  "vocabListLabel": "词条列表",
+  "vocabListEmpty": "没有符合条件的词条，试试其他日期或关键词。",
+  "vocabPreviewPlaceholder": "输入词条并重新查询后，这里会显示释义与例句。",
+  "vocabPreviewQuerying": "正在通过 {adapter} 查询…",
+  "vocabPreviewNotFound": "未收录：{adapter} 没有找到这个词条，可以切换来源或重试。",
+  "vocabPreviewDefinitions": "释义",
+  "vocabPreviewExamples": "例句",
+  "vocabPlayTerm": "播放 {term} 发音",
+  "vocabPlayAudio": "播放发音",
+  "vocabPageSummaryEmpty": "共 0 条",
+  "vocabPageSummary": "第 {start}-{end} 条，共 {total} 条",
+  "@vocabPageSummary": {
+    "placeholders": {
+      "start": {
+        "type": "int"
+      },
+      "end": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "vocabAudioUnavailable": "播放失败：未配置音频服务",
+  "vocabAudioFailed": "播放失败：{error}",
+  "vocabErrTermExists": "该词已存在",
+  "vocabLoadFailed": "加载失败：{error}",
+  "vocabSaveFailed": "保存失败：{error}",
+  "vocabSavedRefreshFailed": "已保存，但刷新列表失败：{error}",
+  "vocabDeleteFailed": "删除失败：{error}",
+  "vocabLookupUnknownAdapter": "未知的字典适配器 {adapter}",
+  "vocabLookupNoAdapter": "没有启用的词典，请先在设置中启用词典",
+  "vocabLookupEmpty": "{adapter}：没有返回可用的释义",
+  "vocabLookupError": "{adapter}：{error}",
+  "vocabErrEmptyTerm": "请输入单词或汉字",
+  "vocabErrTermTooLong": "词条不能超过 200 个字符",
+  "vocabErrNoDefinitions": "词条至少需要一条释义",
+  "vocabErrInvalidEntry": "词条内容无效",
+  "vocabErrNotFound": "词条不存在",
+  "vocabErrPreviewMissing": "请先查询到有效释义",
+  "vocabErrNoChanges": "没有需要保存的修改",
+  "dictCambridge": "剑桥词典",
+  "dictHwxnet": "新华词典"
+}

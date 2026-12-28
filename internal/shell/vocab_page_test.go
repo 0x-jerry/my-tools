@@ -12,8 +12,9 @@ import (
 	"my-tools/internal/components"
 	"my-tools/internal/data"
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/controller"
 	"my-tools/internal/tools/vocab/dictionary"
+	vocabcontent "my-tools/internal/tools/vocab/views/content"
 )
 
 type fakeAdapter struct {
@@ -86,7 +87,14 @@ func vocabTestTool(registry *dictionary.Registry) tool.Definition {
 			if err := data.Migrate(env.Ctx, db, "vocab"); err != nil {
 				return nil, err
 			}
-			return vocab.NewController(env.Ctx, vocab.NewStore(db), registry)
+			return controller.NewController(env.Ctx, controller.NewStore(db), registry)
+		},
+		ContentView: func(ctrl tool.Controller, confirm tool.ConfirmHandler, audio tool.AudioPlayer) (func(), bool) {
+			c, ok := ctrl.(*controller.Controller)
+			if !ok {
+				return nil, false
+			}
+			return vocabcontent.Vocab(c, confirm, audio), true
 		},
 	}
 }
@@ -104,7 +112,7 @@ type vocabHarness struct {
 	shell   *Shell
 	tt      *ui.Tester
 	db      *sql.DB
-	ctrl    *vocab.Controller
+	ctrl    *controller.Controller
 	confirm func(title, message string) bool
 }
 
@@ -142,7 +150,7 @@ func newVocabHarness(t *testing.T, adapters ...dictionary.Adapter) *vocabHarness
 	if !tt.HasText("新增词条") && !tt.HasText("编辑词条") {
 		t.Fatalf("vocab page did not open: %v", tt.Texts())
 	}
-	ctrl, ok := s.opened["vocab"].(*vocab.Controller)
+	ctrl, ok := s.opened["vocab"].(*controller.Controller)
 	if !ok {
 		t.Fatalf("opened controller is %T", s.opened["vocab"])
 	}

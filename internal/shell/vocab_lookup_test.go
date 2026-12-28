@@ -10,7 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/tool"
-	"my-tools/internal/tools/vocab"
+	"my-tools/internal/tools/vocab/controller"
 	"my-tools/internal/tools/vocab/dictionary"
 )
 
@@ -26,7 +26,7 @@ func TestVocabPageRemountUsesLatestControllerState(t *testing.T) {
 	}
 	h.tt.Type("apple")
 	waitUI(t, h.tt, "apple preview", func() bool {
-		return h.ctrl.State().PreviewStatus == vocab.PreviewSuccess
+		return h.ctrl.State().PreviewStatus == controller.PreviewSuccess
 	})
 	if err := h.tt.Click("保存"); err != nil {
 		t.Fatal(err)

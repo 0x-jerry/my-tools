@@ -9,8 +9,15 @@ import (
 	appsettings "my-tools/internal/settings"
 )
 
+// ToolSection is a tool-owned settings section on the settings page.
+type ToolSection struct {
+	ID    string
+	Label func() string
+	View  func(*appsettings.Controller) func()
+}
+
 // Page builds the settings page for one controller.
-func Page(ctrl *appsettings.Controller) func() {
+func Page(ctrl *appsettings.Controller, sections []ToolSection) func() {
 	components.SelectLanguage(string(ctrl.Language()))
 	return func() {
 		theme := ui.NewSignal(string(ctrl.Theme()))
@@ -21,8 +28,6 @@ func Page(ctrl *appsettings.Controller) func() {
 		fontSize := ui.NewSignal(strconv.Itoa(ctrl.FontSize()))
 		language := ui.NewSignal(string(ctrl.Language()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
-		vocabLanguage := ui.NewSignal(string(ctrl.VocabTargetLanguage()))
-		dictionaryToggles := newDictionaryToggles(ctrl.VocabDictionaries())
 		message := ui.NewSignal(ctrl.Message())
 		section := ui.NewSignal("system")
 		unwatch := ctrl.Watch(func() {
@@ -52,14 +57,6 @@ func Page(ctrl *appsettings.Controller) func() {
 				language.Set(value)
 			}
 			components.SelectLanguage(string(prefs.Language))
-			if value := string(prefs.VocabTargetLanguage); value != vocabLanguage.Peek() {
-				vocabLanguage.Set(value)
-			}
-			for _, toggle := range dictionaryToggles {
-				if on := containsString(prefs.VocabDictionaries, toggle.id); on != toggle.checked.Peek() {
-					toggle.checked.Set(on)
-				}
-			}
 			if value := ctrl.Message(); value != message.Peek() {
 				message.Set(value)
 			}
@@ -130,42 +127,36 @@ func Page(ctrl *appsettings.Controller) func() {
 				language.Set(string(ctrl.Language()))
 			}
 		})
-		ui.Watch(vocabLanguage.Get, func(value, _ string) {
-			if string(ctrl.VocabTargetLanguage()) == value {
-				return
-			}
-			if err := ctrl.SetVocabTargetLanguage(appsettings.VocabTargetLanguage(value)); err != nil {
-				vocabLanguage.Set(string(ctrl.VocabTargetLanguage()))
-			}
-		})
-		for _, toggle := range dictionaryToggles {
-			toggle := toggle
-			ui.Watch(toggle.checked.Get, func(value, _ bool) {
-				ids := enabledDictionaryIDs(dictionaryToggles)
-				if sameStrings(ids, ctrl.VocabDictionaries()) {
-					return
-				}
-				if err := ctrl.SetVocabDictionaries(ids); err != nil {
-					toggle.checked.Set(!value)
-				}
-			})
-		}
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := components.Messages()
 			components.PageScroll(func() {
+				var actions func()
+				if len(sections) > 0 {
+					actions = func() {
+						options := []components.SegmentedOption{
+							{Value: "system", Label: m.SettingsSectionSystem()},
+						}
+						for _, toolSection := range sections {
+							label := toolSection.ID
+							if toolSection.Label != nil {
+								label = toolSection.Label()
+							}
+							options = append(options, components.SegmentedOption{
+								Value: toolSection.ID,
+								Label: label,
+							})
+						}
+						components.Segmented(components.SegmentedProps{
+							Value:   section,
+							Label:   m.SettingsSectionLabel(),
+							Options: options,
+						})
+					}
+				}
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.SettingsTitle(),
 					Subtitle: m.SettingsSubtitle(),
-					Actions: func() {
-						components.Segmented(components.SegmentedProps{
-							Value: section,
-							Label: m.SettingsSectionLabel(),
-							Options: []components.SegmentedOption{
-								{Value: "system", Label: m.SettingsSectionSystem()},
-								{Value: "vocab", Label: m.SettingsSectionVocab()},
-							},
-						})
-					},
+					Actions:  actions,
 				})
 				components.Column(components.Layout{
 					FillWidth: true,
@@ -220,14 +211,12 @@ func Page(ctrl *appsettings.Controller) func() {
 							})
 						})
 					})
-					ui.Show(func() bool { return section.Get() == "vocab" }, func() {
-						components.Card(func() {
-							targetLanguageRow(vocabLanguage)
+					for _, toolSection := range sections {
+						toolSection := toolSection
+						ui.Show(func() bool { return section.Get() == toolSection.ID }, func() {
+							toolSection.View(ctrl)()
 						})
-						components.Card(func() {
-							dictionariesRow(dictionaryToggles)
-						})
-					})
+					}
 					ui.Show(func() bool { return message.Get() != "" }, func() {
 						components.Alert(func() string { return message.Get() }, components.AlertError)
 					})

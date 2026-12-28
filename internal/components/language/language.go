@@ -19,12 +19,16 @@ func Selected() string {
 	return selected.Get()
 }
 
-func M() locales.Messages {
+func CurrentLocale() string {
 	if tag := selected.Peek(); tag != "" {
-		return locales.In(tag)
+		return tag
 	}
 	if tag := ui.Current().Locale(); tag != "" {
-		return locales.In(tag)
+		return tag
 	}
-	return locales.In(i18n.Locale())
+	return i18n.Locale()
+}
+
+func M() locales.Messages {
+	return locales.In(CurrentLocale())
 }

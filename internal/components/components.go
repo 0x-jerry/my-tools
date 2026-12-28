@@ -63,6 +63,7 @@ func SelectFontSize(size float32)         { theme.SelectFontSize(size) }
 // Language
 
 func Messages() locales.Messages { return language.M() }
+func CurrentLocale() string      { return language.CurrentLocale() }
 func SelectLanguage(tag string) {
 	if tag == "system" {
 		tag = ""
