@@ -1,5 +1,7 @@
 package shell
 
+import "slices"
+
 import "log"
 
 // Start activates enabled tools that own background resources. It is
@@ -50,8 +52,8 @@ func (s *Shell) Close() error {
 	s.life.stops = nil
 	s.life.mu.Unlock()
 
-	for i := len(stops) - 1; i >= 0; i-- {
-		stops[i]()
+	for _, stop := range slices.Backward(stops) {
+		stop()
 	}
 	if s.core.registry == nil {
 		return nil

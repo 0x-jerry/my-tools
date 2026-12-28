@@ -129,7 +129,7 @@ func TestSelectAutoWidthFollowsSelectedLabel(t *testing.T) {
 	for i := 0; i < 100 && value.Get() != "b"; i++ {
 		tt.Frame()
 	}
-	for i := 0; i < 100; i++ {
+	for range 100 {
 		tt.Frame()
 		after, ok := tt.Find("选择来源")
 		if ok && after.W > before.W {
