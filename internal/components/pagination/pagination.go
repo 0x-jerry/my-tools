@@ -9,7 +9,7 @@ import (
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/icons"
 	"my-tools/internal/components/language"
-	"my-tools/internal/components/select_custom"
+	"my-tools/internal/components/select"
 	"my-tools/internal/components/theme"
 )
 
@@ -56,12 +56,12 @@ func Pagination(p PaginationProps) ui.Element {
 					style.NoWrap(true),
 				))
 				ui.Box().Style(style.Of(style.Width(78))).Children(func() {
-					selectcustom.CustomSelect(selectcustom.CustomSelectProps{
+					selectbox.Select(selectbox.SelectProps{
 						Value:   p.PageSize,
 						Label:   language.M().PaginationPageSizeLabel(),
 						Compact: true,
 						Top:     true,
-						Options: []selectcustom.SelectOption{
+						Options: []selectbox.SelectOption{
 							{Value: "10", Label: language.M().PaginationPageSizeOption(10)},
 							{Value: "20", Label: language.M().PaginationPageSizeOption(20)},
 							{Value: "50", Label: language.M().PaginationPageSizeOption(50)},

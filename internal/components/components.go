@@ -26,7 +26,7 @@ import (
 	"my-tools/internal/components/pagination"
 	"my-tools/internal/components/preview"
 	"my-tools/internal/components/search"
-	select_custom "my-tools/internal/components/select_custom"
+	"my-tools/internal/components/select"
 	"my-tools/internal/components/sidebar"
 	"my-tools/internal/components/text"
 	"my-tools/internal/components/theme"
@@ -214,7 +214,6 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 // Input
 
 type TextInputProps = input.TextInputProps
-type SelectProps = input.SelectProps
 type CheckboxProps = input.CheckboxProps
 type CheckCardProps = input.CheckCardProps
 type SegmentedOption = input.SegmentedOption
@@ -222,7 +221,6 @@ type SegmentedProps = input.SegmentedProps
 type FieldProps = input.FieldProps
 
 func TextInput(p TextInputProps) ui.Element { return input.TextInput(p) }
-func Select(p SelectProps) ui.Element       { return input.Select(p) }
 func Checkbox(p CheckboxProps) ui.Element   { return input.Checkbox(p) }
 func CheckCard(p CheckCardProps) ui.Element { return input.CheckCard(p) }
 func Segmented(p SegmentedProps) ui.Element { return input.Segmented(p) }
@@ -266,8 +264,8 @@ func EntryRow(p EntryRowProps) ui.Element                    { return entry_row.
 type ToolCardProps = tool_card.ToolCardProps
 type ExpandableCardProps = expandable_card.Props
 type SearchInputProps = search.SearchInputProps
-type SelectOption = select_custom.SelectOption
-type CustomSelectProps = select_custom.CustomSelectProps
+type SelectOption = selectbox.SelectOption
+type SelectProps = selectbox.SelectProps
 type DatePickerProps = datepicker.DatePickerProps
 type PaginationProps = pagination.PaginationProps
 
@@ -275,7 +273,7 @@ func ToolCard(p ToolCardProps) ui.Element             { return tool_card.ToolCar
 func ToolGrid(children func()) ui.Element             { return tool_card.ToolGrid(children) }
 func ExpandableCard(p ExpandableCardProps) ui.Element { return expandable_card.ExpandableCard(p) }
 func SearchInput(p SearchInputProps) ui.Element       { return search.SearchInput(p) }
-func CustomSelect(p CustomSelectProps) ui.Element     { return select_custom.CustomSelect(p) }
+func Select(p SelectProps) ui.Element                 { return selectbox.Select(p) }
 func DatePicker(p DatePickerProps) ui.Element         { return datepicker.DatePicker(p) }
 func Pagination(p PaginationProps) ui.Element         { return pagination.Pagination(p) }
 

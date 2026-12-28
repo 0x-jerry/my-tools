@@ -1,4 +1,4 @@
-package selectcustom
+package selectbox
 
 import (
 	"github.com/egoist/mygo/style"
@@ -7,14 +7,14 @@ import (
 	"my-tools/internal/components/theme"
 )
 
-// SelectOption is one choice of a CustomSelect.
+// SelectOption is one choice of a Select.
 type SelectOption struct {
 	Value string
 	Label string
 }
 
-// CustomSelectProps describes a styled select bound to a string signal.
-type CustomSelectProps struct {
+// SelectProps describes a styled select bound to a string signal.
+type SelectProps struct {
 	Value       *ui.Signal[string]
 	Options     []SelectOption
 	OptionsFunc func() []SelectOption
@@ -23,6 +23,7 @@ type CustomSelectProps struct {
 	EmptyText   string
 	Top         bool
 	Compact     bool
+	AutoWidth   bool
 	MinWidth    float32
 }
 
@@ -38,8 +39,8 @@ func selectedOptionLabel(options []SelectOption, value, placeholder string) stri
 	return placeholder
 }
 
-// CustomSelect renders a headless MyGo select with the app's look.
-func CustomSelect(p CustomSelectProps) ui.Element {
+// Select renders a headless MyGo select with the app's look.
+func Select(p SelectProps) ui.Element {
 	open := ui.NewSignal(false)
 	sel := ui.SelectBaseOpen(p.Value, open)
 	height := theme.ControlHeight
@@ -57,8 +58,6 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		return p.Options
 	}
 	attrs := []style.Attr{
-		style.Width(style.Fill),
-		style.MinWidth(0),
 		style.Height(height),
 		style.PaddingX(paddingX),
 		style.Gap(8),
@@ -74,18 +73,27 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(style.BorderColor(style.Palette.Accent)),
 	}
+	if p.AutoWidth {
+		attrs = append(attrs, style.Width(style.MaxContent))
+	} else {
+		attrs = append(attrs, style.Width(style.Fill), style.MinWidth(0))
+	}
 	if p.MinWidth > 0 {
 		attrs = append(attrs, style.MinWidth(p.MinWidth))
 	}
 	trigger := sel.Trigger.Label(p.Label).Style(style.Of(attrs...))
 	trigger.Children(func() {
-		ui.Text(func() string { return selectedOptionLabel(options(), p.Value.Get(), p.Placeholder) }).Style(style.Of(
-			style.Grow(1),
-			style.MinWidth(0),
+		labelAttrs := []style.Attr{
 			style.SingleLine(true),
 			style.TextColor(style.Palette.Text),
 			style.When(func() bool { return len(options()) == 0 }, style.TextColor(style.Palette.TextMuted)),
-		))
+		}
+		if p.AutoWidth {
+			labelAttrs = append(labelAttrs, style.NoShrink(true))
+		} else {
+			labelAttrs = append(labelAttrs, style.Grow(1), style.MinWidth(0))
+		}
+		ui.Text(func() string { return selectedOptionLabel(options(), p.Value.Get(), p.Placeholder) }).Style(style.Of(labelAttrs...))
 		ui.Icon(icons.ChevronDown).Style(style.Of(
 			style.Width(14),
 			style.Height(14),
@@ -164,6 +172,6 @@ func CustomSelect(p CustomSelectProps) ui.Element {
 				})
 			})
 		})
-	}, ui.Placement{Side: side, Align: style.Start, Offset: 5, MatchWidth: true})
+	}, ui.Placement{Side: side, Align: style.End, Offset: 5, MatchWidth: !p.AutoWidth})
 	return sel.Trigger
 }

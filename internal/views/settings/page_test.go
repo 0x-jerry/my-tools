@@ -288,8 +288,8 @@ func TestSettingsPageUsesRowLayoutWithControlsOnRight(t *testing.T) {
 	if update.X+update.W >= frequency.UnclippedBounds.X {
 		t.Fatalf("update control not on the right: title=%+v select=%+v", update, frequency.UnclippedBounds)
 	}
-	if frequency.UnclippedBounds.W < 180 {
-		t.Fatalf("frequency select too narrow: %+v", frequency.UnclippedBounds)
+	if frequency.UnclippedBounds.W <= 0 || frequency.UnclippedBounds.W > 120 {
+		t.Fatalf("frequency select should fit its selected label: %+v", frequency.UnclippedBounds)
 	}
 }
 

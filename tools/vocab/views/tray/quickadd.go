@@ -31,7 +31,6 @@ func View(p Props) func() {
 		components.Panel(func() {
 			components.Row(components.Layout{
 				FillWidth: true,
-				GapPX:     7,
 			}, func() {
 				components.Icon(components.NotebookPenIcon(), 24)
 				components.Text(toolMessages.VocabTitle(), components.TextHeading)

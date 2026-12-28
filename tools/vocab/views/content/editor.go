@@ -78,7 +78,7 @@ func (p *vocabPage) editorCard(width func() float32) {
 							components.Column(components.Layout{
 								Grow: true,
 							}, func() {
-								components.CustomSelect(components.CustomSelectProps{
+								components.Select(components.SelectProps{
 									Value: p.sig.adapter,
 									OptionsFunc: func() []components.SelectOption {
 										return p.adapterOptions(p.sig.snap.Get().Adapters, toolMessages())

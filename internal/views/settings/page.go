@@ -225,10 +225,10 @@ func Page(p PageProps) func() {
 									components.Column(components.Layout{
 										Gap: components.SpaceSmall,
 									}, func() {
-										components.CustomSelect(components.CustomSelectProps{
-											Value:    frequency,
-											Label:    m.UpdatesFrequencySelectLabel(),
-											MinWidth: 180,
+										components.Select(components.SelectProps{
+											Value:     frequency,
+											Label:     m.UpdatesFrequencySelectLabel(),
+											AutoWidth: true,
 											Options: []components.SelectOption{
 												{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
 												{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},

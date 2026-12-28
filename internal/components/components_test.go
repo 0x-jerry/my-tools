@@ -51,7 +51,7 @@ func TestComponentsRenderAndInteractInThemes(t *testing.T) {
 			items := ui.NewSignalFunc([]testItem{{1, "第一项"}, {2, "第二项"}}, nil)
 			selected := ui.NewSignal[int64](1)
 			var clicks [4]atomic.Int32
-			var inputChanges, selectChanges, activations atomic.Int32
+			var inputChanges, activations atomic.Int32
 			var activated atomic.Int64
 
 			view := func() {
@@ -76,12 +76,11 @@ func TestComponentsRenderAndInteractInThemes(t *testing.T) {
 								},
 							})
 							Select(SelectProps{
-								Value:   choice,
-								Label:   "选择来源",
-								Options: []string{"a", "b"},
-								Name:    func(v string) string { return "名称" + v },
-								OnChange: func() {
-									selectChanges.Add(1)
+								Value: choice,
+								Label: "选择来源",
+								Options: []SelectOption{
+									{Value: "a", Label: "名称a"},
+									{Value: "b", Label: "名称b"},
 								},
 							})
 							Row(Layout{Fill: true, Gap: SpaceSmall}, func() {
@@ -158,8 +157,8 @@ func TestComponentsRenderAndInteractInThemes(t *testing.T) {
 			if err := tt.Click("名称b"); err != nil {
 				t.Fatalf("choose option: %v menus=%v texts=%v", err, tt.Menu(), tt.Texts())
 			}
-			if choice.Get() != "b" || selectChanges.Load() == 0 {
-				t.Fatalf("choice=%q changes=%d", choice.Get(), selectChanges.Load())
+			if choice.Get() != "b" {
+				t.Fatalf("choice=%q", choice.Get())
 			}
 
 			if err := tt.Click("第二项"); err != nil {

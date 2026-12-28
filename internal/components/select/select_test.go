@@ -1,4 +1,4 @@
-package selectcustom
+package selectbox
 
 import (
 	"testing"
@@ -9,7 +9,7 @@ import (
 	"my-tools/internal/components/theme"
 )
 
-func TestCustomSelectChooseAndOpenUpward(t *testing.T) {
+func TestSelectChooseAndOpenUpward(t *testing.T) {
 	value := ui.NewSignal("a")
 	options := []SelectOption{
 		{Value: "a", Label: "来源 A"},
@@ -18,7 +18,7 @@ func TestCustomSelectChooseAndOpenUpward(t *testing.T) {
 	view := func() {
 		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(240, 20, 20, 20))).Children(func() {
-				CustomSelect(CustomSelectProps{
+				Select(SelectProps{
 					Value:   value,
 					Options: options,
 					Label:   "选择来源",
@@ -63,12 +63,12 @@ func TestCustomSelectChooseAndOpenUpward(t *testing.T) {
 	}
 }
 
-func TestCustomSelectEmptyPlaceholderAndHint(t *testing.T) {
+func TestSelectEmptyPlaceholderAndHint(t *testing.T) {
 	value := ui.NewSignal("")
 	view := func() {
 		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(80, 20, 20, 20))).Children(func() {
-				CustomSelect(CustomSelectProps{
+				Select(SelectProps{
 					Value:       value,
 					Label:       "选择来源",
 					Placeholder: "未启用词典",
@@ -93,4 +93,48 @@ func TestCustomSelectEmptyPlaceholderAndHint(t *testing.T) {
 	if !tt.HasText("请先在设置中启用词典") {
 		t.Fatalf("empty hint missing: %v", tt.Texts())
 	}
+}
+
+func TestSelectAutoWidthFollowsSelectedLabel(t *testing.T) {
+	value := ui.NewSignal("a")
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(80, 20, 20, 20))).Children(func() {
+				Select(SelectProps{
+					Value:     value,
+					Label:     "选择来源",
+					AutoWidth: true,
+					Options: []SelectOption{
+						{Value: "a", Label: "短"},
+						{Value: "b", Label: "很长的选项文字"},
+					},
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 300)
+	before, ok := tt.Find("选择来源")
+	if !ok {
+		t.Fatal("trigger not found")
+	}
+	if err := tt.Click("选择来源"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && !tt.HasText("很长的选项文字"); i++ {
+		tt.Frame()
+	}
+	if err := tt.Click("很长的选项文字"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 100 && value.Get() != "b"; i++ {
+		tt.Frame()
+	}
+	for i := 0; i < 100; i++ {
+		tt.Frame()
+		after, ok := tt.Find("选择来源")
+		if ok && after.W > before.W {
+			return
+		}
+	}
+	t.Fatalf("auto width did not grow: before=%+v texts=%v", before, tt.Texts())
 }

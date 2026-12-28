@@ -25,11 +25,11 @@ func fontRow(font *ui.Signal[string]) {
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
-			components.CustomSelect(components.CustomSelectProps{
-				Value:    font,
-				Label:    m.FontSelectLabel(),
-				MinWidth: 220,
-				Options:  fontOptions(font.Peek()),
+			components.Select(components.SelectProps{
+				Value:     font,
+				Label:     m.FontSelectLabel(),
+				AutoWidth: true,
+				Options:   fontOptions(font.Peek()),
 			})
 		})
 	})
@@ -51,11 +51,11 @@ func fontSizeRow(fontSize *ui.Signal[string]) {
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
-			components.CustomSelect(components.CustomSelectProps{
-				Value:    fontSize,
-				Label:    m.FontSizeSelectLabel(),
-				MinWidth: 110,
-				Options:  fontSizeOptions(),
+			components.Select(components.SelectProps{
+				Value:     fontSize,
+				Label:     m.FontSizeSelectLabel(),
+				AutoWidth: true,
+				Options:   fontSizeOptions(),
 			})
 		})
 	})
@@ -110,10 +110,10 @@ func languageRow(language *ui.Signal[string]) {
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
-			components.CustomSelect(components.CustomSelectProps{
-				Value:    language,
-				Label:    m.LanguageSelectLabel(),
-				MinWidth: 150,
+			components.Select(components.SelectProps{
+				Value:     language,
+				Label:     m.LanguageSelectLabel(),
+				AutoWidth: true,
 				Options: []components.SelectOption{
 					{Value: string(appsettings.LanguageSystem), Label: m.LanguageSystem()},
 					{Value: string(appsettings.LanguageChinese), Label: m.LanguageChinese()},

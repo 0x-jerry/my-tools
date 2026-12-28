@@ -99,7 +99,7 @@ func targetLanguageRow(language *ui.Signal[string]) {
 		components.Column(components.Layout{
 			Gap: components.SpaceSmall,
 		}, func() {
-			components.CustomSelect(components.CustomSelectProps{
+			components.Select(components.SelectProps{
 				Value:    language,
 				Label:    m.VocabSettingsTargetLanguageSelectLabel(),
 				MinWidth: 150,
