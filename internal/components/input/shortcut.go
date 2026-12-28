@@ -18,7 +18,6 @@ type ShortcutRecorderProps struct {
 
 // ShortcutRecorder renders a themed shortcut recorder field.
 func ShortcutRecorder(p ShortcutRecorderProps) ui.Element {
-	t := theme.T()
 	rec := ui.ShortcutRecorder(p.Value).Label(p.Label)
 	if p.Placeholder != "" {
 		rec = rec.Placeholder(p.Placeholder)
@@ -26,8 +25,9 @@ func ShortcutRecorder(p ShortcutRecorderProps) ui.Element {
 	out := rec.Style(style.Of(
 		style.Width(style.MaxContent),
 		style.MinWidth(180),
+		style.Height(theme.ControlHeight),
+		style.Align(style.Stretch),
 	))
-	out = out.Style(inputStyle(t))
 	if p.Disabled != nil {
 		out = out.Disabled(p.Disabled)
 	}
