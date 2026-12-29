@@ -106,6 +106,7 @@
   "settingsErrorSaveFailed": "保存设置失败：{error}",
   "confirmOk": "确定",
   "confirmCancel": "取消",
+  "dialogClose": "关闭对话框",
   "segmentedSelectedBg": "分段选中背景",
   "sidebarSelectedBg": "导航选中背景",
   "sidebarSelectedMark": "导航选中标记",

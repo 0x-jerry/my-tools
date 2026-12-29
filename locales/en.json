@@ -106,6 +106,7 @@
   "settingsErrorSaveFailed": "Failed to save settings: {error}",
   "confirmOk": "Confirm",
   "confirmCancel": "Cancel",
+  "dialogClose": "Close dialog",
   "segmentedSelectedBg": "Segmented selection background",
   "sidebarSelectedBg": "Navigation selection background",
   "sidebarSelectedMark": "Navigation selection marker",

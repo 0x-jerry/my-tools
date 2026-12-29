@@ -1222,6 +1222,18 @@ func (msgs Messages) ConfirmCancel() string {
 	return Catalog.Format(msgs.locale, "confirmCancel", nil)
 }
 
+// DialogClose says "关闭对话框"
+// in the language the app shows.
+func DialogClose() string {
+	return Catalog.Say("dialogClose", nil)
+}
+
+// DialogClose says "关闭对话框"
+// in the language of msgs.
+func (msgs Messages) DialogClose() string {
+	return Catalog.Format(msgs.locale, "dialogClose", nil)
+}
+
 // SegmentedSelectedBg says "分段选中背景"
 // in the language the app shows.
 func SegmentedSelectedBg() string {
