@@ -118,6 +118,14 @@ func TestOverlayShowsProgressAndClosesAfterResult(t *testing.T) {
 	if m.state.Snapshot().Stage != StageRecording || len(p.windows) != 1 {
 		t.Fatalf("recording stage=%v windows=%d", m.state.Snapshot().Stage, len(p.windows))
 	}
+	ctrl.SetPartialText("live partial")
+	if st := m.state.Snapshot(); st.Stage != StageRecording || st.Text != "live partial" {
+		t.Fatalf("recording partial = %+v", st)
+	}
+	if win.width != overlayWideWidth {
+		t.Fatalf("recording partial width = %d, want %d", win.width, overlayWideWidth)
+	}
+	ctrl.SetPartialText("")
 	ctrl.SetRuntimeState(controller.PhaseTranscribing, "", "")
 	if m.state.Snapshot().Stage != StageTranscribing {
 		t.Fatalf("transcribing stage = %v", m.state.Snapshot().Stage)

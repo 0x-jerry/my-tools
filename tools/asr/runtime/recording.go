@@ -13,17 +13,100 @@ import (
 const (
 	maxRecordSamples = 120 * 16000
 	pushChunkSamples = 16000
+	detectMinSamples = 16000
 )
 
-func (r *Runtime) appendAudio(chunk []int16) {
+func (r *Runtime) appendAudio(chunk []int16) []int16 {
 	remaining := maxRecordSamples - len(r.buffer)
 	if remaining <= 0 {
-		return
+		return nil
 	}
 	if len(chunk) > remaining {
 		chunk = chunk[:remaining]
 	}
 	r.buffer = append(r.buffer, chunk...)
+	return chunk
+}
+
+func (r *Runtime) handleChunk(chunk []int16) error {
+	accepted := r.appendAudio(chunk)
+	if len(accepted) == 0 {
+		return nil
+	}
+	if r.session != nil {
+		return r.pushSession(accepted)
+	}
+	if r.recording && r.lidReady {
+		return r.detectDuringRecording()
+	}
+	return nil
+}
+
+func (r *Runtime) pushSession(samples []int16) error {
+	for off := 0; off < len(samples); off += pushChunkSamples {
+		end := min(off+pushChunkSamples, len(samples))
+		if err := r.session.Push(samples[off:end]); err != nil {
+			return err
+		}
+	}
+	r.updatePartial()
+	return nil
+}
+
+func (r *Runtime) ensureSession() error {
+	if r.session != nil {
+		return nil
+	}
+	s, err := r.engine.Start()
+	if err != nil {
+		return err
+	}
+	r.session = s
+	r.partial = ""
+	if err := r.pushSession(r.buffer); err != nil {
+		r.session = nil
+		_ = s.Close()
+		return err
+	}
+	return nil
+}
+
+func (r *Runtime) updatePartial() {
+	if r.session == nil {
+		return
+	}
+	text := strings.TrimSpace(r.session.LiveText())
+	if text == r.partial {
+		return
+	}
+	r.partial = text
+	r.ctrl.SetPartialText(text)
+}
+
+func (r *Runtime) clearPartial() {
+	r.partial = ""
+	r.ctrl.SetPartialText("")
+}
+
+func (r *Runtime) detectDuringRecording() error {
+	if len(r.buffer) < r.nextDetect {
+		return nil
+	}
+	chosen, ok, err := r.detectLanguage()
+	if err != nil {
+		return err
+	}
+	if !ok {
+		r.nextDetect = len(r.buffer) + detectMinSamples
+		return nil
+	}
+	r.engine.UnloadLanguageID()
+	r.lidReady = false
+	if err := r.loadModel(chosen); err != nil {
+		return err
+	}
+	r.loadedLang = chosen
+	return r.ensureSession()
 }
 
 func (r *Runtime) startRecording(target uintptr) {
@@ -46,6 +129,7 @@ func (r *Runtime) startRecording(target uintptr) {
 	r.target = target
 	r.recordLang = lang
 	r.buffer = nil
+	r.nextDetect = detectMinSamples
 	r.recording = true
 	r.gen++
 	gen := r.gen
@@ -57,6 +141,7 @@ func (r *Runtime) startRecording(target uintptr) {
 			}
 		})
 	}
+	r.clearPartial()
 	r.ctrl.SetRuntimeState(controller.PhaseLoading, "", "")
 	r.startPrep(plan)
 }
@@ -65,6 +150,18 @@ func (r *Runtime) stopTimer() {
 	if r.timerStop != nil {
 		r.timerStop()
 		r.timerStop = nil
+	}
+}
+
+func (r *Runtime) closeStream() {
+	if r.stream == nil {
+		return
+	}
+	stream := r.stream
+	r.stream = nil
+	r.chunks = nil
+	stream.Stop()
+	for range stream.Chunks() {
 	}
 }
 
@@ -82,12 +179,22 @@ func (r *Runtime) stopRecording(gen uint64) {
 	stream := r.stream
 	r.stream = nil
 	stream.Stop()
+	var pushErr error
 	for chunk := range stream.Chunks() {
-		r.appendAudio(chunk)
+		if pushErr != nil {
+			continue
+		}
+		if err := r.handleChunk(chunk); err != nil {
+			pushErr = err
+		}
 	}
 	prep := r.waitPrep()
 	if err := stream.Err(); err != nil {
 		r.failRecording(err)
+		return
+	}
+	if pushErr != nil {
+		r.failRecording(pushErr)
 		return
 	}
 	if prep.err != nil {
@@ -95,54 +202,26 @@ func (r *Runtime) stopRecording(gen uint64) {
 		return
 	}
 	r.ctrl.SetRuntimeState(controller.PhaseTranscribing, "", "")
-	lang := r.recordLang
-	if lang == controller.LanguageAuto {
-		chosen, ok, err := r.detectLanguage()
+	if r.session == nil {
+		ready, err := r.startDeferredSession()
 		if err != nil {
 			r.failRecording(err)
 			return
 		}
-		if !ok {
-			r.releaseEngine()
-			r.ctrl.SetRuntimeState(controller.PhaseReady, "", "")
-			r.allowed.Store(true)
-			r.finishPending()
-			return
-		}
-		lang = chosen
-	}
-	if r.loadedLang != lang {
-		if r.lidReady {
-			r.engine.UnloadLanguageID()
-			r.lidReady = false
-		}
-		if err := r.loadModel(lang); err != nil {
-			r.failRecording(err)
-			return
-		}
-		r.loadedLang = lang
-	}
-	session, err := r.engine.Start()
-	if err != nil {
-		r.failRecording(err)
-		return
-	}
-	samples := r.buffer
-	r.buffer = nil
-	for off := 0; off < len(samples); off += pushChunkSamples {
-		end := min(off+pushChunkSamples, len(samples))
-		if err := session.Push(samples[off:end]); err != nil {
-			_ = session.Close()
-			r.failRecording(err)
+		if !ready {
 			return
 		}
 	}
+	session := r.session
+	r.session = nil
 	text, err := session.Finish()
+	_ = session.Close()
 	if err != nil {
 		r.failRecording(err)
 		return
 	}
-	text = strings.TrimSpace(text)
+	r.clearPartial()
+	text = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(text), "..."))
 	if r.stopping.Load() {
 		return
 	}
@@ -171,6 +250,42 @@ func (r *Runtime) stopRecording(gen uint64) {
 	}
 	r.allowed.Store(true)
 	r.finishPending()
+}
+
+func (r *Runtime) startDeferredSession() (bool, error) {
+	if r.recordLang == controller.LanguageAuto {
+		chosen, ok, err := r.detectLanguage()
+		if err != nil {
+			return false, err
+		}
+		if !ok {
+			r.clearPartial()
+			r.releaseEngine()
+			r.ctrl.SetRuntimeState(controller.PhaseReady, "", "")
+			r.allowed.Store(true)
+			r.finishPending()
+			return false, nil
+		}
+		if r.lidReady {
+			r.engine.UnloadLanguageID()
+			r.lidReady = false
+		}
+		if r.loadedLang != chosen {
+			if err := r.loadModel(chosen); err != nil {
+				return false, err
+			}
+			r.loadedLang = chosen
+		}
+	} else if r.loadedLang != r.recordLang {
+		if err := r.loadModel(r.recordLang); err != nil {
+			return false, err
+		}
+		r.loadedLang = r.recordLang
+	}
+	if err := r.ensureSession(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (r *Runtime) detectLanguage() (string, bool, error) {
@@ -222,7 +337,11 @@ func (r *Runtime) detectLanguage() (string, bool, error) {
 }
 
 func (r *Runtime) failRecording(err error) {
+	r.recording = false
+	r.stopTimer()
+	r.closeStream()
 	r.buffer = nil
+	r.clearPartial()
 	r.unloadEngine()
 	r.ctrl.SetRuntimeState(controller.PhaseError, "", err.Error())
 	r.finishPending()

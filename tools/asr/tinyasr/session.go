@@ -123,6 +123,16 @@ func (s *Session) PushPCM16(samples []int16) error {
 	})
 }
 
+// LiveText returns committed words plus the current partial hypothesis.
+func (s *Session) LiveText() string {
+	s.e.mu.Lock()
+	defer s.e.mu.Unlock()
+	if s.ptr == 0 {
+		return ""
+	}
+	return s.asm.LiveText()
+}
+
 // Finish completes the session and returns the final text.
 func (s *Session) Finish() (string, error) {
 	s.e.mu.Lock()

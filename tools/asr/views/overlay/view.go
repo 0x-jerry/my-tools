@@ -50,8 +50,14 @@ func overlayText(m locales.Messages, view ViewState) {
 	switch view.Stage {
 	case StageRecording:
 		components.Text(m.AsrContentStatusRecording(), components.TextStrong)
+		if view.Text != "" {
+			components.TextClamped(view.Text, overlayContentMaxLines, components.TextBody)
+		}
 	case StageTranscribing:
 		components.Text(m.AsrContentStatusTranscribing(), components.TextStrong)
+		if view.Text != "" {
+			components.TextClamped(view.Text, overlayContentMaxLines, components.TextBody)
+		}
 	case StageInjecting:
 		components.Text(m.AsrContentStatusInjecting(), components.TextStrong)
 		if view.Text != "" {

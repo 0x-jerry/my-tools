@@ -72,6 +72,9 @@ type Runtime struct {
 	recording   bool
 	recordLang  string
 	buffer      []int16
+	session     Session
+	partial     string
+	nextDetect  int
 	target      uintptr
 	gen         uint64
 	timerStop   func()
@@ -205,7 +208,9 @@ func (r *Runtime) loop() {
 				continue
 			}
 			if r.recording {
-				r.appendAudio(chunk)
+				if err := r.handleChunk(chunk); err != nil {
+					r.failRecording(err)
+				}
 			}
 		}
 	}
@@ -233,6 +238,10 @@ func (r *Runtime) ensureHook(chord hotkey.Chord) error {
 }
 
 func (r *Runtime) releaseEngine() {
+	if r.session != nil {
+		_ = r.session.Close()
+		r.session = nil
+	}
 	if r.engine != nil {
 		_ = r.engine.Close()
 	}
@@ -240,6 +249,8 @@ func (r *Runtime) releaseEngine() {
 	r.lidReady = false
 	r.prepErr = nil
 	r.buffer = nil
+	r.partial = ""
+	r.nextDetect = 0
 }
 
 func (r *Runtime) unloadEngine() {
@@ -248,6 +259,7 @@ func (r *Runtime) unloadEngine() {
 		r.hook = nil
 	}
 	r.releaseEngine()
+	r.clearPartial()
 	r.loadedChord = hotkey.Chord{}
 	r.recording = false
 	r.stream = nil
@@ -313,13 +325,9 @@ func (r *Runtime) reconcile() {
 
 func (r *Runtime) cleanup() {
 	r.allowed.Store(false)
+	r.recording = false
 	r.stopTimer()
-	if r.stream != nil {
-		r.stream.Stop()
-		for range r.stream.Chunks() {
-		}
-		r.stream = nil
-	}
+	r.closeStream()
 	if r.prepCh != nil {
 		r.waitPrep()
 	}
@@ -329,6 +337,5 @@ func (r *Runtime) cleanup() {
 	}
 	r.releaseEngine()
 	r.loadedChord = hotkey.Chord{}
-	r.recording = false
-	r.chunks = nil
+	r.clearPartial()
 }

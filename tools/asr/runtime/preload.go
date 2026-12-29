@@ -67,13 +67,21 @@ func (r *Runtime) prepareEngine(plan prepPlan) prepResult {
 func (r *Runtime) applyPrep(res prepResult) {
 	r.prepCh = nil
 	r.prepErr = res.err
-	if res.err == nil {
-		r.loadedLang = res.lang
-		r.lidReady = res.lid
-		if r.recording {
-			r.ctrl.SetRuntimeState(controller.PhaseRecording, "", "")
+	if res.err != nil {
+		return
+	}
+	r.loadedLang = res.lang
+	r.lidReady = res.lid
+	if !r.recording {
+		return
+	}
+	if !res.lid {
+		if err := r.ensureSession(); err != nil {
+			r.failRecording(err)
+			return
 		}
 	}
+	r.ctrl.SetRuntimeState(controller.PhaseRecording, "", "")
 }
 
 func (r *Runtime) waitPrep() prepResult {

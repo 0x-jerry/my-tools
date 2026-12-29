@@ -40,6 +40,16 @@ func TestViewShowsProgressResultAndErrors(t *testing.T) {
 	state.Set(ViewState{Stage: StageRecording})
 	waitOverlay(t, tt, "recording", func() bool { return tt.HasText("正在录音…") })
 
+	state.Set(ViewState{Stage: StageRecording, Text: "实时文字"})
+	waitOverlay(t, tt, "live partial", func() bool {
+		return tt.HasText("正在录音…") && tt.HasText("实时文字")
+	})
+
+	state.Set(ViewState{Stage: StageTranscribing, Text: "实时文字"})
+	waitOverlay(t, tt, "transcribing partial", func() bool {
+		return tt.HasText("正在识别…") && tt.HasText("实时文字")
+	})
+
 	state.Set(ViewState{Stage: StageInjecting, Text: "hello world"})
 	waitOverlay(t, tt, "injecting", func() bool {
 		return tt.HasText("正在输入文字…") && tt.HasText("hello world")

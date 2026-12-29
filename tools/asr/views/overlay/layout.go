@@ -39,6 +39,10 @@ func overlayWindowSize(view ViewState, workWidth int) (int, int) {
 	textWidth := float32(width - 2*overlayPadX - overlayIconSize - overlayIconGap - 10)
 	rightHeight := float32(overlayStrongLine)
 	switch view.Stage {
+	case StageRecording, StageTranscribing:
+		if view.Text != "" {
+			rightHeight += overlayLineGap + clampedTextHeight(view.Text, overlayContentFontSize, overlayContentLine, textWidth, overlayContentMaxLines)
+		}
 	case StageInjecting:
 		if view.Text != "" {
 			rightHeight += overlayLineGap + clampedTextHeight(view.Text, overlayContentFontSize, overlayContentLine, textWidth, overlayContentMaxLines)
@@ -69,7 +73,7 @@ func overlayWindowSize(view ViewState, workWidth int) (int, int) {
 
 func overlayIsWide(view ViewState) bool {
 	switch view.Stage {
-	case StageInjecting, StageResult, StageError:
+	case StageRecording, StageTranscribing, StageInjecting, StageResult, StageError:
 		return view.Text != ""
 	}
 	return false

@@ -29,6 +29,7 @@ type State struct {
 	Phase            Phase
 	Progress         assets.Progress
 	LastText         string
+	PartialText      string
 	Notice           string
 	Error            string
 	DownloadEngine   bool
@@ -263,6 +264,18 @@ func (c *Controller) SetRuntimeState(phase Phase, notice, errMsg string) {
 	c.state.Phase = phase
 	c.state.Notice = ""
 	c.state.Error = ""
+	c.mu.Unlock()
+	c.notify()
+}
+
+// SetPartialText stores the live streaming hypothesis for the current utterance.
+func (c *Controller) SetPartialText(text string) {
+	c.mu.Lock()
+	if c.state.PartialText == text {
+		c.mu.Unlock()
+		return
+	}
+	c.state.PartialText = text
 	c.mu.Unlock()
 	c.notify()
 }

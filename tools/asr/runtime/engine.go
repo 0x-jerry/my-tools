@@ -71,6 +71,7 @@ func (l *lazyEngine) Close() error {
 // Session is one streaming recognition session.
 type Session interface {
 	Push(samples []int16) error
+	LiveText() string
 	Finish() (string, error)
 	Close() error
 }
@@ -143,6 +144,7 @@ func (w *wasmEngine) Start() (Session, error) {
 type wasmSession struct{ s *tinyasr.Session }
 
 func (s wasmSession) Push(samples []int16) error { return s.s.PushPCM16(samples) }
+func (s wasmSession) LiveText() string           { return s.s.LiveText() }
 func (s wasmSession) Finish() (string, error)    { return s.s.Finish() }
 func (s wasmSession) Close() error               { return s.s.Close() }
 

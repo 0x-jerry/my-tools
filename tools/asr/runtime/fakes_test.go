@@ -6,6 +6,7 @@ type fakeSession struct {
 	mu       sync.Mutex
 	pushed   int
 	pushErr  error
+	live     string
 	finish   string
 	finErr   error
 	finishes int
@@ -20,6 +21,11 @@ func (s *fakeSession) Push(samples []int16) error {
 	}
 	s.pushed += len(samples)
 	return nil
+}
+func (s *fakeSession) LiveText() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.live
 }
 func (s *fakeSession) Finish() (string, error) {
 	s.mu.Lock()
@@ -43,6 +49,7 @@ type fakeEngine struct {
 	lidErr       error
 	startErr     error
 	finishText   string
+	liveText     string
 	pushErr      error
 	finishErr    error
 	detectResult string
@@ -110,7 +117,7 @@ func (e *fakeEngine) Start() (Session, error) {
 	if e.startErr != nil {
 		return nil, e.startErr
 	}
-	s := &fakeSession{finish: e.finishText, pushErr: e.pushErr, finErr: e.finishErr}
+	s := &fakeSession{finish: e.finishText, live: e.liveText, pushErr: e.pushErr, finErr: e.finishErr}
 	e.sessions = append(e.sessions, s)
 	return s, nil
 }

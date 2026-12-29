@@ -78,9 +78,9 @@ func (m *Manager) sync() {
 	case controller.PhaseLoading:
 		m.showBusy(StageLoading, "")
 	case controller.PhaseRecording:
-		m.showBusy(StageRecording, "")
+		m.showBusy(StageRecording, st.PartialText)
 	case controller.PhaseTranscribing:
-		m.showBusy(StageTranscribing, "")
+		m.showBusy(StageTranscribing, st.PartialText)
 	case controller.PhaseInjecting:
 		m.showBusy(StageInjecting, st.LastText)
 	case controller.PhaseReady, controller.PhaseError:
@@ -100,7 +100,7 @@ func (m *Manager) showBusy(stage Stage, text string) {
 	if stage == StageInjecting {
 		m.text = text
 	}
-	m.render(ViewState{Stage: stage, Text: m.text})
+	m.render(ViewState{Stage: stage, Text: text})
 }
 
 func (m *Manager) complete(st controller.State) {

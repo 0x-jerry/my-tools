@@ -232,6 +232,80 @@ func TestRuntimeAutoFollowsInstalledModels(t *testing.T) {
 	}
 }
 
+func TestRuntimeStreamsPartialDuringRecording(t *testing.T) {
+	h := newHarness(t)
+	h.engine.liveText = "hel"
+	hk := h.currentHook()
+	hk.cb.OnDown(5)
+	h.wait("recording", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseRecording })
+	if h.engine.sessionCount() != 1 {
+		t.Fatalf("sessions = %d, want 1", h.engine.sessionCount())
+	}
+	stream := h.capture.last()
+	stream.send([]int16{1, 2, 3})
+	h.wait("first partial", func() bool { return h.ctrl.Snapshot().PartialText == "hel" })
+	sess := h.engine.lastSession()
+	sess.mu.Lock()
+	sess.live = "hello"
+	sess.mu.Unlock()
+	stream.send([]int16{4})
+	h.wait("updated partial", func() bool { return h.ctrl.Snapshot().PartialText == "hello" })
+	hk.cb.OnUp()
+	h.wait("ready", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseReady })
+	snap := h.ctrl.Snapshot()
+	if snap.LastText != "hello world" || snap.PartialText != "" {
+		t.Fatalf("final state = %+v", snap)
+	}
+	sess.mu.Lock()
+	defer sess.mu.Unlock()
+	if sess.pushed != 4 || sess.finishes != 1 {
+		t.Fatalf("session pushed=%d finishes=%d", sess.pushed, sess.finishes)
+	}
+}
+
+func TestRuntimeAutoMultiModelStreamsAfterEarlyDetection(t *testing.T) {
+	h := newHarnessWithLanguage(t, "auto")
+	h.engine.detectResult = "en"
+	h.engine.liveText = "stream"
+	hk := h.currentHook()
+	hk.cb.OnDown(8)
+	h.wait("recording", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseRecording })
+	if h.engine.sessionCount() != 0 {
+		t.Fatalf("session started before language detection: %d", h.engine.sessionCount())
+	}
+	h.capture.last().send(make([]int16, detectMinSamples))
+	h.wait("detected streaming", func() bool {
+		return h.engine.sessionCount() == 1 && h.ctrl.Snapshot().PartialText == "stream"
+	})
+	if h.engine.lastLang() != "en" || h.engine.lidUnloadCount() != 1 {
+		t.Fatalf("lang=%q lid unloads=%d", h.engine.lastLang(), h.engine.lidUnloadCount())
+	}
+	hk.cb.OnUp()
+	h.wait("injected", func() bool {
+		return h.ctrl.Snapshot().Phase == controller.PhaseReady && h.ctrl.Snapshot().LastText == "hello world"
+	})
+	if len(h.engine.detections) != 1 || h.engine.closeCount() != 1 {
+		t.Fatalf("detections=%d closed=%d", len(h.engine.detections), h.engine.closeCount())
+	}
+}
+
+func TestRuntimeStripsStreamingContinuationMarker(t *testing.T) {
+	h := newHarness(t)
+	h.engine.finishText = "hello..."
+	hk := h.currentHook()
+	hk.cb.OnDown(6)
+	h.wait("recording", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseRecording })
+	hk.cb.OnUp()
+	h.wait("injected", func() bool {
+		calls, _, _ := h.inject.snapshot()
+		return calls == 1 && h.ctrl.Snapshot().Phase == controller.PhaseReady
+	})
+	_, _, text := h.inject.snapshot()
+	if text != "hello" {
+		t.Fatalf("injected %q", text)
+	}
+}
+
 func TestRuntimePrepFailureSurfacesOnRelease(t *testing.T) {
 	h := newHarness(t)
 	h.engine.loadErr = errors.New("load failed")

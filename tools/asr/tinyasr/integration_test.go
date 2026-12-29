@@ -105,6 +105,55 @@ func TestWasmIntegration(t *testing.T) {
 	}
 }
 
+func TestWasmStreamingIntegration(t *testing.T) {
+	wasm := os.Getenv("ASR_TEST_WASM")
+	model := os.Getenv("ASR_TEST_MODEL")
+	vad := os.Getenv("ASR_TEST_VAD")
+	wav := os.Getenv("ASR_TEST_WAV")
+	if wasm == "" || model == "" || vad == "" || wav == "" {
+		t.Skip("set ASR_TEST_WASM, ASR_TEST_MODEL, ASR_TEST_VAD and ASR_TEST_WAV to run")
+	}
+	lang := os.Getenv("ASR_TEST_LANG")
+	if lang == "" {
+		lang = "en"
+	}
+	pcm := readPCM16(t, wav)
+	e, err := New(wasm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	if err := e.Load(model, vad, lang); err != nil {
+		t.Fatal(err)
+	}
+	s, err := e.Start()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	var live string
+	for i := 0; i < len(pcm); i += 1600 {
+		end := min(i+1600, len(pcm))
+		if err := s.PushPCM16(pcm[i:end]); err != nil {
+			t.Fatal(err)
+		}
+		if live == "" {
+			live = strings.TrimSpace(s.LiveText())
+		}
+	}
+	text, err := s.Finish()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("live: %q, transcript: %q", live, text)
+	if strings.TrimSpace(text) == "" {
+		t.Fatal("empty transcript")
+	}
+	if want := os.Getenv("ASR_TEST_CONTAINS"); want != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(want)) {
+		t.Fatalf("transcript %q does not contain %q", text, want)
+	}
+}
+
 func TestWasmLanguageIDIntegration(t *testing.T) {
 	wasm := os.Getenv("ASR_TEST_WASM")
 	lid := os.Getenv("ASR_TEST_LID")

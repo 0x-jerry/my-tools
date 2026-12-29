@@ -75,6 +75,23 @@ func waitCond(t *testing.T, what string, cond func() bool) {
 	t.Fatalf("timed out waiting for %s", what)
 }
 
+func TestPartialTextNotifiesOnlyOnChange(t *testing.T) {
+	ctrl := New(context.Background(), nil, nil)
+	defer ctrl.Close()
+	var calls int
+	unwatch := ctrl.Subscribe(func() { calls++ })
+	defer unwatch()
+	ctrl.SetPartialText("live")
+	ctrl.SetPartialText("live")
+	if calls != 1 || ctrl.Snapshot().PartialText != "live" {
+		t.Fatalf("calls=%d state=%+v", calls, ctrl.Snapshot())
+	}
+	ctrl.SetPartialText("")
+	if calls != 2 || ctrl.Snapshot().PartialText != "" {
+		t.Fatalf("calls=%d state=%+v", calls, ctrl.Snapshot())
+	}
+}
+
 func TestSettingsPersistAndPropagate(t *testing.T) {
 	store := appsettings.NewStore(t.TempDir())
 	prefs := appsettings.DefaultPreferences()
