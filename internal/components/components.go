@@ -152,6 +152,9 @@ func DatabaseIcon() *ui.SVG          { return icons.DatabaseIcon() }
 func PlusIcon() *ui.SVG              { return icons.PlusIcon() }
 func TrashIcon() *ui.SVG             { return icons.TrashIcon() }
 func RotateIcon() *ui.SVG            { return icons.RotateIcon() }
+func LoaderCircleIcon() *ui.SVG      { return icons.LoaderCircleIcon() }
+func ArrowDownToLineIcon() *ui.SVG   { return icons.ArrowDownToLineIcon() }
+func PowerIcon() *ui.SVG             { return icons.PowerIcon() }
 func ChevronLeftIcon() *ui.SVG       { return icons.ChevronLeftIcon() }
 func ChevronRightIcon() *ui.SVG      { return icons.ChevronRightIcon() }
 func MoveRightIcon() *ui.SVG         { return icons.MoveRightIcon() }

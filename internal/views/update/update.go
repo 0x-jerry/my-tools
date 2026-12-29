@@ -17,6 +17,20 @@ func formatMB(bytes int64) string {
 	return fmt.Sprintf("%.1fMB", float64(bytes)/(1024*1024))
 }
 
+type buttonKey struct {
+	state       updatecontroller.State
+	version     string
+	unsupported bool
+}
+
+func downloadLabel(s updatecontroller.Snapshot) string {
+	m := components.Messages()
+	if s.Total > 0 {
+		return m.DownloadProgress(formatMB(s.Downloaded), formatMB(s.Total))
+	}
+	return formatMB(s.Downloaded)
+}
+
 func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller, compact bool) components.ButtonProps {
 	m := components.Messages()
 	variant := components.ButtonPrimary
@@ -27,26 +41,26 @@ func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller,
 	switch s.State {
 	case updatecontroller.StateChecking:
 		props.Label = m.CheckingUpdates()
+		props.Icon = components.LoaderCircleIcon()
+		props.IconSpin = true
 		props.Disabled = func() bool { return true }
 	case updatecontroller.StateAvailable:
 		props.Label = m.DownloadVersion(s.Version)
+		props.Icon = components.ArrowDownToLineIcon()
 		props.OnClick = ctrl.StartDownload
 	case updatecontroller.StateDownloading:
-		if s.Total > 0 {
-			props.Label = m.DownloadProgress(formatMB(s.Downloaded), formatMB(s.Total))
-		} else {
-			props.Label = formatMB(s.Downloaded)
-		}
+		props.Label = downloadLabel(s)
+		props.Icon = components.LoaderCircleIcon()
+		props.IconSpin = true
 		props.Disabled = func() bool { return true }
 	case updatecontroller.StateReady:
 		props.Label = m.RestartApp()
+		props.Icon = components.PowerIcon()
 		props.OnClick = ctrl.Relaunch
 	default:
 		props.Label = m.CheckUpdates()
+		props.Icon = components.RotateIcon()
 		props.OnClick = ctrl.StartCheck
-		if !compact {
-			props.Icon = components.RotateIcon()
-		}
 	}
 	return props
 }
@@ -62,6 +76,7 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 		return components.Button(components.ButtonProps{
 			Label:    m.CheckUpdates(),
 			Variant:  variant,
+			Icon:     components.RotateIcon(),
 			Disabled: func() bool { return true },
 		})
 	}
@@ -70,13 +85,28 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 		revision.Set(revision.Peek() + 1)
 	}))
 	return components.Row(components.Layout{GapPX: 0}, func() {
-		ui.DynamicOn(revision.Get, func(int) {
+		ui.DynamicOnFunc(func() buttonKey {
+			revision.Get()
 			s := ctrl.Snapshot()
-			if s.Err != nil && errors.Is(s.Err, updatecontroller.ErrUnavailable) {
+			return buttonKey{
+				state:       s.State,
+				version:     s.Version,
+				unsupported: s.Err != nil && errors.Is(s.Err, updatecontroller.ErrUnavailable),
+			}
+		}, func(key buttonKey) {
+			if key.unsupported {
 				return
 			}
-			components.Button(buttonProps(s, ctrl, compact))
-		})
+			props := buttonProps(ctrl.Snapshot(), ctrl, compact)
+			if key.state == updatecontroller.StateDownloading {
+				props.Label = ""
+				props.LabelFunc = func() string {
+					revision.Get()
+					return downloadLabel(ctrl.Snapshot())
+				}
+			}
+			components.Button(props)
+		}, func(a, b buttonKey) bool { return a == b })
 	})
 }
 

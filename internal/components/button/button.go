@@ -20,9 +20,11 @@ const (
 // ButtonProps describes a button. Disabled is called reactively.
 type ButtonProps struct {
 	Label           string
+	LabelFunc       func() string
 	AccessibleLabel string
 	Variant         ButtonVariant
 	Icon            *ui.SVG
+	IconSpin        bool
 	AlignLeft       bool
 	Disabled        func() bool
 	OnClick         func()
@@ -91,9 +93,26 @@ func buttonElement(p ButtonProps, extra ...style.Attr) ui.Element {
 		label = p.AccessibleLabel
 	}
 	var el ui.Element
-	if p.Icon != nil {
+	if p.LabelFunc != nil {
+		if p.Icon != nil {
+			el = ui.Button("").Label(p.LabelFunc).Children(func() {
+				if p.IconSpin {
+					icons.SpinningIconElement(p.Icon, 14)
+				} else {
+					icons.IconElement(p.Icon, 14)
+				}
+				ui.Text(p.LabelFunc).Style(style.NoWrap(true))
+			})
+		} else {
+			el = ui.Button(p.LabelFunc).Label(p.LabelFunc)
+		}
+	} else if p.Icon != nil {
 		el = ui.Button("").Label(label).Children(func() {
-			icons.IconElement(p.Icon, 14)
+			if p.IconSpin {
+				icons.SpinningIconElement(p.Icon, 14)
+			} else {
+				icons.IconElement(p.Icon, 14)
+			}
 			ui.Text(p.Label).Style(style.NoWrap(true))
 		})
 	} else {
