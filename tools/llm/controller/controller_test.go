@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"sync"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"my-tools/internal/database"
 	"my-tools/tools/llm/ai"
+	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/store"
 )
 
@@ -344,6 +346,51 @@ func TestRefreshPromptModelsPersistsForSelectedProvider(t *testing.T) {
 	}
 	if len(stored.Models) != 1 || stored.Models[0] != "model-x" {
 		t.Fatalf("stored models = %v", stored.Models)
+	}
+}
+
+func TestChatsLoadInPages(t *testing.T) {
+	ctrl, st := newTestController(t, &fakeStreamer{})
+	ctx := context.Background()
+	for i := 1; i <= 70; i++ {
+		chat := model.Chat{Title: fmt.Sprintf("Chat %02d", i)}
+		if err := st.CreateChat(ctx, &chat); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := ctrl.SearchChats(""); err != nil {
+		t.Fatal(err)
+	}
+	snap := ctrl.Snapshot()
+	if len(snap.Chats) != chatPageSize || !snap.ChatsHasMore {
+		t.Fatalf("first page = %d hasMore=%v", len(snap.Chats), snap.ChatsHasMore)
+	}
+	if err := ctrl.LoadMoreChats(); err != nil {
+		t.Fatal(err)
+	}
+	snap = ctrl.Snapshot()
+	if len(snap.Chats) != chatPageSize*2 || !snap.ChatsHasMore {
+		t.Fatalf("second page = %d hasMore=%v", len(snap.Chats), snap.ChatsHasMore)
+	}
+	if err := ctrl.LoadMoreChats(); err != nil {
+		t.Fatal(err)
+	}
+	snap = ctrl.Snapshot()
+	if len(snap.Chats) != 70 || snap.ChatsHasMore {
+		t.Fatalf("last page = %d hasMore=%v", len(snap.Chats), snap.ChatsHasMore)
+	}
+	if err := ctrl.LoadMoreChats(); err != nil {
+		t.Fatal(err)
+	}
+	if len(ctrl.Snapshot().Chats) != 70 {
+		t.Fatal("load more past end changed chats")
+	}
+	if err := ctrl.SearchChats("Chat 0"); err != nil {
+		t.Fatal(err)
+	}
+	snap = ctrl.Snapshot()
+	if len(snap.Chats) != 9 || snap.ChatsHasMore {
+		t.Fatalf("filtered = %d hasMore=%v", len(snap.Chats), snap.ChatsHasMore)
 	}
 }
 

@@ -29,11 +29,13 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 			chats: chatsState{
 				list:      ui.NewSignalFunc(initial.Chats, slices.Equal),
 				rev:       ui.NewSignal(0),
+				hasMore:   ui.NewSignal(initial.ChatsHasMore),
 				active:    ui.NewSignal(initial.Chat),
 				search:    ui.NewSignal(""),
 				renaming:  ui.NewSignal(false),
 				renameID:  ui.NewSignal(int64(0)),
 				renameTxt: ui.NewSignal(""),
+				scroll:    ui.NewScrollState(),
 			},
 			prompts: promptsState{
 				list:        ui.NewSignalFunc(initial.Prompts, slices.Equal),
@@ -78,7 +80,9 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 			if !slices.Equal(st.chats.list.Peek(), snap.Chats) {
 				st.chats.list.Set(snap.Chats)
 				st.chats.rev.Set(st.chats.rev.Peek() + 1)
+				st.chats.loadingMore = false
 			}
+			setBool(st.chats.hasMore, snap.ChatsHasMore)
 			setSlice(st.prompts.list, snap.Prompts)
 			if !slices.EqualFunc(st.providers.list.Peek(), snap.Providers, model.Provider.Equal) {
 				st.providers.list.Set(snap.Providers)

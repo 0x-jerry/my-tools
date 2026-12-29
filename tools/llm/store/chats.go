@@ -14,11 +14,17 @@ func escapeLike(s string) string {
 	return r.Replace(s)
 }
 
-func (s *Store) Chats(ctx context.Context, keyword string) ([]model.Chat, error) {
+func (s *Store) Chats(ctx context.Context, keyword string, limit int) ([]model.Chat, error) {
 	keyword = strings.TrimSpace(keyword)
-	rows, err := s.db.QueryContext(ctx, `SELECT id, title, prompt_id, provider_id, model, created_at, updated_at FROM llm_chats
+	query := `SELECT id, title, prompt_id, provider_id, model, created_at, updated_at FROM llm_chats
 		WHERE (? = '' OR title LIKE '%' || ? || '%' ESCAPE '\')
-		ORDER BY updated_at DESC, id DESC`, keyword, escapeLike(keyword))
+		ORDER BY updated_at DESC, id DESC`
+	args := []any{keyword, escapeLike(keyword)}
+	if limit > 0 {
+		query += ` LIMIT ?`
+		args = append(args, limit)
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

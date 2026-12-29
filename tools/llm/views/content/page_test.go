@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/ai"
 	"my-tools/tools/llm/controller"
+	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/store"
 )
 
@@ -54,7 +56,7 @@ func (pageStreamer) Stream(_ context.Context, _ ai.Request, onDelta func(ai.Delt
 func (pageStreamer) Models(context.Context, string, string) ([]string, error) { return nil, nil }
 func (pageStreamer) CloseIdleConnections()                                    {}
 
-func newPageController(t *testing.T) *controller.Controller {
+func openPageController(t *testing.T, seed func(context.Context, *store.Store)) *controller.Controller {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -67,11 +69,21 @@ func newPageController(t *testing.T) *controller.Controller {
 	if err := database.Migrate(ctx, db, controller.ToolID); err != nil {
 		t.Fatal(err)
 	}
-	ctrl, err := controller.New(ctx, store.New(db), nil, pageStreamer{})
+	st := store.New(db)
+	if seed != nil {
+		seed(ctx, st)
+	}
+	ctrl, err := controller.New(ctx, st, nil, pageStreamer{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = ctrl.Close() })
+	return ctrl
+}
+
+func newPageController(t *testing.T) *controller.Controller {
+	t.Helper()
+	ctrl := openPageController(t, nil)
 	ctrl.EditProviderDraft(1)
 	ctrl.SetProviderDraft(controller.ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "m"})
 	if err := ctrl.SaveProviderDraft(); err != nil {
@@ -143,4 +155,39 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 		t.Fatal(err)
 	}
 	wait("provider form", func() bool { return tt.HasText("Base URL") && tt.HasText("模型") })
+}
+
+func TestChatListLoadsMoreOnScroll(t *testing.T) {
+	ctrl := openPageController(t, func(ctx context.Context, st *store.Store) {
+		for i := 1; i <= 45; i++ {
+			chat := model.Chat{Title: fmt.Sprintf("Chat %02d", i)}
+			if err := st.CreateChat(ctx, &chat); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	host := &pageHost{target: ctrl}
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			Page(ctrl, host, func() {})()
+		})
+	}
+	tt := ui.NewTester(view, 1200, 800)
+	wait := func(what string, cond func() bool) {
+		t.Helper()
+		for range 10000 {
+			tt.Frame()
+			if cond() {
+				return
+			}
+		}
+		t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
+	}
+	wait("first page", func() bool {
+		return len(ctrl.Snapshot().Chats) == 30 && tt.HasText("Chat 45") && !tt.HasText("Chat 15") && !tt.HasText("已加载全部会话")
+	})
+	tt.Scroll(ui.Point{X: 150, Y: 500}, 0, 2000)
+	wait("more chats", func() bool {
+		return len(ctrl.Snapshot().Chats) == 45 && tt.HasText("Chat 01") && tt.HasText("已加载全部会话")
+	})
 }

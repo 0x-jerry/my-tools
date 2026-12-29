@@ -184,6 +184,25 @@ func (c *Controller) SearchChats(keyword string) error {
 	return nil
 }
 
+func (c *Controller) LoadMoreChats() error {
+	c.mu.Lock()
+	if c.closed || !c.chatsHasMore {
+		c.mu.Unlock()
+		return nil
+	}
+	keyword := c.chatsKeyword
+	c.chatsLimit += chatPageSize
+	c.mu.Unlock()
+	if err := c.reloadChats(keyword); err != nil {
+		c.mu.Lock()
+		c.chatsLimit -= chatPageSize
+		c.mu.Unlock()
+		return err
+	}
+	c.notify()
+	return nil
+}
+
 func (c *Controller) RenameChat(id int64, title string) error {
 	title = strings.TrimSpace(title)
 	if title == "" {

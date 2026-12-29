@@ -30,6 +30,7 @@
   "llmChatsToday": "今天",
   "llmChatsYesterday": "昨天",
   "llmChatsEarlier": "更早",
+  "llmChatsAllLoaded": "已加载全部会话",
   "llmChatRename": "重命名",
   "llmChatRenameLabel": "会话标题",
   "llmChatRenameTitle": "重命名会话",

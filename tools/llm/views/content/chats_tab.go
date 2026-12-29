@@ -3,6 +3,7 @@ package content
 import (
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -39,8 +40,12 @@ func (st *state) renderChatsTab() {
 				components.Row(components.Layout{FillWidth: true, PadLeft: 12, PadRight: 12}, func() {
 					components.SearchInput(components.SearchInputProps{
 						Value: st.chats.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
-						Width:    func() float32 { return sidePanelWidth - 24 },
-						OnChange: func() { _ = st.ctrl.SearchChats(st.chats.search.Peek()) },
+						Width: func() float32 { return sidePanelWidth - 24 },
+						OnChange: func() {
+							st.chats.loadingMore = false
+							_ = st.ctrl.SearchChats(st.chats.search.Peek())
+							st.chats.scroll.ScrollTo(0, 0)
+						},
 					})
 				})
 				st.renderChatList()
@@ -54,53 +59,82 @@ func (st *state) renderChatsTab() {
 
 func (st *state) renderChatList() {
 	m := st.m
-	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2, PadLeft: 12, PadRight: 12}, func() {
-		ui.DynamicOn(st.chats.rev.Get, func(int) {
-			chats := st.chats.list.Peek()
-			if len(chats) == 0 {
-				components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
-					components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("chat"), Title: m.LlmChatsEmpty()})
-				})
-				return
-			}
-			for _, group := range groupChats(chats, time.Now()) {
-				components.Column(components.Layout{FillWidth: true, GapPX: 2, PadTop: 5}, func() {
-					components.Text(groupTitle(m, group.key), components.TextOverline)
-					for _, item := range group.chats {
-						chat := item
-						ui.DynamicOn(func() string { return chatItemIcon(chat.PromptID, st.prompts.list.Get()) }, func(icon string) {
-							components.ListItem(components.ListItemProps{
-								Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
-								Icon:            components.IconByName(icon),
-								Selected:        func() bool { return st.chats.active.Get().ID == chat.ID },
-								OnClick:         func() { st.openChat(chat.ID) },
-								TrailingOnHover: true,
-								Trailing: func() {
-									components.IconButton(components.IconButtonProps{
-										Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,
-										OnClick: func() {
-											st.chats.renameID.Set(chat.ID)
-											st.chats.renameTxt.Set(chat.Title)
-											st.chats.renaming.Set(true)
-										},
-									})
-									components.IconButton(components.IconButtonProps{
-										Label: m.LlmDelete() + " " + chat.Title, Icon: components.IconByName("trash"), Size: 26,
-										OnClick: func() {
-											st.confirm(tool.ConfirmRequest{
-												Title: m.LlmDeleteChatTitle(), Message: m.LlmDeleteChatMessage(),
-												ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
-											}, func() { _ = st.ctrl.DeleteChat(chat.ID) })
-										},
-									})
-								},
+	components.ScrollPane(components.ScrollPaneProps{
+		Layout:   components.Layout{FillWidth: true, Grow: true, GapPX: 2, PadLeft: 12, PadRight: 12},
+		Scroll:   st.chats.scroll,
+		OnScroll: st.handleChatScroll,
+		Children: func() {
+			ui.DynamicOn(st.chats.rev.Get, func(int) {
+				chats := st.chats.list.Peek()
+				if len(chats) == 0 {
+					components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
+						components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("chat"), Title: m.LlmChatsEmpty()})
+					})
+					return
+				}
+				for _, group := range groupChats(chats, time.Now()) {
+					components.Column(components.Layout{FillWidth: true, GapPX: 2, PadTop: 5}, func() {
+						components.Text(groupTitle(m, group.key), components.TextOverline)
+						for _, item := range group.chats {
+							chat := item
+							ui.DynamicOn(func() string { return chatItemIcon(chat.PromptID, st.prompts.list.Get()) }, func(icon string) {
+								components.ListItem(components.ListItemProps{
+									Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
+									Icon:            components.IconByName(icon),
+									Selected:        func() bool { return st.chats.active.Get().ID == chat.ID },
+									OnClick:         func() { st.openChat(chat.ID) },
+									TrailingOnHover: true,
+									Trailing: func() {
+										components.IconButton(components.IconButtonProps{
+											Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,
+											OnClick: func() {
+												st.chats.renameID.Set(chat.ID)
+												st.chats.renameTxt.Set(chat.Title)
+												st.chats.renaming.Set(true)
+											},
+										})
+										components.IconButton(components.IconButtonProps{
+											Label: m.LlmDelete() + " " + chat.Title, Icon: components.IconByName("trash"), Size: 26,
+											OnClick: func() {
+												st.confirm(tool.ConfirmRequest{
+													Title: m.LlmDeleteChatTitle(), Message: m.LlmDeleteChatMessage(),
+													ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+												}, func() { _ = st.ctrl.DeleteChat(chat.ID) })
+											},
+										})
+									},
+								})
 							})
-						})
-					}
-				})
-			}
-		})
+						}
+					})
+				}
+				if !st.chats.hasMore.Peek() {
+					ui.Row().Style(style.Of(
+						style.Width(style.Fill),
+						style.Padding(10, 0, 10, 0),
+						style.Justify(style.Center),
+					)).Children(func() {
+						components.Text(m.LlmChatsAllLoaded(), components.TextCaption)
+					})
+				}
+			})
+		},
 	})
+}
+
+func (st *state) handleChatScroll(ev ui.ScrollEvent) bool {
+	if ev.DY <= 0 || st.chats.loadingMore || !st.chats.hasMore.Peek() {
+		return false
+	}
+	maxY := st.chats.scroll.MaxY()
+	if maxY <= 0 || st.chats.scroll.Y()+ev.DY < maxY-160 {
+		return false
+	}
+	st.chats.loadingMore = true
+	if err := st.ctrl.LoadMoreChats(); err != nil {
+		st.chats.loadingMore = false
+	}
+	return false
 }
 
 func chatItemIcon(promptID int64, prompts []model.Prompt) string {

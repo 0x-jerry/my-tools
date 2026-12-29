@@ -38,7 +38,7 @@ func TestSearchEscapesLikeWildcardsAndOrdersByUpdate(t *testing.T) {
 		keyword string
 		want    int
 	}{{"%", 1}, {"_", 1}, {"100%", 1}, {"under_", 1}} {
-		chats, err := st.Chats(ctx, tc.keyword)
+		chats, err := st.Chats(ctx, tc.keyword, 0)
 		if err != nil {
 			t.Fatal(err)
 		}

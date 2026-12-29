@@ -50,6 +50,7 @@ type Snapshot struct {
 	Providers         []model.Provider
 	Prompts           []model.Prompt
 	Chats             []model.Chat
+	ChatsHasMore      bool
 	Chat              model.Chat
 	Prompt            model.Prompt
 	Provider          model.Provider
@@ -78,32 +79,35 @@ type Controller struct {
 	settings *appsettings.Controller
 	streamer Streamer
 
-	mu         sync.Mutex
-	providers  []model.Provider
-	prompts    []model.Prompt
-	chats      []model.Chat
-	chat       model.Chat
-	prompt     model.Prompt
-	provider   model.Provider
-	messages   []model.Message
-	composer   string
-	streaming  bool
-	missing    string
-	lastErr    string
-	notice     Notice
-	nav        Navigation
-	generation int
-	cancel     context.CancelFunc
-	wg         sync.WaitGroup
-	closed     bool
-	watchers   map[int]func()
-	nextWatch  int
-	unwatchSet func()
-	mainChatID int64
-	models     []string
-	modelsErr  string
-	modelsBusy bool
-	modelsSeq  int
+	mu           sync.Mutex
+	providers    []model.Provider
+	prompts      []model.Prompt
+	chats        []model.Chat
+	chatsKeyword string
+	chatsLimit   int
+	chatsHasMore bool
+	chat         model.Chat
+	prompt       model.Prompt
+	provider     model.Provider
+	messages     []model.Message
+	composer     string
+	streaming    bool
+	missing      string
+	lastErr      string
+	notice       Notice
+	nav          Navigation
+	generation   int
+	cancel       context.CancelFunc
+	wg           sync.WaitGroup
+	closed       bool
+	watchers     map[int]func()
+	nextWatch    int
+	unwatchSet   func()
+	mainChatID   int64
+	models       []string
+	modelsErr    string
+	modelsBusy   bool
+	modelsSeq    int
 
 	promptModelsErr  string
 	promptModelsBusy bool
@@ -226,6 +230,7 @@ func (c *Controller) Snapshot() Snapshot {
 		Providers:         append([]model.Provider(nil), c.providers...),
 		Prompts:           append([]model.Prompt(nil), c.prompts...),
 		Chats:             append([]model.Chat(nil), c.chats...),
+		ChatsHasMore:      c.chatsHasMore,
 		Chat:              c.chat,
 		Prompt:            c.prompt,
 		Provider:          c.provider,
@@ -289,13 +294,30 @@ func (c *Controller) reloadLibrary() error {
 	return nil
 }
 
+const chatPageSize = 30
+
 func (c *Controller) reloadChats(keyword string) error {
-	chats, err := c.store.Chats(c.ctx, keyword)
+	keyword = strings.TrimSpace(keyword)
+	c.mu.Lock()
+	if keyword != c.chatsKeyword || c.chatsLimit <= 0 {
+		c.chatsKeyword = keyword
+		c.chatsLimit = chatPageSize
+	}
+	limit := c.chatsLimit
+	c.mu.Unlock()
+	chats, err := c.store.Chats(c.ctx, keyword, limit+1)
 	if err != nil {
 		return err
 	}
+	hasMore := len(chats) > limit
+	if hasMore {
+		chats = chats[:limit]
+	}
 	c.mu.Lock()
-	c.chats = chats
+	if keyword == c.chatsKeyword && limit == c.chatsLimit {
+		c.chats = chats
+		c.chatsHasMore = hasMore
+	}
 	c.mu.Unlock()
 	return nil
 }

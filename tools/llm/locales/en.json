@@ -30,6 +30,7 @@
   "llmChatsToday": "Today",
   "llmChatsYesterday": "Yesterday",
   "llmChatsEarlier": "Earlier",
+  "llmChatsAllLoaded": "All chats loaded",
   "llmChatRename": "Rename",
   "llmChatRenameLabel": "Chat title",
   "llmChatRenameTitle": "Rename chat",

@@ -32,13 +32,16 @@ type pageState struct {
 }
 
 type chatsState struct {
-	list      *ui.Signal[[]model.Chat]
-	rev       *ui.Signal[int]
-	active    *ui.Signal[model.Chat]
-	search    *ui.Signal[string]
-	renaming  *ui.Signal[bool]
-	renameID  *ui.Signal[int64]
-	renameTxt *ui.Signal[string]
+	list        *ui.Signal[[]model.Chat]
+	rev         *ui.Signal[int]
+	hasMore     *ui.Signal[bool]
+	active      *ui.Signal[model.Chat]
+	search      *ui.Signal[string]
+	renaming    *ui.Signal[bool]
+	renameID    *ui.Signal[int64]
+	renameTxt   *ui.Signal[string]
+	scroll      *ui.ScrollState
+	loadingMore bool
 }
 
 type promptsState struct {

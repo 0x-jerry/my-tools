@@ -406,6 +406,18 @@ func (msgs Messages) LlmChatsEarlier() string {
 	return Catalog.Format(msgs.locale, "llmChatsEarlier", nil)
 }
 
+// LlmChatsAllLoaded says "已加载全部会话"
+// in the language the app shows.
+func LlmChatsAllLoaded() string {
+	return Catalog.Say("llmChatsAllLoaded", nil)
+}
+
+// LlmChatsAllLoaded says "已加载全部会话"
+// in the language of msgs.
+func (msgs Messages) LlmChatsAllLoaded() string {
+	return Catalog.Format(msgs.locale, "llmChatsAllLoaded", nil)
+}
+
 // LlmChatRename says "重命名"
 // in the language the app shows.
 func LlmChatRename() string {
