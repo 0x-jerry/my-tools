@@ -1,0 +1,183 @@
+package page
+
+import (
+	"strings"
+
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components"
+	"my-tools/internal/tool"
+	"my-tools/tools/llm/controller"
+	"my-tools/tools/llm/model"
+)
+
+func (st *state) renderProvidersTab() {
+	m := st.m
+	components.Row(components.Layout{FillWidth: true, Grow: true, GapPX: 10}, func() {
+		components.SideCard(func() float32 { return 300 }, func() {
+			components.Column(components.Layout{
+				FillWidth: true, Grow: true, GapPX: 10,
+				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,
+			}, func() {
+				components.Row(components.Layout{FillWidth: true, Between: true}, func() {
+					components.Text(m.LlmTabProviders(), components.TextHeading)
+					components.Button(components.ButtonProps{
+						Label: m.LlmProviderNew(), Variant: components.ButtonSecondary, Icon: components.IconByName("plus"),
+						OnClick: st.newProvider,
+					})
+				})
+				st.renderProviderList()
+			})
+		})
+		components.CardFill(func() {
+			ui.Show(st.providerDraftOn.Get, func() {
+				st.renderProviderForm()
+			}, func() {
+				st.renderProviderEmpty()
+			})
+		})
+	})
+}
+
+func (st *state) renderProviderList() {
+	m := st.m
+	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 3}, func() {
+		ui.Show(func() bool { return len(st.providers.Get()) == 0 }, func() {
+			components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
+				components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("settings"), Title: m.LlmProviderListEmpty()})
+			})
+		})
+		ui.For(st.providers, func(p model.Provider) int64 { return p.ID }, func(p model.Provider) {
+			provider := p
+			subtitle := provider.Model
+			if strings.TrimSpace(subtitle) == "" {
+				subtitle = provider.BaseURL
+			}
+			components.ListItem(components.ListItemProps{
+				Title: provider.Name, Subtitle: subtitle, Icon: components.IconByName("settings"),
+				Selected: func() bool { return st.providerDraftOn.Get() && st.providerDraftID.Get() == provider.ID },
+				OnClick:  func() { st.selectProvider(provider.ID) },
+			})
+		})
+	})
+}
+
+func (st *state) renderProviderEmpty() {
+	m := st.m
+	ui.DynamicOn(func() bool { return len(st.providers.Get()) > 0 }, func(has bool) {
+		if has {
+			centeredEmpty(components.IconByName("settings"), m.LlmProviderSelect(), m.LlmProviderSelectMessage())
+			return
+		}
+		centeredEmpty(components.IconByName("settings"), m.LlmProviderListEmpty(), "")
+	})
+}
+
+func (st *state) renderProviderForm() {
+	m := st.m
+	components.Column(components.Layout{FillWidth: true, FillHeight: true, Grow: true, GapPX: 0}, func() {
+		components.CardHeader(func() {
+			components.IconBadge(components.IconByName("settings"), 30)
+			components.Text(m.LlmProviderEdit(), components.TextHeading)
+		})
+		components.Scroll(components.Layout{
+			FillWidth: true, Grow: true, GapPX: 12,
+			PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
+		}, func() {
+			components.TextInput(components.TextInputProps{
+				Value: st.vName, Label: m.LlmProviderName(), OnChange: st.saveProviderDraft,
+			})
+			components.TextInput(components.TextInputProps{
+				Value: st.vBase, Label: m.LlmProviderBaseURL(), OnChange: st.saveProviderDraft,
+			})
+			components.SecretInput(components.SecretInputProps{
+				Value: st.vKey, Visible: st.vKeyVisible, Label: m.LlmProviderAPIKey(),
+				ToggleLabel: m.LlmProviderAPIKeyToggle(), OnChange: st.saveProviderDraft,
+			})
+			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
+				components.Column(components.Layout{Grow: true}, func() {
+					components.TextInput(components.TextInputProps{
+						Value: st.vModel, Label: m.LlmProviderModel(), OnChange: st.saveProviderDraft,
+					})
+				})
+				components.Column(components.Layout{Grow: true}, func() {
+					components.Select(components.SelectProps{
+						Value: st.vThinking, Label: m.LlmProviderThinking(), FillWidth: true,
+						OptionsFunc: func() []components.SelectOption {
+							return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
+						},
+						OnChange: st.saveProviderDraft,
+					})
+				})
+			})
+			components.Row(components.Layout{FillWidth: true, GapPX: 10}, func() {
+				components.Button(components.ButtonProps{
+					Label: m.LlmProviderRefreshModels(), Variant: components.ButtonSecondary,
+					Icon: components.IconByName("rotate"), Disabled: func() bool { return st.modelsBusy.Get() },
+					OnClick: st.ctrl.RefreshModels,
+				})
+				ui.Show(func() bool { return st.modelsBusy.Get() }, func() {
+					components.Text(m.LlmProviderModelsLoading(), components.TextCaption)
+				})
+			})
+			ui.Show(func() bool { return st.modelsError.Get() != "" }, func() {
+				components.Alert(func() string { return m.LlmProviderModelsError(st.modelsError.Get()) }, components.AlertError)
+			})
+			ui.Show(func() bool { return len(st.models.Get()) > 0 }, func() {
+				components.Select(components.SelectProps{
+					Value: st.vModel, Label: m.LlmProviderModelList(), FillWidth: true,
+					OptionsFunc: st.modelOptions, OnChange: st.saveProviderDraft,
+				})
+			})
+			ui.Show(func() bool { return st.vError.Get() != "" }, func() {
+				components.Alert(func() string { return formError(m, st.vError.Get()) }, components.AlertError)
+			})
+		})
+		components.CardFooter(func() {
+			components.Button(components.ButtonProps{
+				Label: m.LlmSave(), Variant: components.ButtonPrimary,
+				OnClick: func() { _ = st.ctrl.SaveProviderDraft() },
+			})
+			components.Button(components.ButtonProps{
+				Label: m.LlmCancel(), Variant: components.ButtonSecondary,
+				OnClick: st.ctrl.CancelProviderDraft,
+			})
+			components.Spacer()
+			ui.Show(func() bool { return st.providerDraftID.Get() != 0 }, func() {
+				components.Button(components.ButtonProps{
+					Label: m.LlmDelete(), Variant: components.ButtonDanger,
+					OnClick: func() {
+						id := st.providerDraftID.Peek()
+						st.confirm(tool.ConfirmRequest{
+							Title: m.LlmDeleteProviderTitle(), Message: m.LlmDeleteProviderMessage(),
+							ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+						}, func() { _ = st.ctrl.DeleteProvider(id) })
+					},
+				})
+			})
+		})
+	})
+}
+
+func (st *state) saveProviderDraft() {
+	st.ctrl.SetProviderDraft(controller.ProviderDraft{
+		ID: st.providerDraftID.Peek(), Name: st.vName.Peek(), BaseURL: st.vBase.Peek(),
+		APIKey: st.vKey.Peek(), Model: st.vModel.Peek(), ThinkingLevel: st.vThinking.Peek(),
+	})
+}
+
+func (st *state) modelOptions() []components.SelectOption {
+	current := st.vModel.Get()
+	options := []components.SelectOption{}
+	seen := false
+	for _, name := range st.models.Get() {
+		if name == current {
+			seen = true
+		}
+		options = append(options, components.SelectOption{Value: name, Label: name})
+	}
+	if current != "" && !seen {
+		options = append([]components.SelectOption{{Value: current, Label: current}}, options...)
+	}
+	return options
+}

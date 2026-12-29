@@ -1,0 +1,145 @@
+package page
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components"
+	"my-tools/internal/tool"
+	"my-tools/tools/llm/controller"
+	"my-tools/tools/llm/locales"
+	"my-tools/tools/llm/model"
+)
+
+type chatGroup struct {
+	key   string
+	title string
+	chats []model.Chat
+}
+
+func (st *state) renderChatsTab() {
+	m := st.m
+	components.Row(components.Layout{FillWidth: true, Grow: true, GapPX: 10}, func() {
+		components.SideCard(func() float32 { return 310 }, func() {
+			components.Column(components.Layout{
+				FillWidth: true, Grow: true, GapPX: 10,
+				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,
+			}, func() {
+				components.Row(components.Layout{FillWidth: true, Between: true}, func() {
+					components.Text(m.LlmTabChats(), components.TextHeading)
+					components.Button(components.ButtonProps{
+						Label: m.LlmPromptNew(), Variant: components.ButtonSecondary,
+						Icon: components.IconByName("plus"),
+						OnClick: func() {
+							st.tab.Set(string(controller.PagePrompts))
+							st.newPrompt()
+						},
+					})
+				})
+				components.SearchInput(components.SearchInputProps{
+					Value: st.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
+					Width:    func() float32 { return 286 },
+					OnChange: func() { _ = st.ctrl.SearchChats(st.search.Peek()) },
+				})
+				st.renderChatList()
+			})
+		})
+		components.CardFill(func() {
+			chatBody(st)()
+		})
+	})
+}
+
+func (st *state) renderChatList() {
+	m := st.m
+	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2}, func() {
+		ui.DynamicOn(st.chatsRev.Get, func(int) {
+			chats := st.chats.Peek()
+			if len(chats) == 0 {
+				components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
+					components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("chat"), Title: m.LlmChatsEmpty()})
+				})
+				return
+			}
+			for _, group := range groupChats(chats, time.Now()) {
+				components.Column(components.Layout{FillWidth: true, GapPX: 2, PadTop: 5}, func() {
+					components.Text(groupTitle(m, group.key), components.TextOverline)
+					for _, item := range group.chats {
+						chat := item
+						components.ListItem(components.ListItemProps{
+							Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
+							Icon:     components.IconByName("chat"),
+							Selected: func() bool { return st.active.Get().ID == chat.ID },
+							OnClick:  func() { st.openChat(chat.ID) },
+							Trailing: func() {
+								components.IconButton(components.IconButtonProps{
+									Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("text-cursor"), Size: 26,
+									OnClick: func() {
+										st.renameID.Set(chat.ID)
+										st.renameTxt.Set(chat.Title)
+										st.renaming.Set(true)
+									},
+								})
+								components.IconButton(components.IconButtonProps{
+									Label: m.LlmDelete() + " " + chat.Title, Icon: components.IconByName("trash"), Size: 26,
+									OnClick: func() {
+										st.confirm(tool.ConfirmRequest{
+											Title: m.LlmDeleteChatTitle(), Message: m.LlmDeleteChatMessage(),
+											ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+										}, func() { _ = st.ctrl.DeleteChat(chat.ID) })
+									},
+								})
+							},
+						})
+					}
+				})
+			}
+		})
+	})
+}
+
+func chatTime(ts int64) string {
+	t := time.Unix(ts, 0)
+	now := time.Now()
+	if t.Year() == now.Year() && t.YearDay() == now.YearDay() {
+		return t.Format("15:04")
+	}
+	if t.Year() == now.Year() {
+		return t.Format("01-02")
+	}
+	return t.Format("2006-01-02")
+}
+
+func groupChats(chats []model.Chat, now time.Time) []chatGroup {
+	day := func(t time.Time) string { return t.Format("2006-01-02") }
+	today := day(now)
+	yesterday := day(now.AddDate(0, 0, -1))
+	var groups []chatGroup
+	for _, c := range chats {
+		d := day(time.Unix(c.UpdatedAt, 0))
+		key := "earlier"
+		switch d {
+		case today:
+			key = "today"
+		case yesterday:
+			key = "yesterday"
+		}
+		if len(groups) == 0 || groups[len(groups)-1].key != key {
+			groups = append(groups, chatGroup{key: key})
+		}
+		groups[len(groups)-1].chats = append(groups[len(groups)-1].chats, c)
+	}
+	return groups
+}
+
+func groupTitle(m locales.Messages, key string) string {
+	switch key {
+	case "today":
+		return m.LlmChatsToday()
+	case "yesterday":
+		return m.LlmChatsYesterday()
+	default:
+		return m.LlmChatsEarlier()
+	}
+}

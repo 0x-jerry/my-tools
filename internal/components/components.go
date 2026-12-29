@@ -12,6 +12,7 @@ import (
 	"my-tools/internal/components/badge"
 	"my-tools/internal/components/button"
 	"my-tools/internal/components/card"
+	chatbubble "my-tools/internal/components/chat_bubble"
 	"my-tools/internal/components/chrome"
 	"my-tools/internal/components/confirm"
 	"my-tools/internal/components/datepicker"
@@ -24,6 +25,7 @@ import (
 	"my-tools/internal/components/language"
 	"my-tools/internal/components/layout"
 	"my-tools/internal/components/list"
+	listitem "my-tools/internal/components/list_item"
 	"my-tools/internal/components/modal"
 	"my-tools/internal/components/pagination"
 	"my-tools/internal/components/preview"
@@ -96,18 +98,19 @@ const (
 	SpaceLarge  = layout.SpaceLarge
 )
 
-func Screen(children func()) ui.Element           { return layout.Screen(children) }
-func Column(l Layout, children func()) ui.Element { return layout.Column(l, children) }
-func Row(l Layout, children func()) ui.Element    { return layout.Row(l, children) }
-func Scroll(l Layout, children func()) ui.Element { return layout.Scroll(l, children) }
-func Spacer() ui.Element                          { return layout.Spacer() }
-func Divider() ui.Element                         { return layout.Divider() }
-func TitleBar(children func()) ui.Element         { return chrome.TitleBar(children) }
-func Brand(title string) ui.Element               { return chrome.Brand(title) }
-func BrandMark(size float32) ui.Element           { return chrome.BrandMark(size) }
-func Page(children func()) ui.Element             { return chrome.Page(children) }
-func PageScroll(children func()) ui.Element       { return chrome.PageScroll(children) }
-func PageHeader(p PageHeaderProps) ui.Element     { return chrome.PageHeader(p) }
+func Screen(children func()) ui.Element            { return layout.Screen(children) }
+func Column(l Layout, children func()) ui.Element  { return layout.Column(l, children) }
+func Row(l Layout, children func()) ui.Element     { return layout.Row(l, children) }
+func Scroll(l Layout, children func()) ui.Element  { return layout.Scroll(l, children) }
+func Spacer() ui.Element                           { return layout.Spacer() }
+func Divider() ui.Element                          { return layout.Divider() }
+func TitleBar(children func()) ui.Element          { return chrome.TitleBar(children) }
+func FramelessTitleBar(children func()) ui.Element { return chrome.FramelessTitleBar(children) }
+func Brand(title string) ui.Element                { return chrome.Brand(title) }
+func BrandMark(size float32) ui.Element            { return chrome.BrandMark(size) }
+func Page(children func()) ui.Element              { return chrome.Page(children) }
+func PageScroll(children func()) ui.Element        { return chrome.PageScroll(children) }
+func PageHeader(p PageHeaderProps) ui.Element      { return chrome.PageHeader(p) }
 
 type PageHeaderProps = chrome.PageHeaderProps
 
@@ -233,6 +236,8 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 // Input
 
 type TextInputProps = input.TextInputProps
+type TextAreaProps = input.TextAreaProps
+type SecretInputProps = input.SecretInputProps
 type CheckboxProps = input.CheckboxProps
 type SwitchProps = input.SwitchProps
 type ShortcutRecorderProps = input.ShortcutRecorderProps
@@ -243,6 +248,8 @@ type FieldProps = input.FieldProps
 type FormRowProps = input.FormRowProps
 
 func TextInput(p TextInputProps) ui.Element               { return input.TextInput(p) }
+func TextArea(p TextAreaProps) ui.Element                 { return input.TextArea(p) }
+func SecretInput(p SecretInputProps) ui.Element           { return input.SecretInput(p) }
 func Checkbox(p CheckboxProps) ui.Element                 { return input.Checkbox(p) }
 func Switch(p SwitchProps) ui.Element                     { return input.Switch(p) }
 func ShortcutRecorder(p ShortcutRecorderProps) ui.Element { return input.ShortcutRecorder(p) }
@@ -286,9 +293,24 @@ func NavItem(p NavItemProps) ui.Element { return sidebar.NavItem(p) }
 
 type ListProps[T any, K comparable] = list.ListProps[T, K]
 type EntryRowProps = entry_row.EntryRowProps
+type ListItemProps = listitem.Props
 
 func List[T any, K comparable](p ListProps[T, K]) ui.Element { return list.List(p) }
 func EntryRow(p EntryRowProps) ui.Element                    { return entry_row.EntryRow(p) }
+func ListItem(p ListItemProps) ui.Element                    { return listitem.Item(p) }
+
+// Chat
+
+type ChatBubbleRole = chatbubble.Role
+
+type ChatBubbleProps = chatbubble.Props
+
+const (
+	ChatRoleUser      = chatbubble.RoleUser
+	ChatRoleAssistant = chatbubble.RoleAssistant
+)
+
+func ChatBubble(p ChatBubbleProps) ui.Element { return chatbubble.Bubble(p) }
 
 // Composite controls
 

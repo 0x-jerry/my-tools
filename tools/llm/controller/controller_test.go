@@ -1,0 +1,247 @@
+package controller
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"my-tools/internal/database"
+	"my-tools/tools/llm/ai"
+	"my-tools/tools/llm/store"
+)
+
+type fakeStreamer struct {
+	mu       sync.Mutex
+	requests []ai.Request
+	stream   func(context.Context, ai.Request, func(ai.Delta)) error
+	models   []string
+}
+
+func (f *fakeStreamer) Stream(ctx context.Context, req ai.Request, onDelta func(ai.Delta)) error {
+	f.mu.Lock()
+	f.requests = append(f.requests, req)
+	fn := f.stream
+	f.mu.Unlock()
+	if fn != nil {
+		return fn(ctx, req, onDelta)
+	}
+	onDelta(ai.Delta{Content: "answer"})
+	return nil
+}
+
+func (f *fakeStreamer) Models(context.Context, string, string) ([]string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.models...), nil
+}
+
+func (f *fakeStreamer) CloseIdleConnections() {}
+
+func (f *fakeStreamer) Requests() []ai.Request {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]ai.Request(nil), f.requests...)
+}
+
+func newTestController(t *testing.T, streamer Streamer) (*Controller, *store.Store) {
+	t.Helper()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	db.SetMaxIdleConns(1)
+	t.Cleanup(func() { _ = db.Close() })
+	if err := db.Ping(); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if err := database.Migrate(ctx, db, ToolID); err != nil {
+		t.Fatal(err)
+	}
+	st := store.New(db)
+	ctrl, err := New(ctx, st, nil, streamer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = ctrl.Close() })
+	return ctrl, st
+}
+
+func waitFor(t *testing.T, c *Controller, cond func(Snapshot) bool) Snapshot {
+	t.Helper()
+	ch := make(chan struct{}, 1)
+	unwatch := c.Subscribe(func() {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+	})
+	defer unwatch()
+	deadline := time.After(3 * time.Second)
+	for {
+		snap := c.Snapshot()
+		if cond(snap) {
+			return snap
+		}
+		select {
+		case <-ch:
+		case <-deadline:
+			t.Fatalf("condition not met; snapshot=%+v", snap)
+		}
+	}
+}
+
+func TestSettingsDefaultsAndInvalidJSON(t *testing.T) {
+	settings, err := ParseSettings(nil)
+	if err != nil || settings.PinChat {
+		t.Fatalf("default = %+v err=%v", settings, err)
+	}
+	if _, err := ParseSettings([]byte(`{"pinChat":"yes"}`)); err == nil {
+		t.Fatal("invalid settings accepted")
+	}
+	raw, err := (SettingsModel{}).Normalize([]byte(`{"pinChat":true,"extra":1}`))
+	if err != nil || !strings.Contains(string(raw), `"pinChat":true`) || strings.Contains(string(raw), "extra") {
+		t.Fatalf("normalized = %s err=%v", raw, err)
+	}
+}
+
+func TestPromptDraftsDirtyValidationAndAgentConflict(t *testing.T) {
+	ctrl, _ := newTestController(t, &fakeStreamer{})
+	if ctrl.Dirty() {
+		t.Fatal("clean controller dirty")
+	}
+	ctrl.NewPromptDraft()
+	if ctrl.Dirty() {
+		t.Fatal("empty new draft should be clean")
+	}
+	ctrl.SetPromptDraft(PromptDraft{Agent: "Bad Agent", Name: "Bad"})
+	if err := ctrl.SavePromptDraft(); !errors.Is(err, ErrInvalidAgent) {
+		t.Fatalf("invalid agent save = %v", err)
+	}
+	ctrl.SetPromptDraft(PromptDraft{Agent: "explain", Name: "Duplicate"})
+	if err := ctrl.SavePromptDraft(); !errors.Is(err, store.ErrAgentTaken) {
+		t.Fatalf("duplicate agent save = %v", err)
+	}
+	ctrl.SetPromptDraft(PromptDraft{Agent: "summarize", Name: "Summarize", Instruction: "Summarize"})
+	if err := ctrl.SavePromptDraft(); err != nil {
+		t.Fatal(err)
+	}
+	if ctrl.Dirty() {
+		t.Fatal("saved draft still dirty")
+	}
+	if _, ok := ctrl.FindAgent("SUMMARIZE"); !ok {
+		t.Fatal("case-insensitive agent lookup failed")
+	}
+	ctrl.CancelPromptDraft()
+	if ctrl.Snapshot().PromptDraft != nil {
+		t.Fatal("draft not cleared")
+	}
+}
+
+func TestOpenAgentUnknownAndMissingKeyPrefillsComposer(t *testing.T) {
+	ctrl, _ := newTestController(t, &fakeStreamer{})
+	if _, err := ctrl.OpenAgent("missing", "text"); !errors.Is(err, ErrAgentUnknown) {
+		t.Fatalf("unknown agent = %v", err)
+	}
+	id, err := ctrl.OpenAgent("explain", "hello")
+	if err != nil || id == 0 {
+		t.Fatalf("open = %d err=%v", id, err)
+	}
+	snap := ctrl.Snapshot()
+	if snap.Composer != "hello" || snap.Notice.Kind != "key" || snap.Missing != "key" || snap.Streaming {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+}
+
+func TestSendStreamsAndPersistsMessagesWithHistory(t *testing.T) {
+	fs := &fakeStreamer{stream: func(_ context.Context, _ ai.Request, onDelta func(ai.Delta)) error {
+		onDelta(ai.Delta{Reasoning: "think"})
+		onDelta(ai.Delta{Content: "hel"})
+		onDelta(ai.Delta{Content: "lo"})
+		return nil
+	}}
+	ctrl, _ := newTestController(t, fs)
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "m"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ctrl.OpenAgent("explain", "first"); err != nil {
+		t.Fatal(err)
+	}
+	snap := waitFor(t, ctrl, func(s Snapshot) bool {
+		return !s.Streaming && len(s.Messages) == 2 && s.Messages[1].Content == "hello"
+	})
+	if snap.Messages[1].Reasoning != "think" {
+		t.Fatalf("reasoning = %q", snap.Messages[1].Reasoning)
+	}
+	reqs := fs.Requests()
+	if len(reqs) != 1 || len(reqs[0].Messages) != 2 || reqs[0].Messages[0].Role != "system" || reqs[0].Messages[1].Content != "first" {
+		t.Fatalf("requests = %+v", reqs)
+	}
+	if err := ctrl.Send("second"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming && len(s.Messages) == 4 })
+	reqs = fs.Requests()
+	if len(reqs) != 2 || len(reqs[1].Messages) != 4 || reqs[1].Messages[3].Content != "second" {
+		t.Fatalf("second request = %+v", reqs)
+	}
+}
+
+func TestEditRegenerateStopAndDismissEmptyChat(t *testing.T) {
+	block := make(chan struct{})
+	started := make(chan struct{}, 1)
+	fs := &fakeStreamer{stream: func(ctx context.Context, req ai.Request, onDelta func(ai.Delta)) error {
+		if strings.HasSuffix(req.Messages[len(req.Messages)-1].Content, "block") {
+			started <- struct{}{}
+			<-block
+			return context.Canceled
+		}
+		onDelta(ai.Delta{Content: "ok"})
+		return nil
+	}}
+	ctrl, _ := newTestController(t, fs)
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "m"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	chatID, err := ctrl.OpenAgent("explain", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ctrl.Send("block"); err != nil {
+		t.Fatal(err)
+	}
+	<-started
+	ctrl.Stop()
+	close(block)
+	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming })
+	if err := ctrl.EditMessage(ctrl.Snapshot().Messages[0].ID, "edited"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool {
+		return !s.Streaming && len(s.Messages) == 2 && s.Messages[0].Content == "edited" && s.Messages[1].Content == "ok"
+	})
+	if err := ctrl.Regenerate(1); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool {
+		return !s.Streaming && len(s.Messages) == 2 && s.Messages[1].Content == "ok"
+	})
+	emptyID, _ := ctrl.OpenAgent("explain", "")
+	ctrl.DismissFloating(emptyID)
+	_ = chatID
+	chats := ctrl.Snapshot().Chats
+	for _, c := range chats {
+		if c.ID == emptyID {
+			t.Fatal("empty dismissed chat was not deleted")
+		}
+	}
+}

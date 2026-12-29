@@ -296,10 +296,12 @@ func TestRegistryToolbarActionsFollowEnabledTools(t *testing.T) {
 	def := Definition{
 		ID: "demo", Name: func() string { return "Demo" }, Summary: func() string { return "demo" },
 		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
-		ToolbarActions: []ToolbarAction{{
-			ID: "run", Name: func() string { return "Run" }, Description: func() string { return "Run it" },
-			Run: func(req ActionRequest, _ Host) error { got = req; return nil },
-		}},
+		ToolbarActions: func(Controller) []ToolbarAction {
+			return []ToolbarAction{{
+				ID: "run", Name: func() string { return "Run" }, Description: func() string { return "Run it" },
+				Run: func(req ActionRequest, _ Host) error { got = req; return nil },
+			}}
+		},
 	}
 	r, err := NewRegistry(def)
 	if err != nil {
@@ -324,25 +326,28 @@ func TestRegistryToolbarActionsFollowEnabledTools(t *testing.T) {
 	}
 }
 
-func TestNewRegistryRejectsInvalidToolbarActions(t *testing.T) {
-	base := Definition{ID: "demo", Name: func() string { return "Demo" }, Summary: func() string { return "demo" }, Open: func(Env) (Controller, error) { return &fakeController{}, nil }}
-	with := func(a ToolbarAction) Definition { d := base; d.ToolbarActions = []ToolbarAction{a}; return d }
-	cases := []Definition{
-		with(ToolbarAction{ID: "Bad", Name: func() string { return "x" }, Run: func(ActionRequest, Host) error { return nil }}),
-		with(ToolbarAction{ID: "ok", Run: func(ActionRequest, Host) error { return nil }}),
-		with(ToolbarAction{ID: "ok", Name: func() string { return "x" }}),
+func TestRegistrySkipsInvalidAndDuplicateToolbarActions(t *testing.T) {
+	def := Definition{
+		ID: "demo", Name: func() string { return "Demo" }, Summary: func() string { return "demo" },
+		Open: func(Env) (Controller, error) { return &fakeController{}, nil },
+		ToolbarActions: func(Controller) []ToolbarAction {
+			return []ToolbarAction{
+				{ID: "Bad", Name: func() string { return "x" }, Run: func(ActionRequest, Host) error { return nil }},
+				{ID: "missing-run", Name: func() string { return "x" }},
+				{ID: "same", Name: func() string { return "a" }, Run: func(ActionRequest, Host) error { return nil }},
+				{ID: "same", Name: func() string { return "b" }, Run: func(ActionRequest, Host) error { return nil }},
+			}
+		},
 	}
-	for i, def := range cases {
-		if _, err := NewRegistry(def); err == nil {
-			t.Errorf("case %d accepted", i)
-		}
+	r, err := NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
 	}
-	dup := base
-	dup.ToolbarActions = []ToolbarAction{
-		{ID: "same", Name: func() string { return "a" }, Run: func(ActionRequest, Host) error { return nil }},
-		{ID: "same", Name: func() string { return "b" }, Run: func(ActionRequest, Host) error { return nil }},
+	actions := r.Actions()
+	if len(actions) != 1 || actions[0].ID != "tool/demo/same" || actions[0].Name() != "a" {
+		t.Fatalf("actions = %+v", actions)
 	}
-	if _, err := NewRegistry(dup); err == nil {
-		t.Fatal("duplicate action accepted")
+	if err := r.InvokeAction("tool/demo/Bad", ActionRequest{}, nil); !errors.Is(err, ErrActionUnavailable) {
+		t.Fatalf("invalid action invoke = %v", err)
 	}
 }

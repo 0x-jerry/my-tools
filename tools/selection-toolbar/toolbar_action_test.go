@@ -31,7 +31,7 @@ func (h *actionHost) Settings() *appsettings.Controller { return nil }
 func TestDeepLinkActionExpandsTemplateAndReportsOpenFailure(t *testing.T) {
 	def := Tool()
 	var action tool.ToolbarAction
-	for _, candidate := range def.ToolbarActions {
+	for _, candidate := range def.ToolbarActions(nil) {
 		if candidate.ID == "deeplink" {
 			action = candidate
 		}

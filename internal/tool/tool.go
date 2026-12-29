@@ -92,6 +92,6 @@ type Definition struct {
 	TrayView       func(Host) func()
 	NativeLink     func(json.RawMessage) (string, error)
 	DeepLink       LinkHandler
-	ToolbarActions []ToolbarAction
+	ToolbarActions func(Controller) []ToolbarAction
 	Settings       SettingsModel
 }

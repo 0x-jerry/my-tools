@@ -107,10 +107,11 @@ func TestVocabLinkHandlerOpensOwnDraft(t *testing.T) {
 func TestToolbarAddActionOpensDraftWithSelection(t *testing.T) {
 	ctrl := newTestController(t)
 	def := Tool()
-	if len(def.ToolbarActions) != 1 || def.ToolbarActions[0].ID != "add" {
-		t.Fatalf("actions = %+v", def.ToolbarActions)
+	actions := def.ToolbarActions(nil)
+	if len(actions) != 1 || actions[0].ID != "add" {
+		t.Fatalf("actions = %+v", actions)
 	}
-	action := def.ToolbarActions[0]
+	action := actions[0]
 	host := &testHost{}
 	if err := action.Run(tool.ActionRequest{Selection: " a&b "}, host); err != nil {
 		t.Fatal(err)

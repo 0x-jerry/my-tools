@@ -56,18 +56,20 @@ func Tool() tool.Definition {
 			}
 			OpenDraftFromToolbar(host, word)
 		},
-		ToolbarActions: []tool.ToolbarAction{{
-			ID:          "add",
-			Name:        locales.VocabToolbarAddName,
-			Description: locales.VocabToolbarAddDescription,
-			Run: func(req tool.ActionRequest, host tool.Host) error {
-				if strings.TrimSpace(req.Selection) == "" {
+		ToolbarActions: func(tool.Controller) []tool.ToolbarAction {
+			return []tool.ToolbarAction{{
+				ID:          "add",
+				Name:        locales.VocabToolbarAddName,
+				Description: locales.VocabToolbarAddDescription,
+				Run: func(req tool.ActionRequest, host tool.Host) error {
+					if strings.TrimSpace(req.Selection) == "" {
+						return nil
+					}
+					OpenDraftFromToolbar(host, req.Selection)
 					return nil
-				}
-				OpenDraftFromToolbar(host, req.Selection)
-				return nil
-			},
-		}},
+				},
+			}}
+		},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {
 			c, ok := ctrl.(*controller.Controller)
 			if !ok {
