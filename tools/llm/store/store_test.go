@@ -101,3 +101,26 @@ func TestPromptMoveAgentConflictAndDeleteProviderCascade(t *testing.T) {
 		t.Fatalf("messages after chat delete = %+v err=%v", msgs, err)
 	}
 }
+
+func TestProviderModelsPersistAcrossUpdates(t *testing.T) {
+	st, _ := openTestStore(t)
+	ctx := context.Background()
+	provider := model.Provider{Name: "P", BaseURL: "https://example.test/v1", Models: []string{"a", "b"}}
+	if err := st.CreateProvider(ctx, &provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.UpdateProviderModels(ctx, provider.ID, []string{"c", "d"}); err != nil {
+		t.Fatal(err)
+	}
+	provider.Model = "c"
+	if err := st.UpdateProvider(ctx, provider); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.Provider(ctx, provider.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Models) != 2 || got.Models[0] != "c" || got.Models[1] != "d" {
+		t.Fatalf("models = %v", got.Models)
+	}
+}

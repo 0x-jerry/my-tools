@@ -12,6 +12,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
+	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/views/chat"
 )
 
@@ -47,9 +48,12 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				model:       ui.NewSignal(""),
 				thinking:    ui.NewSignal(""),
 				err:         ui.NewSignal(""),
+				models:      ui.NewSignalFunc(initial.PromptModels, slices.Equal),
+				modelsBusy:  ui.NewSignal(initial.PromptModelsBusy),
+				modelsError: ui.NewSignal(initial.PromptModelsError),
 			},
 			providers: providersState{
-				list:        ui.NewSignalFunc(initial.Providers, slices.Equal),
+				list:        ui.NewSignalFunc(initial.Providers, func(a, b []model.Provider) bool { return slices.EqualFunc(a, b, model.Provider.Equal) }),
 				draftKey:    "none",
 				draftOn:     ui.NewSignal(false),
 				draftID:     ui.NewSignal(int64(0)),
@@ -76,7 +80,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				st.chats.rev.Set(st.chats.rev.Peek() + 1)
 			}
 			setSlice(st.prompts.list, snap.Prompts)
-			setSlice(st.providers.list, snap.Providers)
+			if !slices.EqualFunc(st.providers.list.Peek(), snap.Providers, model.Provider.Equal) {
+				st.providers.list.Set(snap.Providers)
+			}
 			if st.chats.active.Peek() != snap.Chat {
 				st.chats.active.Set(snap.Chat)
 			}
@@ -86,6 +92,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			setSlice(st.providers.models, snap.Models)
 			setBool(st.providers.modelsBusy, snap.ModelsBusy)
 			setString(st.providers.modelsError, snap.ModelsError)
+			setSlice(st.prompts.models, snap.PromptModels)
+			setBool(st.prompts.modelsBusy, snap.PromptModelsBusy)
+			setString(st.prompts.modelsError, snap.PromptModelsError)
 			st.syncPromptDraft(snap)
 			st.syncProviderDraft(snap)
 			st.applyNav(snap)

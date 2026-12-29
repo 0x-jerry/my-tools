@@ -128,5 +128,5 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 	if err := tt.Click("OpenAI"); err != nil {
 		t.Fatal(err)
 	}
-	wait("provider form", func() bool { return tt.HasText("Base URL") && tt.HasText("刷新模型列表") })
+	wait("provider form", func() bool { return tt.HasText("Base URL") && tt.HasText("模型") })
 }

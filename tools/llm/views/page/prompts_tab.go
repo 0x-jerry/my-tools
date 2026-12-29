@@ -155,8 +155,16 @@ func (st *state) renderPromptForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.Field(components.FieldProps{Label: m.LlmPromptModelOverride(), Children: func() {
-						components.TextInput(components.TextInputProps{
-							Value: st.prompts.model, Label: m.LlmPromptModelOverride(), Placeholder: m.LlmPromptModelOverridePlaceholder(), OnChange: st.savePromptDraft,
+						components.Select(components.SelectProps{
+							Value: st.prompts.model, Label: m.LlmPromptModelOverride(), FillWidth: true,
+							Placeholder: m.LlmModelSelectPlaceholder(), EmptyText: m.LlmProviderModelsEmpty(),
+							OptionsFunc:    st.promptModelOptions,
+							ActionLabel:    m.LlmProviderRefreshModels(),
+							ActionIcon:     components.IconByName("rotate"),
+							ActionDisabled: func() bool { return st.prompts.modelsBusy.Get() },
+							OnAction:       st.ctrl.RefreshPromptModels,
+							OnChange:       st.savePromptDraft,
+							Searchable:     true,
 						})
 					}})
 				})
@@ -171,6 +179,12 @@ func (st *state) renderPromptForm() {
 						})
 					}})
 				})
+			})
+			ui.Show(func() bool { return st.prompts.modelsBusy.Get() }, func() {
+				components.Text(m.LlmProviderModelsLoading(), components.TextCaption)
+			})
+			ui.Show(func() bool { return st.prompts.modelsError.Get() != "" }, func() {
+				components.Alert(func() string { return m.LlmProviderModelsError(st.prompts.modelsError.Get()) }, components.AlertError)
 			})
 			ui.Show(func() bool { return st.prompts.err.Get() != "" }, func() {
 				components.Alert(func() string { return formError(m, st.prompts.err.Get()) }, components.AlertError)
@@ -208,6 +222,23 @@ func (st *state) savePromptDraft() {
 		Icon: st.prompts.icon.Peek(), Instruction: st.prompts.instruction.Peek(), ProviderID: providerID,
 		ModelOverride: st.prompts.model.Peek(), ThinkingLevel: st.prompts.thinking.Peek(),
 	})
+}
+
+func (st *state) promptModelOptions() []components.SelectOption {
+	m := st.m
+	current := st.prompts.model.Get()
+	options := []components.SelectOption{{Value: "", Label: m.LlmPromptModelDefault()}}
+	seen := false
+	for _, name := range st.prompts.models.Get() {
+		if name == current {
+			seen = true
+		}
+		options = append(options, components.SelectOption{Value: name, Label: name})
+	}
+	if current != "" && !seen {
+		options = append(options, components.SelectOption{Value: current, Label: current})
+	}
+	return options
 }
 
 func (st *state) providerOptions() []components.SelectOption {

@@ -47,26 +47,29 @@ type Navigation struct {
 }
 
 type Snapshot struct {
-	Providers     []model.Provider
-	Prompts       []model.Prompt
-	Chats         []model.Chat
-	Chat          model.Chat
-	Prompt        model.Prompt
-	Provider      model.Provider
-	Messages      []model.Message
-	Composer      string
-	Streaming     bool
-	Missing       string
-	Error         string
-	Notice        Notice
-	Nav           Navigation
-	Models        []string
-	ModelsError   string
-	ModelsBusy    bool
-	PromptDraft   *PromptDraft
-	ProviderDraft *ProviderDraft
-	PromptError   string
-	ProviderError string
+	Providers         []model.Provider
+	Prompts           []model.Prompt
+	Chats             []model.Chat
+	Chat              model.Chat
+	Prompt            model.Prompt
+	Provider          model.Provider
+	Messages          []model.Message
+	Composer          string
+	Streaming         bool
+	Missing           string
+	Error             string
+	Notice            Notice
+	Nav               Navigation
+	Models            []string
+	ModelsError       string
+	ModelsBusy        bool
+	PromptDraft       *PromptDraft
+	ProviderDraft     *ProviderDraft
+	PromptError       string
+	ProviderError     string
+	PromptModels      []string
+	PromptModelsError string
+	PromptModelsBusy  bool
 }
 
 type Controller struct {
@@ -101,6 +104,10 @@ type Controller struct {
 	modelsErr  string
 	modelsBusy bool
 	modelsSeq  int
+
+	promptModelsErr  string
+	promptModelsBusy bool
+	promptModelsSeq  int
 
 	promptDraft      *PromptDraft
 	promptOriginal   *model.Prompt
@@ -216,24 +223,34 @@ func (c *Controller) Snapshot() Snapshot {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out := Snapshot{
-		Providers:     append([]model.Provider(nil), c.providers...),
-		Prompts:       append([]model.Prompt(nil), c.prompts...),
-		Chats:         append([]model.Chat(nil), c.chats...),
-		Chat:          c.chat,
-		Prompt:        c.prompt,
-		Provider:      c.provider,
-		Messages:      append([]model.Message(nil), c.messages...),
-		Composer:      c.composer,
-		Streaming:     c.streaming,
-		Missing:       c.missing,
-		Error:         c.lastErr,
-		Notice:        c.notice,
-		Nav:           c.nav,
-		Models:        append([]string(nil), c.models...),
-		ModelsError:   c.modelsErr,
-		ModelsBusy:    c.modelsBusy,
-		PromptError:   c.promptErr,
-		ProviderError: c.providerErr,
+		Providers:         append([]model.Provider(nil), c.providers...),
+		Prompts:           append([]model.Prompt(nil), c.prompts...),
+		Chats:             append([]model.Chat(nil), c.chats...),
+		Chat:              c.chat,
+		Prompt:            c.prompt,
+		Provider:          c.provider,
+		Messages:          append([]model.Message(nil), c.messages...),
+		Composer:          c.composer,
+		Streaming:         c.streaming,
+		Missing:           c.missing,
+		Error:             c.lastErr,
+		Notice:            c.notice,
+		Nav:               c.nav,
+		Models:            append([]string(nil), c.models...),
+		ModelsError:       c.modelsErr,
+		ModelsBusy:        c.modelsBusy,
+		PromptError:       c.promptErr,
+		ProviderError:     c.providerErr,
+		PromptModelsError: c.promptModelsErr,
+		PromptModelsBusy:  c.promptModelsBusy,
+	}
+	if c.promptDraft != nil {
+		for _, p := range c.providers {
+			if p.ID == c.promptDraft.ProviderID {
+				out.PromptModels = append([]string(nil), p.Models...)
+				break
+			}
+		}
 	}
 	if c.promptDraft != nil {
 		d := *c.promptDraft

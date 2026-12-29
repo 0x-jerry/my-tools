@@ -15,17 +15,22 @@ type SelectOption struct {
 
 // SelectProps describes a styled select bound to a string signal.
 type SelectProps struct {
-	Value       *ui.Signal[string]
-	OnChange    func()
-	Options     []SelectOption
-	OptionsFunc func() []SelectOption
-	Label       string
-	Placeholder string
-	EmptyText   string
-	Top         bool
-	Compact     bool
-	FillWidth   bool
-	MinWidth    float32
+	Value          *ui.Signal[string]
+	OnChange       func()
+	Options        []SelectOption
+	OptionsFunc    func() []SelectOption
+	Label          string
+	Placeholder    string
+	EmptyText      string
+	Top            bool
+	Compact        bool
+	FillWidth      bool
+	MinWidth       float32
+	ActionLabel    string
+	ActionIcon     *ui.SVG
+	ActionDisabled func() bool
+	OnAction       func()
+	Searchable     bool
 }
 
 func selectedOptionLabel(options []SelectOption, value, placeholder string) string {
@@ -42,22 +47,18 @@ func selectedOptionLabel(options []SelectOption, value, placeholder string) stri
 
 // Select renders a headless MyGo select with the app's look.
 func Select(p SelectProps) ui.Element {
-	open := ui.NewSignal(false)
-	sel := ui.SelectBaseOpen(p.Value, open)
-	height := theme.ControlHeight
-	paddingX := float32(10)
-	fontSize := float32(12.5)
-	if p.Compact {
-		height = 26
-		paddingX = 7
-		fontSize = 11
-	}
 	options := func() []SelectOption {
 		if p.OptionsFunc != nil {
 			return p.OptionsFunc()
 		}
 		return p.Options
 	}
+	if p.Searchable {
+		return searchableSelect(p, options)
+	}
+	open := ui.NewSignal(false)
+	sel := ui.SelectBaseOpen(p.Value, open)
+	height, paddingX, fontSize := selectDims(p)
 	attrs := []style.Attr{
 		style.Height(height),
 		style.PaddingX(paddingX),
@@ -111,71 +112,125 @@ func Select(p SelectProps) ui.Element {
 		side = ui.SideTop
 	}
 	sel.Popup(func(panel ui.Element) {
-		panel.Style(style.Of(
-			style.Background(style.Palette.Surface),
-			style.BorderWidth(1),
-			style.BorderColor(style.Palette.Border),
-			style.Radius(6),
-			style.Padding(4),
-			style.Gap(2),
-			style.MaxHeight(300),
-			style.Overflow(style.Scroll),
-			style.Shadow(
-				style.BoxShadow{Y: 1, Blur: 2, Color: style.RGBA(15, 23, 42, 0.07)},
-				style.BoxShadow{Y: 4, Blur: 12, Color: style.RGBA(15, 23, 42, 0.16)},
-			),
-		))
-		ui.Show(func() bool { return len(options()) == 0 && p.EmptyText != "" }, func() {
-			ui.Text(p.EmptyText).Style(style.Of(
-				style.PaddingX(8),
-				style.PaddingY(6),
-				style.FontSize(theme.TextSize(12)),
-				style.TextColor(style.Palette.TextMuted),
-			))
-		})
-		ui.For(options, func(opt SelectOption) string { return opt.Value }, func(opt SelectOption) {
-			item := sel.Item(opt.Value)
-			item.Label(opt.Label)
-			item.Style(style.Of(
-				style.Width(style.Fill),
-				style.Height(30),
-				style.PaddingX(8),
-				style.Gap(8),
-				style.Align(style.Center),
-				style.Justify(style.SpaceBetween),
-				style.BorderWidth(0),
-				style.Background(style.Transparent),
-				style.Radius(4),
-				style.FontSize(theme.TextSize(12)),
-				style.TextColor(style.Palette.Text),
-				style.Cursor(style.CursorPointer),
-				style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
-				style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
-				style.When(func() bool { return p.Value.Get() == opt.Value },
-					style.TextColor(style.Palette.Accent),
-				),
-			))
-			item.Children(func() {
-				ui.Text(opt.Label).Style(style.Of(
+		panel.Style(style.Of(panelStyleAttrs()...))
+		ui.ScrollView().Style(style.Of(
+			style.Width(style.Fill),
+			style.MaxHeight(240),
+		)).Children(func() {
+			ui.Show(func() bool { return len(options()) == 0 && p.EmptyText != "" }, func() {
+				ui.Text(p.EmptyText).Style(style.Of(
+					style.PaddingX(8),
+					style.PaddingY(6),
 					style.FontSize(theme.TextSize(12)),
-					style.Grow(1),
-					style.MinWidth(0),
-					style.SingleLine(true),
+					style.TextColor(style.Palette.TextMuted),
+				))
+			})
+			ui.For(options, func(opt SelectOption) string { return opt.Value }, func(opt SelectOption) {
+				item := sel.Item(opt.Value)
+				item.Label(opt.Label)
+				item.Style(style.Of(
+					style.Width(style.Fill),
+					style.Height(30),
+					style.PaddingX(8),
+					style.Gap(8),
+					style.Align(style.Center),
+					style.Justify(style.SpaceBetween),
+					style.BorderWidth(0),
+					style.Background(style.Transparent),
+					style.Radius(4),
+					style.FontSize(theme.TextSize(12)),
 					style.TextColor(style.Palette.Text),
+					style.Cursor(style.CursorPointer),
+					style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
+					style.Focused(style.Background(style.Palette.Accent.Alpha(0.10))),
 					style.When(func() bool { return p.Value.Get() == opt.Value },
 						style.TextColor(style.Palette.Accent),
 					),
 				))
-				ui.Show(func() bool { return p.Value.Get() == opt.Value }, func() {
-					ui.Icon(icons.Check).Style(style.Of(
-						style.Width(13),
-						style.Height(13),
-						style.NoShrink(true),
-						style.TextColor(style.Palette.Accent),
+				item.Children(func() {
+					ui.Text(opt.Label).Style(style.Of(
+						style.FontSize(theme.TextSize(12)),
+						style.Grow(1),
+						style.MinWidth(0),
+						style.SingleLine(true),
+						style.TextColor(style.Palette.Text),
+						style.When(func() bool { return p.Value.Get() == opt.Value },
+							style.TextColor(style.Palette.Accent),
+						),
 					))
+					ui.Show(func() bool { return p.Value.Get() == opt.Value }, func() {
+						ui.Icon(icons.Check).Style(style.Of(
+							style.Width(13),
+							style.Height(13),
+							style.NoShrink(true),
+							style.TextColor(style.Palette.Accent),
+						))
+					})
 				})
 			})
 		})
+		if p.OnAction != nil && p.ActionLabel != "" {
+			selectActionFooter(p)
+		}
 	}, ui.Placement{Side: side, Align: style.End, Offset: 5, MatchWidth: p.FillWidth})
 	return sel.Trigger
+}
+
+func panelStyleAttrs() []style.Attr {
+	return []style.Attr{
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(6),
+		style.Padding(4),
+		style.Gap(2),
+		style.Shadow(
+			style.BoxShadow{Y: 1, Blur: 2, Color: style.RGBA(15, 23, 42, 0.07)},
+			style.BoxShadow{Y: 4, Blur: 12, Color: style.RGBA(15, 23, 42, 0.16)},
+		),
+	}
+}
+
+func actionDividerAttrs() []style.Attr {
+	return []style.Attr{
+		style.Height(1),
+		style.Width(style.Fill),
+		style.MarginTop(4),
+		style.MarginBottom(4),
+		style.Background(theme.BorderSoft()),
+	}
+}
+
+func actionButtonAttrs() []style.Attr {
+	return []style.Attr{
+		style.Width(style.Fill),
+		style.Height(30),
+		style.PaddingX(8),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.Justify(style.Start),
+		style.BorderWidth(0),
+		style.Background(style.Transparent),
+		style.Radius(4),
+		style.FontSize(theme.TextSize(12)),
+		style.TextColor(style.Palette.Text),
+		style.Cursor(style.CursorPointer),
+		style.Hover(style.Background(style.Palette.Accent.Alpha(0.10))),
+		style.Pressed(style.Background(style.Palette.Accent.Alpha(0.16))),
+		style.Disabled(style.Opacity(0.5), style.Cursor(style.CursorDefault)),
+	}
+}
+
+func selectActionFooter(p SelectProps) {
+	ui.Box().Style(style.Of(actionDividerAttrs()...))
+	action := ui.Button("").Label(p.ActionLabel).OnClick(p.OnAction).Style(style.Of(actionButtonAttrs()...))
+	if p.ActionDisabled != nil {
+		action = action.Disabled(p.ActionDisabled)
+	}
+	action.Children(func() {
+		if p.ActionIcon != nil {
+			icons.IconElement(p.ActionIcon, 14)
+		}
+		ui.Text(p.ActionLabel).Style(style.Of(style.Grow(1), style.MinWidth(0), style.SingleLine(true)))
+	})
 }

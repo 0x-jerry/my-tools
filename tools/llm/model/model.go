@@ -1,14 +1,23 @@
 package model
 
+import "slices"
+
 type Provider struct {
 	ID            int64
 	Name          string
 	BaseURL       string
 	APIKey        string
 	Model         string
+	Models        []string
 	ThinkingLevel string
 	CreatedAt     int64
 	UpdatedAt     int64
+}
+
+func (p Provider) Equal(q Provider) bool {
+	return p.ID == q.ID && p.Name == q.Name && p.BaseURL == q.BaseURL && p.APIKey == q.APIKey &&
+		p.Model == q.Model && slices.Equal(p.Models, q.Models) && p.ThinkingLevel == q.ThinkingLevel &&
+		p.CreatedAt == q.CreatedAt && p.UpdatedAt == q.UpdatedAt
 }
 
 type Prompt struct {

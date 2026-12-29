@@ -53,6 +53,9 @@ type promptsState struct {
 	model       *ui.Signal[string]
 	thinking    *ui.Signal[string]
 	err         *ui.Signal[string]
+	models      *ui.Signal[[]string]
+	modelsBusy  *ui.Signal[bool]
+	modelsError *ui.Signal[string]
 }
 
 type providersState struct {

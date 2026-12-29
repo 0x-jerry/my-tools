@@ -245,3 +245,48 @@ func TestEditRegenerateStopAndDismissEmptyChat(t *testing.T) {
 		}
 	}
 }
+
+func TestRefreshModelsPersistsAndReloadsProviderModels(t *testing.T) {
+	streamer := &fakeStreamer{models: []string{"gpt-a", "gpt-b"}}
+	ctrl, st := newTestController(t, streamer)
+	ctrl.EditProviderDraft(1)
+	snap := waitFor(t, ctrl, func(s Snapshot) bool { return s.ProviderDraft != nil && s.ProviderDraft.ID == 1 })
+	_ = snap
+	ctrl.RefreshModels()
+	snap = waitFor(t, ctrl, func(s Snapshot) bool { return !s.ModelsBusy && len(s.Models) == 2 })
+	if snap.Models[0] != "gpt-a" || snap.Models[1] != "gpt-b" {
+		t.Fatalf("models = %v", snap.Models)
+	}
+	stored, err := st.Provider(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.Models) != 2 || stored.Models[1] != "gpt-b" {
+		t.Fatalf("stored models = %v", stored.Models)
+	}
+	ctrl.CancelProviderDraft()
+	ctrl.EditProviderDraft(1)
+	snap = waitFor(t, ctrl, func(s Snapshot) bool { return s.ProviderDraft != nil && len(s.Models) == 2 })
+	if snap.Models[0] != "gpt-a" {
+		t.Fatalf("reloaded models = %v", snap.Models)
+	}
+}
+
+func TestRefreshPromptModelsPersistsForSelectedProvider(t *testing.T) {
+	streamer := &fakeStreamer{models: []string{"model-x"}}
+	ctrl, st := newTestController(t, streamer)
+	ctrl.NewPromptDraft()
+	ctrl.SetPromptDraft(PromptDraft{Agent: "a", Name: "A", ProviderID: 1})
+	ctrl.RefreshPromptModels()
+	snap := waitFor(t, ctrl, func(s Snapshot) bool { return !s.PromptModelsBusy && len(s.PromptModels) == 1 })
+	if snap.PromptModels[0] != "model-x" {
+		t.Fatalf("prompt models = %v", snap.PromptModels)
+	}
+	stored, err := st.Provider(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored.Models) != 1 || stored.Models[0] != "model-x" {
+		t.Fatalf("stored models = %v", stored.Models)
+	}
+}

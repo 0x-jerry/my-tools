@@ -48,6 +48,8 @@
   "llmPromptProviderDefault": "默认服务商",
   "llmPromptModelOverride": "模型覆盖",
   "llmPromptModelOverridePlaceholder": "请输入模型名称，留空使用服务商默认模型",
+  "llmPromptModelDefault": "使用服务商默认模型",
+  "llmModelSelectPlaceholder": "选择模型",
   "llmPromptThinking": "思考等级",
   "llmPromptThinkingDefault": "跟随服务商",
   "llmThinkingNone": "无",

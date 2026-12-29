@@ -2,20 +2,37 @@ package controller
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"strings"
 	"time"
 
 	"my-tools/tools/llm/model"
+	"my-tools/tools/llm/store"
 )
+
+func (c *Controller) setProviderModelsLocked(id int64, models []string) {
+	models = append([]string(nil), models...)
+	for i := range c.providers {
+		if c.providers[i].ID == id {
+			c.providers[i].Models = models
+			break
+		}
+	}
+	if c.provider.ID == id {
+		c.provider.Models = models
+	}
+}
 
 func (c *Controller) NewProviderDraft() {
 	c.mu.Lock()
 	c.providerDraft = &ProviderDraft{}
 	c.providerOriginal = nil
 	c.providerErr = ""
+	c.modelsSeq++
 	c.models = nil
 	c.modelsErr = ""
+	c.modelsBusy = false
 	c.mu.Unlock()
 	c.notify()
 }
@@ -29,8 +46,10 @@ func (c *Controller) EditProviderDraft(id int64) bool {
 			c.providerDraft = &d
 			c.providerOriginal = &o
 			c.providerErr = ""
-			c.models = nil
+			c.modelsSeq++
+			c.models = append([]string(nil), c.providers[i].Models...)
 			c.modelsErr = ""
+			c.modelsBusy = false
 			c.mu.Unlock()
 			c.notify()
 			return true
@@ -53,6 +72,10 @@ func (c *Controller) CancelProviderDraft() {
 	c.providerDraft = nil
 	c.providerOriginal = nil
 	c.providerErr = ""
+	c.modelsSeq++
+	c.models = nil
+	c.modelsErr = ""
+	c.modelsBusy = false
 	c.mu.Unlock()
 	c.notify()
 }
@@ -96,6 +119,18 @@ func (c *Controller) SaveProviderDraft() error {
 		c.notify()
 		return err
 	}
+	c.mu.Lock()
+	models := append([]string(nil), c.models...)
+	c.mu.Unlock()
+	if len(models) > 0 {
+		if err := c.store.UpdateProviderModels(c.ctx, p.ID, models); err != nil {
+			c.mu.Lock()
+			c.providerErr = err.Error()
+			c.mu.Unlock()
+			c.notify()
+			return err
+		}
+	}
 	if err := c.reloadLibrary(); err != nil {
 		return err
 	}
@@ -124,6 +159,10 @@ func (c *Controller) DeleteProvider(id int64) error {
 	if c.providerDraft != nil && c.providerDraft.ID == id {
 		c.providerDraft = nil
 		c.providerOriginal = nil
+		c.modelsSeq++
+		c.models = nil
+		c.modelsErr = ""
+		c.modelsBusy = false
 	}
 	if c.provider.ID == id {
 		c.provider = model.Provider{}
@@ -151,6 +190,7 @@ func (c *Controller) RefreshModels() {
 		c.notify()
 		return
 	}
+	id := c.providerDraft.ID
 	c.modelsSeq++
 	seq := c.modelsSeq
 	c.modelsBusy = true
@@ -168,14 +208,88 @@ func (c *Controller) RefreshModels() {
 		ctx, cancel := context.WithTimeout(c.ctx, 15*time.Second)
 		defer cancel()
 		models, err := c.streamer.Models(ctx, base, key)
+		if err == nil && id != 0 {
+			if uerr := c.store.UpdateProviderModels(c.ctx, id, models); uerr != nil && !errors.Is(uerr, store.ErrNotFound) {
+				err = uerr
+			}
+		}
 		c.mu.Lock()
-		if !c.closed && seq == c.modelsSeq {
-			c.modelsBusy = false
-			if err != nil {
-				c.modelsErr = err.Error()
-			} else {
-				c.models = models
-				c.modelsErr = ""
+		if !c.closed {
+			if err == nil && id != 0 {
+				c.setProviderModelsLocked(id, models)
+			}
+			if seq == c.modelsSeq {
+				c.modelsBusy = false
+				if err != nil {
+					c.modelsErr = err.Error()
+				} else {
+					c.models = models
+					c.modelsErr = ""
+				}
+			}
+		}
+		c.mu.Unlock()
+		c.notify()
+	}()
+}
+
+func (c *Controller) RefreshPromptModels() {
+	c.mu.Lock()
+	if c.promptDraft == nil {
+		c.mu.Unlock()
+		return
+	}
+	id := c.promptDraft.ProviderID
+	var provider model.Provider
+	found := false
+	for i := range c.providers {
+		if c.providers[i].ID == id {
+			provider = c.providers[i]
+			found = true
+			break
+		}
+	}
+	if !found || strings.TrimSpace(provider.BaseURL) == "" {
+		c.promptModelsErr = ErrInvalidProvider.Error()
+		c.promptModelsBusy = false
+		c.mu.Unlock()
+		c.notify()
+		return
+	}
+	c.promptModelsSeq++
+	seq := c.promptModelsSeq
+	c.promptModelsBusy = true
+	c.promptModelsErr = ""
+	if c.closed {
+		c.mu.Unlock()
+		return
+	}
+	c.wg.Add(1)
+	c.mu.Unlock()
+	c.notify()
+
+	go func() {
+		defer c.wg.Done()
+		ctx, cancel := context.WithTimeout(c.ctx, 15*time.Second)
+		defer cancel()
+		models, err := c.streamer.Models(ctx, strings.TrimSpace(provider.BaseURL), strings.TrimSpace(provider.APIKey))
+		if err == nil {
+			if uerr := c.store.UpdateProviderModels(c.ctx, id, models); uerr != nil && !errors.Is(uerr, store.ErrNotFound) {
+				err = uerr
+			}
+		}
+		c.mu.Lock()
+		if !c.closed {
+			if err == nil {
+				c.setProviderModelsLocked(id, models)
+			}
+			if seq == c.promptModelsSeq {
+				c.promptModelsBusy = false
+				if err != nil {
+					c.promptModelsErr = err.Error()
+				} else {
+					c.promptModelsErr = ""
+				}
 			}
 		}
 		c.mu.Unlock()

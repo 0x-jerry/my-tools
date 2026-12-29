@@ -622,6 +622,30 @@ func (msgs Messages) LlmPromptModelOverridePlaceholder() string {
 	return Catalog.Format(msgs.locale, "llmPromptModelOverridePlaceholder", nil)
 }
 
+// LlmPromptModelDefault says "使用服务商默认模型"
+// in the language the app shows.
+func LlmPromptModelDefault() string {
+	return Catalog.Say("llmPromptModelDefault", nil)
+}
+
+// LlmPromptModelDefault says "使用服务商默认模型"
+// in the language of msgs.
+func (msgs Messages) LlmPromptModelDefault() string {
+	return Catalog.Format(msgs.locale, "llmPromptModelDefault", nil)
+}
+
+// LlmModelSelectPlaceholder says "选择模型"
+// in the language the app shows.
+func LlmModelSelectPlaceholder() string {
+	return Catalog.Say("llmModelSelectPlaceholder", nil)
+}
+
+// LlmModelSelectPlaceholder says "选择模型"
+// in the language of msgs.
+func (msgs Messages) LlmModelSelectPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmModelSelectPlaceholder", nil)
+}
+
 // LlmPromptThinking says "思考等级"
 // in the language the app shows.
 func LlmPromptThinking() string {

@@ -166,6 +166,18 @@ func (msgs Messages) Retry() string {
 	return Catalog.Format(msgs.locale, "retry", nil)
 }
 
+// SearchPlaceholder says "搜索"
+// in the language the app shows.
+func SearchPlaceholder() string {
+	return Catalog.Say("searchPlaceholder", nil)
+}
+
+// SearchPlaceholder says "搜索"
+// in the language of msgs.
+func (msgs Messages) SearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "searchPlaceholder", nil)
+}
+
 // LeaveToolTitle says "离开工具"
 // in the language the app shows.
 func LeaveToolTitle() string {

@@ -104,8 +104,16 @@ func (st *state) renderProviderForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.Field(components.FieldProps{Label: m.LlmProviderModel(), Children: func() {
-						components.TextInput(components.TextInputProps{
-							Value: st.providers.model, Label: m.LlmProviderModel(), Placeholder: m.LlmProviderModelPlaceholder(), OnChange: st.saveProviderDraft,
+						components.Select(components.SelectProps{
+							Value: st.providers.model, Label: m.LlmProviderModel(), FillWidth: true,
+							Placeholder: m.LlmModelSelectPlaceholder(), EmptyText: m.LlmProviderModelsEmpty(),
+							OptionsFunc:    st.providerModelOptions,
+							ActionLabel:    m.LlmProviderRefreshModels(),
+							ActionIcon:     components.IconByName("rotate"),
+							ActionDisabled: func() bool { return st.providers.modelsBusy.Get() },
+							OnAction:       st.ctrl.RefreshModels,
+							OnChange:       st.saveProviderDraft,
+							Searchable:     true,
 						})
 					}})
 				})
@@ -121,26 +129,11 @@ func (st *state) renderProviderForm() {
 					}})
 				})
 			})
-			components.Row(components.Layout{FillWidth: true, GapPX: 10}, func() {
-				components.Button(components.ButtonProps{
-					Label: m.LlmProviderRefreshModels(), Variant: components.ButtonSecondary,
-					Icon: components.IconByName("rotate"), Disabled: func() bool { return st.providers.modelsBusy.Get() },
-					OnClick: st.ctrl.RefreshModels,
-				})
-				ui.Show(func() bool { return st.providers.modelsBusy.Get() }, func() {
-					components.Text(m.LlmProviderModelsLoading(), components.TextCaption)
-				})
+			ui.Show(func() bool { return st.providers.modelsBusy.Get() }, func() {
+				components.Text(m.LlmProviderModelsLoading(), components.TextCaption)
 			})
 			ui.Show(func() bool { return st.providers.modelsError.Get() != "" }, func() {
 				components.Alert(func() string { return m.LlmProviderModelsError(st.providers.modelsError.Get()) }, components.AlertError)
-			})
-			ui.Show(func() bool { return len(st.providers.models.Get()) > 0 }, func() {
-				components.Field(components.FieldProps{Label: m.LlmProviderModelList(), Children: func() {
-					components.Select(components.SelectProps{
-						Value: st.providers.model, Label: m.LlmProviderModelList(), FillWidth: true,
-						OptionsFunc: st.modelOptions, OnChange: st.saveProviderDraft,
-					})
-				}})
 			})
 			ui.Show(func() bool { return st.providers.err.Get() != "" }, func() {
 				components.Alert(func() string { return formError(m, st.providers.err.Get()) }, components.AlertError)
@@ -179,7 +172,7 @@ func (st *state) saveProviderDraft() {
 	})
 }
 
-func (st *state) modelOptions() []components.SelectOption {
+func (st *state) providerModelOptions() []components.SelectOption {
 	current := st.providers.model.Get()
 	options := []components.SelectOption{}
 	seen := false

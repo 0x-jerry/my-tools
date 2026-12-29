@@ -11,6 +11,7 @@
   "toolNoView": "工具没有界面",
   "toolOpenFailed": "打开失败：{message}",
   "retry": "重试",
+  "searchPlaceholder": "搜索",
   "leaveToolTitle": "离开工具",
   "leaveToolMessage": "有未保存的修改，确定离开吗？",
   "quitAppTitle": "退出应用",

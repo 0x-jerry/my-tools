@@ -94,8 +94,9 @@ func (c *Controller) NewPromptDraft() {
 	c.promptDraft = &PromptDraft{}
 	c.promptOriginal = nil
 	c.promptErr = ""
-	c.models = nil
-	c.modelsErr = ""
+	c.promptModelsSeq++
+	c.promptModelsErr = ""
+	c.promptModelsBusy = false
 	c.mu.Unlock()
 	c.notify()
 }
@@ -109,8 +110,9 @@ func (c *Controller) EditPromptDraft(id int64) bool {
 			c.promptDraft = &d
 			c.promptOriginal = &o
 			c.promptErr = ""
-			c.models = nil
-			c.modelsErr = ""
+			c.promptModelsSeq++
+			c.promptModelsErr = ""
+			c.promptModelsBusy = false
 			c.mu.Unlock()
 			c.notify()
 			return true
@@ -122,8 +124,14 @@ func (c *Controller) EditPromptDraft(id int64) bool {
 
 func (c *Controller) SetPromptDraft(d PromptDraft) {
 	c.mu.Lock()
+	providerChanged := c.promptDraft != nil && c.promptDraft.ProviderID != d.ProviderID
 	c.promptDraft = &d
 	c.promptErr = ""
+	if providerChanged {
+		c.promptModelsSeq++
+		c.promptModelsErr = ""
+		c.promptModelsBusy = false
+	}
 	c.mu.Unlock()
 	c.notify()
 }
@@ -133,6 +141,9 @@ func (c *Controller) CancelPromptDraft() {
 	c.promptDraft = nil
 	c.promptOriginal = nil
 	c.promptErr = ""
+	c.promptModelsSeq++
+	c.promptModelsErr = ""
+	c.promptModelsBusy = false
 	c.mu.Unlock()
 	c.notify()
 }

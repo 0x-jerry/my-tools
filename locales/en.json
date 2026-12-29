@@ -11,6 +11,7 @@
   "toolNoView": "This tool has no interface",
   "toolOpenFailed": "Failed to open: {message}",
   "retry": "Retry",
+  "searchPlaceholder": "Search",
   "leaveToolTitle": "Leave tool",
   "leaveToolMessage": "You have unsaved changes. Leave anyway?",
   "quitAppTitle": "Quit app",

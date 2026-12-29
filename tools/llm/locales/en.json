@@ -48,6 +48,8 @@
   "llmPromptProviderDefault": "Default provider",
   "llmPromptModelOverride": "Model override",
   "llmPromptModelOverridePlaceholder": "Enter a model name, or leave empty to use the provider default",
+  "llmPromptModelDefault": "Use provider default model",
+  "llmModelSelectPlaceholder": "Select a model",
   "llmPromptThinking": "Thinking level",
   "llmPromptThinkingDefault": "Use provider default",
   "llmThinkingNone": "None",

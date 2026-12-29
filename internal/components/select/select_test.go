@@ -1,6 +1,7 @@
 package selectbox
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/egoist/mygo/style"
@@ -163,4 +164,80 @@ func TestSelectAutoWidthFollowsSelectedLabel(t *testing.T) {
 		}
 	}
 	t.Fatalf("auto width did not grow: before=%+v texts=%v", before, tt.Texts())
+}
+
+func TestSelectActionStaysFixedAndKeepsOpenAndSearchFilters(t *testing.T) {
+	value := ui.NewSignal("opt-0")
+	var options []SelectOption
+	for i := range 20 {
+		options = append(options, SelectOption{Value: fmt.Sprintf("opt-%d", i), Label: fmt.Sprintf("选项 %02d", i)})
+	}
+	actions := 0
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(40, 20, 20, 20))).Children(func() {
+				Select(SelectProps{
+					Value:       value,
+					Label:       "选择模型",
+					Options:     options,
+					FillWidth:   true,
+					Searchable:  true,
+					ActionLabel: "刷新模型",
+					OnAction:    func() { actions++ },
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 400)
+	if err := tt.Click("选择模型"); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 100 {
+		tt.Frame()
+		if _, ok := tt.Find("刷新模型"); ok {
+			break
+		}
+		if i == 99 {
+			t.Fatal("action missing in popup")
+		}
+	}
+	// Action should be visible inside the popup and below the options viewport.
+	action, ok := tt.Find("刷新模型")
+	if !ok {
+		t.Fatal("action not found")
+	}
+	if err := tt.Click("刷新模型"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if actions != 1 {
+		t.Fatalf("actions = %d", actions)
+	}
+	if !tt.HasText("选项 00") {
+		t.Fatalf("popup closed after action: %v", tt.Texts())
+	}
+	actionAfter, ok := tt.Find("刷新模型")
+	if !ok || actionAfter.Y != action.Y {
+		t.Fatalf("action moved or disappeared: before=%+v after=%+v ok=%v", action, actionAfter, ok)
+	}
+	// Search filters the option list.
+	tt.Key(0, ui.KeyEscape)
+	for range 20 {
+		tt.Frame()
+	}
+	if err := tt.Click("选择模型"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Type("18")
+	for i := range 100 {
+		tt.Frame()
+		_, has18 := tt.Find("选项 18")
+		_, has00 := tt.Find("选项 19")
+		if has18 && !has00 {
+			break
+		}
+		if i == 99 {
+			t.Fatalf("search did not filter: %v", tt.Texts())
+		}
+	}
 }
