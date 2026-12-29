@@ -140,7 +140,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 func ToolGrid(children func()) ui.Element {
 	grid := ui.Box().Style(style.Of(
 		style.Width(style.Fill),
-		style.Columns(style.RepeatAutoFill(style.Fr(1).Min(300).Max(340))),
+		style.Columns(style.RepeatAutoFit(style.Fr(1).Min(280).Max(340))),
 		style.Gap(14),
 		style.Align(style.Start),
 	))
