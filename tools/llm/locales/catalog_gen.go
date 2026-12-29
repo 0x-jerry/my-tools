@@ -1174,6 +1174,18 @@ func (msgs Messages) LlmChatThinking() string {
 	return Catalog.Format(msgs.locale, "llmChatThinking", nil)
 }
 
+// LlmChatOpenWindow says "在悬浮窗打开"
+// in the language the app shows.
+func LlmChatOpenWindow() string {
+	return Catalog.Say("llmChatOpenWindow", nil)
+}
+
+// LlmChatOpenWindow says "在悬浮窗打开"
+// in the language of msgs.
+func (msgs Messages) LlmChatOpenWindow() string {
+	return Catalog.Format(msgs.locale, "llmChatOpenWindow", nil)
+}
+
 // LlmChatComposerPlaceholder says "输入消息，Ctrl+Enter 发送"
 // in the language the app shows.
 func LlmChatComposerPlaceholder() string {

@@ -96,9 +96,10 @@ func newPageController(t *testing.T) *controller.Controller {
 func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 	ctrl := newPageController(t)
 	host := &pageHost{target: ctrl}
+	openedWindow := false
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			Page(ctrl, host)()
+			Page(ctrl, host, func() { openedWindow = true })()
 		})
 	}
 	tt := ui.NewTester(view, 1200, 800)
@@ -113,6 +114,12 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 		t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
 	}
 	wait("chat answer", func() bool { return tt.HasText("answer") })
+	if err := tt.Click("在悬浮窗打开"); err != nil {
+		t.Fatal(err)
+	}
+	if !openedWindow {
+		t.Fatal("open floating window button did not trigger callback")
+	}
 	if err := tt.Click("提示词"); err != nil {
 		t.Fatal(err)
 	}

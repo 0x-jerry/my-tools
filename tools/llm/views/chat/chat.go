@@ -17,6 +17,7 @@ type Props struct {
 	Ctrl            *controller.Controller
 	Host            tool.Host
 	OnOpenProviders func()
+	OnOpenWindow    func()
 }
 
 type messageSig struct {
@@ -210,6 +211,7 @@ func (st *state) render() {
 }
 
 func (st *state) renderHeader() {
+	m := st.m
 	components.Column(components.Layout{
 		FillWidth: true, PadTop: 10, PadRight: 16, PadBottom: 10, PadLeft: 16,
 	}, func() {
@@ -219,6 +221,13 @@ func (st *state) renderHeader() {
 				components.TextClamped(st.title, 1, components.TextStrong)
 				ui.Show(func() bool { return st.meta.Get() != "" }, func() {
 					components.TextClamped(st.meta, 1, components.TextCaption)
+				})
+			})
+			ui.Show(func() bool { return st.props.OnOpenWindow != nil }, func() {
+				components.IconButton(components.IconButtonProps{
+					Label:   m.LlmChatOpenWindow(),
+					Icon:    components.IconByName("external-link"),
+					OnClick: func() { st.props.OnOpenWindow() },
 				})
 			})
 		})

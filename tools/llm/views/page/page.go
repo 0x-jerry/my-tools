@@ -16,12 +16,12 @@ import (
 	"my-tools/tools/llm/views/chat"
 )
 
-func Page(ctrl *controller.Controller, host tool.Host) func() {
+func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func() {
 	return func() {
 		c := ui.Current()
 		initial := ctrl.Snapshot()
 		st := &state{
-			ctrl: ctrl, host: host, c: c,
+			ctrl: ctrl, host: host, c: c, openWindow: openWindow,
 			page: pageState{
 				tab:    ui.NewSignal(string(controller.PageChats)),
 				notice: ui.NewSignal(initial.Notice),
@@ -323,6 +323,7 @@ func chatBody(st *state) func() {
 	return chat.Body(chat.Props{
 		Ctrl: st.ctrl, Host: st.host,
 		OnOpenProviders: func() { st.page.tab.Set(string(controller.PageProviders)) },
+		OnOpenWindow:    st.openWindow,
 	})
 }
 

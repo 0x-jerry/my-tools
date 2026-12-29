@@ -97,6 +97,7 @@
   "llmChatCopied": "已复制",
   "llmChatThought": "思考过程",
   "llmChatThinking": "正在思考…",
+  "llmChatOpenWindow": "在悬浮窗打开",
   "llmChatComposerPlaceholder": "输入消息，Ctrl+Enter 发送",
   "llmChatComposerLabel": "消息输入框",
   "llmChatMissingProvider": "当前会话没有可用服务商，请先配置服务商。",

@@ -92,7 +92,11 @@ func Tool() tool.Definition {
 			if !ok {
 				return nil, false
 			}
-			return page.Page(c, host), true
+			return page.Page(c, host, func() {
+				if rt := state.get(); rt != nil {
+					rt.Show()
+				}
+			}), true
 		},
 		SettingView: func(ctrl *appsettings.Controller) func() {
 			return setting.Setting(ctrl)

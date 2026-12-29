@@ -36,47 +36,49 @@ func View(r *Runtime) {
 	})
 	c.Post(refresh)
 
-	components.CardFill(func() {
-		ui.DynamicOn(components.SelectedLanguage, func(string) {
-			m := locales.In(components.CurrentLocale())
-			components.FramelessTitleBar(func() {
-				components.IconBadge(components.IconByName("chat"), 22)
-				components.Text(m.LlmWindowTitle(), components.TextStrong)
-				components.Spacer()
-				ui.DynamicOn(pin.Get, func(pinned bool) {
-					label := m.LlmWindowPin()
-					icon := components.IconByName("pin")
-					if pinned {
-						label = m.LlmWindowUnpin()
-						icon = components.IconByName("pin-off")
-					}
+	components.Row(components.Layout{FillWidth: true, FillHeight: true}, func() {
+		components.CardFill(func() {
+			ui.DynamicOn(components.SelectedLanguage, func(string) {
+				m := locales.In(components.CurrentLocale())
+				components.FramelessTitleBar(func() {
+					components.IconBadge(components.IconByName("chat"), 22)
+					components.Text(m.LlmWindowTitle(), components.TextStrong)
+					components.Spacer()
+					ui.DynamicOn(pin.Get, func(pinned bool) {
+						label := m.LlmWindowPin()
+						icon := components.IconByName("pin")
+						if pinned {
+							label = m.LlmWindowUnpin()
+							icon = components.IconByName("pin-off")
+						}
+						components.IconButton(components.IconButtonProps{
+							Label: label, Icon: icon,
+							OnClick: func() {
+								next := !pin.Peek()
+								pin.Set(next)
+								_ = r.ctrl.SetPinChat(next)
+								r.ApplyPin()
+							},
+						})
+					})
 					components.IconButton(components.IconButtonProps{
-						Label: label, Icon: icon,
+						Label: m.LlmWindowOpenMain(), Icon: components.IconByName("open-in-window"),
+						Disabled: func() bool { return !hasChat.Get() },
 						OnClick: func() {
-							next := !pin.Peek()
-							pin.Set(next)
-							_ = r.ctrl.SetPinChat(next)
-							r.ApplyPin()
+							r.OpenMain(r.ctrl.Snapshot().Chat.ID)
 						},
 					})
+					components.IconButton(components.IconButtonProps{
+						Label: m.LlmWindowClose(), Icon: components.IconByName("x"),
+						OnClick: func() { r.Close() },
+					})
 				})
-				components.IconButton(components.IconButtonProps{
-					Label: m.LlmWindowOpenMain(), Icon: components.IconByName("open-in-window"),
-					Disabled: func() bool { return !hasChat.Get() },
-					OnClick: func() {
-						r.OpenMain(r.ctrl.Snapshot().Chat.ID)
-					},
-				})
-				components.IconButton(components.IconButtonProps{
-					Label: m.LlmWindowClose(), Icon: components.IconByName("x"),
-					OnClick: func() { r.Close() },
-				})
+				components.Divider()
+				chat.Body(chat.Props{
+					Ctrl: r.ctrl, Host: r.host,
+					OnOpenProviders: r.OpenMainProviders,
+				})()
 			})
-			components.Divider()
-			chat.Body(chat.Props{
-				Ctrl: r.ctrl, Host: r.host,
-				OnOpenProviders: r.OpenMainProviders,
-			})()
 		})
 	})
 }

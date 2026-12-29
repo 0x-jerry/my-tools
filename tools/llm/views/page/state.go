@@ -12,10 +12,11 @@ import (
 const sidePanelWidth float32 = 310
 
 type state struct {
-	ctrl *controller.Controller
-	host tool.Host
-	c    *ui.Context
-	m    locales.Messages
+	ctrl       *controller.Controller
+	host       tool.Host
+	openWindow func()
+	c          *ui.Context
+	m          locales.Messages
 
 	page      pageState
 	chats     chatsState

@@ -97,6 +97,7 @@
   "llmChatCopied": "Copied",
   "llmChatThought": "Reasoning",
   "llmChatThinking": "Thinking…",
+  "llmChatOpenWindow": "Open in floating window",
   "llmChatComposerPlaceholder": "Type a message, Ctrl+Enter to send",
   "llmChatComposerLabel": "Message input",
   "llmChatMissingProvider": "This chat has no provider. Configure one first.",
