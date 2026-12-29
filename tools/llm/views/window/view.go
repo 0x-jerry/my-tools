@@ -7,7 +7,7 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/tools/llm/locales"
-	"my-tools/tools/llm/views/chat"
+	"my-tools/tools/llm/views/content/chat"
 )
 
 func View(r *Runtime) {

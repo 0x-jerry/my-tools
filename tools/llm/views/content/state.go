@@ -1,4 +1,4 @@
-package page
+package content
 
 import (
 	"github.com/egoist/mygo/ui"

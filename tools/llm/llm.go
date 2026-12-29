@@ -16,7 +16,7 @@ import (
 	"my-tools/tools/llm/link"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/store"
-	"my-tools/tools/llm/views/page"
+	"my-tools/tools/llm/views/content"
 	"my-tools/tools/llm/views/setting"
 	"my-tools/tools/llm/views/window"
 )
@@ -92,7 +92,7 @@ func Tool() tool.Definition {
 			if !ok {
 				return nil, false
 			}
-			return page.Page(c, host, func() {
+			return content.Page(c, host, func() {
 				if rt := state.get(); rt != nil {
 					rt.Show()
 				}

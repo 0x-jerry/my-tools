@@ -1,4 +1,4 @@
-package page
+package content
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
-	"my-tools/tools/llm/views/chat"
+	"my-tools/tools/llm/views/content/chat"
 )
 
 func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func() {
