@@ -52,7 +52,7 @@ func (st *state) renderChatsTab() {
 
 func (st *state) renderChatList() {
 	m := st.m
-	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2}, func() {
+	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2, PadRight: 10}, func() {
 		ui.DynamicOn(st.chats.rev.Get, func(int) {
 			chats := st.chats.list.Peek()
 			if len(chats) == 0 {
