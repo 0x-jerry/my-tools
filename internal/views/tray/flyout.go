@@ -53,21 +53,21 @@ func View(p Actions) func() {
 					section.View()
 				}
 			}
-			components.Column(components.Layout{FillWidth: true, GapPX: 4}, func() {
-				components.Row(components.Layout{
-					FillWidth: true,
-					GapPX:     8,
-				}, func() {
-					components.Text(version, components.TextMuted)
+			components.Row(components.Layout{
+				FillWidth: true,
+				GapPX:     8,
+			}, func() {
+				components.Text(version, components.TextMuted)
+				components.Row(components.Layout{GapPX: 8}, func() {
+					updateview.Status(p.Update)
 					updateview.Control(p.Update, true)
-					components.Spacer()
-					components.Button(components.ButtonProps{
-						Label:   m.TrayQuit(),
-						Variant: components.ButtonGhost,
-						OnClick: p.OnQuit,
-					})
 				})
-				updateview.Status(p.Update)
+				components.Spacer()
+				components.Button(components.ButtonProps{
+					Label:   m.TrayQuit(),
+					Variant: components.ButtonGhost,
+					OnClick: p.OnQuit,
+				})
 			})
 		})
 	}
@@ -87,7 +87,7 @@ func Sections(defs []tool.Definition, host tool.Host) []Section {
 
 // FlyoutOptions builds the tray flyout window and its content view.
 func FlyoutOptions(t *mygo.Tray, actions Actions) mygo.FlyoutOptions {
-	height := 242
+	height := 220
 	if len(actions.Sections) > 1 {
 		height += (len(actions.Sections) - 1) * 100
 	}

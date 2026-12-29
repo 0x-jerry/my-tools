@@ -21,7 +21,7 @@ func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller,
 	m := components.Messages()
 	variant := components.ButtonPrimary
 	if compact {
-		variant = components.ButtonSecondary
+		variant = components.ButtonGhost
 	}
 	props := components.ButtonProps{Variant: variant}
 	switch s.State {
@@ -57,7 +57,7 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 	if ctrl == nil {
 		variant := components.ButtonPrimary
 		if compact {
-			variant = components.ButtonSecondary
+			variant = components.ButtonGhost
 		}
 		return components.Button(components.ButtonProps{
 			Label:    m.CheckUpdates(),
@@ -71,7 +71,11 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 	}))
 	return components.Row(components.Layout{GapPX: 0}, func() {
 		ui.DynamicOn(revision.Get, func(int) {
-			components.Button(buttonProps(ctrl.Snapshot(), ctrl, compact))
+			s := ctrl.Snapshot()
+			if s.Err != nil && errors.Is(s.Err, updatecontroller.ErrUnavailable) {
+				return
+			}
+			components.Button(buttonProps(s, ctrl, compact))
 		})
 	})
 }

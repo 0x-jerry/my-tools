@@ -152,6 +152,9 @@ func TestControlUnknownTotalAndStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	pump(tt2, d, "unavailable", func() bool { return tt2.HasText("当前版本不支持自动更新") })
+	if tt2.HasText("检查更新") {
+		t.Fatal("check button shown when updates unavailable")
+	}
 
 	tt3 := tester(t, nil, true)
 	if !tt3.HasText("检查更新") {
