@@ -25,7 +25,7 @@ func (st *state) renderMessage(id int64) {
 	components.Column(components.Layout{FillWidth: true, GapPX: 6}, func() {
 		components.ChatBubble(components.ChatBubbleProps{Role: role, Children: func() {
 			if sig.role == model.RoleUser {
-				components.Text(sig.text, components.TextBody)
+				markdown.View(sig.text, st.opts)
 				return
 			}
 			ui.Show(func() bool { return sig.reasoning.Get() != "" }, func() {
@@ -54,7 +54,7 @@ func (st *state) renderReasoning(sig *messageSig) {
 	components.Column(components.Layout{FillWidth: true, GapPX: 4}, func() {
 		components.Button(components.ButtonProps{
 			Label: m.LlmChatThought(), Variant: components.ButtonGhost,
-			Icon:    components.IconByName("sparkles"),
+			Icon: components.IconByName("sparkles"), AlignLeft: true,
 			OnClick: func() { open.Set(!open.Peek()) },
 		})
 		ui.Show(open.Get, func() {

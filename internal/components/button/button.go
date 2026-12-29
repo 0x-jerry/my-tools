@@ -23,6 +23,7 @@ type ButtonProps struct {
 	AccessibleLabel string
 	Variant         ButtonVariant
 	Icon            *ui.SVG
+	AlignLeft       bool
 	Disabled        func() bool
 	OnClick         func()
 }
@@ -105,6 +106,9 @@ func buttonElement(p ButtonProps, extra ...style.Attr) ui.Element {
 		el = el.Disabled(p.Disabled)
 	}
 	attrs := []style.Attr{buttonStyle(t, p.Variant)}
+	if p.AlignLeft {
+		attrs = append(attrs, style.Justify(style.Start))
+	}
 	attrs = append(attrs, extra...)
 	return el.Style(style.Of(attrs...))
 }
