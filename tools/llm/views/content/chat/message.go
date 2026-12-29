@@ -46,15 +46,17 @@ func (st *state) renderMessage(id int64) {
 
 func (st *state) renderReasoning(sig *messageSig) {
 	components.Disclosure(components.DisclosureProps{
-		Label: st.m.LlmChatThought(),
-		Icon:  components.IconByName("sparkles"),
-		Open:  sig.reasoningOpen,
+		Label:         st.m.LlmChatThought(),
+		Icon:          components.IconByName("sparkles"),
+		Open:          sig.reasoningOpen,
+		MaxBodyHeight: 240,
 		OnToggle: func() {
 			sig.reasoningManual = true
+			st.pauseFollow()
 			sig.reasoningOpen.Set(!sig.reasoningOpen.Peek())
 		},
 		Children: func() {
-			markdown.Stream(sig.reasoning, sig.done, st.opts)
+			components.Text(sig.reasoning, components.TextMuted)
 		},
 	})
 }

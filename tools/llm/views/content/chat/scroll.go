@@ -59,3 +59,8 @@ func (st *state) jumpToBottom() {
 	setBool(st.follow, true)
 	st.scroll.ScrollTo(0, math.MaxFloat32)
 }
+
+func (st *state) pauseFollow() {
+	setBool(st.follow, false)
+	st.scroll.ScrollTo(0, st.scroll.Y())
+}

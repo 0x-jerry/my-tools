@@ -15,11 +15,12 @@ var panelMotion = &ui.Transition{
 }
 
 type Props struct {
-	Label    string
-	Icon     *ui.SVG
-	Open     *ui.Signal[bool]
-	OnToggle func()
-	Children func()
+	Label         string
+	Icon          *ui.SVG
+	Open          *ui.Signal[bool]
+	OnToggle      func()
+	MaxBodyHeight float32
+	Children      func()
 }
 
 func Disclosure(p Props) ui.Element {
@@ -67,7 +68,16 @@ func Disclosure(p Props) ui.Element {
 					ui.Animate(panelMotion),
 					style.Enter(style.Collapse(true)),
 					style.Exit(style.Collapse(true)),
-				)).Children(p.Children)
+				)).Children(func() {
+					if p.MaxBodyHeight > 0 {
+						ui.ScrollView().Style(style.Of(
+							style.Width(style.Fill),
+							style.MaxHeight(p.MaxBodyHeight),
+						)).Children(p.Children)
+						return
+					}
+					p.Children()
+				})
 			})
 		} else {
 			p.Children()
