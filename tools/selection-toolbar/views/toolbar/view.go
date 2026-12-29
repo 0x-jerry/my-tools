@@ -42,7 +42,6 @@ func selectedIndex(state ViewState) int {
 
 // View renders the floating toolbar window content and shortcuts.
 func View(state ViewState, hide func(), onLocale func(string)) {
-	components.Install(ui.Current())
 	ui.Current().Root().Style(style.Background(style.Transparent))
 
 	ui.Shortcut(0, ui.KeyEscape, hide)

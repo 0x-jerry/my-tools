@@ -12,6 +12,7 @@ import (
 
 func toolbarTester(r *Runtime) *ui.Tester {
 	view := func() {
+		components.Install(ui.Current())
 		ui.Themed(components.LightTheme()).Style(
 			style.Width(style.Fill),
 			style.Height(style.Fill),

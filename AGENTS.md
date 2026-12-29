@@ -91,6 +91,7 @@ internal/views/appearance/       applies saved theme and language to MyGo
 - Window is 1200x820 min 1200x700, title bar height 40.
 - Confirm dialog: `internal/components/confirm/confirm.go`; replace native confirms through the shell's dialog. Tool views receive `tool.ConfirmHandler`; shell-owned code uses `components.ConfirmHandler`.
 - Themes: each selectable palette is one file in `internal/components/theme` with an `ID` and a `Theme() *ui.Theme`; `theme.go` holds the registry/installer. `system` follows MyGo's appearance source; the light and dark palettes are selected independently as a pair, and an optional custom accent overrides the desktop accent. Tests touching the global selection must reset it to light/dark defaults with no custom accent.
+- Window content wrappers (`ui.View(func() { components.Install(ui.Current()); content() })` in floating-window platforms) own the single `components.Install` call; views rendered inside them must not call `components.Install` again. Each install creates theme watchers/effects that call `SetThemes`; two installers in one window fight over theme changes and panic with `reactive: effects keep waking each other`.
 - Pronounce button is inline (`AlignSelf(Start)`), height 24.
 - Icons live in `internal/components/icons/` using Lucide SVG paths (24x24, stroke-width 2), one icon per file (`home.go`, `book.go`, ...). Shared `strokeIcon`/`IconElement` helpers stay in `icons.go`; custom app icon in `app_icon.go`.
 
