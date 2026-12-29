@@ -74,7 +74,7 @@ func (st *state) renderChatList() {
 							OnClick:  func() { st.openChat(chat.ID) },
 							Trailing: func() {
 								components.IconButton(components.IconButtonProps{
-									Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("text-cursor"), Size: 26,
+									Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,
 									OnClick: func() {
 										st.chats.renameID.Set(chat.ID)
 										st.chats.renameTxt.Set(chat.Title)

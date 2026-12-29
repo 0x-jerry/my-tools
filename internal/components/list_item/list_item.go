@@ -55,7 +55,7 @@ func Item(p Props) ui.Element {
 			style.Background(style.Transparent),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.Background(style.Transparent)),
-			style.Focused(style.Background(style.Palette.SurfaceHover)),
+			style.Focused(style.Background(style.Transparent)),
 		))
 		if p.OnClick != nil {
 			main = main.OnClick(p.OnClick)
