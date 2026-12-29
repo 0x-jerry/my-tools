@@ -17,7 +17,7 @@ import (
 func (st *state) renderPromptsTab() {
 	m := st.m
 	components.Row(components.Layout{FillWidth: true, Grow: true, GapPX: 10}, func() {
-		components.SideCard(func() float32 { return 320 }, func() {
+		components.SideCard(func() float32 { return sidePanelWidth }, func() {
 			components.Column(components.Layout{
 				FillWidth: true, Grow: true, GapPX: 10,
 				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,

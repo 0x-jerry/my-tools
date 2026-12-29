@@ -9,6 +9,8 @@ import (
 	"my-tools/tools/llm/model"
 )
 
+const sidePanelWidth float32 = 310
+
 type state struct {
 	ctrl *controller.Controller
 	host tool.Host

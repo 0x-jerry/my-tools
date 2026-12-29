@@ -21,7 +21,7 @@ type chatGroup struct {
 func (st *state) renderChatsTab() {
 	m := st.m
 	components.Row(components.Layout{FillWidth: true, Grow: true, GapPX: 10}, func() {
-		components.SideCard(func() float32 { return 310 }, func() {
+		components.SideCard(func() float32 { return sidePanelWidth }, func() {
 			components.Column(components.Layout{
 				FillWidth: true, Grow: true, GapPX: 10,
 				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,
@@ -39,7 +39,7 @@ func (st *state) renderChatsTab() {
 				})
 				components.SearchInput(components.SearchInputProps{
 					Value: st.chats.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
-					Width:    func() float32 { return 286 },
+					Width:    func() float32 { return sidePanelWidth - 24 },
 					OnChange: func() { _ = st.ctrl.SearchChats(st.chats.search.Peek()) },
 				})
 				st.renderChatList()
