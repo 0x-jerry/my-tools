@@ -119,46 +119,57 @@ func (st *state) renderPromptForm() {
 		}, func() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
-					components.TextInput(components.TextInputProps{
-						Value: st.prompts.name, Label: m.LlmPromptName(), Placeholder: m.LlmPromptNamePlaceholder(), OnChange: st.savePromptDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmPromptName(), Children: func() {
+						components.TextInput(components.TextInputProps{
+							Value: st.prompts.name, Label: m.LlmPromptName(), Placeholder: m.LlmPromptNamePlaceholder(), OnChange: st.savePromptDraft,
+						})
+					}})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
-					components.TextInput(components.TextInputProps{
-						Value: st.prompts.agent, Label: m.LlmPromptAgent(), Placeholder: m.LlmPromptAgentPlaceholder(), OnChange: st.savePromptDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmPromptAgent(), Children: func() {
+						components.TextInput(components.TextInputProps{
+							Value: st.prompts.agent, Label: m.LlmPromptAgent(), Placeholder: m.LlmPromptAgentPlaceholder(), OnChange: st.savePromptDraft,
+						})
+					}})
 				})
 			})
 			components.FormNote(components.FormNoteProps{Text: func() string { return m.LlmPromptAgentHint() }})
-			components.Column(components.Layout{GapPX: 5}, func() {
-				components.Text(m.LlmPromptIcon(), components.TextCaption)
+			components.Field(components.FieldProps{Label: m.LlmPromptIcon(), Children: func() {
 				components.IconPicker(components.IconPickerProps{
 					Value: st.prompts.icon, Label: m.LlmPromptIcon(), DefaultLabel: m.LlmPromptIcon(),
 					OnChange: st.savePromptDraft,
 				})
-			})
-			components.TextArea(components.TextAreaProps{
-				Value: st.prompts.instruction, Label: m.LlmPromptInstruction(), Placeholder: m.LlmPromptInstructionPlaceholder(), MinLines: 5, MaxLines: 14,
-				OnChange: st.savePromptDraft,
-			})
-			components.Select(components.SelectProps{
-				Value: st.prompts.provider, Label: m.LlmPromptProviderDefault(), FillWidth: true,
-				OptionsFunc: st.providerOptions, OnChange: st.savePromptDraft,
-			})
+			}})
+			components.Field(components.FieldProps{Label: m.LlmPromptInstruction(), Children: func() {
+				components.TextArea(components.TextAreaProps{
+					Value: st.prompts.instruction, Label: m.LlmPromptInstruction(), Placeholder: m.LlmPromptInstructionPlaceholder(), MinLines: 5, MaxLines: 14,
+					OnChange: st.savePromptDraft,
+				})
+			}})
+			components.Field(components.FieldProps{Label: m.LlmPromptProvider(), Children: func() {
+				components.Select(components.SelectProps{
+					Value: st.prompts.provider, Label: m.LlmPromptProviderDefault(), FillWidth: true,
+					OptionsFunc: st.providerOptions, OnChange: st.savePromptDraft,
+				})
+			}})
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
-					components.TextInput(components.TextInputProps{
-						Value: st.prompts.model, Label: m.LlmPromptModelOverride(), Placeholder: m.LlmPromptModelOverridePlaceholder(), OnChange: st.savePromptDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmPromptModelOverride(), Children: func() {
+						components.TextInput(components.TextInputProps{
+							Value: st.prompts.model, Label: m.LlmPromptModelOverride(), Placeholder: m.LlmPromptModelOverridePlaceholder(), OnChange: st.savePromptDraft,
+						})
+					}})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
-					components.Select(components.SelectProps{
-						Value: st.prompts.thinking, Label: m.LlmPromptThinking(), FillWidth: true,
-						OptionsFunc: func() []components.SelectOption {
-							return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
-						},
-						OnChange: st.savePromptDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmPromptThinking(), Children: func() {
+						components.Select(components.SelectProps{
+							Value: st.prompts.thinking, Label: m.LlmPromptThinking(), FillWidth: true,
+							OptionsFunc: func() []components.SelectOption {
+								return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
+							},
+							OnChange: st.savePromptDraft,
+						})
+					}})
 				})
 			})
 			ui.Show(func() bool { return st.prompts.err.Get() != "" }, func() {

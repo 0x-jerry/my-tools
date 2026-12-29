@@ -84,31 +84,41 @@ func (st *state) renderProviderForm() {
 			FillWidth: true, Grow: true, GapPX: 12,
 			PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
 		}, func() {
-			components.TextInput(components.TextInputProps{
-				Value: st.providers.name, Label: m.LlmProviderName(), Placeholder: m.LlmProviderNamePlaceholder(), OnChange: st.saveProviderDraft,
-			})
-			components.TextInput(components.TextInputProps{
-				Value: st.providers.base, Label: m.LlmProviderBaseURL(), Placeholder: m.LlmProviderBaseURLPlaceholder(), OnChange: st.saveProviderDraft,
-			})
-			components.SecretInput(components.SecretInputProps{
-				Value: st.providers.key, Visible: st.providers.keyVisible, Label: m.LlmProviderAPIKey(),
-				Placeholder: m.LlmProviderAPIKeyPlaceholder(),
-				ToggleLabel: m.LlmProviderAPIKeyToggle(), OnChange: st.saveProviderDraft,
-			})
+			components.Field(components.FieldProps{Label: m.LlmProviderName(), Children: func() {
+				components.TextInput(components.TextInputProps{
+					Value: st.providers.name, Label: m.LlmProviderName(), Placeholder: m.LlmProviderNamePlaceholder(), OnChange: st.saveProviderDraft,
+				})
+			}})
+			components.Field(components.FieldProps{Label: m.LlmProviderBaseURL(), Children: func() {
+				components.TextInput(components.TextInputProps{
+					Value: st.providers.base, Label: m.LlmProviderBaseURL(), Placeholder: m.LlmProviderBaseURLPlaceholder(), OnChange: st.saveProviderDraft,
+				})
+			}})
+			components.Field(components.FieldProps{Label: m.LlmProviderAPIKey(), Children: func() {
+				components.SecretInput(components.SecretInputProps{
+					Value: st.providers.key, Visible: st.providers.keyVisible, Label: m.LlmProviderAPIKey(),
+					Placeholder: m.LlmProviderAPIKeyPlaceholder(),
+					ToggleLabel: m.LlmProviderAPIKeyToggle(), OnChange: st.saveProviderDraft,
+				})
+			}})
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
-					components.TextInput(components.TextInputProps{
-						Value: st.providers.model, Label: m.LlmProviderModel(), Placeholder: m.LlmProviderModelPlaceholder(), OnChange: st.saveProviderDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmProviderModel(), Children: func() {
+						components.TextInput(components.TextInputProps{
+							Value: st.providers.model, Label: m.LlmProviderModel(), Placeholder: m.LlmProviderModelPlaceholder(), OnChange: st.saveProviderDraft,
+						})
+					}})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
-					components.Select(components.SelectProps{
-						Value: st.providers.thinking, Label: m.LlmProviderThinking(), FillWidth: true,
-						OptionsFunc: func() []components.SelectOption {
-							return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
-						},
-						OnChange: st.saveProviderDraft,
-					})
+					components.Field(components.FieldProps{Label: m.LlmProviderThinking(), Children: func() {
+						components.Select(components.SelectProps{
+							Value: st.providers.thinking, Label: m.LlmProviderThinking(), FillWidth: true,
+							OptionsFunc: func() []components.SelectOption {
+								return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
+							},
+							OnChange: st.saveProviderDraft,
+						})
+					}})
 				})
 			})
 			components.Row(components.Layout{FillWidth: true, GapPX: 10}, func() {
@@ -125,10 +135,12 @@ func (st *state) renderProviderForm() {
 				components.Alert(func() string { return m.LlmProviderModelsError(st.providers.modelsError.Get()) }, components.AlertError)
 			})
 			ui.Show(func() bool { return len(st.providers.models.Get()) > 0 }, func() {
-				components.Select(components.SelectProps{
-					Value: st.providers.model, Label: m.LlmProviderModelList(), FillWidth: true,
-					OptionsFunc: st.modelOptions, OnChange: st.saveProviderDraft,
-				})
+				components.Field(components.FieldProps{Label: m.LlmProviderModelList(), Children: func() {
+					components.Select(components.SelectProps{
+						Value: st.providers.model, Label: m.LlmProviderModelList(), FillWidth: true,
+						OptionsFunc: st.modelOptions, OnChange: st.saveProviderDraft,
+					})
+				}})
 			})
 			ui.Show(func() bool { return st.providers.err.Get() != "" }, func() {
 				components.Alert(func() string { return formError(m, st.providers.err.Get()) }, components.AlertError)
