@@ -148,7 +148,7 @@ func (st *state) renderPromptForm() {
 			}})
 			components.Field(components.FieldProps{Label: m.LlmPromptProvider(), Children: func() {
 				components.Select(components.SelectProps{
-					Value: st.prompts.provider, Label: m.LlmPromptProviderDefault(), FillWidth: true,
+					Value: st.prompts.provider, Label: m.LlmPromptProvider(), FillWidth: true,
 					OptionsFunc: st.providerOptions, OnChange: st.savePromptDraft,
 				})
 			}})
@@ -242,9 +242,9 @@ func (st *state) promptModelOptions() []components.SelectOption {
 }
 
 func (st *state) providerOptions() []components.SelectOption {
-	m := st.m
-	options := []components.SelectOption{{Value: "0", Label: m.LlmPromptProvider()}}
-	for _, p := range st.providers.list.Get() {
+	providers := st.providers.list.Get()
+	options := make([]components.SelectOption, 0, len(providers))
+	for _, p := range providers {
 		options = append(options, components.SelectOption{Value: fmt.Sprintf("%d", p.ID), Label: p.Name})
 	}
 	return options

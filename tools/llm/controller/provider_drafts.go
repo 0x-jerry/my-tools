@@ -239,7 +239,7 @@ func (c *Controller) RefreshPromptModels() {
 		c.mu.Unlock()
 		return
 	}
-	id := c.promptDraft.ProviderID
+	id := c.promptProviderIDLocked()
 	var provider model.Provider
 	found := false
 	for i := range c.providers {

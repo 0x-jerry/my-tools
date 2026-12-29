@@ -246,7 +246,7 @@ func (c *Controller) Snapshot() Snapshot {
 	}
 	if c.promptDraft != nil {
 		for _, p := range c.providers {
-			if p.ID == c.promptDraft.ProviderID {
+			if p.ID == c.promptProviderIDLocked() {
 				out.PromptModels = append([]string(nil), p.Models...)
 				break
 			}

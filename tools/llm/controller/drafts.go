@@ -64,6 +64,19 @@ func draftToProvider(d ProviderDraft) model.Provider {
 	}
 }
 
+func (c *Controller) promptProviderIDLocked() int64 {
+	if c.promptDraft == nil {
+		return 0
+	}
+	if id := c.promptDraft.ProviderID; id != 0 {
+		return id
+	}
+	if len(c.providers) > 0 {
+		return c.providers[0].ID
+	}
+	return 0
+}
+
 func (c *Controller) promptDirtyLocked() bool {
 	if c.promptDraft == nil {
 		return false
@@ -155,6 +168,9 @@ func (c *Controller) SavePromptDraft() error {
 		return nil
 	}
 	p := draftToPrompt(*c.promptDraft)
+	if p.ProviderID == 0 && len(c.providers) > 0 {
+		p.ProviderID = c.providers[0].ID
+	}
 	var err error
 	switch {
 	case !model.ValidAgent(p.Agent):
