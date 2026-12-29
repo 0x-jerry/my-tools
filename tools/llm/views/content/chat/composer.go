@@ -35,8 +35,9 @@ func (st *state) renderComposer() {
 					},
 				})
 				ui.Show(st.streaming.Get, func() {
-					components.Button(components.ButtonProps{
-						Label: m.LlmChatStop(), Variant: components.ButtonSecondary,
+					components.IconButton(components.IconButtonProps{
+						Label: m.LlmChatStop(), Icon: components.IconByName("stop"),
+						Size: 30, Plain: true,
 						OnClick: func() { st.props.Ctrl.Stop() },
 					})
 				}, func() {
