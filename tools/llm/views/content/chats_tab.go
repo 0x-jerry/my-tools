@@ -24,9 +24,9 @@ func (st *state) renderChatsTab() {
 		components.SideCard(func() float32 { return sidePanelWidth }, func() {
 			components.Column(components.Layout{
 				FillWidth: true, Grow: true, GapPX: 10,
-				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,
+				PadTop: 14, PadBottom: 12,
 			}, func() {
-				components.Row(components.Layout{FillWidth: true, Between: true}, func() {
+				components.Row(components.Layout{FillWidth: true, Between: true, PadLeft: 12, PadRight: 12}, func() {
 					components.Text(m.LlmTabChats(), components.TextHeading)
 					components.Button(components.ButtonProps{
 						Label: m.LlmChatNew(), Variant: components.ButtonSecondary,
@@ -36,10 +36,12 @@ func (st *state) renderChatsTab() {
 						},
 					})
 				})
-				components.SearchInput(components.SearchInputProps{
-					Value: st.chats.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
-					Width:    func() float32 { return sidePanelWidth - 24 },
-					OnChange: func() { _ = st.ctrl.SearchChats(st.chats.search.Peek()) },
+				components.Row(components.Layout{FillWidth: true, PadLeft: 12, PadRight: 12}, func() {
+					components.SearchInput(components.SearchInputProps{
+						Value: st.chats.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
+						Width:    func() float32 { return sidePanelWidth - 24 },
+						OnChange: func() { _ = st.ctrl.SearchChats(st.chats.search.Peek()) },
+					})
 				})
 				st.renderChatList()
 			})
@@ -52,7 +54,7 @@ func (st *state) renderChatsTab() {
 
 func (st *state) renderChatList() {
 	m := st.m
-	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2, PadRight: 10}, func() {
+	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2, PadLeft: 12, PadRight: 12}, func() {
 		ui.DynamicOn(st.chats.rev.Get, func(int) {
 			chats := st.chats.list.Peek()
 			if len(chats) == 0 {

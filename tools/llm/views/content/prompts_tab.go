@@ -21,9 +21,9 @@ func (st *state) renderPromptsTab() {
 		components.SideCard(func() float32 { return sidePanelWidth }, func() {
 			components.Column(components.Layout{
 				FillWidth: true, Grow: true, GapPX: 10,
-				PadTop: 14, PadRight: 12, PadBottom: 12, PadLeft: 12,
+				PadTop: 14, PadBottom: 12,
 			}, func() {
-				components.Row(components.Layout{FillWidth: true, Between: true}, func() {
+				components.Row(components.Layout{FillWidth: true, Between: true, PadLeft: 12, PadRight: 12}, func() {
 					components.Text(m.LlmTabPrompts(), components.TextHeading)
 					components.Button(components.ButtonProps{
 						Label: m.LlmPromptNew(), Variant: components.ButtonSecondary, Icon: components.IconByName("plus"),
@@ -45,7 +45,7 @@ func (st *state) renderPromptsTab() {
 
 func (st *state) renderPromptList() {
 	m := st.m
-	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 3}, func() {
+	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 3, PadLeft: 12, PadRight: 12}, func() {
 		ui.Show(func() bool { return len(st.prompts.list.Get()) == 0 }, func() {
 			components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
 				components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("sparkles"), Title: m.LlmPromptListEmpty()})
