@@ -120,12 +120,12 @@ func (st *state) renderPromptForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.prompts.name, Label: m.LlmPromptName(), OnChange: st.savePromptDraft,
+						Value: st.prompts.name, Label: m.LlmPromptName(), Placeholder: m.LlmPromptNamePlaceholder(), OnChange: st.savePromptDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.prompts.agent, Label: m.LlmPromptAgent(), OnChange: st.savePromptDraft,
+						Value: st.prompts.agent, Label: m.LlmPromptAgent(), Placeholder: m.LlmPromptAgentPlaceholder(), OnChange: st.savePromptDraft,
 					})
 				})
 			})
@@ -138,7 +138,7 @@ func (st *state) renderPromptForm() {
 				})
 			})
 			components.TextArea(components.TextAreaProps{
-				Value: st.prompts.instruction, Label: m.LlmPromptInstruction(), MinLines: 5, MaxLines: 14,
+				Value: st.prompts.instruction, Label: m.LlmPromptInstruction(), Placeholder: m.LlmPromptInstructionPlaceholder(), MinLines: 5, MaxLines: 14,
 				OnChange: st.savePromptDraft,
 			})
 			components.Select(components.SelectProps{
@@ -148,7 +148,7 @@ func (st *state) renderPromptForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.prompts.model, Label: m.LlmPromptModelOverride(), OnChange: st.savePromptDraft,
+						Value: st.prompts.model, Label: m.LlmPromptModelOverride(), Placeholder: m.LlmPromptModelOverridePlaceholder(), OnChange: st.savePromptDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {

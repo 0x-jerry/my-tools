@@ -85,19 +85,20 @@ func (st *state) renderProviderForm() {
 			PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
 		}, func() {
 			components.TextInput(components.TextInputProps{
-				Value: st.providers.name, Label: m.LlmProviderName(), OnChange: st.saveProviderDraft,
+				Value: st.providers.name, Label: m.LlmProviderName(), Placeholder: m.LlmProviderNamePlaceholder(), OnChange: st.saveProviderDraft,
 			})
 			components.TextInput(components.TextInputProps{
-				Value: st.providers.base, Label: m.LlmProviderBaseURL(), OnChange: st.saveProviderDraft,
+				Value: st.providers.base, Label: m.LlmProviderBaseURL(), Placeholder: m.LlmProviderBaseURLPlaceholder(), OnChange: st.saveProviderDraft,
 			})
 			components.SecretInput(components.SecretInputProps{
 				Value: st.providers.key, Visible: st.providers.keyVisible, Label: m.LlmProviderAPIKey(),
+				Placeholder: m.LlmProviderAPIKeyPlaceholder(),
 				ToggleLabel: m.LlmProviderAPIKeyToggle(), OnChange: st.saveProviderDraft,
 			})
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.providers.model, Label: m.LlmProviderModel(), OnChange: st.saveProviderDraft,
+						Value: st.providers.model, Label: m.LlmProviderModel(), Placeholder: m.LlmProviderModelPlaceholder(), OnChange: st.saveProviderDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {

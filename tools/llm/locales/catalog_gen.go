@@ -490,6 +490,18 @@ func (msgs Messages) LlmPromptName() string {
 	return Catalog.Format(msgs.locale, "llmPromptName", nil)
 }
 
+// LlmPromptNamePlaceholder says "请输入提示词名称"
+// in the language the app shows.
+func LlmPromptNamePlaceholder() string {
+	return Catalog.Say("llmPromptNamePlaceholder", nil)
+}
+
+// LlmPromptNamePlaceholder says "请输入提示词名称"
+// in the language of msgs.
+func (msgs Messages) LlmPromptNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmPromptNamePlaceholder", nil)
+}
+
 // LlmPromptAgent says "Agent 标识"
 // in the language the app shows.
 func LlmPromptAgent() string {
@@ -500,6 +512,18 @@ func LlmPromptAgent() string {
 // in the language of msgs.
 func (msgs Messages) LlmPromptAgent() string {
 	return Catalog.Format(msgs.locale, "llmPromptAgent", nil)
+}
+
+// LlmPromptAgentPlaceholder says "请输入 Agent 标识，例如 code-review"
+// in the language the app shows.
+func LlmPromptAgentPlaceholder() string {
+	return Catalog.Say("llmPromptAgentPlaceholder", nil)
+}
+
+// LlmPromptAgentPlaceholder says "请输入 Agent 标识，例如 code-review"
+// in the language of msgs.
+func (msgs Messages) LlmPromptAgentPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmPromptAgentPlaceholder", nil)
 }
 
 // LlmPromptAgentHint says "用于深链和工具栏动作，只能包含小写字母、数字和连字符。"
@@ -538,6 +562,18 @@ func (msgs Messages) LlmPromptInstruction() string {
 	return Catalog.Format(msgs.locale, "llmPromptInstruction", nil)
 }
 
+// LlmPromptInstructionPlaceholder says "请输入系统提示词"
+// in the language the app shows.
+func LlmPromptInstructionPlaceholder() string {
+	return Catalog.Say("llmPromptInstructionPlaceholder", nil)
+}
+
+// LlmPromptInstructionPlaceholder says "请输入系统提示词"
+// in the language of msgs.
+func (msgs Messages) LlmPromptInstructionPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmPromptInstructionPlaceholder", nil)
+}
+
 // LlmPromptProvider says "服务商"
 // in the language the app shows.
 func LlmPromptProvider() string {
@@ -572,6 +608,18 @@ func LlmPromptModelOverride() string {
 // in the language of msgs.
 func (msgs Messages) LlmPromptModelOverride() string {
 	return Catalog.Format(msgs.locale, "llmPromptModelOverride", nil)
+}
+
+// LlmPromptModelOverridePlaceholder says "请输入模型名称，留空使用服务商默认模型"
+// in the language the app shows.
+func LlmPromptModelOverridePlaceholder() string {
+	return Catalog.Say("llmPromptModelOverridePlaceholder", nil)
+}
+
+// LlmPromptModelOverridePlaceholder says "请输入模型名称，留空使用服务商默认模型"
+// in the language of msgs.
+func (msgs Messages) LlmPromptModelOverridePlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmPromptModelOverridePlaceholder", nil)
 }
 
 // LlmPromptThinking says "思考等级"
@@ -778,6 +826,18 @@ func (msgs Messages) LlmProviderName() string {
 	return Catalog.Format(msgs.locale, "llmProviderName", nil)
 }
 
+// LlmProviderNamePlaceholder says "请输入服务商名称"
+// in the language the app shows.
+func LlmProviderNamePlaceholder() string {
+	return Catalog.Say("llmProviderNamePlaceholder", nil)
+}
+
+// LlmProviderNamePlaceholder says "请输入服务商名称"
+// in the language of msgs.
+func (msgs Messages) LlmProviderNamePlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmProviderNamePlaceholder", nil)
+}
+
 // LlmProviderBaseURL says "Base URL"
 // in the language the app shows.
 func LlmProviderBaseURL() string {
@@ -790,6 +850,18 @@ func (msgs Messages) LlmProviderBaseURL() string {
 	return Catalog.Format(msgs.locale, "llmProviderBaseURL", nil)
 }
 
+// LlmProviderBaseURLPlaceholder says "请输入 Base URL，例如 https://api.openai.com/v1"
+// in the language the app shows.
+func LlmProviderBaseURLPlaceholder() string {
+	return Catalog.Say("llmProviderBaseURLPlaceholder", nil)
+}
+
+// LlmProviderBaseURLPlaceholder says "请输入 Base URL，例如 https://api.openai.com/v1"
+// in the language of msgs.
+func (msgs Messages) LlmProviderBaseURLPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmProviderBaseURLPlaceholder", nil)
+}
+
 // LlmProviderAPIKey says "API Key"
 // in the language the app shows.
 func LlmProviderAPIKey() string {
@@ -800,6 +872,18 @@ func LlmProviderAPIKey() string {
 // in the language of msgs.
 func (msgs Messages) LlmProviderAPIKey() string {
 	return Catalog.Format(msgs.locale, "llmProviderAPIKey", nil)
+}
+
+// LlmProviderAPIKeyPlaceholder says "请输入 API Key"
+// in the language the app shows.
+func LlmProviderAPIKeyPlaceholder() string {
+	return Catalog.Say("llmProviderAPIKeyPlaceholder", nil)
+}
+
+// LlmProviderAPIKeyPlaceholder says "请输入 API Key"
+// in the language of msgs.
+func (msgs Messages) LlmProviderAPIKeyPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmProviderAPIKeyPlaceholder", nil)
 }
 
 // LlmProviderAPIKeyToggle says "显示或隐藏 API Key"
@@ -836,6 +920,18 @@ func LlmProviderModel() string {
 // in the language of msgs.
 func (msgs Messages) LlmProviderModel() string {
 	return Catalog.Format(msgs.locale, "llmProviderModel", nil)
+}
+
+// LlmProviderModelPlaceholder says "请输入模型名称"
+// in the language the app shows.
+func LlmProviderModelPlaceholder() string {
+	return Catalog.Say("llmProviderModelPlaceholder", nil)
+}
+
+// LlmProviderModelPlaceholder says "请输入模型名称"
+// in the language of msgs.
+func (msgs Messages) LlmProviderModelPlaceholder() string {
+	return Catalog.Format(msgs.locale, "llmProviderModelPlaceholder", nil)
 }
 
 // LlmProviderThinking says "思考等级"
