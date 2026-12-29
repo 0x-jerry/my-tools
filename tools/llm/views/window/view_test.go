@@ -1,11 +1,15 @@
 package window
 
 import (
+	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 )
 
@@ -37,4 +41,217 @@ func TestViewFillsFloatingWindowWidth(t *testing.T) {
 	if !tt.HasText("OpenAI/gpt-4o-mini") {
 		t.Fatalf("provider/model selector label missing: %v", tt.Texts())
 	}
+}
+
+func configureTestProvider(t *testing.T, ctrl *controller.Controller) {
+	t.Helper()
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(controller.ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "gpt-4o-mini"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	ctrl.CancelProviderDraft()
+}
+
+func mountView(t *testing.T, rt *Runtime) *ui.Tester {
+	t.Helper()
+	tt := ui.NewTester(func() {
+		components.Install(ui.Current())
+		View(rt)
+	}, WindowWidth, WindowHeight)
+	return tt
+}
+
+func frameUntil(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
+	t.Helper()
+	for range 500 {
+		tt.Frame()
+		if cond() {
+			return
+		}
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
+func TestComposerEnterAndAltEnterSendModes(t *testing.T) {
+	m := locales.In("zh-Hans")
+	t.Run("enter sends", func(t *testing.T) {
+		p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+		rt, ctrl := newTestRuntime(t, &fakeHost{}, p)
+		configureTestProvider(t, ctrl)
+		if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+			t.Fatal(err)
+		}
+		tt := mountView(t, rt)
+		frameUntil(t, tt, "composer", func() bool {
+			_, ok := tt.Find(m.LlmChatComposerLabel())
+			return ok
+		})
+		if err := tt.Click(m.LlmChatComposerLabel()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Type("hello")
+		tt.Key(0, ui.KeyEnter)
+		frameUntil(t, tt, "message sent", func() bool {
+			snap := ctrl.Snapshot()
+			return len(snap.Messages) == 2 && snap.Composer == ""
+		})
+		if got := ctrl.Snapshot().Messages[0].Content; got != "hello" {
+			t.Fatalf("sent = %q", got)
+		}
+	})
+	t.Run("alt+enter sends and enter breaks line", func(t *testing.T) {
+		p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+		rt, ctrl, settingsCtrl := newTestRuntimeWithSettings(t, &fakeHost{}, p, fakeStreamer{})
+		configureTestProvider(t, ctrl)
+		if err := settingsCtrl.SetToolSettings(controller.ToolID, []byte(`{"sendMode":"alt+enter"}`), controller.SettingsModel{}.Normalize); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+			t.Fatal(err)
+		}
+		tt := mountView(t, rt)
+		frameUntil(t, tt, "composer", func() bool {
+			_, ok := tt.Find(m.LlmChatComposerLabel())
+			return ok
+		})
+		if err := tt.Click(m.LlmChatComposerLabel()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Type("hello")
+		tt.Key(0, ui.KeyEnter)
+		for range 5 {
+			tt.Frame()
+		}
+		if len(ctrl.Snapshot().Messages) != 0 || ctrl.Snapshot().Composer != "hello\n" {
+			t.Fatalf("after enter: messages=%d composer=%q", len(ctrl.Snapshot().Messages), ctrl.Snapshot().Composer)
+		}
+		tt.Key(ui.Alt, ui.KeyEnter)
+		frameUntil(t, tt, "alt+enter sent", func() bool {
+			snap := ctrl.Snapshot()
+			return len(snap.Messages) == 2 && snap.Composer == ""
+		})
+		if got := ctrl.Snapshot().Messages[0].Content; got != "hello" {
+			t.Fatalf("sent = %q", got)
+		}
+	})
+}
+
+func TestChatScrollsToBottomTracksStreamingAndPausesOnManualScroll(t *testing.T) {
+	m := locales.In("zh-Hans")
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	rt, ctrl := newTestRuntime(t, &fakeHost{}, p)
+	configureTestProvider(t, ctrl)
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	send := func(text string) {
+		t.Helper()
+		before := len(ctrl.Snapshot().Messages)
+		if err := ctrl.Send(text); err != nil {
+			t.Fatal(err)
+		}
+		deadline := time.Now().Add(3 * time.Second)
+		for time.Now().Before(deadline) {
+			snap := ctrl.Snapshot()
+			if !snap.Streaming && len(snap.Messages) == before+2 {
+				return
+			}
+			time.Sleep(2 * time.Millisecond)
+		}
+		t.Fatalf("send %q did not finish", text)
+	}
+	for i := range 16 {
+		send(fmt.Sprintf("history-message-%02d", i))
+	}
+	tt := mountView(t, rt)
+	frameUntil(t, tt, "history", func() bool {
+		_, ok := tt.Find("history-message-15")
+		return ok
+	})
+	composer, _ := tt.Find(m.LlmChatComposerLabel())
+	last, _ := tt.Find("history-message-15")
+	if last.Y+last.H > composer.Y {
+		t.Fatalf("initial view not at bottom: last=%+v composer=%+v", last, composer)
+	}
+	if _, ok := tt.Find(m.LlmChatScrollBottom()); ok {
+		t.Fatal("scroll-to-bottom button shown while following bottom")
+	}
+
+	send("history-message-16")
+	frameUntil(t, tt, "auto-scrolled new message", func() bool {
+		r, ok := tt.Find("history-message-16")
+		c, _ := tt.Find(m.LlmChatComposerLabel())
+		return ok && r.Y+r.H <= c.Y
+	})
+
+	tt.Scroll(ui.Point{X: 220, Y: 240}, 0, -160)
+	frameUntil(t, tt, "scroll button after manual scroll", func() bool {
+		_, ok := tt.Find(m.LlmChatScrollBottom())
+		return ok
+	})
+
+	if err := tt.Click(m.LlmChatScrollBottom()); err != nil {
+		t.Fatal(err)
+	}
+	frameUntil(t, tt, "clicked scroll to bottom", func() bool {
+		if _, ok := tt.Find(m.LlmChatScrollBottom()); ok {
+			return false
+		}
+		r, ok := tt.Find("history-message-15")
+		c, _ := tt.Find(m.LlmChatComposerLabel())
+		return ok && r.Y+r.H <= c.Y
+	})
+
+	tt.Scroll(ui.Point{X: 220, Y: 240}, 0, -160)
+	frameUntil(t, tt, "scroll button after second manual scroll", func() bool {
+		_, ok := tt.Find(m.LlmChatScrollBottom())
+		return ok
+	})
+
+	send("history-message-17")
+	frameUntil(t, tt, "send scrolls to bottom", func() bool {
+		if _, ok := tt.Find(m.LlmChatScrollBottom()); ok {
+			return false
+		}
+		r, ok := tt.Find("history-message-17")
+		c, _ := tt.Find(m.LlmChatComposerLabel())
+		return ok && r.Y+r.H <= c.Y
+	})
+}
+
+func TestStreamingRevealContinuesAfterDone(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	streamer := newScriptedStreamer()
+	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
+	configureTestProvider(t, ctrl)
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	tt := mountView(t, rt)
+	m := locales.In("zh-Hans")
+	frameUntil(t, tt, "composer", func() bool {
+		_, ok := tt.Find(m.LlmChatComposerLabel())
+		return ok
+	})
+	if err := ctrl.Send("question"); err != nil {
+		t.Fatal(err)
+	}
+	streamer.push(t, strings.Repeat("word ", 80)+"finalword")
+	frameUntil(t, tt, "streaming text", func() bool {
+		return tt.HasText("word")
+	})
+	if tt.HasText("finalword") {
+		t.Fatal("stream text shown all at once")
+	}
+	streamer.finish()
+	frameUntil(t, tt, "stream done", func() bool {
+		return !ctrl.Snapshot().Streaming
+	})
+	if tt.HasText("finalword") {
+		t.Fatal("stream completion jumped to the full text")
+	}
+	frameUntil(t, tt, "text revealed", func() bool {
+		return tt.HasText("finalword")
+	})
 }

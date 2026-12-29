@@ -61,6 +61,26 @@ func TestSettingPersistsPinChat(t *testing.T) {
 	}
 }
 
+func TestSettingPersistsSendMode(t *testing.T) {
+	dir := t.TempDir()
+	ctrl := appsettings.NewController(appsettings.NewStore(dir), appsettings.DefaultPreferences())
+	tt := openSettings(t, ctrl)
+	waitSettings(t, tt, "send mode setting", func() bool {
+		return tt.HasText("发送方式") && tt.HasText("Enter")
+	})
+	if err := tt.Click("发送方式"); err != nil {
+		t.Fatal(err)
+	}
+	waitSettings(t, tt, "send mode options", func() bool { return tt.HasText("Alt + Enter") })
+	if err := tt.Click("Alt + Enter"); err != nil {
+		t.Fatal(err)
+	}
+	waitSettings(t, tt, "saved send mode", func() bool {
+		settings, err := controller.ParseSettings(ctrl.ToolSettings(controller.ToolID))
+		return err == nil && settings.SendMode == controller.SendModeAltEnter
+	})
+}
+
 func TestSettingRollsBackOnSaveFailure(t *testing.T) {
 	dir := t.TempDir()
 	blocked := filepath.Join(dir, "blocked")

@@ -29,6 +29,7 @@ import (
 	"my-tools/internal/components/modal"
 	"my-tools/internal/components/pagination"
 	"my-tools/internal/components/preview"
+	"my-tools/internal/components/scroll_pane"
 	"my-tools/internal/components/search"
 	"my-tools/internal/components/select"
 	setting_row_card "my-tools/internal/components/setting_row_card"
@@ -98,10 +99,14 @@ const (
 	SpaceLarge  = layout.SpaceLarge
 )
 
-func Screen(children func()) ui.Element            { return layout.Screen(children) }
-func Column(l Layout, children func()) ui.Element  { return layout.Column(l, children) }
-func Row(l Layout, children func()) ui.Element     { return layout.Row(l, children) }
-func Scroll(l Layout, children func()) ui.Element  { return layout.Scroll(l, children) }
+func Screen(children func()) ui.Element           { return layout.Screen(children) }
+func Column(l Layout, children func()) ui.Element { return layout.Column(l, children) }
+func Row(l Layout, children func()) ui.Element    { return layout.Row(l, children) }
+func Scroll(l Layout, children func()) ui.Element { return layout.Scroll(l, children) }
+
+type ScrollPaneProps = scroll_pane.Props
+
+func ScrollPane(p ScrollPaneProps) ui.Element      { return scroll_pane.Pane(p) }
 func Spacer() ui.Element                           { return layout.Spacer() }
 func Divider() ui.Element                          { return layout.Divider() }
 func TitleBar(children func()) ui.Element          { return chrome.TitleBar(children) }

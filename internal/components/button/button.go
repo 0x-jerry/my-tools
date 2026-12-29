@@ -123,6 +123,8 @@ type IconButtonProps struct {
 	Label    string
 	Icon     *ui.SVG
 	Size     float32
+	Floating bool
+	Plain    bool
 	Disabled func() bool
 	OnClick  func()
 }
@@ -134,20 +136,45 @@ func IconButton(p IconButtonProps) ui.Element {
 		size = 30
 	}
 	t := theme.T()
-	el := ui.ButtonBase().Label(p.Label).Style(style.Of(
+	attrs := []style.Attr{
 		style.Width(size),
 		style.Height(size),
-		style.Radius(t.Radius-1),
-		style.Background(style.Transparent),
-		style.TextColor(style.Palette.TextMuted),
-		style.BorderWidth(0),
 		style.Align(style.Center),
 		style.Justify(style.Center),
 		style.Cursor(style.CursorPointer),
-		style.Hover(style.Background(style.Palette.SurfaceHover), style.TextColor(style.Palette.Text)),
-		style.Pressed(style.Background(style.Palette.SurfacePressed), style.TextColor(style.Palette.Text)),
 		style.Disabled(style.Opacity(0.35), style.Cursor(style.CursorDefault)),
-	))
+	}
+	if p.Plain {
+		attrs = append(attrs,
+			style.Radius(t.Radius-1),
+			style.Background(style.Transparent),
+			style.TextColor(style.Palette.Accent),
+			style.BorderWidth(0),
+			style.Hover(style.Background(style.Transparent), style.TextColor(style.Palette.AccentHover)),
+			style.Pressed(style.Background(style.Transparent), style.TextColor(style.Palette.AccentPressed)),
+		)
+	} else if p.Floating {
+		attrs = append(attrs,
+			style.Radius(size/2),
+			style.Background(style.Palette.Surface),
+			style.TextColor(style.Palette.Text),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Hover(style.Background(style.Palette.SurfaceHover), style.BorderColor(style.Palette.BorderStrong)),
+			style.Pressed(style.Background(style.Palette.SurfacePressed), style.BorderColor(style.Palette.BorderStrong)),
+			theme.CardShadow(),
+		)
+	} else {
+		attrs = append(attrs,
+			style.Radius(t.Radius-1),
+			style.Background(style.Transparent),
+			style.TextColor(style.Palette.TextMuted),
+			style.BorderWidth(0),
+			style.Hover(style.Background(style.Palette.SurfaceHover), style.TextColor(style.Palette.Text)),
+			style.Pressed(style.Background(style.Palette.SurfacePressed), style.TextColor(style.Palette.Text)),
+		)
+	}
+	el := ui.ButtonBase().Label(p.Label).Style(style.Of(attrs...))
 	if p.OnClick != nil {
 		el = el.OnClick(p.OnClick)
 	}

@@ -1,9 +1,8 @@
 package chat
 
 import (
+	"math"
 	"slices"
-	"strconv"
-	"strings"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -47,8 +46,12 @@ type state struct {
 	errText   *ui.Signal[string]
 	notice    *ui.Signal[controller.Notice]
 	composer  *ui.Signal[string]
+	sendMode  *ui.Signal[string]
 	selection *ui.Signal[string]
 	providers *ui.Signal[[]model.Provider]
+	follow    *ui.Signal[bool]
+	scroll    *ui.ScrollState
+	chatID    int64
 	editing   *ui.Signal[bool]
 	editID    *ui.Signal[int64]
 	editText  *ui.Signal[string]
@@ -72,10 +75,13 @@ func Body(p Props) func() {
 			errText:   ui.NewSignal(initial.Error),
 			notice:    ui.NewSignal(initial.Notice),
 			composer:  ui.NewSignal(initial.Composer),
+			sendMode:  ui.NewSignal(p.Ctrl.Settings().SendMode),
 			selection: ui.NewSignal(selectionKey(initial.Provider.ID, effectiveModel(initial))),
 			providers: ui.NewSignalFunc(append([]model.Provider(nil), initial.Providers...), func(a, b []model.Provider) bool {
 				return slices.EqualFunc(a, b, model.Provider.Equal)
 			}),
+			follow:   ui.NewSignal(true),
+			scroll:   ui.NewScrollState(),
 			editing:  ui.NewSignal(false),
 			editID:   ui.NewSignal(int64(0)),
 			editText: ui.NewSignal(""),
@@ -96,8 +102,17 @@ func Body(p Props) func() {
 				return
 			}
 			snap := p.Ctrl.Snapshot()
+			sameChat := snap.Chat.ID == st.chatID
+			if !sameChat {
+				st.chatID = snap.Chat.ID
+				setBool(st.follow, true)
+				if snap.Chat.ID != 0 {
+					st.scroll.ScrollTo(0, math.MaxFloat32)
+				}
+			}
 			setBool(st.active, snap.Chat.ID != 0)
 			setString(st.title, snap.Chat.Title)
+			setString(st.sendMode, p.Ctrl.Settings().SendMode)
 			setString(st.meta, chatMeta(snap))
 			setBool(st.streaming, snap.Streaming)
 			setString(st.missing, snap.Missing)
@@ -110,10 +125,20 @@ func Body(p Props) func() {
 			}
 			setString(st.selection, selectionKey(snap.Provider.ID, effectiveModel(snap)))
 			setProviders(st.providers, snap.Providers)
+			oldIDs := map[int64]bool{}
+			if sameChat {
+				for _, id := range st.ids.Peek() {
+					oldIDs[id] = true
+				}
+			}
 			ids := make([]int64, 0, len(snap.Messages))
 			seen := map[int64]bool{}
+			sent := false
 			for i, msg := range snap.Messages {
 				seen[msg.ID] = true
+				if sameChat && !oldIDs[msg.ID] && msg.Role == model.RoleUser {
+					sent = true
+				}
 				sig := st.sigs[msg.ID]
 				if sig == nil {
 					sig = &messageSig{
@@ -138,6 +163,9 @@ func Body(p Props) func() {
 			if !sameIDs(st.ids.Peek(), ids) {
 				st.ids.Set(ids)
 			}
+			if sent {
+				st.scrollToBottom()
+			}
 		}
 		unwatch := p.Ctrl.Subscribe(func() { c.Post(refresh) })
 		ui.OnCleanup(func() {
@@ -147,6 +175,26 @@ func Body(p Props) func() {
 		ui.Watch(st.composer.Get, func(value, _ string) {
 			if p.Ctrl.Snapshot().Composer != value {
 				p.Ctrl.SetComposer(value)
+			}
+		})
+		ui.Watch(st.scroll.Y, func(y, prev float32) {
+			if st.chatID == 0 {
+				return
+			}
+			if y+2 >= st.scroll.MaxY() {
+				setBool(st.follow, true)
+				return
+			}
+			if y < prev && st.follow.Peek() {
+				setBool(st.follow, false)
+			}
+		})
+		ui.Watch(st.scroll.MaxY, func(maxY, prev float32) {
+			if maxY == prev {
+				return
+			}
+			if st.chatID != 0 && st.follow.Peek() {
+				st.scroll.ScrollTo(0, math.MaxFloat32, ui.Smooth)
 			}
 		})
 		c.Post(refresh)
@@ -174,32 +222,6 @@ func setProviders(s *ui.Signal[[]model.Provider], v []model.Provider) {
 	if !slices.EqualFunc(s.Peek(), v, model.Provider.Equal) {
 		s.Set(append([]model.Provider(nil), v...))
 	}
-}
-
-func selectionKey(providerID int64, modelName string) string {
-	return strconv.FormatInt(providerID, 10) + "/" + strings.TrimSpace(modelName)
-}
-
-func parseSelection(value string) (int64, string) {
-	rawID, modelName, ok := strings.Cut(value, "/")
-	if !ok {
-		return 0, ""
-	}
-	providerID, err := strconv.ParseInt(rawID, 10, 64)
-	if err != nil {
-		return 0, ""
-	}
-	return providerID, modelName
-}
-
-func effectiveModel(snap controller.Snapshot) string {
-	if m := strings.TrimSpace(snap.Chat.Model); m != "" {
-		return m
-	}
-	if m := strings.TrimSpace(snap.Prompt.ModelOverride); m != "" {
-		return m
-	}
-	return strings.TrimSpace(snap.Provider.Model)
 }
 
 func sameIDs(a, b []int64) bool {
@@ -274,25 +296,6 @@ func (st *state) renderHeader() {
 	components.Divider()
 }
 
-func (st *state) renderMessages() {
-	m := st.m
-	components.Scroll(components.Layout{
-		FillWidth: true, Grow: true, GapPX: 14,
-		PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
-	}, func() {
-		ui.Show(func() bool { return len(st.ids.Get()) == 0 }, func() {
-			components.Column(components.Layout{FillWidth: true, PadTop: 32}, func() {
-				components.EmptyState(components.EmptyStateProps{
-					Icon: components.IconByName("chat"), Title: m.LlmChatEmptyTitle(), Message: m.LlmChatEmptyMessage(),
-				})
-			})
-		})
-		ui.For(st.ids, func(id int64) int64 { return id }, func(id int64) {
-			st.renderMessage(id)
-		})
-	})
-}
-
 func (st *state) noticeKind() string {
 	kind := st.missing.Get()
 	if st.notice.Get().Kind != "" {
@@ -337,77 +340,6 @@ func (st *state) renderNotices() {
 			})
 		})
 	})
-}
-
-func (st *state) renderComposer() {
-	m := st.m
-	components.Column(components.Layout{FillWidth: true, PadTop: 8, PadRight: 14, PadBottom: 12, PadLeft: 14}, func() {
-		components.Composer(components.ComposerProps{
-			Value: st.composer, Label: m.LlmChatComposerLabel(), Placeholder: m.LlmChatComposerPlaceholder(),
-			MinLines: 2, MaxLines: 8,
-			OnChange: func() { st.props.Ctrl.SetComposer(st.composer.Peek()) },
-			OnSubmit: func() { st.send() },
-			Footer: func() {
-				components.Select(components.SelectProps{
-					Value: st.selection, Label: m.LlmModelSelectPlaceholder(), Placeholder: m.LlmModelSelectPlaceholder(),
-					Compact: true, Plain: true,
-					OptionsFunc: st.modelOptions,
-					OnChange: func() {
-						providerID, modelName := parseSelection(st.selection.Peek())
-						_ = st.props.Ctrl.SetChatProviderModel(providerID, modelName)
-					},
-				})
-				ui.Show(st.streaming.Get, func() {
-					components.Button(components.ButtonProps{
-						Label: m.LlmChatStop(), Variant: components.ButtonSecondary,
-						OnClick: func() { st.props.Ctrl.Stop() },
-					})
-				}, func() {
-					components.Button(components.ButtonProps{
-						Label: m.LlmChatSend(), Variant: components.ButtonPrimary,
-						Disabled: func() bool { return strings.TrimSpace(st.composer.Get()) == "" },
-						OnClick:  func() { st.send() },
-					})
-				})
-			},
-		})
-	})
-}
-
-func (st *state) modelOptions() []components.SelectOption {
-	options := []components.SelectOption{}
-	seen := map[string]bool{}
-	add := func(providerID int64, providerName, modelName string) {
-		modelName = strings.TrimSpace(modelName)
-		key := selectionKey(providerID, modelName)
-		if providerID == 0 || modelName == "" || seen[key] {
-			return
-		}
-		seen[key] = true
-		options = append(options, components.SelectOption{Value: key, Label: providerName + "/" + modelName})
-	}
-	providers := st.providers.Get()
-	for _, p := range providers {
-		add(p.ID, p.Name, p.Model)
-		for _, name := range p.Models {
-			add(p.ID, p.Name, name)
-		}
-	}
-	providerID, modelName := parseSelection(st.selection.Get())
-	for _, p := range providers {
-		if p.ID == providerID {
-			add(p.ID, p.Name, modelName)
-			break
-		}
-	}
-	return options
-}
-
-func (st *state) send() {
-	if strings.TrimSpace(st.composer.Peek()) == "" || st.streaming.Peek() {
-		return
-	}
-	_ = st.props.Ctrl.Send(st.composer.Peek())
 }
 
 func (st *state) renderEdit() {

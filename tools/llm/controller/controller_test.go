@@ -98,15 +98,19 @@ func waitFor(t *testing.T, c *Controller, cond func(Snapshot) bool) Snapshot {
 
 func TestSettingsDefaultsAndInvalidJSON(t *testing.T) {
 	settings, err := ParseSettings(nil)
-	if err != nil || settings.PinChat {
+	if err != nil || settings.PinChat || settings.SendMode != SendModeEnter {
 		t.Fatalf("default = %+v err=%v", settings, err)
 	}
 	if _, err := ParseSettings([]byte(`{"pinChat":"yes"}`)); err == nil {
 		t.Fatal("invalid settings accepted")
 	}
-	raw, err := (SettingsModel{}).Normalize([]byte(`{"pinChat":true,"extra":1}`))
-	if err != nil || !strings.Contains(string(raw), `"pinChat":true`) || strings.Contains(string(raw), "extra") {
+	raw, err := (SettingsModel{}).Normalize([]byte(`{"pinChat":true,"sendMode":"alt+enter","extra":1}`))
+	if err != nil || !strings.Contains(string(raw), `"pinChat":true`) || !strings.Contains(string(raw), `"sendMode":"alt+enter"`) || strings.Contains(string(raw), "extra") {
 		t.Fatalf("normalized = %s err=%v", raw, err)
+	}
+	raw, err = (SettingsModel{}).Normalize([]byte(`{"sendMode":"bogus"}`))
+	if err != nil || !strings.Contains(string(raw), `"sendMode":"enter"`) {
+		t.Fatalf("invalid send mode = %s err=%v", raw, err)
 	}
 }
 

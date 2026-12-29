@@ -31,11 +31,7 @@ func (st *state) renderMessage(id int64) {
 			ui.Show(func() bool { return sig.reasoning.Get() != "" }, func() {
 				st.renderReasoning(sig)
 			})
-			ui.Show(sig.done.Get, func() {
-				markdown.View(sig.text, st.opts)
-			}, func() {
-				markdown.Stream(sig.text, sig.done, st.opts)
-			})
+			markdown.Stream(sig.text, sig.done, st.opts)
 		}})
 		if sig.role == model.RoleUser {
 			components.Row(components.Layout{FillWidth: true}, func() {
@@ -59,7 +55,7 @@ func (st *state) renderReasoning(sig *messageSig) {
 		})
 		ui.Show(open.Get, func() {
 			components.Panel(func() {
-				markdown.View(sig.reasoning, st.opts)
+				markdown.Stream(sig.reasoning, sig.done, st.opts)
 			})
 		})
 	})

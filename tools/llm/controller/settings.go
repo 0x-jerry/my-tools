@@ -3,18 +3,32 @@ package controller
 import (
 	"bytes"
 	"encoding/json"
+	"strings"
 )
 
 const ToolID = "llm"
 
+const (
+	SendModeEnter    = "enter"
+	SendModeAltEnter = "alt+enter"
+)
+
 type Settings struct {
-	PinChat bool `json:"pinChat"`
+	PinChat  bool   `json:"pinChat"`
+	SendMode string `json:"sendMode"`
 }
 
 type SettingsModel struct{}
 
 func DefaultSettings() Settings {
-	return Settings{}
+	return Settings{SendMode: SendModeEnter}
+}
+
+func NormalizeSendMode(mode string) string {
+	if strings.TrimSpace(mode) == SendModeAltEnter {
+		return SendModeAltEnter
+	}
+	return SendModeEnter
 }
 
 func (SettingsModel) Defaults() json.RawMessage {
@@ -39,5 +53,6 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 	if err := json.Unmarshal(trimmed, &out); err != nil {
 		return Settings{}, err
 	}
+	out.SendMode = NormalizeSendMode(out.SendMode)
 	return out, nil
 }

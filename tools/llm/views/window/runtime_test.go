@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"sync"
 	"testing"
+	"time"
 
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
@@ -106,7 +107,55 @@ func (fakeStreamer) Stream(context.Context, ai.Request, func(ai.Delta)) error {
 func (fakeStreamer) Models(context.Context, string, string) ([]string, error) { return nil, nil }
 func (fakeStreamer) CloseIdleConnections()                                    {}
 
+type scriptedStreamer struct {
+	steps chan string
+	acks  chan struct{}
+}
+
+func newScriptedStreamer() *scriptedStreamer {
+	return &scriptedStreamer{steps: make(chan string), acks: make(chan struct{})}
+}
+
+func (s *scriptedStreamer) Stream(ctx context.Context, _ ai.Request, onDelta func(ai.Delta)) error {
+	for {
+		select {
+		case chunk, ok := <-s.steps:
+			if !ok {
+				return nil
+			}
+			onDelta(ai.Delta{Content: chunk})
+			s.acks <- struct{}{}
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+}
+
+func (s *scriptedStreamer) push(t *testing.T, chunk string) {
+	t.Helper()
+	s.steps <- chunk
+	select {
+	case <-s.acks:
+	case <-time.After(time.Second):
+		t.Fatal("streamer did not accept chunk")
+	}
+}
+
+func (s *scriptedStreamer) finish() { close(s.steps) }
+
+func (s *scriptedStreamer) Models(context.Context, string, string) ([]string, error) {
+	return nil, nil
+}
+
+func (s *scriptedStreamer) CloseIdleConnections() {}
+
 func newTestRuntime(t *testing.T, host tool.Host, platform Platform) (*Runtime, *controller.Controller) {
+	t.Helper()
+	rt, ctrl, _ := newTestRuntimeWithSettings(t, host, platform, fakeStreamer{})
+	return rt, ctrl
+}
+
+func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -125,7 +174,7 @@ func newTestRuntime(t *testing.T, host tool.Host, platform Platform) (*Runtime, 
 		t.Fatal(err)
 	}
 	settingsCtrl := appsettings.NewController(settingsStore, prefs)
-	ctrl, err := controller.New(ctx, store.New(db), settingsCtrl, fakeStreamer{})
+	ctrl, err := controller.New(ctx, store.New(db), settingsCtrl, streamer)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +182,7 @@ func newTestRuntime(t *testing.T, host tool.Host, platform Platform) (*Runtime, 
 	if fh, ok := host.(*fakeHost); ok {
 		fh.target = ctrl
 	}
-	return NewWithPlatform(ctrl, host, platform), ctrl
+	return NewWithPlatform(ctrl, host, platform), ctrl, settingsCtrl
 }
 
 func TestRuntimeLazyWindowReuseAndStopIdempotent(t *testing.T) {

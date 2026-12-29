@@ -10,11 +10,11 @@ import (
 type ComposerProps struct {
 	Value       *ui.Signal[string]
 	Label       string
-	Placeholder string
+	Placeholder func() string
 	MinLines    int
 	MaxLines    int
 	OnChange    func()
-	OnSubmit    func()
+	OnKey       func(ui.TextKey) bool
 	Footer      func()
 }
 
@@ -25,9 +25,12 @@ func Composer(p ComposerProps) ui.Element {
 		minLines = 2
 	}
 	area := func() {
-		el := ui.TextArea(p.Value).Placeholder(p.Placeholder).Lines(minLines, p.MaxLines)
-		if p.OnSubmit != nil {
-			el = el.OnSubmit(p.OnSubmit)
+		el := ui.TextArea(p.Value).Lines(minLines, p.MaxLines)
+		if p.Placeholder != nil {
+			el = el.Placeholder(p.Placeholder)
+		}
+		if p.OnKey != nil {
+			el = el.OnTextKey(p.OnKey)
 		}
 		if p.OnChange != nil {
 			el = el.OnChange(p.OnChange)

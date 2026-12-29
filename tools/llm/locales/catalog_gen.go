@@ -1186,16 +1186,28 @@ func (msgs Messages) LlmChatOpenWindow() string {
 	return Catalog.Format(msgs.locale, "llmChatOpenWindow", nil)
 }
 
-// LlmChatComposerPlaceholder says "输入消息，Ctrl+Enter 发送"
+// LlmChatComposerPlaceholderEnter says "输入消息，Enter 发送"
 // in the language the app shows.
-func LlmChatComposerPlaceholder() string {
-	return Catalog.Say("llmChatComposerPlaceholder", nil)
+func LlmChatComposerPlaceholderEnter() string {
+	return Catalog.Say("llmChatComposerPlaceholderEnter", nil)
 }
 
-// LlmChatComposerPlaceholder says "输入消息，Ctrl+Enter 发送"
+// LlmChatComposerPlaceholderEnter says "输入消息，Enter 发送"
 // in the language of msgs.
-func (msgs Messages) LlmChatComposerPlaceholder() string {
-	return Catalog.Format(msgs.locale, "llmChatComposerPlaceholder", nil)
+func (msgs Messages) LlmChatComposerPlaceholderEnter() string {
+	return Catalog.Format(msgs.locale, "llmChatComposerPlaceholderEnter", nil)
+}
+
+// LlmChatComposerPlaceholderAltEnter says "输入消息，Alt+Enter 发送"
+// in the language the app shows.
+func LlmChatComposerPlaceholderAltEnter() string {
+	return Catalog.Say("llmChatComposerPlaceholderAltEnter", nil)
+}
+
+// LlmChatComposerPlaceholderAltEnter says "输入消息，Alt+Enter 发送"
+// in the language of msgs.
+func (msgs Messages) LlmChatComposerPlaceholderAltEnter() string {
+	return Catalog.Format(msgs.locale, "llmChatComposerPlaceholderAltEnter", nil)
 }
 
 // LlmChatComposerLabel says "消息输入框"
@@ -1208,6 +1220,18 @@ func LlmChatComposerLabel() string {
 // in the language of msgs.
 func (msgs Messages) LlmChatComposerLabel() string {
 	return Catalog.Format(msgs.locale, "llmChatComposerLabel", nil)
+}
+
+// LlmChatScrollBottom says "滚动到底部"
+// in the language the app shows.
+func LlmChatScrollBottom() string {
+	return Catalog.Say("llmChatScrollBottom", nil)
+}
+
+// LlmChatScrollBottom says "滚动到底部"
+// in the language of msgs.
+func (msgs Messages) LlmChatScrollBottom() string {
+	return Catalog.Format(msgs.locale, "llmChatScrollBottom", nil)
 }
 
 // LlmChatMissingProvider says "当前会话没有可用服务商，请先配置服务商。"
@@ -1400,6 +1424,54 @@ func LlmSettingsPinChatDescription() string {
 // in the language of msgs.
 func (msgs Messages) LlmSettingsPinChatDescription() string {
 	return Catalog.Format(msgs.locale, "llmSettingsPinChatDescription", nil)
+}
+
+// LlmSettingsSendModeTitle says "发送方式"
+// in the language the app shows.
+func LlmSettingsSendModeTitle() string {
+	return Catalog.Say("llmSettingsSendModeTitle", nil)
+}
+
+// LlmSettingsSendModeTitle says "发送方式"
+// in the language of msgs.
+func (msgs Messages) LlmSettingsSendModeTitle() string {
+	return Catalog.Format(msgs.locale, "llmSettingsSendModeTitle", nil)
+}
+
+// LlmSettingsSendModeDescription says "选择发送消息的快捷键，默认使用 Enter。"
+// in the language the app shows.
+func LlmSettingsSendModeDescription() string {
+	return Catalog.Say("llmSettingsSendModeDescription", nil)
+}
+
+// LlmSettingsSendModeDescription says "选择发送消息的快捷键，默认使用 Enter。"
+// in the language of msgs.
+func (msgs Messages) LlmSettingsSendModeDescription() string {
+	return Catalog.Format(msgs.locale, "llmSettingsSendModeDescription", nil)
+}
+
+// LlmSettingsSendModeEnter says "Enter"
+// in the language the app shows.
+func LlmSettingsSendModeEnter() string {
+	return Catalog.Say("llmSettingsSendModeEnter", nil)
+}
+
+// LlmSettingsSendModeEnter says "Enter"
+// in the language of msgs.
+func (msgs Messages) LlmSettingsSendModeEnter() string {
+	return Catalog.Format(msgs.locale, "llmSettingsSendModeEnter", nil)
+}
+
+// LlmSettingsSendModeAltEnter says "Alt + Enter"
+// in the language the app shows.
+func LlmSettingsSendModeAltEnter() string {
+	return Catalog.Say("llmSettingsSendModeAltEnter", nil)
+}
+
+// LlmSettingsSendModeAltEnter says "Alt + Enter"
+// in the language of msgs.
+func (msgs Messages) LlmSettingsSendModeAltEnter() string {
+	return Catalog.Format(msgs.locale, "llmSettingsSendModeAltEnter", nil)
 }
 
 // LlmSettingsSaveError says "保存设置失败"
