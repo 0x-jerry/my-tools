@@ -95,15 +95,41 @@ func TestSelectEmptyPlaceholderAndHint(t *testing.T) {
 	}
 }
 
+func TestSelectFillWidthStretchesToContainer(t *testing.T) {
+	value := ui.NewSignal("a")
+	options := []SelectOption{{Value: "a", Label: "短"}}
+	view := func() {
+		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(20))).Children(func() {
+				ui.Box().Style(style.Of(style.Width(300))).Children(func() {
+					Select(SelectProps{Value: value, Label: "填充选择", FillWidth: true, Options: options})
+				})
+				Select(SelectProps{Value: value, Label: "自动选择", Options: options})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 480, 300)
+	fill, ok := tt.Find("填充选择")
+	if !ok {
+		t.Fatal("fill select not found")
+	}
+	auto, ok := tt.Find("自动选择")
+	if !ok {
+		t.Fatal("auto select not found")
+	}
+	if fill.W < 280 || auto.W >= 200 {
+		t.Fatalf("widths fill=%v auto=%v", fill.W, auto.W)
+	}
+}
+
 func TestSelectAutoWidthFollowsSelectedLabel(t *testing.T) {
 	value := ui.NewSignal("a")
 	view := func() {
 		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			ui.Column().Style(style.Of(style.Width(style.Fill), style.Height(style.Fill), style.Padding(80, 20, 20, 20))).Children(func() {
 				Select(SelectProps{
-					Value:     value,
-					Label:     "选择来源",
-					AutoWidth: true,
+					Value: value,
+					Label: "选择来源",
 					Options: []SelectOption{
 						{Value: "a", Label: "短"},
 						{Value: "b", Label: "很长的选项文字"},

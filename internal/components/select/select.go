@@ -24,7 +24,7 @@ type SelectProps struct {
 	EmptyText   string
 	Top         bool
 	Compact     bool
-	AutoWidth   bool
+	FillWidth   bool
 	MinWidth    float32
 }
 
@@ -74,10 +74,10 @@ func Select(p SelectProps) ui.Element {
 		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
 		style.Focused(style.BorderColor(style.Palette.Accent)),
 	}
-	if p.AutoWidth {
-		attrs = append(attrs, style.Width(style.MaxContent))
-	} else {
+	if p.FillWidth {
 		attrs = append(attrs, style.Width(style.Fill), style.MinWidth(0))
+	} else {
+		attrs = append(attrs, style.Width(style.MaxContent))
 	}
 	if p.MinWidth > 0 {
 		attrs = append(attrs, style.MinWidth(p.MinWidth))
@@ -92,10 +92,10 @@ func Select(p SelectProps) ui.Element {
 			style.TextColor(style.Palette.Text),
 			style.When(func() bool { return len(options()) == 0 }, style.TextColor(style.Palette.TextMuted)),
 		}
-		if p.AutoWidth {
-			labelAttrs = append(labelAttrs, style.NoShrink(true))
-		} else {
+		if p.FillWidth {
 			labelAttrs = append(labelAttrs, style.Grow(1), style.MinWidth(0))
+		} else {
+			labelAttrs = append(labelAttrs, style.NoShrink(true))
 		}
 		ui.Text(func() string { return selectedOptionLabel(options(), p.Value.Get(), p.Placeholder) }).Style(style.Of(labelAttrs...))
 		ui.Icon(icons.ChevronDown).Style(style.Of(
@@ -176,6 +176,6 @@ func Select(p SelectProps) ui.Element {
 				})
 			})
 		})
-	}, ui.Placement{Side: side, Align: style.End, Offset: 5, MatchWidth: !p.AutoWidth})
+	}, ui.Placement{Side: side, Align: style.End, Offset: 5, MatchWidth: p.FillWidth})
 	return sel.Trigger
 }

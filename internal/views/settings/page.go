@@ -223,9 +223,8 @@ func Page(p PageProps) func() {
 								Description: m.UpdatesFrequencyDescription(),
 								Suffix: func() {
 									components.Select(components.SelectProps{
-										Value:     frequency,
-										Label:     m.UpdatesFrequencySelectLabel(),
-										AutoWidth: true,
+										Value: frequency,
+										Label: m.UpdatesFrequencySelectLabel(),
 										Options: []components.SelectOption{
 											{Value: string(appsettings.UpdateFrequencyDaily), Label: m.UpdateFrequencyDaily()},
 											{Value: string(appsettings.UpdateFrequencyWeekly), Label: m.UpdateFrequencyWeekly()},

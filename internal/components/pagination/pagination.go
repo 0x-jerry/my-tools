@@ -57,10 +57,11 @@ func Pagination(p PaginationProps) ui.Element {
 				))
 				ui.Box().Style(style.Of(style.Width(78))).Children(func() {
 					selectbox.Select(selectbox.SelectProps{
-						Value:   p.PageSize,
-						Label:   language.M().PaginationPageSizeLabel(),
-						Compact: true,
-						Top:     true,
+						Value:     p.PageSize,
+						Label:     language.M().PaginationPageSizeLabel(),
+						Compact:   true,
+						Top:       true,
+						FillWidth: true,
 						Options: []selectbox.SelectOption{
 							{Value: "10", Label: language.M().PaginationPageSizeOption(10)},
 							{Value: "20", Label: language.M().PaginationPageSizeOption(20)},

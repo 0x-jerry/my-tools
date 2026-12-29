@@ -90,9 +90,8 @@ func targetLanguageRow(language *ui.Signal[string]) {
 		Description: m.VocabSettingsTargetLanguageDescription(),
 		Suffix: func() {
 			components.Select(components.SelectProps{
-				Value:    language,
-				Label:    m.VocabSettingsTargetLanguageSelectLabel(),
-				MinWidth: 150,
+				Value: language,
+				Label: m.VocabSettingsTargetLanguageSelectLabel(),
 				Options: []components.SelectOption{
 					{Value: string(controller.TargetLanguageSystem), Label: shared.LanguageSystem()},
 					{Value: string(controller.TargetLanguageEnglish), Label: m.VocabTargetLanguageEnglish()},

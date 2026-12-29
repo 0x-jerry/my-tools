@@ -16,10 +16,9 @@ func fontRow(font *ui.Signal[string]) {
 		Description: m.FontDescription(),
 		Suffix: func() {
 			components.Select(components.SelectProps{
-				Value:     font,
-				Label:     m.FontSelectLabel(),
-				AutoWidth: true,
-				Options:   fontOptions(font.Peek()),
+				Value:   font,
+				Label:   m.FontSelectLabel(),
+				Options: fontOptions(font.Peek()),
 			})
 		},
 	})
@@ -32,10 +31,9 @@ func fontSizeRow(fontSize *ui.Signal[string]) {
 		Description: m.FontSizeDescription(),
 		Suffix: func() {
 			components.Select(components.SelectProps{
-				Value:     fontSize,
-				Label:     m.FontSizeSelectLabel(),
-				AutoWidth: true,
-				Options:   fontSizeOptions(),
+				Value:   fontSize,
+				Label:   m.FontSizeSelectLabel(),
+				Options: fontSizeOptions(),
 			})
 		},
 	})
@@ -81,9 +79,8 @@ func languageRow(language *ui.Signal[string]) {
 		Description: m.LanguageDescription(),
 		Suffix: func() {
 			components.Select(components.SelectProps{
-				Value:     language,
-				Label:     m.LanguageSelectLabel(),
-				AutoWidth: true,
+				Value: language,
+				Label: m.LanguageSelectLabel(),
 				Options: []components.SelectOption{
 					{Value: string(appsettings.LanguageSystem), Label: m.LanguageSystem()},
 					{Value: string(appsettings.LanguageChinese), Label: m.LanguageChinese()},

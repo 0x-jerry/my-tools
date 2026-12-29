@@ -48,6 +48,7 @@ func renderEditorDialog(st *formState, m locales.Messages) {
 						Value:       st.editorAction,
 						Label:       m.SelectionToolbarConfigActionSelect(),
 						Placeholder: m.SelectionToolbarConfigActionPlaceholder(),
+						FillWidth:   true,
 						OptionsFunc: func() []components.SelectOption {
 							items := actionOptions(st.catalog)
 							options := make([]components.SelectOption, 0, len(items)+1)

@@ -86,6 +86,7 @@ func (p *vocabPage) editorCard(width func() float32) {
 									Label:       m.VocabChooseSource(),
 									Placeholder: m.VocabDictionaryPlaceholder(),
 									EmptyText:   m.VocabDictionaryEmptyHint(),
+									FillWidth:   true,
 								})
 							})
 							components.Button(components.ButtonProps{

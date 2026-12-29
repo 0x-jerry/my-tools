@@ -92,9 +92,8 @@ func View(ctrl *controller.Controller) func() {
 					Description: m.AsrSettingsLanguageDescription(),
 					Suffix: func() {
 						components.Select(components.SelectProps{
-							Value:    lang,
-							Label:    m.AsrSettingsLanguageLabel(),
-							MinWidth: 220,
+							Value: lang,
+							Label: m.AsrSettingsLanguageLabel(),
 							Options: []components.SelectOption{
 								{Value: controller.LanguageAuto, Label: m.AsrLanguageAuto()},
 								{Value: "zh", Label: m.AsrLanguageZh()},
@@ -136,10 +135,9 @@ func View(ctrl *controller.Controller) func() {
 					Description: m.AsrSettingsUnloadDescription(),
 					Suffix: func() {
 						components.Select(components.SelectProps{
-							Value:    unload,
-							Label:    m.AsrSettingsUnloadLabel(),
-							MinWidth: 220,
-							Options:  unloadOptions,
+							Value:   unload,
+							Label:   m.AsrSettingsUnloadLabel(),
+							Options: unloadOptions,
 							OnChange: func() {
 								minutes, err := strconv.Atoi(unload.Peek())
 								if err == nil {
