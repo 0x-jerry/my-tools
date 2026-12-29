@@ -67,6 +67,36 @@ func (c *Controller) refreshProviderLocked() {
 	c.applyMissingLocked()
 }
 
+func (c *Controller) NewChat(title string) (int64, error) {
+	title = strings.TrimSpace(title)
+	c.mu.Lock()
+	c.stopLocked()
+	c.discardEmptyLocked(0)
+	var providerID int64
+	if len(c.providers) > 0 {
+		providerID = c.providers[0].ID
+	}
+	chat := model.Chat{Title: title, ProviderID: providerID}
+	if err := c.store.CreateChat(c.ctx, &chat); err != nil {
+		c.mu.Unlock()
+		return 0, err
+	}
+	c.generation++
+	c.chat = chat
+	c.prompt = model.Prompt{}
+	c.provider = model.Provider{}
+	c.messages = nil
+	c.composer = ""
+	c.lastErr = ""
+	c.notice = Notice{}
+	c.missing = ""
+	c.refreshProviderLocked()
+	c.mu.Unlock()
+	_ = c.reloadChats("")
+	c.notify()
+	return chat.ID, nil
+}
+
 func (c *Controller) OpenAgent(agent, text string) (int64, error) {
 	prompt, ok := c.FindAgent(agent)
 	if !ok {

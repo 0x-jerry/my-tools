@@ -334,6 +334,30 @@ func (msgs Messages) LlmChatsSearchPlaceholder() string {
 	return Catalog.Format(msgs.locale, "llmChatsSearchPlaceholder", nil)
 }
 
+// LlmChatNew says "新建会话"
+// in the language the app shows.
+func LlmChatNew() string {
+	return Catalog.Say("llmChatNew", nil)
+}
+
+// LlmChatNew says "新建会话"
+// in the language of msgs.
+func (msgs Messages) LlmChatNew() string {
+	return Catalog.Format(msgs.locale, "llmChatNew", nil)
+}
+
+// LlmChatUntitled says "新会话"
+// in the language the app shows.
+func LlmChatUntitled() string {
+	return Catalog.Say("llmChatUntitled", nil)
+}
+
+// LlmChatUntitled says "新会话"
+// in the language of msgs.
+func (msgs Messages) LlmChatUntitled() string {
+	return Catalog.Format(msgs.locale, "llmChatUntitled", nil)
+}
+
 // LlmChatsEmpty says "还没有会话"
 // in the language the app shows.
 func LlmChatsEmpty() string {

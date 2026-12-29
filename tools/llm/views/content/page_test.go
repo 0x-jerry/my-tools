@@ -120,6 +120,13 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 	if !openedWindow {
 		t.Fatal("open floating window button did not trigger callback")
 	}
+	if err := tt.Click("新建会话"); err != nil {
+		t.Fatal(err)
+	}
+	wait("new chat", func() bool {
+		snap := ctrl.Snapshot()
+		return snap.Chat.Title == "新会话" && len(snap.Messages) == 0 && len(snap.Chats) == 2
+	})
 	if err := tt.Click("提示词"); err != nil {
 		t.Fatal(err)
 	}

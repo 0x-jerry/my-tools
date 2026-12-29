@@ -346,3 +346,38 @@ func TestRefreshPromptModelsPersistsForSelectedProvider(t *testing.T) {
 		t.Fatalf("stored models = %v", stored.Models)
 	}
 }
+
+func TestNewChatCreatesEmptyActiveChatWithDefaultProvider(t *testing.T) {
+	fs := &fakeStreamer{}
+	ctrl, _ := newTestController(t, fs)
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "m"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	id, err := ctrl.NewChat("New chat")
+	if err != nil || id == 0 {
+		t.Fatalf("new chat = %d err=%v", id, err)
+	}
+	snap := ctrl.Snapshot()
+	if snap.Chat.ID != id || snap.Chat.Title != "New chat" || snap.Chat.PromptID != 0 || snap.Chat.ProviderID != 1 || snap.Provider.ID != 1 {
+		t.Fatalf("chat = %+v provider = %+v", snap.Chat, snap.Provider)
+	}
+	if len(snap.Messages) != 0 || snap.Composer != "" || snap.Streaming || snap.Missing != "" {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+	if len(snap.Chats) != 1 || snap.Chats[0].ID != id {
+		t.Fatalf("chats = %+v", snap.Chats)
+	}
+	if err := ctrl.Send("hello"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming && len(s.Messages) == 2 })
+	reqs := fs.Requests()
+	if len(reqs) != 1 || len(reqs[0].Messages) != 1 || reqs[0].Messages[0].Content != "hello" || reqs[0].Model != "m" {
+		t.Fatalf("requests = %+v", reqs)
+	}
+}

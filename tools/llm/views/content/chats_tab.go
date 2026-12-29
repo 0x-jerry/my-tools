@@ -7,7 +7,6 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
-	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
 )
@@ -29,11 +28,10 @@ func (st *state) renderChatsTab() {
 				components.Row(components.Layout{FillWidth: true, Between: true}, func() {
 					components.Text(m.LlmTabChats(), components.TextHeading)
 					components.Button(components.ButtonProps{
-						Label: m.LlmPromptNew(), Variant: components.ButtonSecondary,
+						Label: m.LlmChatNew(), Variant: components.ButtonSecondary,
 						Icon: components.IconByName("plus"),
 						OnClick: func() {
-							st.page.tab.Set(string(controller.PagePrompts))
-							st.newPrompt()
+							_, _ = st.ctrl.NewChat(m.LlmChatUntitled())
 						},
 					})
 				})

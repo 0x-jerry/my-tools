@@ -24,6 +24,8 @@
   "llmMoveDown": "Move down",
   "llmChatsSearchLabel": "Search chats",
   "llmChatsSearchPlaceholder": "Search chat titles",
+  "llmChatNew": "New chat",
+  "llmChatUntitled": "New chat",
   "llmChatsEmpty": "No chats yet",
   "llmChatsToday": "Today",
   "llmChatsYesterday": "Yesterday",
