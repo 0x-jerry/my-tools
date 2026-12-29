@@ -1,0 +1,133 @@
+package setting
+
+import (
+	"context"
+	stdruntime "runtime"
+	"sync/atomic"
+
+	"github.com/egoist/mygo/ui"
+
+	"my-tools/internal/components"
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/controller"
+	"my-tools/tools/asr/locales"
+)
+
+// Setting builds the ASR settings section.
+func Setting(settings *appsettings.Controller) func() {
+	return func() {
+		ctrl := controller.New(context.Background(), settings, nil)
+		View(ctrl)()
+		ui.OnCleanup(func() { _ = ctrl.Close() })
+	}
+}
+
+// View renders settings backed by an existing controller.
+func View(ctrl *controller.Controller) func() {
+	return func() {
+		initial := ctrl.Settings()
+		lang := ui.NewSignal(initial.Language)
+		shortcut := ui.NewSignal(parseShortcut(initial.Hotkey))
+		actionErr := ui.NewSignal("")
+		saveErr := ui.NewSignal("")
+		var disposed atomic.Bool
+		c := ui.Current()
+
+		refresh := func() {
+			if disposed.Load() {
+				return
+			}
+			settings := ctrl.Settings()
+			setIf(lang, settings.Language)
+			setIf(shortcut, parseShortcut(settings.Hotkey))
+			if err := ctrl.SaveError(); err != nil {
+				setIf(saveErr, err.Error())
+			} else {
+				setIf(saveErr, "")
+			}
+		}
+		unwatch := ctrl.Subscribe(func() {
+			if disposed.Load() {
+				return
+			}
+			c.Post(refresh)
+		})
+		ui.OnCleanup(func() {
+			disposed.Store(true)
+			unwatch()
+		})
+
+		ui.DynamicOn(components.SelectedLanguage, func(string) {
+			m := locales.In(components.CurrentLocale())
+			components.Column(components.Layout{FillWidth: true, Gap: components.SpaceMedium}, func() {
+				if stdruntime.GOOS != "windows" {
+					components.Alert(func() string { return m.AsrContentUnsupported() }, components.AlertError)
+				}
+				ui.Show(func() bool { return actionErr.Get() == "hotkey" }, func() {
+					components.Alert(func() string { return m.AsrErrorHotkey() }, components.AlertError)
+				})
+				ui.Show(func() bool { return saveErr.Get() != "" }, func() {
+					components.Alert(func() string { return m.AsrErrorSave(saveErr.Get()) }, components.AlertError)
+				})
+				components.SettingRowCard(components.SettingRowCardProps{
+					Title:       m.AsrSettingsLanguageHeading(),
+					Description: m.AsrSettingsLanguageDescription(),
+					Suffix: func() {
+						components.Select(components.SelectProps{
+							Value:    lang,
+							Label:    m.AsrSettingsLanguageLabel(),
+							MinWidth: 220,
+							Options: []components.SelectOption{
+								{Value: controller.LanguageAuto, Label: m.AsrLanguageAuto()},
+								{Value: "zh", Label: m.AsrLanguageZh()},
+								{Value: "en", Label: m.AsrLanguageEn()},
+							},
+							OnChange: func() {
+								if err := ctrl.SetLanguage(lang.Peek()); err != nil {
+									actionErr.Set("")
+									saveErr.Set(err.Error())
+								} else {
+									actionErr.Set("")
+								}
+								refresh()
+							},
+						})
+					},
+				})
+				components.SettingRowCard(components.SettingRowCardProps{
+					Title:       m.AsrSettingsHotkeyHeading(),
+					Description: m.AsrSettingsHotkeyDescription(),
+					Suffix: func() {
+						components.ShortcutRecorder(components.ShortcutRecorderProps{
+							Value:       shortcut,
+							Label:       m.AsrSettingsHotkeyLabel(),
+							Placeholder: m.AsrSettingsHotkeyPlaceholder(),
+							OnChange: func() {
+								if err := ctrl.SetHotkey(shortcut.Peek().Accelerator()); err != nil {
+									actionErr.Set("hotkey")
+								} else {
+									actionErr.Set("")
+								}
+								refresh()
+							},
+						})
+					},
+				})
+			})
+		})
+	}
+}
+
+func setIf[T comparable](sig *ui.Signal[T], value T) {
+	if sig.Peek() != value {
+		sig.Set(value)
+	}
+}
+
+func parseShortcut(raw string) ui.KeyShortcut {
+	sc, err := ui.ParseKeyShortcut(raw)
+	if err != nil {
+		return ui.KeyShortcut{}
+	}
+	return sc
+}

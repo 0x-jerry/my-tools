@@ -1,0 +1,161 @@
+package controller
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/assets"
+)
+
+func gzipped(t *testing.T, data []byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func testManager(t *testing.T, srv *httptest.Server, dir string) *assets.Manager {
+	t.Helper()
+	files := map[string][]byte{
+		"/wasm":  []byte("wasm"),
+		"/lid":   gzipped(t, []byte("lid")),
+		"/vad":   gzipped(t, []byte("vad")),
+		"/model": gzipped(t, []byte("model")),
+	}
+	makeSpec := func(path string) assets.Spec {
+		data := files[path]
+		sum := sha256.Sum256(data)
+		return assets.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+	}
+	catalog := assets.DefaultCatalog()
+	catalog.Wasm = makeSpec("/wasm")
+	catalog.TinyLID = makeSpec("/lid")
+	catalog.VAD = makeSpec("/vad")
+	catalog.Models = map[string]assets.ModelSpec{
+		"zh": {Language: "zh", DetectCode: "zh-Hans", File: "model.tzf", Model: makeSpec("/model")},
+	}
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, ok := files[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write(data)
+	})
+	m := assets.NewManager(dir, catalog)
+	m.SetClient(srv.Client())
+	return m
+}
+
+func waitCond(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		if cond() {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for %s", what)
+}
+
+func TestSettingsPersistAndPropagate(t *testing.T) {
+	store := appsettings.NewStore(t.TempDir())
+	prefs := appsettings.DefaultPreferences()
+	prefs.ToolSettings = map[string]json.RawMessage{
+		ToolID: json.RawMessage(`{"language":"en","hotkey":"Ctrl+Shift+A"}`),
+	}
+	settings := appsettings.NewController(store, prefs)
+	dir := t.TempDir()
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	defer srv.Close()
+	c1 := New(context.Background(), settings, testManager(t, srv, dir))
+	c2 := New(context.Background(), settings, assets.NewManager(dir, assets.DefaultCatalog()))
+	defer c1.Close()
+	defer c2.Close()
+	if c1.Settings().Language != "en" || c1.Settings().Hotkey != "Ctrl+Shift+A" {
+		t.Fatalf("loaded settings = %+v", c1.Settings())
+	}
+	if err := c1.SetHotkey("Win+Space"); err == nil {
+		t.Fatal("invalid hotkey accepted")
+	}
+	if err := c1.SetHotkey(" ctrl+alt+space "); err != nil {
+		t.Fatal(err)
+	}
+	if c1.Settings().Hotkey != "Ctrl+Alt+Space" {
+		t.Fatalf("hotkey = %q", c1.Settings().Hotkey)
+	}
+	waitCond(t, "controller 2 settings", func() bool { return c2.Settings().Hotkey == "Ctrl+Alt+Space" })
+	if err := c1.SetLanguage("zh"); err != nil {
+		t.Fatal(err)
+	}
+	waitCond(t, "controller 2 language", func() bool { return c2.Settings().Language == "zh" })
+	if err := c1.SetLanguage(LanguageAuto); err != nil {
+		t.Fatal(err)
+	}
+	waitCond(t, "controller 2 auto", func() bool { return c2.Settings().Language == LanguageAuto })
+	if err := c1.SetLanguage("xx"); err == nil {
+		t.Fatal("invalid language accepted")
+	}
+	raw := settings.ToolSettings(ToolID)
+	if string(raw) != `{"language":"auto","hotkey":"Ctrl+Alt+Space"}` {
+		t.Fatalf("persisted = %s", raw)
+	}
+}
+
+func TestInstallBroadcastsToOtherControllers(t *testing.T) {
+	settings := appsettings.NewController(appsettings.NewStore(t.TempDir()), appsettings.DefaultPreferences())
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	defer srv.Close()
+	root := t.TempDir()
+	m1 := testManager(t, srv, root)
+	m2 := assets.NewManager(root, m1.Catalog())
+	m2.SetClient(srv.Client())
+	c1 := New(context.Background(), settings, m1)
+	c2 := New(context.Background(), settings, m2)
+	defer c1.Close()
+	defer c2.Close()
+	if c1.EngineInstalled() || c1.ModelInstalled("zh") || c2.EngineInstalled() {
+		t.Fatal("reported installed initially")
+	}
+	var configEvents atomic.Int32
+	unwatch := c2.SubscribeConfig(func() { configEvents.Add(1) })
+	defer unwatch()
+	c1.StartInstallEngine()
+	waitCond(t, "engine install", func() bool { return c1.EngineInstalled() && c2.EngineInstalled() })
+	c1.StartInstallModel("zh")
+	waitCond(t, "model install", func() bool { return c1.ModelInstalled("zh") && c2.ModelInstalled("zh") })
+	waitCond(t, "config broadcast", func() bool { return configEvents.Load() > 0 })
+	if _, err := c2.Paths("zh"); err != nil {
+		t.Fatalf("paths after install: %v", err)
+	}
+	if err := c1.DeleteModel("zh"); err != nil {
+		t.Fatal(err)
+	}
+	waitCond(t, "model delete", func() bool { return !c1.ModelInstalled("zh") && !c2.ModelInstalled("zh") })
+	if !c1.EngineInstalled() || !c2.EngineInstalled() {
+		t.Fatal("deleting model removed engine")
+	}
+	if err := c1.DeleteEngine(); err != nil {
+		t.Fatal(err)
+	}
+	waitCond(t, "engine delete", func() bool { return !c1.EngineInstalled() && !c2.EngineInstalled() })
+	// Cancelling with no active action is a no-op.
+	c1.CancelInstall()
+}

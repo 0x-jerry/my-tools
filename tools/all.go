@@ -2,6 +2,7 @@ package tools
 
 import (
 	"my-tools/internal/tool"
+	"my-tools/tools/asr"
 	selectiontoolbar "my-tools/tools/selection-toolbar"
 	"my-tools/tools/vocab"
 )
@@ -11,6 +12,7 @@ import (
 func All() []tool.Definition {
 	return []tool.Definition{
 		vocab.Tool(),
+		asr.Tool(),
 		selectiontoolbar.Tool(),
 	}
 }

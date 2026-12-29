@@ -1,0 +1,81 @@
+package runtime
+
+import (
+	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/controller"
+)
+
+type prepPlan struct {
+	model string
+	lid   bool
+}
+
+type prepResult struct {
+	lang string
+	lid  bool
+	err  error
+}
+
+func (r *Runtime) recordingPlan() (string, prepPlan, error) {
+	settings := r.ctrl.Settings()
+	lang := settings.Language
+	if lang != controller.LanguageAuto {
+		if _, err := r.ctrl.Paths(lang); err != nil {
+			return "", prepPlan{}, err
+		}
+		return lang, prepPlan{model: lang}, nil
+	}
+	installed := r.ctrl.InstalledModels()
+	if len(installed) == 0 {
+		return "", prepPlan{}, assets.ErrIncomplete
+	}
+	if len(installed) == 1 {
+		return lang, prepPlan{model: installed[0]}, nil
+	}
+	if _, err := r.ctrl.EnginePaths(); err != nil {
+		return "", prepPlan{}, err
+	}
+	return lang, prepPlan{lid: true}, nil
+}
+
+func (r *Runtime) startPrep(plan prepPlan) {
+	ch := make(chan prepResult, 1)
+	r.prepCh = ch
+	r.prepErr = nil
+	go func() {
+		ch <- r.prepareEngine(plan)
+	}()
+}
+
+func (r *Runtime) prepareEngine(plan prepPlan) prepResult {
+	if plan.lid {
+		paths, err := r.ctrl.EnginePaths()
+		if err != nil {
+			return prepResult{err: err}
+		}
+		if err := r.engine.LoadLanguageID(paths.LID, paths.VAD); err != nil {
+			return prepResult{err: err}
+		}
+		return prepResult{lid: true}
+	}
+	if err := r.loadModel(plan.model); err != nil {
+		return prepResult{err: err}
+	}
+	return prepResult{lang: plan.model}
+}
+
+func (r *Runtime) applyPrep(res prepResult) {
+	r.prepCh = nil
+	r.prepErr = res.err
+	if res.err == nil {
+		r.loadedLang = res.lang
+		r.lidReady = res.lid
+	}
+}
+
+func (r *Runtime) waitPrep() prepResult {
+	if r.prepCh != nil {
+		r.applyPrep(<-r.prepCh)
+	}
+	return prepResult{lang: r.loadedLang, lid: r.lidReady, err: r.prepErr}
+}

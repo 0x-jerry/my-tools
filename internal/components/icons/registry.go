@@ -20,6 +20,7 @@ var namedIcons = map[string]*ui.SVG{
 	"home":          Home,
 	"info":          Info,
 	"link":          Link,
+	"mic":           Mic,
 	"notebook-pen":  NotebookPen,
 	"plus":          Plus,
 	"rotate":        Rotate,
@@ -44,6 +45,7 @@ var userIconOrder = []string{
 	"text-cursor",
 	"calendar",
 	"volume",
+	"mic",
 	"settings",
 	"grid",
 }

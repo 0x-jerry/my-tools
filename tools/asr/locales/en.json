@@ -1,0 +1,103 @@
+{
+  "asrTitle": "Voice Input",
+  "asrSummary": "Hold a shortcut to dictate; release to insert the recognized text into the focused window.",
+  "asrTagLocal": "Local",
+  "asrSettingsLanguageHeading": "Recognition language",
+  "asrSettingsLanguageDescription": "Choose the recognition language; auto uses only downloaded models.",
+  "asrSettingsLanguageLabel": "Speech recognition language",
+  "asrLanguageZh": "Chinese (Mandarin)",
+  "asrLanguageEn": "English",
+  "asrSettingsHotkeyHeading": "Push-to-talk shortcut",
+  "asrSettingsHotkeyDescription": "Must include Ctrl, Alt or Shift plus one main key; active in other apps.",
+  "asrSettingsHotkeyLabel": "Voice input shortcut",
+  "asrSettingsHotkeyPlaceholder": "Ctrl+Alt+Space",
+  "asrCancelButton": "Cancel download",
+  "asrRetryButton": "Reload engine",
+  "asrInstalledBadge": "Installed",
+  "asrErrorSave": "Save failed: {message}",
+  "@asrErrorSave": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "asrErrorHotkey": "Invalid shortcut. Use Ctrl, Alt or Shift plus one main key.",
+  "asrContentStatusHeading": "Status",
+  "asrContentUsageHeading": "How to use",
+  "asrContentStatusMissing": "Components missing",
+  "asrContentStatusDownloading": "Downloading components",
+  "asrContentStatusLoading": "Loading model…",
+  "asrContentStatusReady": "Ready",
+  "asrContentStatusRecording": "Recording…",
+  "asrContentStatusTranscribing": "Transcribing…",
+  "asrContentStatusInjecting": "Typing text…",
+  "asrContentStatusError": "Something went wrong",
+  "asrContentUnsupported": "Voice input is currently supported only on Windows 10 or later.",
+  "asrContentUsageBody": "Hold {hotkey} to speak and release to finish. Text is typed into the window that was focused when the shortcut started.",
+  "@asrContentUsageBody": {
+    "placeholders": {
+      "hotkey": {
+        "type": "String"
+      }
+    }
+  },
+  "asrContentUsageNote": "Does not use or change the clipboard; if focus changes before release, nothing is typed into the new window.",
+  "asrContentLastResultHeading": "Last result",
+  "asrContentLastResultEmpty": "No recognition result yet.",
+  "asrContentCopyButton": "Copy",
+  "asrContentCopied": "Copied",
+  "asrContentNoticeTargetChanged": "Focus changed, so the result was not typed into the new window.",
+  "asrContentSourceButton": "View tinyasr source",
+  "asrContentLicenseBody": "tinyasr and its models are distributed under GPL-3.0-or-later. The engine and models are downloaded by the user on this page.",
+  "asrContentErrorDetail": "Error: {message}",
+  "@asrContentErrorDetail": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "asrContentModelSourceButton": "View model source",
+  "asrLanguageAuto": "Auto (downloaded models only)",
+  "asrAssetsHeading": "Engine and models",
+  "asrAssetsDescription": "Download or delete the Wasm engine and each language model separately. Nothing downloads automatically.",
+  "asrEngineLabel": "TinyASR Wasm engine",
+  "asrNotInstalledBadge": "Not installed",
+  "asrDownloadEngineButton": "Download Wasm engine",
+  "asrDeleteEngineButton": "Delete Wasm engine",
+  "asrModelTitle": "{language} model",
+  "@asrModelTitle": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDownloadModelButton": "Download {language} model",
+  "@asrDownloadModelButton": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDeleteModelButton": "Delete {language} model",
+  "@asrDeleteModelButton": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDownloadingStatus": "Downloading {percent}%",
+  "@asrDownloadingStatus": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "asrDownloadAction": "Download",
+  "asrDeleteAction": "Delete"
+}

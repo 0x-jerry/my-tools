@@ -19,11 +19,12 @@ const (
 
 // ButtonProps describes a button. Disabled is called reactively.
 type ButtonProps struct {
-	Label    string
-	Variant  ButtonVariant
-	Icon     *ui.SVG
-	Disabled func() bool
-	OnClick  func()
+	Label           string
+	AccessibleLabel string
+	Variant         ButtonVariant
+	Icon            *ui.SVG
+	Disabled        func() bool
+	OnClick         func()
 }
 
 func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
@@ -84,14 +85,18 @@ func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 
 func buttonElement(p ButtonProps, extra ...style.Attr) ui.Element {
 	t := theme.T()
+	label := p.Label
+	if p.AccessibleLabel != "" {
+		label = p.AccessibleLabel
+	}
 	var el ui.Element
 	if p.Icon != nil {
-		el = ui.Button("").Label(p.Label).Children(func() {
+		el = ui.Button("").Label(label).Children(func() {
 			icons.IconElement(p.Icon, 14)
 			ui.Text(p.Label).Style(style.NoWrap(true))
 		})
 	} else {
-		el = ui.Button(p.Label)
+		el = ui.Button(p.Label).Label(label)
 	}
 	if p.OnClick != nil {
 		el = el.OnClick(p.OnClick)

@@ -1,0 +1,103 @@
+{
+  "asrTitle": "语音输入",
+  "asrSummary": "按住快捷键说话，松开后把识别文字输入当前窗口。",
+  "asrTagLocal": "本地",
+  "asrSettingsLanguageHeading": "识别语言",
+  "asrSettingsLanguageDescription": "选择识别语言；自动模式只会使用已下载的模型。",
+  "asrSettingsLanguageLabel": "语音识别语言",
+  "asrLanguageZh": "中文（普通话）",
+  "asrLanguageEn": "English",
+  "asrSettingsHotkeyHeading": "按住说话的快捷键",
+  "asrSettingsHotkeyDescription": "必须包含 Ctrl/Alt/Shift 之一和单个主键；在其它应用中生效。",
+  "asrSettingsHotkeyLabel": "语音输入快捷键",
+  "asrSettingsHotkeyPlaceholder": "Ctrl+Alt+Space",
+  "asrCancelButton": "取消下载",
+  "asrRetryButton": "重新加载",
+  "asrInstalledBadge": "已安装",
+  "asrErrorSave": "保存失败：{message}",
+  "@asrErrorSave": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "asrErrorHotkey": "快捷键格式无效，请使用 Ctrl、Alt 或 Shift 加一个主键。",
+  "asrContentStatusHeading": "当前状态",
+  "asrContentUsageHeading": "使用方法",
+  "asrContentStatusMissing": "缺少组件",
+  "asrContentStatusDownloading": "正在下载组件",
+  "asrContentStatusLoading": "正在加载模型…",
+  "asrContentStatusReady": "就绪",
+  "asrContentStatusRecording": "正在录音…",
+  "asrContentStatusTranscribing": "正在识别…",
+  "asrContentStatusInjecting": "正在输入文字…",
+  "asrContentStatusError": "出错了",
+  "asrContentUnsupported": "语音输入当前只支持 Windows 10 及以上版本。",
+  "asrContentUsageBody": "按住 {hotkey} 说话，松开结束。文字会输入到按下快捷键时的窗口。",
+  "@asrContentUsageBody": {
+    "placeholders": {
+      "hotkey": {
+        "type": "String"
+      }
+    }
+  },
+  "asrContentUsageNote": "不会占用或修改剪贴板；松开前切换焦点时不会向新窗口输入。",
+  "asrContentLastResultHeading": "最后一次结果",
+  "asrContentLastResultEmpty": "还没有识别结果。",
+  "asrContentCopyButton": "复制",
+  "asrContentCopied": "已复制",
+  "asrContentNoticeTargetChanged": "焦点已改变，结果没有输入到新窗口。",
+  "asrContentSourceButton": "查看 tinyasr 源码",
+  "asrContentLicenseBody": "tinyasr 和模型按 GPL-3.0-or-later 分发。引擎与模型需要用户在此页面下载。",
+  "asrContentErrorDetail": "错误：{message}",
+  "@asrContentErrorDetail": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "asrContentModelSourceButton": "查看模型来源",
+  "asrLanguageAuto": "自动（仅使用已下载的模型）",
+  "asrAssetsHeading": "引擎和模型",
+  "asrAssetsDescription": "Wasm 引擎和每个语言模型可以单独下载或删除；应用不会自动下载。",
+  "asrEngineLabel": "TinyASR Wasm 引擎",
+  "asrNotInstalledBadge": "未安装",
+  "asrDownloadEngineButton": "下载 Wasm 引擎",
+  "asrDeleteEngineButton": "删除 Wasm 引擎",
+  "asrModelTitle": "{language} 模型",
+  "@asrModelTitle": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDownloadModelButton": "下载 {language} 模型",
+  "@asrDownloadModelButton": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDeleteModelButton": "删除 {language} 模型",
+  "@asrDeleteModelButton": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "asrDownloadingStatus": "下载中 {percent}%",
+  "@asrDownloadingStatus": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "asrDownloadAction": "下载",
+  "asrDeleteAction": "删除"
+}
