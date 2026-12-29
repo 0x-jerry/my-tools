@@ -11,7 +11,7 @@ const themeFade = 220 * time.Millisecond
 
 func installTheme(c *ui.Context) {
 	k := ui.NewAnimated(0, ui.Animation{Duration: themeFade, Ease: ui.EaseInOut})
-	var shown, from, to *ui.Theme
+	var shown, displayed, from, to *ui.Theme
 	var palettes map[string]*ui.Theme
 	var prefs ui.Preferences
 	var accent style.Color
@@ -20,7 +20,7 @@ func installTheme(c *ui.Context) {
 	var applied Selection
 	animating, ready, prefsReady, pairDirty := false, false, false, false
 
-	applyPair := func(sel Selection) {
+	palettePair := func(sel Selection) (*ui.Theme, *ui.Theme) {
 		light, ok := palettes[sel.Light]
 		if !ok {
 			light = palettes[IDLight]
@@ -29,18 +29,42 @@ func installTheme(c *ui.Context) {
 		if !ok {
 			dark = palettes[IDDark]
 		}
+		return light, dark
+	}
+
+	applyPair := func(sel Selection) {
+		light, dark := palettePair(sel)
 		c.SetThemes(light, dark)
 	}
 
-	ui.Watch(func() *ui.Theme { return c.Theme() }, func(current, _ *ui.Theme) {
-		if !ready || current == nil || current == shown || animating {
-			return
+	applyMixed := func(mixed, target *ui.Theme) {
+		light, dark := palettePair(selected.Peek())
+		if target.Dark {
+			dark = mixed
+		} else {
+			light = mixed
 		}
-		from, to = shown, current
+		c.SetThemes(light, dark)
+	}
+
+	startTransition := func(current *ui.Theme) {
+		from, to = displayed, current
 		animating = true
-		c.SetTheme(mixTheme(from, to, 0))
+		mixed := mixTheme(from, to, 0)
+		displayed = mixed
+		applyMixed(mixed, to)
 		k.Jump(0)
 		k.Set(1)
+	}
+
+	ui.Watch(func() *ui.Theme { return c.Theme() }, func(current, _ *ui.Theme) {
+		if !ready || current == nil || current == displayed {
+			return
+		}
+		if !animating && current == shown {
+			return
+		}
+		startTransition(current)
 	})
 
 	ui.Watch(k.Get, func(v, _ float32) {
@@ -48,18 +72,24 @@ func installTheme(c *ui.Context) {
 			return
 		}
 		if v >= 1-1e-4 {
-			shown = to
 			animating = false
+			shown = to
 			if pairDirty {
 				pairDirty = false
 				latest := selected.Peek()
 				applyPair(latest)
 				applied = latest
+			} else {
+				applyPair(selected.Peek())
 			}
-			c.SetTheme(nil)
+			if current := ui.Untrack(func() *ui.Theme { return c.Theme() }); current == to {
+				displayed = to
+			}
 			return
 		}
-		c.SetTheme(mixTheme(from, to, v))
+		mixed := mixTheme(from, to, v)
+		displayed = mixed
+		applyMixed(mixed, to)
 	})
 
 	ui.Effect(func() {
@@ -88,7 +118,13 @@ func installTheme(c *ui.Context) {
 			}
 		}
 		if animating {
-			pairDirty = true
+			if sel != applied {
+				applied = sel
+				pairDirty = false
+				applyPair(sel)
+			} else {
+				pairDirty = true
+			}
 			return
 		}
 		pairDirty = false
@@ -97,6 +133,7 @@ func installTheme(c *ui.Context) {
 			ready = true
 			applied = sel
 			shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
+			displayed = shown
 			return
 		}
 		if sel != applied {
@@ -104,6 +141,7 @@ func installTheme(c *ui.Context) {
 			return
 		}
 		shown = ui.Untrack(func() *ui.Theme { return c.Theme() })
+		displayed = shown
 	})
 }
 

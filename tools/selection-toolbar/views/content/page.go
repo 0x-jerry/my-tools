@@ -12,7 +12,6 @@ import (
 // Page builds the tool's own configuration page.
 func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 	return func() {
-		components.Install(ui.Current())
 		mountForm(ctrl, catalog, func(st *formState, m locales.Messages) {
 			components.Page(func() {
 				components.PageHeader(components.PageHeaderProps{
