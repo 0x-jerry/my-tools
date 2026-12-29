@@ -75,6 +75,30 @@ func iconSlot(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 	})
 }
 
+// SpinnerBadge renders a soft accent tile holding a turning spinner.
+func SpinnerBadge(size float32) ui.Element {
+	t := theme.T()
+	if size <= 0 {
+		size = 34
+	}
+	return ui.Box().Style(style.Of(
+		style.Width(size),
+		style.Height(size),
+		style.Background(theme.AccentSoft()),
+		style.BorderWidth(1),
+		style.BorderColor(theme.AccentBorder()),
+		style.Radius(t.Radius+2),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+		style.NoShrink(true),
+	)).Children(func() {
+		ui.Spinner().Style(style.Of(
+			style.FontSize(size*0.38),
+			style.TextColor(style.Palette.Accent),
+		))
+	})
+}
+
 // IconBadge renders a soft accent tile holding a line icon.
 func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 	t := theme.T()

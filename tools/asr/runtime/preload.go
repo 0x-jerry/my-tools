@@ -70,6 +70,9 @@ func (r *Runtime) applyPrep(res prepResult) {
 	if res.err == nil {
 		r.loadedLang = res.lang
 		r.lidReady = res.lid
+		if r.recording {
+			r.ctrl.SetRuntimeState(controller.PhaseRecording, "", "")
+		}
 	}
 }
 

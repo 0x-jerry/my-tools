@@ -12,6 +12,7 @@ import (
 	"my-tools/tools/asr/locales"
 	"my-tools/tools/asr/runtime"
 	"my-tools/tools/asr/views/content"
+	"my-tools/tools/asr/views/overlay"
 	"my-tools/tools/asr/views/setting"
 )
 
@@ -41,7 +42,15 @@ func Tool() tool.Definition {
 			if !ok {
 				return nil, errors.New("asr: invalid controller")
 			}
-			return runtime.Activate(c)
+			runtimeStop, err := runtime.Activate(c)
+			if err != nil {
+				return nil, err
+			}
+			overlayStop := overlay.Activate(c)
+			return func() {
+				overlayStop()
+				runtimeStop()
+			}, nil
 		},
 		SettingView: func(settings *appsettings.Controller) func() {
 			return setting.Setting(settings)

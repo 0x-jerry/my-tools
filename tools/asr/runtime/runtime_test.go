@@ -237,7 +237,7 @@ func TestRuntimePrepFailureSurfacesOnRelease(t *testing.T) {
 	h.engine.loadErr = errors.New("load failed")
 	hk := h.currentHook()
 	hk.cb.OnDown(5)
-	h.wait("recording", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseRecording })
+	h.wait("loading", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseLoading })
 	hk.cb.OnUp()
 	h.wait("error", func() bool {
 		return h.ctrl.Snapshot().Phase == controller.PhaseError && strings.Contains(h.ctrl.Snapshot().Error, "load failed")

@@ -33,6 +33,8 @@
   "asrContentStatusTranscribing": "Transcribing…",
   "asrContentStatusInjecting": "Typing text…",
   "asrContentStatusError": "Something went wrong",
+  "asrOverlayNoSpeech": "No speech detected",
+  "asrOverlayError": "Recognition failed",
   "asrContentUnsupported": "Voice input is currently supported only on Windows 10 or later.",
   "asrContentUsageBody": "Hold {hotkey} to speak and release to finish. Text is typed into the window that was focused when the shortcut started.",
   "@asrContentUsageBody": {

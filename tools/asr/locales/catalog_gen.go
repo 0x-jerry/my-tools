@@ -358,6 +358,30 @@ func (msgs Messages) AsrContentStatusError() string {
 	return Catalog.Format(msgs.locale, "asrContentStatusError", nil)
 }
 
+// AsrOverlayNoSpeech says "未识别到语音"
+// in the language the app shows.
+func AsrOverlayNoSpeech() string {
+	return Catalog.Say("asrOverlayNoSpeech", nil)
+}
+
+// AsrOverlayNoSpeech says "未识别到语音"
+// in the language of msgs.
+func (msgs Messages) AsrOverlayNoSpeech() string {
+	return Catalog.Format(msgs.locale, "asrOverlayNoSpeech", nil)
+}
+
+// AsrOverlayError says "识别失败"
+// in the language the app shows.
+func AsrOverlayError() string {
+	return Catalog.Say("asrOverlayError", nil)
+}
+
+// AsrOverlayError says "识别失败"
+// in the language of msgs.
+func (msgs Messages) AsrOverlayError() string {
+	return Catalog.Format(msgs.locale, "asrOverlayError", nil)
+}
+
 // AsrContentUnsupported says "语音输入当前只支持 Windows 10 及以上版本。"
 // in the language the app shows.
 func AsrContentUnsupported() string {

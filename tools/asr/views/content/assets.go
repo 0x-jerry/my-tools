@@ -22,21 +22,21 @@ type assetSignals struct {
 }
 
 func newAssetSignals(ctrl *controller.Controller, initial controller.State) *assetSignals {
+	engine := ctrl.EngineInstalled()
 	a := &assetSignals{
 		ctrl:           ctrl,
-		engine:         ui.NewSignal(ctrl.EngineInstalled()),
+		engine:         ui.NewSignal(engine),
 		models:         map[string]*ui.Signal[bool]{},
-		ready:          ui.NewSignal(false),
-		downloadEngine: ui.NewSignal(false),
-		downloadLang:   ui.NewSignal(""),
-		progress:       ui.NewSignal(assets.Progress{}),
-		actionError:    ui.NewSignal(""),
+		ready:          ui.NewSignal(assetReady(ctrl, engine)),
+		downloadEngine: ui.NewSignal(initial.DownloadEngine),
+		downloadLang:   ui.NewSignal(initial.DownloadLanguage),
+		progress:       ui.NewSignal(initial.Progress),
+		actionError:    ui.NewSignal(initial.ActionError),
 	}
 	for _, lang := range ctrl.Catalog().Languages() {
 		a.order = append(a.order, lang)
 		a.models[lang] = ui.NewSignal(ctrl.ModelInstalled(lang))
 	}
-	a.refresh(ctrl, initial)
 	return a
 }
 
@@ -50,16 +50,18 @@ func (a *assetSignals) refresh(ctrl *controller.Controller, st controller.State)
 	setSignal(a.downloadLang, st.DownloadLanguage)
 	setSignal(a.progress, st.Progress)
 	setSignal(a.actionError, st.ActionError)
-	ready := engine
-	if ready {
-		lang := ctrl.Settings().Language
-		if lang == controller.LanguageAuto {
-			ready = len(ctrl.InstalledModels()) > 0
-		} else {
-			ready = ctrl.ModelInstalled(lang)
-		}
+	setSignal(a.ready, assetReady(ctrl, engine))
+}
+
+func assetReady(ctrl *controller.Controller, engine bool) bool {
+	if !engine {
+		return false
 	}
-	setSignal(a.ready, ready)
+	lang := ctrl.Settings().Language
+	if lang == controller.LanguageAuto {
+		return len(ctrl.InstalledModels()) > 0
+	}
+	return ctrl.ModelInstalled(lang)
 }
 
 func (a *assetSignals) busy() bool {

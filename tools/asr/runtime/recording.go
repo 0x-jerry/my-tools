@@ -57,7 +57,7 @@ func (r *Runtime) startRecording(target uintptr) {
 			}
 		})
 	}
-	r.ctrl.SetRuntimeState(controller.PhaseRecording, "", "")
+	r.ctrl.SetRuntimeState(controller.PhaseLoading, "", "")
 	r.startPrep(plan)
 }
 
@@ -79,7 +79,6 @@ func (r *Runtime) stopRecording(gen uint64) {
 	r.recording = false
 	r.chunks = nil
 	r.allowed.Store(false)
-	r.ctrl.SetRuntimeState(controller.PhaseTranscribing, "", "")
 	stream := r.stream
 	r.stream = nil
 	stream.Stop()
@@ -95,6 +94,7 @@ func (r *Runtime) stopRecording(gen uint64) {
 		r.failRecording(prep.err)
 		return
 	}
+	r.ctrl.SetRuntimeState(controller.PhaseTranscribing, "", "")
 	lang := r.recordLang
 	if lang == controller.LanguageAuto {
 		chosen, ok, err := r.detectLanguage()

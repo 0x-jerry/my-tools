@@ -83,12 +83,25 @@ func Style(t *ui.Theme, variant TextVariant) style.Attr {
 
 // Text shows a title, body, muted, caption or error message.
 func Text[V ui.StringValue](v V, variant ...TextVariant) ui.Element {
+	return textElement(v, 0, variant...)
+}
+
+// TextClamped shows text cut to maxLines with an ellipsis when it overflows.
+func TextClamped[V ui.StringValue](v V, maxLines int, variant ...TextVariant) ui.Element {
+	return textElement(v, maxLines, variant...)
+}
+
+func textElement[V ui.StringValue](v V, maxLines int, variant ...TextVariant) ui.Element {
 	t := theme.T()
 	variantChoice := TextBody
 	if len(variant) > 0 {
 		variantChoice = variant[0]
 	}
-	return ui.Text(v).Style(Style(t, variantChoice))
+	attrs := []style.Attr{Style(t, variantChoice)}
+	if maxLines > 0 {
+		attrs = append(attrs, style.MaxLines(maxLines))
+	}
+	return ui.Text(v).Style(style.Of(attrs...))
 }
 
 // Quote renders an example or quoted line with a subtle accent rail.

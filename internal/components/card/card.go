@@ -46,6 +46,21 @@ func cardWith(maxWidth float32, children func()) ui.Element {
 	return ui.Column().Style(style.Of(attrs...)).Children(children)
 }
 
+// FloatingSurface fills a transparent frameless overlay window.
+func FloatingSurface(children func()) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Width(style.Fill),
+		style.Height(style.Fill),
+		style.Background(style.Palette.Surface),
+		style.TextColor(style.Palette.Text),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+8),
+		style.Padding(14, 18, 14, 18),
+	)).Children(children)
+}
+
 // CardFill is a flush card that fills and grows in a row or column.
 func CardFill(children func()) ui.Element {
 	t := theme.T()

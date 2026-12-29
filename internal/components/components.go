@@ -165,7 +165,10 @@ const (
 )
 
 func Text[V ui.StringValue](v V, variant ...TextVariant) ui.Element { return text.Text(v, variant...) }
-func Quote[V ui.StringValue](v V) ui.Element                        { return text.Quote(v) }
+func TextClamped[V ui.StringValue](v V, maxLines int, variant ...TextVariant) ui.Element {
+	return text.TextClamped(v, maxLines, variant...)
+}
+func Quote[V ui.StringValue](v V) ui.Element { return text.Quote(v) }
 
 // Badge / Visual
 
@@ -187,11 +190,15 @@ func SubtleIcon(icon *ui.SVG, size float32) ui.Element          { return visual.
 func IconBadge(icon *ui.SVG, size float32, attrs ...style.Attr) ui.Element {
 	return visual.IconBadge(icon, size, attrs...)
 }
+func SpinnerBadge(size float32) ui.Element { return visual.SpinnerBadge(size) }
 
 // Card
 
 func FlyoutSurface(children func()) ui.Element { return card.FlyoutSurface(children) }
 func Card(children func()) ui.Element          { return card.Card(children) }
+func FloatingSurface(children func()) ui.Element {
+	return card.FloatingSurface(children)
+}
 func CardSized(maxWidth float32, children func()) ui.Element {
 	return card.CardSized(maxWidth, children)
 }

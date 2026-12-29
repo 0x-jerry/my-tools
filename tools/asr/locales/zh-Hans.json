@@ -33,6 +33,8 @@
   "asrContentStatusTranscribing": "正在识别…",
   "asrContentStatusInjecting": "正在输入文字…",
   "asrContentStatusError": "出错了",
+  "asrOverlayNoSpeech": "未识别到语音",
+  "asrOverlayError": "识别失败",
   "asrContentUnsupported": "语音输入当前只支持 Windows 10 及以上版本。",
   "asrContentUsageBody": "按住 {hotkey} 说话，松开结束。文字会输入到按下快捷键时的窗口。",
   "@asrContentUsageBody": {
