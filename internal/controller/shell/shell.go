@@ -10,6 +10,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/controller/update"
 	"my-tools/internal/tool"
 	shellview "my-tools/internal/views/shell"
 )
@@ -33,6 +34,7 @@ type coreState struct {
 	host     shellHost
 	router   *ui.Router
 	settings *appsettings.Controller
+	update   *update.Controller
 }
 
 type confirmState struct {
@@ -118,6 +120,10 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 	return s
 }
 
+func (s *Shell) SetUpdate(ctrl *update.Controller) {
+	s.core.update = ctrl
+}
+
 // View returns the window's view function.
 func (s *Shell) View() func() {
 	view := shellview.View(shellview.Props{
@@ -141,6 +147,7 @@ func (s *Shell) View() func() {
 			Import:   s.importData,
 			Relaunch: s.actions.relaunch,
 		},
+		Update: s.core.update,
 	})
 	return func() {
 		ui.Watch(s.core.router.Path, func(_, prev string) {

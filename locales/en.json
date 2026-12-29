@@ -33,9 +33,36 @@
   "versionLabel": "Version {version}",
   "aboutDescription": "A local desktop toolkit. All data stays on this computer—no account, no cloud sync.",
   "copyAppIdentifier": "Copy app identifier",
-  "updatesHeading": "Software updates",
-  "updatesDescription": "Check for a new version. When one is available, download and install it right in the app.",
   "checkUpdates": "Check for updates",
+  "checkingUpdates": "Checking…",
+  "downloadVersion": "Download v{version}",
+  "@downloadVersion": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "downloadProgress": "{downloaded}/{total}",
+  "@downloadProgress": {
+    "placeholders": {
+      "downloaded": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "restartApp": "Restart",
+  "upToDate": "Up to date",
+  "updateUnavailable": "Updates are not available in this build",
+  "updateCheckFailed": "Check failed: {message}",
+  "@updateCheckFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "updateInstallFailed": "Install failed: {message}",
+  "@updateInstallFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
   "licenseTitle": "License",
   "licenseDescription": "My Tools is released under the MIT License.",
   "licenseAction": "View license",

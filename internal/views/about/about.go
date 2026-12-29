@@ -4,10 +4,9 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
-)
 
-var checkForUpdates = updater.CheckForUpdates
+	updatecontroller "my-tools/internal/controller/update"
+)
 
 var openLogFolder = func() {
 	dir, err := mygo.App.Path(mygo.PathLogs)
@@ -21,10 +20,10 @@ var openLogFolder = func() {
 }
 
 // About renders the about page with the running app's version and actions.
-func About() {
+func About(updates *updatecontroller.Controller) {
 	Page(PageProps{
 		Version:         mygo.App.Version(),
-		OnCheckUpdates:  func() { checkForUpdates() },
+		Update:          updates,
 		OnOpenLogFolder: func() { openLogFolder() },
 	})
 }

@@ -33,9 +33,36 @@
   "versionLabel": "版本 {version}",
   "aboutDescription": "本地桌面工具集，所有数据都保存在这台电脑上，无需账号，也不依赖云同步。",
   "copyAppIdentifier": "复制应用标识符",
-  "updatesHeading": "软件更新",
-  "updatesDescription": "检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。",
   "checkUpdates": "检查更新",
+  "checkingUpdates": "检查中",
+  "downloadVersion": "下载 v{version}",
+  "@downloadVersion": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "downloadProgress": "{downloaded}/{total}",
+  "@downloadProgress": {
+    "placeholders": {
+      "downloaded": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "restartApp": "重启",
+  "upToDate": "已是最新版本",
+  "updateUnavailable": "当前版本不支持自动更新",
+  "updateCheckFailed": "检查更新失败：{message}",
+  "@updateCheckFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "updateInstallFailed": "安装更新失败：{message}",
+  "@updateInstallFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
   "licenseTitle": "许可证",
   "licenseDescription": "My Tools 以 MIT 许可证发布。",
   "licenseAction": "查看许可证",

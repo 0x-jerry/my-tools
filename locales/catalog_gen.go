@@ -346,30 +346,6 @@ func (msgs Messages) CopyAppIdentifier() string {
 	return Catalog.Format(msgs.locale, "copyAppIdentifier", nil)
 }
 
-// UpdatesHeading says "软件更新"
-// in the language the app shows.
-func UpdatesHeading() string {
-	return Catalog.Say("updatesHeading", nil)
-}
-
-// UpdatesHeading says "软件更新"
-// in the language of msgs.
-func (msgs Messages) UpdatesHeading() string {
-	return Catalog.Format(msgs.locale, "updatesHeading", nil)
-}
-
-// UpdatesDescription says "检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。"
-// in the language the app shows.
-func UpdatesDescription() string {
-	return Catalog.Say("updatesDescription", nil)
-}
-
-// UpdatesDescription says "检查是否有新版本可用。发现新版本后可以直接在应用内下载并安装。"
-// in the language of msgs.
-func (msgs Messages) UpdatesDescription() string {
-	return Catalog.Format(msgs.locale, "updatesDescription", nil)
-}
-
 // CheckUpdates says "检查更新"
 // in the language the app shows.
 func CheckUpdates() string {
@@ -380,6 +356,102 @@ func CheckUpdates() string {
 // in the language of msgs.
 func (msgs Messages) CheckUpdates() string {
 	return Catalog.Format(msgs.locale, "checkUpdates", nil)
+}
+
+// CheckingUpdates says "检查中"
+// in the language the app shows.
+func CheckingUpdates() string {
+	return Catalog.Say("checkingUpdates", nil)
+}
+
+// CheckingUpdates says "检查中"
+// in the language of msgs.
+func (msgs Messages) CheckingUpdates() string {
+	return Catalog.Format(msgs.locale, "checkingUpdates", nil)
+}
+
+// DownloadVersion says "下载 v{version}"
+// in the language the app shows.
+func DownloadVersion(version string) string {
+	return Catalog.Say("downloadVersion", map[string]any{"version": version})
+}
+
+// DownloadVersion says "下载 v{version}"
+// in the language of msgs.
+func (msgs Messages) DownloadVersion(version string) string {
+	return Catalog.Format(msgs.locale, "downloadVersion", map[string]any{"version": version})
+}
+
+// DownloadProgress says "{downloaded}/{total}"
+// in the language the app shows.
+func DownloadProgress(downloaded string, total string) string {
+	return Catalog.Say("downloadProgress", map[string]any{"downloaded": downloaded, "total": total})
+}
+
+// DownloadProgress says "{downloaded}/{total}"
+// in the language of msgs.
+func (msgs Messages) DownloadProgress(downloaded string, total string) string {
+	return Catalog.Format(msgs.locale, "downloadProgress", map[string]any{"downloaded": downloaded, "total": total})
+}
+
+// RestartApp says "重启"
+// in the language the app shows.
+func RestartApp() string {
+	return Catalog.Say("restartApp", nil)
+}
+
+// RestartApp says "重启"
+// in the language of msgs.
+func (msgs Messages) RestartApp() string {
+	return Catalog.Format(msgs.locale, "restartApp", nil)
+}
+
+// UpToDate says "已是最新版本"
+// in the language the app shows.
+func UpToDate() string {
+	return Catalog.Say("upToDate", nil)
+}
+
+// UpToDate says "已是最新版本"
+// in the language of msgs.
+func (msgs Messages) UpToDate() string {
+	return Catalog.Format(msgs.locale, "upToDate", nil)
+}
+
+// UpdateUnavailable says "当前版本不支持自动更新"
+// in the language the app shows.
+func UpdateUnavailable() string {
+	return Catalog.Say("updateUnavailable", nil)
+}
+
+// UpdateUnavailable says "当前版本不支持自动更新"
+// in the language of msgs.
+func (msgs Messages) UpdateUnavailable() string {
+	return Catalog.Format(msgs.locale, "updateUnavailable", nil)
+}
+
+// UpdateCheckFailed says "检查更新失败：{message}"
+// in the language the app shows.
+func UpdateCheckFailed(message string) string {
+	return Catalog.Say("updateCheckFailed", map[string]any{"message": message})
+}
+
+// UpdateCheckFailed says "检查更新失败：{message}"
+// in the language of msgs.
+func (msgs Messages) UpdateCheckFailed(message string) string {
+	return Catalog.Format(msgs.locale, "updateCheckFailed", map[string]any{"message": message})
+}
+
+// UpdateInstallFailed says "安装更新失败：{message}"
+// in the language the app shows.
+func UpdateInstallFailed(message string) string {
+	return Catalog.Say("updateInstallFailed", map[string]any{"message": message})
+}
+
+// UpdateInstallFailed says "安装更新失败：{message}"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallFailed(message string) string {
+	return Catalog.Format(msgs.locale, "updateInstallFailed", map[string]any{"message": message})
 }
 
 // LicenseTitle says "许可证"

@@ -5,6 +5,7 @@ import (
 
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/controller/update"
 	"my-tools/internal/tool"
 )
 
@@ -14,6 +15,7 @@ type Props struct {
 	Tools   ToolsProps
 	Confirm ConfirmProps
 	Data    DataProps
+	Update  *update.Controller
 }
 
 type AppProps struct {

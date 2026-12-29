@@ -10,7 +10,6 @@ import (
 	"sync"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/audio"
@@ -72,9 +71,6 @@ func main() {
 		log.Printf("settings: %v", err)
 		prefs = settings.DefaultPreferences()
 	}
-	mygo.Use(updater.New(updater.Options{
-		Interval: prefs.UpdateFrequency.Duration(),
-	}))
 	appearance.ApplyTheme(prefs)
 	appearance.ApplyLanguage(prefs)
 	if prefs.Language == "" || prefs.Language == settings.LanguageSystem {
@@ -83,6 +79,7 @@ func main() {
 		mygo.App.SetLocale(string(prefs.Language))
 	}
 	settingsCtrl := settings.NewController(settingsStore, prefs)
+	updates := shell.NewUpdateController(prefs.UpdateFrequency.Duration())
 
 	registry, err := newToolRegistry()
 	if err != nil {
@@ -113,6 +110,7 @@ func main() {
 			appearance.ApplyTheme(prefs)
 			appearance.ApplyLanguage(prefs)
 		})
+		appShell.SetUpdate(updates)
 		if dataService != nil {
 			appShell.SetDataService(dataService)
 		}
@@ -140,11 +138,13 @@ func main() {
 			log.Printf("tray: %v", err)
 		}
 		appShell.Start()
+		updates.Start(context.Background())
 		links.attach(appShell)
 	})
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+	updates.Close()
 	if appShell != nil {
 		if err := appShell.Close(); err != nil {
 			log.Printf("close tools: %v", err)

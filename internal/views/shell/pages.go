@@ -32,7 +32,7 @@ func page(p Props, r *ui.Route) {
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())
-		aboutview.About()
+		aboutview.About(p.Update)
 	case r.Match("/tools/{id}"):
 		toolPage(p, r, r.Param("id"))
 	default:

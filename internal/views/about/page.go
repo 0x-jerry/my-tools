@@ -2,12 +2,14 @@ package about
 
 import (
 	"my-tools/internal/components"
+	updatecontroller "my-tools/internal/controller/update"
+	updateview "my-tools/internal/views/update"
 )
 
 // PageProps describes what the about page shows and the actions it runs.
 type PageProps struct {
 	Version         string
-	OnCheckUpdates  func()
+	Update          *updatecontroller.Controller
 	OnOpenLogFolder func()
 }
 
@@ -28,10 +30,9 @@ func Page(p PageProps) {
 		}, func() {
 			components.Card(func() {
 				components.Row(components.Layout{
-					Fill:     true,
-					Gap:      components.SpaceMedium,
-					GapPX:    14,
-					AlignTop: true,
+					Fill:  true,
+					Gap:   components.SpaceMedium,
+					GapPX: 14,
 				}, func() {
 					components.BrandMark(56)
 					components.Column(components.Layout{
@@ -41,28 +42,13 @@ func Page(p PageProps) {
 						components.Text("My Tools", components.TextTitle)
 						components.Badge(m.VersionLabel(version), components.BadgeNeutral)
 					})
+					components.Row(components.Layout{GapPX: 10}, func() {
+						updateview.Status(p.Update)
+						updateview.Control(p.Update, false)
+					})
 				})
 				components.Divider()
 				components.Text(m.AboutDescription(), components.TextMuted)
-			})
-			components.Card(func() {
-				components.Row(components.Layout{
-					Fill:  true,
-					Gap:   components.SpaceMedium,
-					GapPX: 12,
-				}, func() {
-					components.SubtleIcon(components.RotateIcon(), 40)
-					components.Column(components.Layout{GapPX: 4, Grow: true}, func() {
-						components.Text(m.UpdatesHeading(), components.TextHeading)
-						components.Text(m.UpdatesDescription(), components.TextMuted)
-					})
-					components.Button(components.ButtonProps{
-						Label:   m.CheckUpdates(),
-						Variant: components.ButtonPrimary,
-						Icon:    components.RotateIcon(),
-						OnClick: p.OnCheckUpdates,
-					})
-				})
 			})
 			components.ExpandableCard(components.ExpandableCardProps{
 				Icon:        components.CertificateIcon(),

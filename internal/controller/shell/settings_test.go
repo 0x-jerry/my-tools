@@ -47,7 +47,7 @@ func TestSettingsPageFromSidebarAppliesAndPersistsTheme(t *testing.T) {
 	if err := tt.Click("关于"); err != nil {
 		t.Fatal(err)
 	}
-	waitUI(t, tt, "about page", func() bool { return tt.HasText("软件更新") })
+	waitUI(t, tt, "about page", func() bool { return tt.HasText("检查更新") })
 }
 
 func TestSettingsPageFromSidebarAppliesAndPersistsBeigeTheme(t *testing.T) {

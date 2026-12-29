@@ -43,6 +43,6 @@ func TestShellLanguageSwitchesSidebarAndPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "english about page", func() bool {
-		return tt.HasText("Software updates") && tt.HasText("Open log folder")
+		return tt.HasText("Check for updates") && tt.HasText("Open log folder")
 	})
 }

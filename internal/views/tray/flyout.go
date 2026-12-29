@@ -5,7 +5,9 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	updatecontroller "my-tools/internal/controller/update"
 	"my-tools/internal/tool"
+	updateview "my-tools/internal/views/update"
 )
 
 // Section is one tool-owned panel in the tray flyout.
@@ -19,6 +21,7 @@ type Actions struct {
 	OnOpenApp func()
 	OnQuit    func()
 	Sections  []Section
+	Update    *updatecontroller.Controller
 }
 
 // View renders the tray window shell around tool-provided sections.
@@ -50,16 +53,21 @@ func View(p Actions) func() {
 					section.View()
 				}
 			}
-			components.Row(components.Layout{
-				FillWidth: true,
-				Between:   true,
-			}, func() {
-				components.Text(version, components.TextMuted)
-				components.Button(components.ButtonProps{
-					Label:   m.TrayQuit(),
-					Variant: components.ButtonGhost,
-					OnClick: p.OnQuit,
+			components.Column(components.Layout{FillWidth: true, GapPX: 4}, func() {
+				components.Row(components.Layout{
+					FillWidth: true,
+					GapPX:     8,
+				}, func() {
+					components.Text(version, components.TextMuted)
+					updateview.Control(p.Update, true)
+					components.Spacer()
+					components.Button(components.ButtonProps{
+						Label:   m.TrayQuit(),
+						Variant: components.ButtonGhost,
+						OnClick: p.OnQuit,
+					})
 				})
+				updateview.Status(p.Update)
 			})
 		})
 	}
@@ -79,7 +87,7 @@ func Sections(defs []tool.Definition, host tool.Host) []Section {
 
 // FlyoutOptions builds the tray flyout window and its content view.
 func FlyoutOptions(t *mygo.Tray, actions Actions) mygo.FlyoutOptions {
-	height := 220
+	height := 242
 	if len(actions.Sections) > 1 {
 		height += (len(actions.Sections) - 1) * 100
 	}
