@@ -246,6 +246,58 @@ func TestEditRegenerateStopAndDismissEmptyChat(t *testing.T) {
 	}
 }
 
+func TestSetChatProviderModelOverridesProviderAndModel(t *testing.T) {
+	fs := &fakeStreamer{}
+	ctrl, st := newTestController(t, fs)
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://one.test/v1", APIKey: "k1", Model: "m"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	ctrl.CancelProviderDraft()
+	ctrl.NewProviderDraft()
+	ctrl.SetProviderDraft(ProviderDraft{Name: "Other", BaseURL: "https://two.test/v1", APIKey: "k2", Model: "m2"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	ctrl.CancelProviderDraft()
+	var otherID int64
+	for _, p := range ctrl.Snapshot().Providers {
+		if p.Name == "Other" {
+			otherID = p.ID
+		}
+	}
+	chatID, err := ctrl.OpenAgent("explain", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ctrl.SetChatProviderModel(otherID, "m2-alt"); err != nil {
+		t.Fatal(err)
+	}
+	snap := ctrl.Snapshot()
+	if snap.Chat.ProviderID != otherID || snap.Chat.Model != "m2-alt" || snap.Provider.ID != otherID {
+		t.Fatalf("chat = %+v provider = %+v", snap.Chat, snap.Provider)
+	}
+	if err := ctrl.Send("hello"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming && len(s.Messages) == 2 })
+	reqs := fs.Requests()
+	if len(reqs) != 1 || reqs[0].BaseURL != "https://two.test/v1" || reqs[0].APIKey != "k2" || reqs[0].Model != "m2-alt" {
+		t.Fatalf("requests = %+v", reqs)
+	}
+	stored, err := st.Chat(context.Background(), chatID)
+	if err != nil || stored.ProviderID != otherID || stored.Model != "m2-alt" {
+		t.Fatalf("stored chat = %+v err=%v", stored, err)
+	}
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	if !ctrl.OpenChat(chatID) || ctrl.Snapshot().Chat.ProviderID != otherID || ctrl.Snapshot().Chat.Model != "m2-alt" {
+		t.Fatalf("reopened chat = %+v", ctrl.Snapshot().Chat)
+	}
+}
+
 func TestRefreshModelsPersistsAndReloadsProviderModels(t *testing.T) {
 	streamer := &fakeStreamer{models: []string{"gpt-a", "gpt-b"}}
 	ctrl, st := newTestController(t, streamer)

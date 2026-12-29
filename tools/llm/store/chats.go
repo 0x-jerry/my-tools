@@ -16,7 +16,7 @@ func escapeLike(s string) string {
 
 func (s *Store) Chats(ctx context.Context, keyword string) ([]model.Chat, error) {
 	keyword = strings.TrimSpace(keyword)
-	rows, err := s.db.QueryContext(ctx, `SELECT id, title, prompt_id, provider_id, created_at, updated_at FROM llm_chats
+	rows, err := s.db.QueryContext(ctx, `SELECT id, title, prompt_id, provider_id, model, created_at, updated_at FROM llm_chats
 		WHERE (? = '' OR title LIKE '%' || ? || '%' ESCAPE '\')
 		ORDER BY updated_at DESC, id DESC`, keyword, escapeLike(keyword))
 	if err != nil {
@@ -26,7 +26,7 @@ func (s *Store) Chats(ctx context.Context, keyword string) ([]model.Chat, error)
 	out := []model.Chat{}
 	for rows.Next() {
 		var c model.Chat
-		if err := rows.Scan(&c.ID, &c.Title, &c.PromptID, &c.ProviderID, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Title, &c.PromptID, &c.ProviderID, &c.Model, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, c)
@@ -36,8 +36,8 @@ func (s *Store) Chats(ctx context.Context, keyword string) ([]model.Chat, error)
 
 func (s *Store) Chat(ctx context.Context, id int64) (model.Chat, error) {
 	var c model.Chat
-	err := s.db.QueryRowContext(ctx, `SELECT id, title, prompt_id, provider_id, created_at, updated_at FROM llm_chats WHERE id = ?`, id).
-		Scan(&c.ID, &c.Title, &c.PromptID, &c.ProviderID, &c.CreatedAt, &c.UpdatedAt)
+	err := s.db.QueryRowContext(ctx, `SELECT id, title, prompt_id, provider_id, model, created_at, updated_at FROM llm_chats WHERE id = ?`, id).
+		Scan(&c.ID, &c.Title, &c.PromptID, &c.ProviderID, &c.Model, &c.CreatedAt, &c.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.Chat{}, ErrNotFound
 	}
@@ -46,13 +46,24 @@ func (s *Store) Chat(ctx context.Context, id int64) (model.Chat, error) {
 
 func (s *Store) CreateChat(ctx context.Context, c *model.Chat) error {
 	ts := now()
-	res, err := s.db.ExecContext(ctx, `INSERT INTO llm_chats (title, prompt_id, provider_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
-		c.Title, c.PromptID, c.ProviderID, ts, ts)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO llm_chats (title, prompt_id, provider_id, model, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+		c.Title, c.PromptID, c.ProviderID, c.Model, ts, ts)
 	if err != nil {
 		return err
 	}
 	c.ID, _ = res.LastInsertId()
 	c.CreatedAt, c.UpdatedAt = ts, ts
+	return nil
+}
+
+func (s *Store) SetChatProviderModel(ctx context.Context, id, providerID int64, modelName string) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE llm_chats SET provider_id = ?, model = ? WHERE id = ?`, providerID, modelName, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
 	return nil
 }
 

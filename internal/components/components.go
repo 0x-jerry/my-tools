@@ -238,6 +238,7 @@ func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
 
 type TextInputProps = input.TextInputProps
 type TextAreaProps = input.TextAreaProps
+type ComposerProps = input.ComposerProps
 type SecretInputProps = input.SecretInputProps
 type CheckboxProps = input.CheckboxProps
 type SwitchProps = input.SwitchProps
@@ -250,6 +251,7 @@ type FormRowProps = input.FormRowProps
 
 func TextInput(p TextInputProps) ui.Element               { return input.TextInput(p) }
 func TextArea(p TextAreaProps) ui.Element                 { return input.TextArea(p) }
+func Composer(p ComposerProps) ui.Element                 { return input.Composer(p) }
 func SecretInput(p SecretInputProps) ui.Element           { return input.SecretInput(p) }
 func Checkbox(p CheckboxProps) ui.Element                 { return input.Checkbox(p) }
 func Switch(p SwitchProps) ui.Element                     { return input.Switch(p) }

@@ -199,6 +199,40 @@ func (c *Controller) SetComposer(text string) {
 	c.notify()
 }
 
+func (c *Controller) SetChatProviderModel(providerID int64, modelName string) error {
+	modelName = strings.TrimSpace(modelName)
+	c.mu.Lock()
+	if c.closed || c.chat.ID == 0 {
+		c.mu.Unlock()
+		return ErrNoChat
+	}
+	if c.chat.ProviderID == providerID && c.chat.Model == modelName {
+		c.mu.Unlock()
+		return nil
+	}
+	id := c.chat.ID
+	c.mu.Unlock()
+	if err := c.store.SetChatProviderModel(c.ctx, id, providerID, modelName); err != nil {
+		c.mu.Lock()
+		c.lastErr = err.Error()
+		c.mu.Unlock()
+		c.notify()
+		return err
+	}
+	c.mu.Lock()
+	if c.chat.ID == id {
+		c.chat.ProviderID = providerID
+		c.chat.Model = modelName
+		c.refreshProviderLocked()
+		if c.notice.Kind == "provider" || c.notice.Kind == "key" {
+			c.notice = Notice{}
+		}
+	}
+	c.mu.Unlock()
+	c.notify()
+	return nil
+}
+
 func (c *Controller) SetMainChat(id int64) {
 	c.mu.Lock()
 	c.mainChatID = id

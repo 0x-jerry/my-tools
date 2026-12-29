@@ -24,7 +24,10 @@ func apiMessages(instruction string, messages []model.Message) []model.Message {
 	return out
 }
 
-func modelFor(prompt model.Prompt, provider model.Provider) string {
+func modelFor(chat model.Chat, prompt model.Prompt, provider model.Provider) string {
+	if strings.TrimSpace(chat.Model) != "" {
+		return chat.Model
+	}
 	if strings.TrimSpace(prompt.ModelOverride) != "" {
 		return prompt.ModelOverride
 	}
@@ -112,7 +115,7 @@ func (c *Controller) startResponse() error {
 	request := ai.Request{
 		BaseURL:       provider.BaseURL,
 		APIKey:        provider.APIKey,
-		Model:         modelFor(c.prompt, provider),
+		Model:         modelFor(c.chat, c.prompt, provider),
 		ThinkingLevel: thinkingFor(c.prompt, provider),
 		Messages:      apiMessages(c.prompt.Instruction, c.messages),
 	}

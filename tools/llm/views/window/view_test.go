@@ -31,4 +31,10 @@ func TestViewFillsFloatingWindowWidth(t *testing.T) {
 	if !ok || send.X < WindowWidth/2 {
 		t.Fatalf("send rect = %+v, ok=%v", send, ok)
 	}
+	if _, ok := tt.Find(m.LlmModelSelectPlaceholder()); !ok {
+		t.Fatal("model selector missing from composer")
+	}
+	if !tt.HasText("OpenAI/gpt-4o-mini") {
+		t.Fatalf("provider/model selector label missing: %v", tt.Texts())
+	}
 }

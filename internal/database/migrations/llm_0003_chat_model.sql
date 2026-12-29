@@ -1,0 +1,1 @@
+ALTER TABLE llm_chats ADD COLUMN model TEXT NOT NULL DEFAULT '';

@@ -24,6 +24,7 @@ type SelectProps struct {
 	EmptyText      string
 	Top            bool
 	Compact        bool
+	Plain          bool
 	FillWidth      bool
 	MinWidth       float32
 	ActionLabel    string
@@ -65,15 +66,26 @@ func Select(p SelectProps) ui.Element {
 		style.Gap(8),
 		style.Align(style.Center),
 		style.Justify(style.SpaceBetween),
-		style.Background(style.Palette.Surface),
-		style.BorderWidth(1),
-		style.BorderColor(style.Palette.Border),
 		style.Radius(5),
 		style.FontSize(theme.TextSize(fontSize)),
 		style.TextColor(style.Palette.Text),
 		style.Cursor(style.CursorPointer),
-		style.Hover(style.BorderColor(style.Palette.BorderStrong)),
-		style.Focused(style.BorderColor(style.Palette.Accent)),
+	}
+	if p.Plain {
+		attrs = append(attrs,
+			style.Background(style.Transparent),
+			style.BorderWidth(0),
+			style.Hover(style.Background(style.Palette.SurfaceHover)),
+			style.Focused(style.Background(style.Palette.SurfaceHover)),
+		)
+	} else {
+		attrs = append(attrs,
+			style.Background(style.Palette.Surface),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.Hover(style.BorderColor(style.Palette.BorderStrong)),
+			style.Focused(style.BorderColor(style.Palette.Accent)),
+		)
 	}
 	if p.FillWidth {
 		attrs = append(attrs, style.Width(style.Fill), style.MinWidth(0))

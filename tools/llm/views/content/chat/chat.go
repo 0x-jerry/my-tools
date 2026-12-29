@@ -1,6 +1,8 @@
 package chat
 
 import (
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -11,6 +13,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
+	"my-tools/tools/llm/model"
 )
 
 type Props struct {
@@ -44,6 +47,8 @@ type state struct {
 	errText   *ui.Signal[string]
 	notice    *ui.Signal[controller.Notice]
 	composer  *ui.Signal[string]
+	selection *ui.Signal[string]
+	providers *ui.Signal[[]model.Provider]
 	editing   *ui.Signal[bool]
 	editID    *ui.Signal[int64]
 	editText  *ui.Signal[string]
@@ -67,11 +72,15 @@ func Body(p Props) func() {
 			errText:   ui.NewSignal(initial.Error),
 			notice:    ui.NewSignal(initial.Notice),
 			composer:  ui.NewSignal(initial.Composer),
-			editing:   ui.NewSignal(false),
-			editID:    ui.NewSignal(int64(0)),
-			editText:  ui.NewSignal(""),
-			copiedID:  ui.NewSignal(int64(0)),
-			sigs:      map[int64]*messageSig{},
+			selection: ui.NewSignal(selectionKey(initial.Provider.ID, effectiveModel(initial))),
+			providers: ui.NewSignalFunc(append([]model.Provider(nil), initial.Providers...), func(a, b []model.Provider) bool {
+				return slices.EqualFunc(a, b, model.Provider.Equal)
+			}),
+			editing:  ui.NewSignal(false),
+			editID:   ui.NewSignal(int64(0)),
+			editText: ui.NewSignal(""),
+			copiedID: ui.NewSignal(int64(0)),
+			sigs:     map[int64]*messageSig{},
 		}
 		opts := markdown.Options{PreserveLineBreaks: true, OnLink: func(raw string) bool {
 			if p.Host != nil && p.Host.OpenExternal(raw) == nil {
@@ -99,6 +108,8 @@ func Body(p Props) func() {
 			if st.composer.Peek() != snap.Composer {
 				st.composer.Set(snap.Composer)
 			}
+			setString(st.selection, selectionKey(snap.Provider.ID, effectiveModel(snap)))
+			setProviders(st.providers, snap.Providers)
 			ids := make([]int64, 0, len(snap.Messages))
 			seen := map[int64]bool{}
 			for i, msg := range snap.Messages {
@@ -159,6 +170,38 @@ func setString(s *ui.Signal[string], v string) {
 	}
 }
 
+func setProviders(s *ui.Signal[[]model.Provider], v []model.Provider) {
+	if !slices.EqualFunc(s.Peek(), v, model.Provider.Equal) {
+		s.Set(append([]model.Provider(nil), v...))
+	}
+}
+
+func selectionKey(providerID int64, modelName string) string {
+	return strconv.FormatInt(providerID, 10) + "/" + strings.TrimSpace(modelName)
+}
+
+func parseSelection(value string) (int64, string) {
+	rawID, modelName, ok := strings.Cut(value, "/")
+	if !ok {
+		return 0, ""
+	}
+	providerID, err := strconv.ParseInt(rawID, 10, 64)
+	if err != nil {
+		return 0, ""
+	}
+	return providerID, modelName
+}
+
+func effectiveModel(snap controller.Snapshot) string {
+	if m := strings.TrimSpace(snap.Chat.Model); m != "" {
+		return m
+	}
+	if m := strings.TrimSpace(snap.Prompt.ModelOverride); m != "" {
+		return m
+	}
+	return strings.TrimSpace(snap.Provider.Model)
+}
+
 func sameIDs(a, b []int64) bool {
 	if len(a) != len(b) {
 		return false
@@ -176,11 +219,7 @@ func chatMeta(snap controller.Snapshot) string {
 		return ""
 	}
 	meta := snap.Provider.Name
-	model := snap.Prompt.ModelOverride
-	if model == "" {
-		model = snap.Provider.Model
-	}
-	if model != "" {
+	if model := effectiveModel(snap); model != "" {
 		if meta != "" {
 			meta += " · "
 		}
@@ -302,28 +341,66 @@ func (st *state) renderNotices() {
 
 func (st *state) renderComposer() {
 	m := st.m
-	components.CardFooter(func() {
-		components.Column(components.Layout{Grow: true}, func() {
-			components.TextArea(components.TextAreaProps{
-				Value: st.composer, Label: m.LlmChatComposerLabel(), Placeholder: m.LlmChatComposerPlaceholder(),
-				MinLines: 1, MaxLines: 8,
-				OnChange: func() { st.props.Ctrl.SetComposer(st.composer.Peek()) },
-				OnSubmit: func() { st.send() },
-			})
-		})
-		ui.Show(st.streaming.Get, func() {
-			components.Button(components.ButtonProps{
-				Label: m.LlmChatStop(), Variant: components.ButtonSecondary, Icon: components.IconByName("stop"),
-				OnClick: func() { st.props.Ctrl.Stop() },
-			})
-		}, func() {
-			components.Button(components.ButtonProps{
-				Label: m.LlmChatSend(), Variant: components.ButtonPrimary, Icon: components.IconByName("send"),
-				Disabled: func() bool { return strings.TrimSpace(st.composer.Get()) == "" },
-				OnClick:  func() { st.send() },
-			})
+	components.Column(components.Layout{FillWidth: true, PadTop: 8, PadRight: 14, PadBottom: 12, PadLeft: 14}, func() {
+		components.Composer(components.ComposerProps{
+			Value: st.composer, Label: m.LlmChatComposerLabel(), Placeholder: m.LlmChatComposerPlaceholder(),
+			MinLines: 2, MaxLines: 8,
+			OnChange: func() { st.props.Ctrl.SetComposer(st.composer.Peek()) },
+			OnSubmit: func() { st.send() },
+			Footer: func() {
+				components.Select(components.SelectProps{
+					Value: st.selection, Label: m.LlmModelSelectPlaceholder(), Placeholder: m.LlmModelSelectPlaceholder(),
+					Compact: true, Plain: true,
+					OptionsFunc: st.modelOptions,
+					OnChange: func() {
+						providerID, modelName := parseSelection(st.selection.Peek())
+						_ = st.props.Ctrl.SetChatProviderModel(providerID, modelName)
+					},
+				})
+				ui.Show(st.streaming.Get, func() {
+					components.Button(components.ButtonProps{
+						Label: m.LlmChatStop(), Variant: components.ButtonSecondary,
+						OnClick: func() { st.props.Ctrl.Stop() },
+					})
+				}, func() {
+					components.Button(components.ButtonProps{
+						Label: m.LlmChatSend(), Variant: components.ButtonPrimary,
+						Disabled: func() bool { return strings.TrimSpace(st.composer.Get()) == "" },
+						OnClick:  func() { st.send() },
+					})
+				})
+			},
 		})
 	})
+}
+
+func (st *state) modelOptions() []components.SelectOption {
+	options := []components.SelectOption{}
+	seen := map[string]bool{}
+	add := func(providerID int64, providerName, modelName string) {
+		modelName = strings.TrimSpace(modelName)
+		key := selectionKey(providerID, modelName)
+		if providerID == 0 || modelName == "" || seen[key] {
+			return
+		}
+		seen[key] = true
+		options = append(options, components.SelectOption{Value: key, Label: providerName + "/" + modelName})
+	}
+	providers := st.providers.Get()
+	for _, p := range providers {
+		add(p.ID, p.Name, p.Model)
+		for _, name := range p.Models {
+			add(p.ID, p.Name, name)
+		}
+	}
+	providerID, modelName := parseSelection(st.selection.Get())
+	for _, p := range providers {
+		if p.ID == providerID {
+			add(p.ID, p.Name, modelName)
+			break
+		}
+	}
+	return options
 }
 
 func (st *state) send() {

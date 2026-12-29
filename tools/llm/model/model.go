@@ -39,6 +39,7 @@ type Chat struct {
 	Title      string
 	PromptID   int64
 	ProviderID int64
+	Model      string
 	CreatedAt  int64
 	UpdatedAt  int64
 }
