@@ -71,9 +71,10 @@ func (st *state) renderChatList() {
 						ui.DynamicOn(func() string { return chatItemIcon(chat.PromptID, st.prompts.list.Get()) }, func(icon string) {
 							components.ListItem(components.ListItemProps{
 								Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
-								Icon:     components.IconByName(icon),
-								Selected: func() bool { return st.chats.active.Get().ID == chat.ID },
-								OnClick:  func() { st.openChat(chat.ID) },
+								Icon:            components.IconByName(icon),
+								Selected:        func() bool { return st.chats.active.Get().ID == chat.ID },
+								OnClick:         func() { st.openChat(chat.ID) },
+								TrailingOnHover: true,
 								Trailing: func() {
 									components.IconButton(components.IconButtonProps{
 										Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,

@@ -11,12 +11,13 @@ import (
 
 // Props describes a compact selectable list row.
 type Props struct {
-	Title    string
-	Subtitle string
-	Icon     *ui.SVG
-	Selected func() bool
-	OnClick  func()
-	Trailing func()
+	Title           string
+	Subtitle        string
+	Icon            *ui.SVG
+	Selected        func() bool
+	OnClick         func()
+	Trailing        func()
+	TrailingOnHover bool
 }
 
 // Item renders a selectable row with an optional icon and trailing actions.
@@ -26,7 +27,13 @@ func Item(p Props) ui.Element {
 	if selected == nil {
 		selected = func() bool { return false }
 	}
-	row := ui.Row().Style(style.Of(
+	row := ui.Row().Group()
+	var hovered *ui.Signal[bool]
+	if p.TrailingOnHover && p.Trailing != nil {
+		hovered = ui.NewSignal(false)
+		row = row.OnHover(hovered.Set)
+	}
+	row = row.Style(style.Of(
 		style.Width(style.Fill),
 		style.MinHeight(46),
 		style.Padding(3, 4, 3, 4),
@@ -110,11 +117,18 @@ func Item(p Props) ui.Element {
 			})
 		})
 		if p.Trailing != nil {
-			ui.Row().Style(style.Of(
-				style.NoShrink(true),
-				style.Gap(0),
-				style.Align(style.Center),
-			)).Children(p.Trailing)
+			trailing := func() {
+				ui.Row().Style(style.Of(
+					style.NoShrink(true),
+					style.Gap(0),
+					style.Align(style.Center),
+				)).Children(p.Trailing)
+			}
+			if hovered != nil {
+				ui.Show(hovered.Get, trailing)
+			} else {
+				trailing()
+			}
 		}
 	})
 	return row
