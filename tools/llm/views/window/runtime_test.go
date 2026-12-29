@@ -108,22 +108,22 @@ func (fakeStreamer) Models(context.Context, string, string) ([]string, error) { 
 func (fakeStreamer) CloseIdleConnections()                                    {}
 
 type scriptedStreamer struct {
-	steps chan string
+	steps chan ai.Delta
 	acks  chan struct{}
 }
 
 func newScriptedStreamer() *scriptedStreamer {
-	return &scriptedStreamer{steps: make(chan string), acks: make(chan struct{})}
+	return &scriptedStreamer{steps: make(chan ai.Delta), acks: make(chan struct{})}
 }
 
 func (s *scriptedStreamer) Stream(ctx context.Context, _ ai.Request, onDelta func(ai.Delta)) error {
 	for {
 		select {
-		case chunk, ok := <-s.steps:
+		case delta, ok := <-s.steps:
 			if !ok {
 				return nil
 			}
-			onDelta(ai.Delta{Content: chunk})
+			onDelta(delta)
 			s.acks <- struct{}{}
 		case <-ctx.Done():
 			return ctx.Err()
@@ -133,7 +133,17 @@ func (s *scriptedStreamer) Stream(ctx context.Context, _ ai.Request, onDelta fun
 
 func (s *scriptedStreamer) push(t *testing.T, chunk string) {
 	t.Helper()
-	s.steps <- chunk
+	s.pushDelta(t, ai.Delta{Content: chunk})
+}
+
+func (s *scriptedStreamer) pushReasoning(t *testing.T, text string) {
+	t.Helper()
+	s.pushDelta(t, ai.Delta{Reasoning: text})
+}
+
+func (s *scriptedStreamer) pushDelta(t *testing.T, delta ai.Delta) {
+	t.Helper()
+	s.steps <- delta
 	select {
 	case <-s.acks:
 	case <-time.After(time.Second):

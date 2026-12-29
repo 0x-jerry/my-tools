@@ -255,3 +255,97 @@ func TestStreamingRevealContinuesAfterDone(t *testing.T) {
 		return tt.HasText("finalword")
 	})
 }
+
+func TestReasoningAutoCollapsesWhenAnswerStarts(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	streamer := newScriptedStreamer()
+	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
+	configureTestProvider(t, ctrl)
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	tt := mountView(t, rt)
+	m := locales.In("zh-Hans")
+	frameUntil(t, tt, "composer", func() bool {
+		_, ok := tt.Find(m.LlmChatComposerLabel())
+		return ok
+	})
+	if err := ctrl.Send("question"); err != nil {
+		t.Fatal(err)
+	}
+	streamer.pushReasoning(t, "step one")
+	frameUntil(t, tt, "reasoning expanded", func() bool {
+		return tt.HasText("step one")
+	})
+	streamer.push(t, "answer")
+	frameUntil(t, tt, "reasoning collapsed", func() bool {
+		return tt.HasText("answer") && !tt.HasText("step one")
+	})
+	streamer.finish()
+	frameUntil(t, tt, "stream done", func() bool {
+		return !ctrl.Snapshot().Streaming
+	})
+	if tt.HasText("step one") {
+		t.Fatal("reasoning reopened after stream ended")
+	}
+}
+
+func TestReasoningManualToggleOverridesAutoState(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	streamer := newScriptedStreamer()
+	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
+	configureTestProvider(t, ctrl)
+	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
+		t.Fatal(err)
+	}
+	tt := mountView(t, rt)
+	m := locales.In("zh-Hans")
+	frameUntil(t, tt, "composer", func() bool {
+		_, ok := tt.Find(m.LlmChatComposerLabel())
+		return ok
+	})
+	if err := ctrl.Send("question"); err != nil {
+		t.Fatal(err)
+	}
+	streamer.pushReasoning(t, "step one")
+	frameUntil(t, tt, "reasoning expanded", func() bool {
+		return tt.HasText("step one")
+	})
+	if err := tt.Click(m.LlmChatThought()); err != nil {
+		t.Fatal(err)
+	}
+	frameUntil(t, tt, "reasoning collapsed manually", func() bool {
+		return !tt.HasText("step one")
+	})
+	streamer.pushReasoning(t, "\nstep two")
+	frameUntil(t, tt, "second reasoning chunk", func() bool {
+		msgs := ctrl.Snapshot().Messages
+		return len(msgs) == 2 && strings.Contains(msgs[1].Reasoning, "step two")
+	})
+	for range 5 {
+		tt.Frame()
+	}
+	if tt.HasText("step two") {
+		t.Fatal("auto expand overrode manual collapse")
+	}
+	if err := tt.Click(m.LlmChatThought()); err != nil {
+		t.Fatal(err)
+	}
+	frameUntil(t, tt, "reasoning expanded manually", func() bool {
+		return tt.HasText("step two")
+	})
+	streamer.push(t, "answer")
+	frameUntil(t, tt, "answer visible", func() bool {
+		return tt.HasText("answer")
+	})
+	if !tt.HasText("step two") {
+		t.Fatal("auto collapse overrode manual expand")
+	}
+	streamer.finish()
+	frameUntil(t, tt, "stream done", func() bool {
+		return !ctrl.Snapshot().Streaming
+	})
+	if !tt.HasText("step two") {
+		t.Fatal("manual expand did not persist after stream ended")
+	}
+}

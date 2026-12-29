@@ -16,6 +16,7 @@ import (
 	"my-tools/internal/components/chrome"
 	"my-tools/internal/components/confirm"
 	"my-tools/internal/components/datepicker"
+	"my-tools/internal/components/disclosure"
 	"my-tools/internal/components/empty"
 	entry_row "my-tools/internal/components/entry_row"
 	"my-tools/internal/components/expandable_card"
@@ -218,6 +219,10 @@ func SideCard(width func() float32, children func()) ui.Element {
 func CardHeader(children func()) ui.Element { return card.CardHeader(children) }
 func CardFooter(children func()) ui.Element { return card.CardFooter(children) }
 func Panel(children func()) ui.Element      { return card.Panel(children) }
+
+type DisclosureProps = disclosure.Props
+
+func Disclosure(p DisclosureProps) ui.Element { return disclosure.Disclosure(p) }
 
 type SettingRowCardProps = setting_row_card.SettingRowCardProps
 

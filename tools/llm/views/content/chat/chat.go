@@ -23,12 +23,14 @@ type Props struct {
 }
 
 type messageSig struct {
-	id        int64
-	role      string
-	text      *ui.Signal[string]
-	reasoning *ui.Signal[string]
-	done      *ui.Signal[bool]
-	last      *ui.Signal[bool]
+	id              int64
+	role            string
+	text            *ui.Signal[string]
+	reasoning       *ui.Signal[string]
+	done            *ui.Signal[bool]
+	last            *ui.Signal[bool]
+	reasoningOpen   *ui.Signal[bool]
+	reasoningManual bool
 }
 
 type state struct {
@@ -145,6 +147,7 @@ func Body(p Props) func() {
 						id: msg.ID, role: msg.Role,
 						text: ui.NewSignal(msg.Content), reasoning: ui.NewSignal(msg.Reasoning),
 						done: ui.NewSignal(true), last: ui.NewSignal(false),
+						reasoningOpen: ui.NewSignal(false),
 					}
 					st.sigs[msg.ID] = sig
 				}
@@ -152,7 +155,12 @@ func Body(p Props) func() {
 				setString(sig.reasoning, msg.Reasoning)
 				last := i == len(snap.Messages)-1
 				setBool(sig.last, last)
-				setBool(sig.done, !(snap.Streaming && last))
+				streaming := snap.Streaming && last
+				setBool(sig.done, !streaming)
+				if !sig.reasoningManual {
+					thinking := streaming && trimmed(msg.Reasoning) != "" && trimmed(msg.Content) == ""
+					setBool(sig.reasoningOpen, thinking)
+				}
 				ids = append(ids, msg.ID)
 			}
 			for id := range st.sigs {

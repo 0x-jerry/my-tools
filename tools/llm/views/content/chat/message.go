@@ -45,19 +45,17 @@ func (st *state) renderMessage(id int64) {
 }
 
 func (st *state) renderReasoning(sig *messageSig) {
-	m := st.m
-	open := ui.NewSignal(false)
-	components.Column(components.Layout{FillWidth: true, GapPX: 4}, func() {
-		components.Button(components.ButtonProps{
-			Label: m.LlmChatThought(), Variant: components.ButtonGhost,
-			Icon: components.IconByName("sparkles"), AlignLeft: true,
-			OnClick: func() { open.Set(!open.Peek()) },
-		})
-		ui.Show(open.Get, func() {
-			components.Panel(func() {
-				markdown.Stream(sig.reasoning, sig.done, st.opts)
-			})
-		})
+	components.Disclosure(components.DisclosureProps{
+		Label: st.m.LlmChatThought(),
+		Icon:  components.IconByName("sparkles"),
+		Open:  sig.reasoningOpen,
+		OnToggle: func() {
+			sig.reasoningManual = true
+			sig.reasoningOpen.Set(!sig.reasoningOpen.Peek())
+		},
+		Children: func() {
+			markdown.Stream(sig.reasoning, sig.done, st.opts)
+		},
 	})
 }
 
