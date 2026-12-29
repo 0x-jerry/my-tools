@@ -67,20 +67,23 @@ func (st *state) renderReasoning(sig *messageSig) {
 
 func (st *state) renderMessageActions(sig *messageSig) {
 	m := st.m
-	components.Row(components.Layout{FillWidth: true, GapPX: 2}, func() {
+	components.Row(components.Layout{GapPX: 2}, func() {
 		ui.DynamicOn(st.copiedID.Get, func(copied int64) {
 			label := fmt.Sprintf("%s %d", m.LlmChatCopy(), sig.id)
+			icon := components.IconByName("copy")
 			if copied == sig.id {
 				label = fmt.Sprintf("%s %d", m.LlmChatCopied(), sig.id)
+				icon = components.IconByName("check")
 			}
-			components.Button(components.ButtonProps{
-				Label: label, Variant: components.ButtonGhost, Icon: components.IconByName("copy"),
+			components.IconButton(components.IconButtonProps{
+				Label: label, Icon: icon, Size: 28,
 				OnClick: func() { st.copyMessage(sig) },
 			})
 		})
 		ui.Show(func() bool { return sig.role == model.RoleUser && !st.streaming.Get() }, func() {
-			components.Button(components.ButtonProps{
-				Label: fmt.Sprintf("%s %d", m.LlmChatEdit(), sig.id), Variant: components.ButtonGhost, Icon: components.IconByName("text-cursor"),
+			components.IconButton(components.IconButtonProps{
+				Label: fmt.Sprintf("%s %d", m.LlmChatEdit(), sig.id),
+				Icon:  components.IconByName("square-pen"), Size: 28,
 				OnClick: func() {
 					st.editID.Set(sig.id)
 					st.editText.Set(sig.text.Peek())
@@ -89,8 +92,9 @@ func (st *state) renderMessageActions(sig *messageSig) {
 			})
 		})
 		ui.Show(func() bool { return sig.role == model.RoleAssistant && sig.last.Get() && !st.streaming.Get() }, func() {
-			components.Button(components.ButtonProps{
-				Label: fmt.Sprintf("%s %d", m.LlmChatRegenerate(), sig.id), Variant: components.ButtonGhost, Icon: components.IconByName("rotate"),
+			components.IconButton(components.IconButtonProps{
+				Label: fmt.Sprintf("%s %d", m.LlmChatRegenerate(), sig.id),
+				Icon:  components.IconByName("rotate"), Size: 28,
 				OnClick: func() {
 					if idx := st.messageIndex(sig.id); idx >= 0 {
 						_ = st.props.Ctrl.Regenerate(idx)

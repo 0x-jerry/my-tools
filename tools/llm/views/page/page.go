@@ -12,58 +12,8 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
-	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/views/chat"
 )
-
-type state struct {
-	ctrl *controller.Controller
-	host tool.Host
-	c    *ui.Context
-	m    locales.Messages
-
-	tab       *ui.Signal[string]
-	chats     *ui.Signal[[]model.Chat]
-	chatsRev  *ui.Signal[int]
-	prompts   *ui.Signal[[]model.Prompt]
-	providers *ui.Signal[[]model.Provider]
-	active    *ui.Signal[model.Chat]
-	notice    *ui.Signal[controller.Notice]
-	search    *ui.Signal[string]
-
-	promptDraftKey string
-	promptDraftOn  *ui.Signal[bool]
-	promptDraftID  *ui.Signal[int64]
-	pAgent         *ui.Signal[string]
-	pName          *ui.Signal[string]
-	pIcon          *ui.Signal[string]
-	pInstruction   *ui.Signal[string]
-	pProvider      *ui.Signal[string]
-	pModel         *ui.Signal[string]
-	pThinking      *ui.Signal[string]
-	pError         *ui.Signal[string]
-
-	providerDraftKey string
-	providerDraftOn  *ui.Signal[bool]
-	providerDraftID  *ui.Signal[int64]
-	vName            *ui.Signal[string]
-	vBase            *ui.Signal[string]
-	vKey             *ui.Signal[string]
-	vKeyVisible      *ui.Signal[bool]
-	vModel           *ui.Signal[string]
-	vThinking        *ui.Signal[string]
-	vError           *ui.Signal[string]
-	models           *ui.Signal[[]string]
-	modelsBusy       *ui.Signal[bool]
-	modelsError      *ui.Signal[string]
-
-	renaming  *ui.Signal[bool]
-	renameID  *ui.Signal[int64]
-	renameTxt *ui.Signal[string]
-
-	mainChatID int64
-	lastNav    int
-}
 
 func Page(ctrl *controller.Controller, host tool.Host) func() {
 	return func() {
@@ -71,29 +21,49 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 		initial := ctrl.Snapshot()
 		st := &state{
 			ctrl: ctrl, host: host, c: c,
-			tab:            ui.NewSignal(string(controller.PageChats)),
-			chats:          ui.NewSignalFunc(initial.Chats, slices.Equal),
-			chatsRev:       ui.NewSignal(0),
-			prompts:        ui.NewSignalFunc(initial.Prompts, slices.Equal),
-			providers:      ui.NewSignalFunc(initial.Providers, slices.Equal),
-			active:         ui.NewSignal(initial.Chat),
-			notice:         ui.NewSignal(initial.Notice),
-			search:         ui.NewSignal(""),
-			promptDraftOn:  ui.NewSignal(false),
-			promptDraftKey: "none",
-			promptDraftID:  ui.NewSignal(int64(0)),
-			pAgent:         ui.NewSignal(""), pName: ui.NewSignal(""), pIcon: ui.NewSignal(""),
-			pInstruction: ui.NewSignal(""), pProvider: ui.NewSignal(""), pModel: ui.NewSignal(""),
-			pThinking: ui.NewSignal(""), pError: ui.NewSignal(""),
-			providerDraftOn:  ui.NewSignal(false),
-			providerDraftKey: "none",
-			providerDraftID:  ui.NewSignal(int64(0)),
-			vName:            ui.NewSignal(""), vBase: ui.NewSignal(""), vKey: ui.NewSignal(""),
-			vKeyVisible: ui.NewSignal(false), vModel: ui.NewSignal(""), vThinking: ui.NewSignal(""),
-			vError:     ui.NewSignal(""),
-			models:     ui.NewSignalFunc(initial.Models, slices.Equal),
-			modelsBusy: ui.NewSignal(initial.ModelsBusy), modelsError: ui.NewSignal(initial.ModelsError),
-			renaming: ui.NewSignal(false), renameID: ui.NewSignal(int64(0)), renameTxt: ui.NewSignal(""),
+			page: pageState{
+				tab:    ui.NewSignal(string(controller.PageChats)),
+				notice: ui.NewSignal(initial.Notice),
+			},
+			chats: chatsState{
+				list:      ui.NewSignalFunc(initial.Chats, slices.Equal),
+				rev:       ui.NewSignal(0),
+				active:    ui.NewSignal(initial.Chat),
+				search:    ui.NewSignal(""),
+				renaming:  ui.NewSignal(false),
+				renameID:  ui.NewSignal(int64(0)),
+				renameTxt: ui.NewSignal(""),
+			},
+			prompts: promptsState{
+				list:        ui.NewSignalFunc(initial.Prompts, slices.Equal),
+				draftKey:    "none",
+				draftOn:     ui.NewSignal(false),
+				draftID:     ui.NewSignal(int64(0)),
+				agent:       ui.NewSignal(""),
+				name:        ui.NewSignal(""),
+				icon:        ui.NewSignal(""),
+				instruction: ui.NewSignal(""),
+				provider:    ui.NewSignal(""),
+				model:       ui.NewSignal(""),
+				thinking:    ui.NewSignal(""),
+				err:         ui.NewSignal(""),
+			},
+			providers: providersState{
+				list:        ui.NewSignalFunc(initial.Providers, slices.Equal),
+				draftKey:    "none",
+				draftOn:     ui.NewSignal(false),
+				draftID:     ui.NewSignal(int64(0)),
+				name:        ui.NewSignal(""),
+				base:        ui.NewSignal(""),
+				key:         ui.NewSignal(""),
+				keyVisible:  ui.NewSignal(false),
+				model:       ui.NewSignal(""),
+				thinking:    ui.NewSignal(""),
+				err:         ui.NewSignal(""),
+				models:      ui.NewSignalFunc(initial.Models, slices.Equal),
+				modelsBusy:  ui.NewSignal(initial.ModelsBusy),
+				modelsError: ui.NewSignal(initial.ModelsError),
+			},
 		}
 		var disposed atomic.Bool
 		refresh := func() {
@@ -101,21 +71,21 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				return
 			}
 			snap := ctrl.Snapshot()
-			if !slices.Equal(st.chats.Peek(), snap.Chats) {
-				st.chats.Set(snap.Chats)
-				st.chatsRev.Set(st.chatsRev.Peek() + 1)
+			if !slices.Equal(st.chats.list.Peek(), snap.Chats) {
+				st.chats.list.Set(snap.Chats)
+				st.chats.rev.Set(st.chats.rev.Peek() + 1)
 			}
-			setSlice(st.prompts, snap.Prompts)
-			setSlice(st.providers, snap.Providers)
-			if st.active.Peek() != snap.Chat {
-				st.active.Set(snap.Chat)
+			setSlice(st.prompts.list, snap.Prompts)
+			setSlice(st.providers.list, snap.Providers)
+			if st.chats.active.Peek() != snap.Chat {
+				st.chats.active.Set(snap.Chat)
 			}
-			if st.notice.Peek() != snap.Notice {
-				st.notice.Set(snap.Notice)
+			if st.page.notice.Peek() != snap.Notice {
+				st.page.notice.Set(snap.Notice)
 			}
-			setSlice(st.models, snap.Models)
-			setBool(st.modelsBusy, snap.ModelsBusy)
-			setString(st.modelsError, snap.ModelsError)
+			setSlice(st.providers.models, snap.Models)
+			setBool(st.providers.modelsBusy, snap.ModelsBusy)
+			setString(st.providers.modelsError, snap.ModelsError)
 			st.syncPromptDraft(snap)
 			st.syncProviderDraft(snap)
 			st.applyNav(snap)
@@ -125,8 +95,8 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 		ui.OnCleanup(func() {
 			disposed.Store(true)
 			unwatch()
-			if st.mainChatID != 0 {
-				st.ctrl.ClearMainChat(st.mainChatID)
+			if st.page.mainChatID != 0 {
+				st.ctrl.ClearMainChat(st.page.mainChatID)
 			}
 		})
 		c.Post(refresh)
@@ -139,12 +109,12 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 }
 
 func (st *state) applyNav(snap controller.Snapshot) {
-	if snap.Nav.Revision == st.lastNav {
+	if snap.Nav.Revision == st.page.lastNav {
 		return
 	}
-	st.lastNav = snap.Nav.Revision
+	st.page.lastNav = snap.Nav.Revision
 	if snap.Nav.Page != "" {
-		st.tab.Set(string(snap.Nav.Page))
+		st.page.tab.Set(string(snap.Nav.Page))
 	}
 	if snap.Nav.Page == controller.PageChats && snap.Nav.ChatID != 0 {
 		st.ctrl.OpenChat(snap.Nav.ChatID)
@@ -157,24 +127,24 @@ func (st *state) syncPromptDraft(snap controller.Snapshot) {
 	if d != nil {
 		key = fmt.Sprintf("%d", d.ID)
 	}
-	if key != st.promptDraftKey {
-		st.promptDraftKey = key
+	if key != st.prompts.draftKey {
+		st.prompts.draftKey = key
 		if d == nil {
-			setBool(st.promptDraftOn, false)
-			setInt(st.promptDraftID, 0)
+			setBool(st.prompts.draftOn, false)
+			setInt(st.prompts.draftID, 0)
 		} else {
-			setBool(st.promptDraftOn, true)
-			setInt(st.promptDraftID, d.ID)
-			st.pAgent.Set(d.Agent)
-			st.pName.Set(d.Name)
-			st.pIcon.Set(d.Icon)
-			st.pInstruction.Set(d.Instruction)
-			st.pProvider.Set(fmt.Sprintf("%d", d.ProviderID))
-			st.pModel.Set(d.ModelOverride)
-			st.pThinking.Set(d.ThinkingLevel)
+			setBool(st.prompts.draftOn, true)
+			setInt(st.prompts.draftID, d.ID)
+			st.prompts.agent.Set(d.Agent)
+			st.prompts.name.Set(d.Name)
+			st.prompts.icon.Set(d.Icon)
+			st.prompts.instruction.Set(d.Instruction)
+			st.prompts.provider.Set(fmt.Sprintf("%d", d.ProviderID))
+			st.prompts.model.Set(d.ModelOverride)
+			st.prompts.thinking.Set(d.ThinkingLevel)
 		}
 	}
-	setString(st.pError, snap.PromptError)
+	setString(st.prompts.err, snap.PromptError)
 }
 
 func (st *state) syncProviderDraft(snap controller.Snapshot) {
@@ -183,22 +153,22 @@ func (st *state) syncProviderDraft(snap controller.Snapshot) {
 	if d != nil {
 		key = fmt.Sprintf("%d", d.ID)
 	}
-	if key != st.providerDraftKey {
-		st.providerDraftKey = key
+	if key != st.providers.draftKey {
+		st.providers.draftKey = key
 		if d == nil {
-			setBool(st.providerDraftOn, false)
-			setInt(st.providerDraftID, 0)
+			setBool(st.providers.draftOn, false)
+			setInt(st.providers.draftID, 0)
 		} else {
-			setBool(st.providerDraftOn, true)
-			setInt(st.providerDraftID, d.ID)
-			st.vName.Set(d.Name)
-			st.vBase.Set(d.BaseURL)
-			st.vKey.Set(d.APIKey)
-			st.vModel.Set(d.Model)
-			st.vThinking.Set(d.ThinkingLevel)
+			setBool(st.providers.draftOn, true)
+			setInt(st.providers.draftID, d.ID)
+			st.providers.name.Set(d.Name)
+			st.providers.base.Set(d.BaseURL)
+			st.providers.key.Set(d.APIKey)
+			st.providers.model.Set(d.Model)
+			st.providers.thinking.Set(d.ThinkingLevel)
 		}
 	}
-	setString(st.vError, snap.ProviderError)
+	setString(st.providers.err, snap.ProviderError)
 }
 
 func (st *state) render() {
@@ -209,7 +179,7 @@ func (st *state) render() {
 				Title: m.LlmTitle(), Subtitle: m.LlmSummary(),
 				Actions: func() {
 					components.Segmented(components.SegmentedProps{
-						Value: st.tab, Label: m.LlmTitle(),
+						Value: st.page.tab, Label: m.LlmTitle(),
 						Options: []components.SegmentedOption{
 							{Value: string(controller.PageChats), Label: m.LlmTabChats()},
 							{Value: string(controller.PagePrompts), Label: m.LlmTabPrompts()},
@@ -218,10 +188,10 @@ func (st *state) render() {
 					})
 				},
 			})
-			ui.Show(func() bool { return noticeText(m, st.notice.Get()) != "" }, func() {
-				components.Alert(func() string { return noticeText(m, st.notice.Get()) }, components.AlertInfo)
+			ui.Show(func() bool { return noticeText(m, st.page.notice.Get()) != "" }, func() {
+				components.Alert(func() string { return noticeText(m, st.page.notice.Get()) }, components.AlertInfo)
 			})
-			ui.DynamicOn(st.tab.Get, func(tab string) {
+			ui.DynamicOn(st.page.tab.Get, func(tab string) {
 				st.syncMainChat()
 				switch tab {
 				case string(controller.PagePrompts):
@@ -253,13 +223,13 @@ func noticeText(m locales.Messages, n controller.Notice) string {
 func (st *state) renderRenameModal() {
 	m := st.m
 	components.ModalDialog(components.ModalDialogProps{
-		Open: st.renaming, Title: func() string { return m.LlmChatRenameTitle() },
+		Open: st.chats.renaming, Title: func() string { return m.LlmChatRenameTitle() },
 		CancelLabel: m.LlmCancel(), ConfirmLabel: m.LlmChatRename(),
 		OnConfirm: func() {
-			_ = st.ctrl.RenameChat(st.renameID.Peek(), st.renameTxt.Peek())
+			_ = st.ctrl.RenameChat(st.chats.renameID.Peek(), st.chats.renameTxt.Peek())
 		},
 		Children: func() {
-			components.TextInput(components.TextInputProps{Value: st.renameTxt, Label: m.LlmChatRenameLabel()})
+			components.TextInput(components.TextInputProps{Value: st.chats.renameTxt, Label: m.LlmChatRenameLabel()})
 		},
 	})
 }
@@ -343,25 +313,25 @@ func trimmed(s string) string { return strings.TrimSpace(s) }
 func chatBody(st *state) func() {
 	return chat.Body(chat.Props{
 		Ctrl: st.ctrl, Host: st.host,
-		OnOpenProviders: func() { st.tab.Set(string(controller.PageProviders)) },
+		OnOpenProviders: func() { st.page.tab.Set(string(controller.PageProviders)) },
 	})
 }
 
 func (st *state) syncMainChat() {
 	want := int64(0)
-	if st.tab.Peek() == string(controller.PageChats) {
+	if st.page.tab.Peek() == string(controller.PageChats) {
 		want = st.ctrl.Snapshot().Chat.ID
 	}
-	if want == st.mainChatID {
+	if want == st.page.mainChatID {
 		return
 	}
-	if st.mainChatID != 0 {
-		st.ctrl.ClearMainChat(st.mainChatID)
+	if st.page.mainChatID != 0 {
+		st.ctrl.ClearMainChat(st.page.mainChatID)
 	}
 	if want != 0 {
 		st.ctrl.SetMainChat(want)
 	}
-	st.mainChatID = want
+	st.page.mainChatID = want
 }
 
 func setInt(s *ui.Signal[int64], v int64) {

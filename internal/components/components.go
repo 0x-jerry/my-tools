@@ -150,6 +150,7 @@ func ChevronLeftIcon() *ui.SVG       { return icons.ChevronLeftIcon() }
 func ChevronRightIcon() *ui.SVG      { return icons.ChevronRightIcon() }
 func MoveRightIcon() *ui.SVG         { return icons.MoveRightIcon() }
 func PencilIcon() *ui.SVG            { return icons.PencilIcon() }
+func SquarePenIcon() *ui.SVG         { return icons.SquarePenIcon() }
 
 // Text
 

@@ -30,7 +30,7 @@ func (st *state) renderProvidersTab() {
 			})
 		})
 		components.CardFill(func() {
-			ui.Show(st.providerDraftOn.Get, func() {
+			ui.Show(st.providers.draftOn.Get, func() {
 				st.renderProviderForm()
 			}, func() {
 				st.renderProviderEmpty()
@@ -42,12 +42,12 @@ func (st *state) renderProvidersTab() {
 func (st *state) renderProviderList() {
 	m := st.m
 	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 3}, func() {
-		ui.Show(func() bool { return len(st.providers.Get()) == 0 }, func() {
+		ui.Show(func() bool { return len(st.providers.list.Get()) == 0 }, func() {
 			components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
 				components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("settings"), Title: m.LlmProviderListEmpty()})
 			})
 		})
-		ui.For(st.providers, func(p model.Provider) int64 { return p.ID }, func(p model.Provider) {
+		ui.For(st.providers.list, func(p model.Provider) int64 { return p.ID }, func(p model.Provider) {
 			provider := p
 			subtitle := provider.Model
 			if strings.TrimSpace(subtitle) == "" {
@@ -55,7 +55,7 @@ func (st *state) renderProviderList() {
 			}
 			components.ListItem(components.ListItemProps{
 				Title: provider.Name, Subtitle: subtitle, Icon: components.IconByName("settings"),
-				Selected: func() bool { return st.providerDraftOn.Get() && st.providerDraftID.Get() == provider.ID },
+				Selected: func() bool { return st.providers.draftOn.Get() && st.providers.draftID.Get() == provider.ID },
 				OnClick:  func() { st.selectProvider(provider.ID) },
 			})
 		})
@@ -64,7 +64,7 @@ func (st *state) renderProviderList() {
 
 func (st *state) renderProviderEmpty() {
 	m := st.m
-	ui.DynamicOn(func() bool { return len(st.providers.Get()) > 0 }, func(has bool) {
+	ui.DynamicOn(func() bool { return len(st.providers.list.Get()) > 0 }, func(has bool) {
 		if has {
 			centeredEmpty(components.IconByName("settings"), m.LlmProviderSelect(), m.LlmProviderSelectMessage())
 			return
@@ -85,24 +85,24 @@ func (st *state) renderProviderForm() {
 			PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
 		}, func() {
 			components.TextInput(components.TextInputProps{
-				Value: st.vName, Label: m.LlmProviderName(), OnChange: st.saveProviderDraft,
+				Value: st.providers.name, Label: m.LlmProviderName(), OnChange: st.saveProviderDraft,
 			})
 			components.TextInput(components.TextInputProps{
-				Value: st.vBase, Label: m.LlmProviderBaseURL(), OnChange: st.saveProviderDraft,
+				Value: st.providers.base, Label: m.LlmProviderBaseURL(), OnChange: st.saveProviderDraft,
 			})
 			components.SecretInput(components.SecretInputProps{
-				Value: st.vKey, Visible: st.vKeyVisible, Label: m.LlmProviderAPIKey(),
+				Value: st.providers.key, Visible: st.providers.keyVisible, Label: m.LlmProviderAPIKey(),
 				ToggleLabel: m.LlmProviderAPIKeyToggle(), OnChange: st.saveProviderDraft,
 			})
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.vModel, Label: m.LlmProviderModel(), OnChange: st.saveProviderDraft,
+						Value: st.providers.model, Label: m.LlmProviderModel(), OnChange: st.saveProviderDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
 					components.Select(components.SelectProps{
-						Value: st.vThinking, Label: m.LlmProviderThinking(), FillWidth: true,
+						Value: st.providers.thinking, Label: m.LlmProviderThinking(), FillWidth: true,
 						OptionsFunc: func() []components.SelectOption {
 							return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
 						},
@@ -113,24 +113,24 @@ func (st *state) renderProviderForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 10}, func() {
 				components.Button(components.ButtonProps{
 					Label: m.LlmProviderRefreshModels(), Variant: components.ButtonSecondary,
-					Icon: components.IconByName("rotate"), Disabled: func() bool { return st.modelsBusy.Get() },
+					Icon: components.IconByName("rotate"), Disabled: func() bool { return st.providers.modelsBusy.Get() },
 					OnClick: st.ctrl.RefreshModels,
 				})
-				ui.Show(func() bool { return st.modelsBusy.Get() }, func() {
+				ui.Show(func() bool { return st.providers.modelsBusy.Get() }, func() {
 					components.Text(m.LlmProviderModelsLoading(), components.TextCaption)
 				})
 			})
-			ui.Show(func() bool { return st.modelsError.Get() != "" }, func() {
-				components.Alert(func() string { return m.LlmProviderModelsError(st.modelsError.Get()) }, components.AlertError)
+			ui.Show(func() bool { return st.providers.modelsError.Get() != "" }, func() {
+				components.Alert(func() string { return m.LlmProviderModelsError(st.providers.modelsError.Get()) }, components.AlertError)
 			})
-			ui.Show(func() bool { return len(st.models.Get()) > 0 }, func() {
+			ui.Show(func() bool { return len(st.providers.models.Get()) > 0 }, func() {
 				components.Select(components.SelectProps{
-					Value: st.vModel, Label: m.LlmProviderModelList(), FillWidth: true,
+					Value: st.providers.model, Label: m.LlmProviderModelList(), FillWidth: true,
 					OptionsFunc: st.modelOptions, OnChange: st.saveProviderDraft,
 				})
 			})
-			ui.Show(func() bool { return st.vError.Get() != "" }, func() {
-				components.Alert(func() string { return formError(m, st.vError.Get()) }, components.AlertError)
+			ui.Show(func() bool { return st.providers.err.Get() != "" }, func() {
+				components.Alert(func() string { return formError(m, st.providers.err.Get()) }, components.AlertError)
 			})
 		})
 		components.CardFooter(func() {
@@ -143,11 +143,11 @@ func (st *state) renderProviderForm() {
 				OnClick: st.ctrl.CancelProviderDraft,
 			})
 			components.Spacer()
-			ui.Show(func() bool { return st.providerDraftID.Get() != 0 }, func() {
+			ui.Show(func() bool { return st.providers.draftID.Get() != 0 }, func() {
 				components.Button(components.ButtonProps{
 					Label: m.LlmDelete(), Variant: components.ButtonDanger,
 					OnClick: func() {
-						id := st.providerDraftID.Peek()
+						id := st.providers.draftID.Peek()
 						st.confirm(tool.ConfirmRequest{
 							Title: m.LlmDeleteProviderTitle(), Message: m.LlmDeleteProviderMessage(),
 							ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
@@ -161,16 +161,16 @@ func (st *state) renderProviderForm() {
 
 func (st *state) saveProviderDraft() {
 	st.ctrl.SetProviderDraft(controller.ProviderDraft{
-		ID: st.providerDraftID.Peek(), Name: st.vName.Peek(), BaseURL: st.vBase.Peek(),
-		APIKey: st.vKey.Peek(), Model: st.vModel.Peek(), ThinkingLevel: st.vThinking.Peek(),
+		ID: st.providers.draftID.Peek(), Name: st.providers.name.Peek(), BaseURL: st.providers.base.Peek(),
+		APIKey: st.providers.key.Peek(), Model: st.providers.model.Peek(), ThinkingLevel: st.providers.thinking.Peek(),
 	})
 }
 
 func (st *state) modelOptions() []components.SelectOption {
-	current := st.vModel.Get()
+	current := st.providers.model.Get()
 	options := []components.SelectOption{}
 	seen := false
-	for _, name := range st.models.Get() {
+	for _, name := range st.providers.models.Get() {
 		if name == current {
 			seen = true
 		}

@@ -33,7 +33,7 @@ func (st *state) renderPromptsTab() {
 			})
 		})
 		components.CardFill(func() {
-			ui.Show(st.promptDraftOn.Get, func() {
+			ui.Show(st.prompts.draftOn.Get, func() {
 				st.renderPromptForm()
 			}, func() {
 				st.renderPromptEmpty()
@@ -45,14 +45,14 @@ func (st *state) renderPromptsTab() {
 func (st *state) renderPromptList() {
 	m := st.m
 	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 3}, func() {
-		ui.Show(func() bool { return len(st.prompts.Get()) == 0 }, func() {
+		ui.Show(func() bool { return len(st.prompts.list.Get()) == 0 }, func() {
 			components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
 				components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("sparkles"), Title: m.LlmPromptListEmpty()})
 			})
 		})
-		ui.For(st.prompts, func(p model.Prompt) int64 { return p.ID }, func(p model.Prompt) {
+		ui.For(st.prompts.list, func(p model.Prompt) int64 { return p.ID }, func(p model.Prompt) {
 			prompt := p
-			index := promptIndex(st.prompts.Peek(), prompt.ID)
+			index := promptIndex(st.prompts.list.Peek(), prompt.ID)
 			label := prompt.Name
 			if strings.TrimSpace(label) == "" {
 				label = prompt.Agent
@@ -67,7 +67,7 @@ func (st *state) renderPromptList() {
 			}
 			components.ListItem(components.ListItemProps{
 				Title: label, Subtitle: subtitle, Icon: icon,
-				Selected: func() bool { return st.promptDraftOn.Get() && st.promptDraftID.Get() == prompt.ID },
+				Selected: func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
 				OnClick:  func() { st.selectPrompt(prompt.ID) },
 				Trailing: func() {
 					components.IconButton(components.IconButtonProps{
@@ -77,7 +77,7 @@ func (st *state) renderPromptList() {
 					})
 					components.IconButton(components.IconButtonProps{
 						Label: m.LlmMoveDown() + " " + prompt.Agent, Icon: components.IconByName("arrow-down"), Size: 26,
-						Disabled: func() bool { return index < 0 || index >= len(st.prompts.Peek())-1 },
+						Disabled: func() bool { return index < 0 || index >= len(st.prompts.list.Peek())-1 },
 						OnClick:  func() { _ = st.ctrl.MovePrompt(prompt.ID, 1) },
 					})
 				},
@@ -88,7 +88,7 @@ func (st *state) renderPromptList() {
 
 func (st *state) renderPromptEmpty() {
 	m := st.m
-	ui.DynamicOn(func() bool { return len(st.prompts.Get()) > 0 }, func(has bool) {
+	ui.DynamicOn(func() bool { return len(st.prompts.list.Get()) > 0 }, func(has bool) {
 		if has {
 			centeredEmpty(components.IconByName("sparkles"), m.LlmPromptSelect(), m.LlmPromptSelectMessage())
 			return
@@ -120,12 +120,12 @@ func (st *state) renderPromptForm() {
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.pName, Label: m.LlmPromptName(), OnChange: st.savePromptDraft,
+						Value: st.prompts.name, Label: m.LlmPromptName(), OnChange: st.savePromptDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.pAgent, Label: m.LlmPromptAgent(), OnChange: st.savePromptDraft,
+						Value: st.prompts.agent, Label: m.LlmPromptAgent(), OnChange: st.savePromptDraft,
 					})
 				})
 			})
@@ -133,27 +133,27 @@ func (st *state) renderPromptForm() {
 			components.Column(components.Layout{GapPX: 5}, func() {
 				components.Text(m.LlmPromptIcon(), components.TextCaption)
 				components.IconPicker(components.IconPickerProps{
-					Value: st.pIcon, Label: m.LlmPromptIcon(), DefaultLabel: m.LlmPromptIcon(),
+					Value: st.prompts.icon, Label: m.LlmPromptIcon(), DefaultLabel: m.LlmPromptIcon(),
 					OnChange: st.savePromptDraft,
 				})
 			})
 			components.TextArea(components.TextAreaProps{
-				Value: st.pInstruction, Label: m.LlmPromptInstruction(), MinLines: 5, MaxLines: 14,
+				Value: st.prompts.instruction, Label: m.LlmPromptInstruction(), MinLines: 5, MaxLines: 14,
 				OnChange: st.savePromptDraft,
 			})
 			components.Select(components.SelectProps{
-				Value: st.pProvider, Label: m.LlmPromptProviderDefault(), FillWidth: true,
+				Value: st.prompts.provider, Label: m.LlmPromptProviderDefault(), FillWidth: true,
 				OptionsFunc: st.providerOptions, OnChange: st.savePromptDraft,
 			})
 			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
 				components.Column(components.Layout{Grow: true}, func() {
 					components.TextInput(components.TextInputProps{
-						Value: st.pModel, Label: m.LlmPromptModelOverride(), OnChange: st.savePromptDraft,
+						Value: st.prompts.model, Label: m.LlmPromptModelOverride(), OnChange: st.savePromptDraft,
 					})
 				})
 				components.Column(components.Layout{Grow: true}, func() {
 					components.Select(components.SelectProps{
-						Value: st.pThinking, Label: m.LlmPromptThinking(), FillWidth: true,
+						Value: st.prompts.thinking, Label: m.LlmPromptThinking(), FillWidth: true,
 						OptionsFunc: func() []components.SelectOption {
 							return append([]components.SelectOption{{Value: "", Label: m.LlmPromptThinkingDefault()}}, thinkingOptions(m)...)
 						},
@@ -161,8 +161,8 @@ func (st *state) renderPromptForm() {
 					})
 				})
 			})
-			ui.Show(func() bool { return st.pError.Get() != "" }, func() {
-				components.Alert(func() string { return formError(m, st.pError.Get()) }, components.AlertError)
+			ui.Show(func() bool { return st.prompts.err.Get() != "" }, func() {
+				components.Alert(func() string { return formError(m, st.prompts.err.Get()) }, components.AlertError)
 			})
 		})
 		components.CardFooter(func() {
@@ -175,14 +175,14 @@ func (st *state) renderPromptForm() {
 				OnClick: st.ctrl.CancelPromptDraft,
 			})
 			components.Spacer()
-			ui.Show(func() bool { return st.promptDraftID.Get() != 0 }, func() {
+			ui.Show(func() bool { return st.prompts.draftID.Get() != 0 }, func() {
 				components.Button(components.ButtonProps{
 					Label: m.LlmDelete(), Variant: components.ButtonDanger,
 					OnClick: func() {
 						st.confirm(tool.ConfirmRequest{
 							Title: m.LlmDeletePromptTitle(), Message: m.LlmDeletePromptMessage(),
 							ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
-						}, func() { _ = st.ctrl.DeletePrompt(st.promptDraftID.Peek()) })
+						}, func() { _ = st.ctrl.DeletePrompt(st.prompts.draftID.Peek()) })
 					},
 				})
 			})
@@ -191,18 +191,18 @@ func (st *state) renderPromptForm() {
 }
 
 func (st *state) savePromptDraft() {
-	providerID, _ := strconv.ParseInt(st.pProvider.Peek(), 10, 64)
+	providerID, _ := strconv.ParseInt(st.prompts.provider.Peek(), 10, 64)
 	st.ctrl.SetPromptDraft(controller.PromptDraft{
-		ID: st.promptDraftID.Peek(), Agent: st.pAgent.Peek(), Name: st.pName.Peek(),
-		Icon: st.pIcon.Peek(), Instruction: st.pInstruction.Peek(), ProviderID: providerID,
-		ModelOverride: st.pModel.Peek(), ThinkingLevel: st.pThinking.Peek(),
+		ID: st.prompts.draftID.Peek(), Agent: st.prompts.agent.Peek(), Name: st.prompts.name.Peek(),
+		Icon: st.prompts.icon.Peek(), Instruction: st.prompts.instruction.Peek(), ProviderID: providerID,
+		ModelOverride: st.prompts.model.Peek(), ThinkingLevel: st.prompts.thinking.Peek(),
 	})
 }
 
 func (st *state) providerOptions() []components.SelectOption {
 	m := st.m
 	options := []components.SelectOption{{Value: "0", Label: m.LlmPromptProvider()}}
-	for _, p := range st.providers.Get() {
+	for _, p := range st.providers.list.Get() {
 		options = append(options, components.SelectOption{Value: fmt.Sprintf("%d", p.ID), Label: p.Name})
 	}
 	return options

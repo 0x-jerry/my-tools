@@ -32,15 +32,15 @@ func (st *state) renderChatsTab() {
 						Label: m.LlmPromptNew(), Variant: components.ButtonSecondary,
 						Icon: components.IconByName("plus"),
 						OnClick: func() {
-							st.tab.Set(string(controller.PagePrompts))
+							st.page.tab.Set(string(controller.PagePrompts))
 							st.newPrompt()
 						},
 					})
 				})
 				components.SearchInput(components.SearchInputProps{
-					Value: st.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
+					Value: st.chats.search, Label: m.LlmChatsSearchLabel(), Placeholder: m.LlmChatsSearchPlaceholder(),
 					Width:    func() float32 { return 286 },
-					OnChange: func() { _ = st.ctrl.SearchChats(st.search.Peek()) },
+					OnChange: func() { _ = st.ctrl.SearchChats(st.chats.search.Peek()) },
 				})
 				st.renderChatList()
 			})
@@ -54,8 +54,8 @@ func (st *state) renderChatsTab() {
 func (st *state) renderChatList() {
 	m := st.m
 	components.Scroll(components.Layout{FillWidth: true, Grow: true, GapPX: 2}, func() {
-		ui.DynamicOn(st.chatsRev.Get, func(int) {
-			chats := st.chats.Peek()
+		ui.DynamicOn(st.chats.rev.Get, func(int) {
+			chats := st.chats.list.Peek()
 			if len(chats) == 0 {
 				components.Column(components.Layout{FillWidth: true, PadTop: 28}, func() {
 					components.EmptyState(components.EmptyStateProps{Icon: components.IconByName("chat"), Title: m.LlmChatsEmpty()})
@@ -70,15 +70,15 @@ func (st *state) renderChatList() {
 						components.ListItem(components.ListItemProps{
 							Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
 							Icon:     components.IconByName("chat"),
-							Selected: func() bool { return st.active.Get().ID == chat.ID },
+							Selected: func() bool { return st.chats.active.Get().ID == chat.ID },
 							OnClick:  func() { st.openChat(chat.ID) },
 							Trailing: func() {
 								components.IconButton(components.IconButtonProps{
 									Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("text-cursor"), Size: 26,
 									OnClick: func() {
-										st.renameID.Set(chat.ID)
-										st.renameTxt.Set(chat.Title)
-										st.renaming.Set(true)
+										st.chats.renameID.Set(chat.ID)
+										st.chats.renameTxt.Set(chat.Title)
+										st.chats.renaming.Set(true)
 									},
 								})
 								components.IconButton(components.IconButtonProps{

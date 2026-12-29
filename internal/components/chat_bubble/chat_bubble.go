@@ -25,9 +25,9 @@ type Props struct {
 func Bubble(p Props) ui.Element {
 	t := theme.T()
 	if p.Role == RoleUser {
-		return ui.Row().Style(style.Of(
+		return ui.Column().Style(style.Of(
 			style.Width(style.Fill),
-			style.Justify(style.End),
+			style.Align(style.End),
 		)).Children(func() {
 			ui.Column().Style(style.Of(
 				style.MaxWidth(560),
