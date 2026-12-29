@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -110,32 +111,96 @@ func (i *fakeInjector) snapshot() (int, uintptr, string) {
 	return i.calls, i.target, i.text
 }
 
-type fakeSchedule struct {
-	mu      sync.Mutex
+type fakeTimer struct {
 	delay   time.Duration
 	fn      func()
 	stopped bool
+	fired   bool
+}
+
+func (t *fakeTimer) active() bool { return !t.stopped && !t.fired }
+
+type fakeSchedule struct {
+	mu     sync.Mutex
+	timers []*fakeTimer
 }
 
 func (s *fakeSchedule) schedule(d time.Duration, fn func()) func() {
 	s.mu.Lock()
-	s.delay = d
-	s.fn = fn
-	s.stopped = false
+	t := &fakeTimer{delay: d, fn: fn}
+	s.timers = append(s.timers, t)
 	s.mu.Unlock()
 	return func() {
 		s.mu.Lock()
-		s.stopped = true
+		t.stopped = true
 		s.mu.Unlock()
 	}
 }
-func (s *fakeSchedule) fire() {
+func (s *fakeSchedule) latestActive() *fakeTimer {
 	s.mu.Lock()
-	fn := s.fn
+	defer s.mu.Unlock()
+	for _, v := range slices.Backward(s.timers) {
+		if v.active() {
+			return v
+		}
+	}
+	return nil
+}
+func (s *fakeSchedule) latestDelay(delay time.Duration) *fakeTimer {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, v := range slices.Backward(s.timers) {
+		if v.delay == delay && v.active() {
+			return v
+		}
+	}
+	return nil
+}
+func (s *fakeSchedule) fireTimer(t *fakeTimer) bool {
+	if t == nil {
+		return false
+	}
+	s.mu.Lock()
+	if !t.active() {
+		s.mu.Unlock()
+		return false
+	}
+	t.fired = true
+	fn := t.fn
+	s.mu.Unlock()
+	fn()
+	return true
+}
+func (s *fakeSchedule) fire() {
+	s.fireTimer(s.latestActive())
+}
+func (s *fakeSchedule) fireDelay(delay time.Duration) bool {
+	return s.fireTimer(s.latestDelay(delay))
+}
+func (s *fakeSchedule) invokeTimer(t *fakeTimer) {
+	if t == nil {
+		return
+	}
+	s.mu.Lock()
+	fn := t.fn
 	s.mu.Unlock()
 	if fn != nil {
 		fn()
 	}
+}
+func (s *fakeSchedule) hasActive(delay time.Duration) bool {
+	return s.latestDelay(delay) != nil
+}
+func (s *fakeSchedule) activeCount(delay time.Duration) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, t := range s.timers {
+		if t.delay == delay && t.active() {
+			n++
+		}
+	}
+	return n
 }
 
 type harness struct {

@@ -6,8 +6,11 @@ import (
 )
 
 type prepPlan struct {
-	model string
-	lid   bool
+	model      string
+	lid        bool
+	modelReady bool
+	lidReady   bool
+	loadedLang string
 }
 
 type prepResult struct {
@@ -49,17 +52,21 @@ func (r *Runtime) startPrep(plan prepPlan) {
 
 func (r *Runtime) prepareEngine(plan prepPlan) prepResult {
 	if plan.lid {
-		paths, err := r.ctrl.EnginePaths()
-		if err != nil {
-			return prepResult{err: err}
+		if !plan.lidReady {
+			paths, err := r.ctrl.EnginePaths()
+			if err != nil {
+				return prepResult{err: err}
+			}
+			if err := r.engine.LoadLanguageID(paths.LID, paths.VAD); err != nil {
+				return prepResult{err: err}
+			}
 		}
-		if err := r.engine.LoadLanguageID(paths.LID, paths.VAD); err != nil {
-			return prepResult{err: err}
-		}
-		return prepResult{lid: true}
+		return prepResult{lang: plan.loadedLang, lid: true}
 	}
-	if err := r.loadModel(plan.model); err != nil {
-		return prepResult{err: err}
+	if !plan.modelReady {
+		if err := r.loadModel(plan.model); err != nil {
+			return prepResult{err: err}
+		}
 	}
 	return prepResult{lang: plan.model}
 }

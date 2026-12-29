@@ -11,24 +11,38 @@ import (
 )
 
 const (
-	ToolID       = "asr"
-	LanguageAuto = "auto"
+	ToolID               = "asr"
+	LanguageAuto         = "auto"
+	DefaultUnloadMinutes = 5
 )
 
 var (
-	ErrInvalidLanguage = errors.New("asr: unsupported language")
-	ErrInvalidHotkey   = errors.New("asr: invalid hotkey")
+	ErrInvalidLanguage      = errors.New("asr: unsupported language")
+	ErrInvalidHotkey        = errors.New("asr: invalid hotkey")
+	ErrInvalidUnloadMinutes = errors.New("asr: invalid unload delay")
 )
 
 // Settings are persisted under toolSettings.asr.
 type Settings struct {
-	Language string `json:"language"`
-	Hotkey   string `json:"hotkey"`
+	Language      string `json:"language"`
+	Hotkey        string `json:"hotkey"`
+	UnloadMinutes int    `json:"unload_minutes"`
+}
+
+// UnloadMinutesOptions returns the supported idle unload delays in minutes.
+func UnloadMinutesOptions() []int { return []int{1, 5, 10, 30} }
+
+func validUnloadMinutes(minutes int) bool {
+	switch minutes {
+	case 1, 5, 10, 30:
+		return true
+	}
+	return false
 }
 
 // Defaults returns the initial configuration.
 func Defaults() Settings {
-	return Settings{Language: LanguageAuto, Hotkey: "Ctrl+Alt+Space"}
+	return Settings{Language: LanguageAuto, Hotkey: "Ctrl+Alt+Space", UnloadMinutes: DefaultUnloadMinutes}
 }
 
 // SettingsModel validates settings stored by the settings controller.
@@ -52,8 +66,9 @@ func (SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
 }
 
 type settingsWire struct {
-	Language *string `json:"language"`
-	Hotkey   *string `json:"hotkey"`
+	Language      *string `json:"language"`
+	Hotkey        *string `json:"hotkey"`
+	UnloadMinutes *int    `json:"unload_minutes"`
 }
 
 // ParseSettings decodes, defaults and canonicalizes tool settings.
@@ -71,6 +86,12 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 		if wire.Hotkey != nil {
 			out.Hotkey = strings.TrimSpace(*wire.Hotkey)
 		}
+		if wire.UnloadMinutes != nil {
+			out.UnloadMinutes = *wire.UnloadMinutes
+		}
+	}
+	if !validUnloadMinutes(out.UnloadMinutes) {
+		return Settings{}, ErrInvalidUnloadMinutes
 	}
 	if out.Language != LanguageAuto {
 		if _, ok := assets.DefaultCatalog().Models[out.Language]; !ok {

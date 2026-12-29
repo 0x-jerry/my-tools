@@ -35,6 +35,7 @@ type controlKind int
 const (
 	controlStart controlKind = iota + 1
 	controlStop
+	controlIdleUnload
 )
 
 type controlMsg struct {
@@ -78,6 +79,9 @@ type Runtime struct {
 	target      uintptr
 	gen         uint64
 	timerStop   func()
+	idleStop    func()
+	idleDelay   time.Duration
+	idleGen     uint64
 	pendingCfg  bool
 	prepCh      chan prepResult
 	prepErr     error
@@ -191,6 +195,12 @@ func (r *Runtime) loop() {
 				r.startRecording(msg.target)
 			case controlStop:
 				r.stopRecording(msg.gen)
+			case controlIdleUnload:
+				if msg.gen == r.idleGen && !r.recording && !r.stopping.Load() {
+					r.idleStop = nil
+					r.idleDelay = 0
+					r.releaseEngine()
+				}
 			}
 		case <-r.config:
 			if r.recording {
@@ -238,6 +248,7 @@ func (r *Runtime) ensureHook(chord hotkey.Chord) error {
 }
 
 func (r *Runtime) releaseEngine() {
+	r.cancelIdle()
 	if r.session != nil {
 		_ = r.session.Close()
 		r.session = nil
@@ -319,8 +330,39 @@ func (r *Runtime) reconcile() {
 		r.ctrl.SetRuntimeState(controller.PhaseError, "", err.Error())
 		return
 	}
+	if !r.recording && r.idleStop != nil {
+		delay := time.Duration(settings.UnloadMinutes) * time.Minute
+		if delay != r.idleDelay {
+			r.scheduleIdle()
+		}
+	}
 	r.ctrl.SetRuntimeState(controller.PhaseReady, "", "")
 	r.allowed.Store(true)
+}
+
+func (r *Runtime) cancelIdle() {
+	r.idleGen++
+	if r.idleStop != nil {
+		r.idleStop()
+		r.idleStop = nil
+	}
+	r.idleDelay = 0
+}
+
+func (r *Runtime) scheduleIdle() {
+	r.cancelIdle()
+	delay := time.Duration(r.ctrl.Settings().UnloadMinutes) * time.Minute
+	if delay <= 0 {
+		return
+	}
+	gen := r.idleGen
+	r.idleDelay = delay
+	r.idleStop = r.schedule(delay, func() {
+		select {
+		case r.control <- controlMsg{kind: controlIdleUnload, gen: gen}:
+		case <-r.quit:
+		}
+	})
 }
 
 func (r *Runtime) cleanup() {

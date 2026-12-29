@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -106,7 +107,7 @@ func TestSettingsPersistAndPropagate(t *testing.T) {
 	c2 := New(context.Background(), settings, assets.NewManager(dir, assets.DefaultCatalog()))
 	defer c1.Close()
 	defer c2.Close()
-	if c1.Settings().Language != "en" || c1.Settings().Hotkey != "Ctrl+Shift+A" {
+	if c1.Settings().Language != "en" || c1.Settings().Hotkey != "Ctrl+Shift+A" || c1.Settings().UnloadMinutes != DefaultUnloadMinutes {
 		t.Fatalf("loaded settings = %+v", c1.Settings())
 	}
 	if err := c1.SetHotkey("Win+Space"); err == nil {
@@ -130,9 +131,48 @@ func TestSettingsPersistAndPropagate(t *testing.T) {
 	if err := c1.SetLanguage("xx"); err == nil {
 		t.Fatal("invalid language accepted")
 	}
+	if err := c1.SetUnloadMinutes(10); err != nil {
+		t.Fatal(err)
+	}
+	waitCond(t, "controller 2 unload delay", func() bool { return c2.Settings().UnloadMinutes == 10 })
+	for _, invalid := range []int{0, 2, -1, 60} {
+		if err := c1.SetUnloadMinutes(invalid); !errors.Is(err, ErrInvalidUnloadMinutes) {
+			t.Fatalf("SetUnloadMinutes(%d) = %v", invalid, err)
+		}
+	}
+	if c1.Settings().UnloadMinutes != 10 {
+		t.Fatalf("invalid delay changed settings: %+v", c1.Settings())
+	}
+	for _, valid := range []int{1, 5, 10, 30} {
+		if err := c1.SetUnloadMinutes(valid); err != nil {
+			t.Fatalf("SetUnloadMinutes(%d): %v", valid, err)
+		}
+	}
 	raw := settings.ToolSettings(ToolID)
-	if string(raw) != `{"language":"auto","hotkey":"Ctrl+Alt+Space"}` {
+	if string(raw) != `{"language":"auto","hotkey":"Ctrl+Alt+Space","unload_minutes":30}` {
 		t.Fatalf("persisted = %s", raw)
+	}
+}
+
+func TestSettingsUnloadMinutesDefaultsAndValidation(t *testing.T) {
+	if got := Defaults().UnloadMinutes; got != DefaultUnloadMinutes {
+		t.Fatalf("default unload minutes = %d", got)
+	}
+	if got, err := ParseSettings(json.RawMessage(`{"language":"auto","hotkey":"Ctrl+Alt+Space"}`)); err != nil || got.UnloadMinutes != DefaultUnloadMinutes {
+		t.Fatalf("missing field = %+v, err=%v", got, err)
+	}
+	for _, minutes := range []int{1, 5, 10, 30} {
+		raw, _ := json.Marshal(Settings{Language: LanguageAuto, Hotkey: "Ctrl+Alt+Space", UnloadMinutes: minutes})
+		got, err := ParseSettings(raw)
+		if err != nil || got.UnloadMinutes != minutes {
+			t.Fatalf("minutes=%d got=%+v err=%v", minutes, got, err)
+		}
+	}
+	for _, invalid := range []int{0, 2, -1, 60} {
+		raw, _ := json.Marshal(map[string]any{"language": LanguageAuto, "hotkey": "Ctrl+Alt+Space", "unload_minutes": invalid})
+		if _, err := ParseSettings(raw); !errors.Is(err, ErrInvalidUnloadMinutes) {
+			t.Fatalf("minutes=%d err=%v", invalid, err)
+		}
 	}
 }
 

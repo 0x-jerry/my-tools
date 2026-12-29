@@ -43,8 +43,8 @@ func TestSettingLanguageAndHotkeyOnly(t *testing.T) {
 	defer ctrl.Close()
 	tt := newSettingTester(t, ctrl)
 	waitSetting(t, tt, "settings", func() bool {
-		return tt.HasText("识别语言") && tt.HasText("按住说话的快捷键") &&
-			tt.HasText("Ctrl+Alt+Space") && tt.HasText("自动（仅使用已下载的模型）")
+		return tt.HasText("识别语言") && tt.HasText("按住说话的快捷键") && tt.HasText("空闲后卸载") &&
+			tt.HasText("Ctrl+Alt+Space") && tt.HasText("自动（仅使用已下载的模型）") && tt.HasText("5 分钟")
 	})
 	for _, forbidden := range []string{"引擎和模型", "下载 Wasm 引擎", "下载 中文（普通话） 模型"} {
 		if tt.HasText(forbidden) {
@@ -68,7 +68,26 @@ func TestSettingLanguageAndHotkeyOnly(t *testing.T) {
 	if err := json.Unmarshal(settings.ToolSettings(controller.ToolID), &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Language != "en" || got.Hotkey != "Ctrl+Alt+Space" {
+	if got.Language != "en" || got.Hotkey != "Ctrl+Alt+Space" || got.UnloadMinutes != 5 {
+		t.Fatalf("saved settings = %+v", got)
+	}
+	if err := tt.Click("空闲卸载延迟"); err != nil {
+		t.Fatal(err)
+	}
+	waitSetting(t, tt, "unload options", func() bool {
+		return tt.HasText("1 分钟") && tt.HasText("10 分钟") && tt.HasText("30 分钟")
+	})
+	if err := tt.Click("10 分钟"); err != nil {
+		t.Fatal(err)
+	}
+	waitSetting(t, tt, "unload saved", func() bool {
+		raw := settings.ToolSettings(controller.ToolID)
+		return strings.Contains(string(raw), `"unload_minutes":10`)
+	})
+	if err := json.Unmarshal(settings.ToolSettings(controller.ToolID), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.UnloadMinutes != 10 {
 		t.Fatalf("saved settings = %+v", got)
 	}
 	if err := tt.Click("语音识别语言"); err != nil {

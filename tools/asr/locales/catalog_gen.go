@@ -178,6 +178,90 @@ func (msgs Messages) AsrSettingsHotkeyPlaceholder() string {
 	return Catalog.Format(msgs.locale, "asrSettingsHotkeyPlaceholder", nil)
 }
 
+// AsrSettingsUnloadHeading says "空闲后卸载"
+// in the language the app shows.
+func AsrSettingsUnloadHeading() string {
+	return Catalog.Say("asrSettingsUnloadHeading", nil)
+}
+
+// AsrSettingsUnloadHeading says "空闲后卸载"
+// in the language of msgs.
+func (msgs Messages) AsrSettingsUnloadHeading() string {
+	return Catalog.Format(msgs.locale, "asrSettingsUnloadHeading", nil)
+}
+
+// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和 Wasm；期间再次说话无需重新加载。"
+// in the language the app shows.
+func AsrSettingsUnloadDescription() string {
+	return Catalog.Say("asrSettingsUnloadDescription", nil)
+}
+
+// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和 Wasm；期间再次说话无需重新加载。"
+// in the language of msgs.
+func (msgs Messages) AsrSettingsUnloadDescription() string {
+	return Catalog.Format(msgs.locale, "asrSettingsUnloadDescription", nil)
+}
+
+// AsrSettingsUnloadLabel says "空闲卸载延迟"
+// in the language the app shows.
+func AsrSettingsUnloadLabel() string {
+	return Catalog.Say("asrSettingsUnloadLabel", nil)
+}
+
+// AsrSettingsUnloadLabel says "空闲卸载延迟"
+// in the language of msgs.
+func (msgs Messages) AsrSettingsUnloadLabel() string {
+	return Catalog.Format(msgs.locale, "asrSettingsUnloadLabel", nil)
+}
+
+// AsrUnloadOption1 says "1 分钟"
+// in the language the app shows.
+func AsrUnloadOption1() string {
+	return Catalog.Say("asrUnloadOption1", nil)
+}
+
+// AsrUnloadOption1 says "1 分钟"
+// in the language of msgs.
+func (msgs Messages) AsrUnloadOption1() string {
+	return Catalog.Format(msgs.locale, "asrUnloadOption1", nil)
+}
+
+// AsrUnloadOption5 says "5 分钟"
+// in the language the app shows.
+func AsrUnloadOption5() string {
+	return Catalog.Say("asrUnloadOption5", nil)
+}
+
+// AsrUnloadOption5 says "5 分钟"
+// in the language of msgs.
+func (msgs Messages) AsrUnloadOption5() string {
+	return Catalog.Format(msgs.locale, "asrUnloadOption5", nil)
+}
+
+// AsrUnloadOption10 says "10 分钟"
+// in the language the app shows.
+func AsrUnloadOption10() string {
+	return Catalog.Say("asrUnloadOption10", nil)
+}
+
+// AsrUnloadOption10 says "10 分钟"
+// in the language of msgs.
+func (msgs Messages) AsrUnloadOption10() string {
+	return Catalog.Format(msgs.locale, "asrUnloadOption10", nil)
+}
+
+// AsrUnloadOption30 says "30 分钟"
+// in the language the app shows.
+func AsrUnloadOption30() string {
+	return Catalog.Say("asrUnloadOption30", nil)
+}
+
+// AsrUnloadOption30 says "30 分钟"
+// in the language of msgs.
+func (msgs Messages) AsrUnloadOption30() string {
+	return Catalog.Format(msgs.locale, "asrUnloadOption30", nil)
+}
+
 // AsrCancelButton says "取消下载"
 // in the language the app shows.
 func AsrCancelButton() string {

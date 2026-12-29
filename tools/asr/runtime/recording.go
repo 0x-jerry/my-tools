@@ -113,13 +113,22 @@ func (r *Runtime) startRecording(target uintptr) {
 	if !r.allowed.Load() || r.recording || r.stopping.Load() {
 		return
 	}
+	r.cancelIdle()
 	lang, plan, err := r.recordingPlan()
 	if err != nil {
+		r.releaseEngine()
 		r.reportError(err)
 		return
 	}
+	if plan.lid {
+		plan.lidReady = r.lidReady
+		plan.loadedLang = r.loadedLang
+	} else {
+		plan.modelReady = r.loadedLang == plan.model
+	}
 	stream, err := r.capture.Start()
 	if err != nil {
+		r.releaseEngine()
 		r.reportError(err)
 		return
 	}
@@ -229,7 +238,7 @@ func (r *Runtime) stopRecording(gen uint64) {
 		r.ctrl.SetLastText(text)
 	}
 	if text == "" {
-		r.releaseEngine()
+		r.finishUtterance()
 		r.ctrl.SetRuntimeState(controller.PhaseReady, "", "")
 		r.allowed.Store(true)
 		r.finishPending()
@@ -242,7 +251,7 @@ func (r *Runtime) stopRecording(gen uint64) {
 		notice = "target-changed"
 		injectErr = nil
 	}
-	r.releaseEngine()
+	r.finishUtterance()
 	if injectErr != nil {
 		r.ctrl.SetRuntimeState(controller.PhaseError, "", injectErr.Error())
 	} else {
@@ -260,7 +269,7 @@ func (r *Runtime) startDeferredSession() (bool, error) {
 		}
 		if !ok {
 			r.clearPartial()
-			r.releaseEngine()
+			r.finishUtterance()
 			r.ctrl.SetRuntimeState(controller.PhaseReady, "", "")
 			r.allowed.Store(true)
 			r.finishPending()
@@ -334,6 +343,17 @@ func (r *Runtime) detectLanguage() (string, bool, error) {
 		}
 	}
 	return "", false, fmt.Errorf("asr: unsupported detected language %q", detected)
+}
+
+func (r *Runtime) finishUtterance() {
+	if r.session != nil {
+		_ = r.session.Close()
+		r.session = nil
+	}
+	r.buffer = nil
+	r.prepErr = nil
+	r.nextDetect = 0
+	r.scheduleIdle()
 }
 
 func (r *Runtime) failRecording(err error) {

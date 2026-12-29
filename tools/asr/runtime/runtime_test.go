@@ -41,8 +41,11 @@ func TestRuntimeRecordsAndInjects(t *testing.T) {
 	if h.ctrl.Snapshot().LastText != "hello world" {
 		t.Fatalf("last text = %q", h.ctrl.Snapshot().LastText)
 	}
-	if h.engine.loadCount() != 1 || h.engine.lastLang() != "zh-Hans" || h.engine.closeCount() != 1 {
+	if h.engine.loadCount() != 1 || h.engine.lastLang() != "zh-Hans" || h.engine.closeCount() != 0 {
 		t.Fatalf("loads=%d lang=%q closed=%d", h.engine.loadCount(), h.engine.lastLang(), h.engine.closeCount())
+	}
+	if !h.sched.hasActive(5 * time.Minute) {
+		t.Fatal("idle unload timer not scheduled")
 	}
 }
 
@@ -103,10 +106,10 @@ func TestRuntimeMaxDurationStopsRecording(t *testing.T) {
 	hk := h.currentHook()
 	hk.cb.OnDown(9)
 	h.wait("recording", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseRecording })
-	if h.sched.delay != 120*time.Second {
-		t.Fatalf("max duration = %v", h.sched.delay)
+	if !h.sched.hasActive(120 * time.Second) {
+		t.Fatal("max record timer not scheduled")
 	}
-	h.sched.fire()
+	h.sched.fireDelay(120 * time.Second)
 	h.wait("injected after timeout", func() bool {
 		calls, _, _ := h.inject.snapshot()
 		return calls == 1 && h.ctrl.Snapshot().Phase == controller.PhaseReady
@@ -178,7 +181,7 @@ func TestRuntimeAutoDetectsLanguageAmongInstalled(t *testing.T) {
 	if len(h.engine.detections) != 1 || strings.Join(h.engine.detections[0], ",") != "zh-Hans,en" {
 		t.Fatalf("candidates = %v", h.engine.detections)
 	}
-	if h.engine.lidLoadCount() != 1 || h.engine.lidUnloadCount() != 1 || h.engine.closeCount() != 1 {
+	if h.engine.lidLoadCount() != 1 || h.engine.lidUnloadCount() != 1 || h.engine.closeCount() != 0 {
 		t.Fatalf("lid loads=%d unloads=%d closed=%d", h.engine.lidLoadCount(), h.engine.lidUnloadCount(), h.engine.closeCount())
 	}
 	h.engine.detectResult = "zh-Hans"
@@ -189,7 +192,7 @@ func TestRuntimeAutoDetectsLanguageAmongInstalled(t *testing.T) {
 		calls, _, _ := h.inject.snapshot()
 		return calls == 2 && h.ctrl.Snapshot().Phase == controller.PhaseReady && h.engine.lastLang() == "zh-Hans"
 	})
-	if h.engine.loadCount() != 2 || h.engine.lidLoadCount() != 2 || h.engine.closeCount() != 2 {
+	if h.engine.loadCount() != 2 || h.engine.lidLoadCount() != 2 || h.engine.closeCount() != 0 {
 		t.Fatalf("loads=%d lid=%d closed=%d", h.engine.loadCount(), h.engine.lidLoadCount(), h.engine.closeCount())
 	}
 }
@@ -203,8 +206,11 @@ func TestRuntimeAutoNoSpeechSkipsRecognition(t *testing.T) {
 	hk.cb.OnUp()
 	h.wait("ready", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseReady })
 	calls, _, _ := h.inject.snapshot()
-	if calls != 0 || h.engine.loadCount() != 0 || h.engine.sessionCount() != 0 || h.engine.closeCount() != 1 {
+	if calls != 0 || h.engine.loadCount() != 0 || h.engine.sessionCount() != 0 || h.engine.closeCount() != 0 {
 		t.Fatalf("calls=%d loads=%v sessions=%d closed=%d", calls, h.engine.loads, h.engine.sessionCount(), h.engine.closeCount())
+	}
+	if !h.sched.hasActive(5 * time.Minute) {
+		t.Fatal("idle unload timer not scheduled after no speech")
 	}
 }
 
@@ -220,13 +226,15 @@ func TestRuntimeAutoFollowsInstalledModels(t *testing.T) {
 	h.wait("single model used", func() bool {
 		return h.engine.lastLang() == "zh-Hans" && h.ctrl.Snapshot().Phase == controller.PhaseReady
 	})
-	if h.engine.lidLoadCount() != 0 || h.engine.loadCount() != 1 || h.engine.closeCount() != 1 {
+	if h.engine.lidLoadCount() != 0 || h.engine.loadCount() != 1 || h.engine.closeCount() != 0 {
 		t.Fatalf("single auto loads=%d lid=%d closed=%d", h.engine.loadCount(), h.engine.lidLoadCount(), h.engine.closeCount())
 	}
 	if err := h.ctrl.DeleteModel("zh"); err != nil {
 		t.Fatal(err)
 	}
-	h.wait("no models", func() bool { return h.ctrl.Snapshot().Phase == controller.PhaseMissing })
+	h.wait("no models", func() bool {
+		return h.ctrl.Snapshot().Phase == controller.PhaseMissing && h.engine.closeCount() == 1
+	})
 	if hook == nil || !hook.isClosed() {
 		t.Fatal("hook not closed after all models removed")
 	}
@@ -284,7 +292,7 @@ func TestRuntimeAutoMultiModelStreamsAfterEarlyDetection(t *testing.T) {
 	h.wait("injected", func() bool {
 		return h.ctrl.Snapshot().Phase == controller.PhaseReady && h.ctrl.Snapshot().LastText == "hello world"
 	})
-	if len(h.engine.detections) != 1 || h.engine.closeCount() != 1 {
+	if len(h.engine.detections) != 1 || h.engine.closeCount() != 0 {
 		t.Fatalf("detections=%d closed=%d", len(h.engine.detections), h.engine.closeCount())
 	}
 }

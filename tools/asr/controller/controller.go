@@ -244,6 +244,19 @@ func (c *Controller) SetHotkey(raw string) error {
 	return c.save(next)
 }
 
+// SetUnloadMinutes persists the idle unload delay in minutes.
+func (c *Controller) SetUnloadMinutes(minutes int) error {
+	if !validUnloadMinutes(minutes) {
+		return ErrInvalidUnloadMinutes
+	}
+	next := c.Settings()
+	if next.UnloadMinutes == minutes {
+		return nil
+	}
+	next.UnloadMinutes = minutes
+	return c.save(next)
+}
+
 // SetRuntimeState updates runtime-owned status fields.
 func (c *Controller) SetRuntimeState(phase Phase, notice, errMsg string) {
 	if phase != PhaseDownloading {

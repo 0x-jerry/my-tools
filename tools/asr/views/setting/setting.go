@@ -3,6 +3,7 @@ package setting
 import (
 	"context"
 	stdruntime "runtime"
+	"strconv"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -28,6 +29,7 @@ func View(ctrl *controller.Controller) func() {
 		initial := ctrl.Settings()
 		lang := ui.NewSignal(initial.Language)
 		shortcut := ui.NewSignal(parseShortcut(initial.Hotkey))
+		unload := ui.NewSignal(strconv.Itoa(initial.UnloadMinutes))
 		actionErr := ui.NewSignal("")
 		saveErr := ui.NewSignal("")
 		var disposed atomic.Bool
@@ -40,6 +42,7 @@ func View(ctrl *controller.Controller) func() {
 			settings := ctrl.Settings()
 			setIf(lang, settings.Language)
 			setIf(shortcut, parseShortcut(settings.Hotkey))
+			setIf(unload, strconv.Itoa(settings.UnloadMinutes))
 			if err := ctrl.SaveError(); err != nil {
 				setIf(saveErr, err.Error())
 			} else {
@@ -59,6 +62,21 @@ func View(ctrl *controller.Controller) func() {
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := locales.In(components.CurrentLocale())
+			unloadOptions := make([]components.SelectOption, 0, len(controller.UnloadMinutesOptions()))
+			for _, minutes := range controller.UnloadMinutesOptions() {
+				label := ""
+				switch minutes {
+				case 1:
+					label = m.AsrUnloadOption1()
+				case 5:
+					label = m.AsrUnloadOption5()
+				case 10:
+					label = m.AsrUnloadOption10()
+				case 30:
+					label = m.AsrUnloadOption30()
+				}
+				unloadOptions = append(unloadOptions, components.SelectOption{Value: strconv.Itoa(minutes), Label: label})
+			}
 			components.Column(components.Layout{FillWidth: true, Gap: components.SpaceMedium}, func() {
 				if stdruntime.GOOS != "windows" {
 					components.Alert(func() string { return m.AsrContentUnsupported() }, components.AlertError)
@@ -107,6 +125,30 @@ func View(ctrl *controller.Controller) func() {
 									actionErr.Set("hotkey")
 								} else {
 									actionErr.Set("")
+								}
+								refresh()
+							},
+						})
+					},
+				})
+				components.SettingRowCard(components.SettingRowCardProps{
+					Title:       m.AsrSettingsUnloadHeading(),
+					Description: m.AsrSettingsUnloadDescription(),
+					Suffix: func() {
+						components.Select(components.SelectProps{
+							Value:    unload,
+							Label:    m.AsrSettingsUnloadLabel(),
+							MinWidth: 220,
+							Options:  unloadOptions,
+							OnChange: func() {
+								minutes, err := strconv.Atoi(unload.Peek())
+								if err == nil {
+									err = ctrl.SetUnloadMinutes(minutes)
+								}
+								if err != nil {
+									saveErr.Set(err.Error())
+								} else {
+									saveErr.Set("")
 								}
 								refresh()
 							},
