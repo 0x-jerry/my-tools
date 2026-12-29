@@ -12,7 +12,44 @@ import (
 
 // NewUpdateController creates the app's update controller backed by MyGo.
 func NewUpdateController(interval time.Duration) *update.Controller {
-	return update.New(mygoUpdateBackend{}, mygo.RunOnMain, interval)
+	var backend update.Backend = mygoUpdateBackend{}
+	if mygo.IsDev() {
+		backend = fakeUpdateBackend{}
+	}
+	return update.New(backend, mygo.RunOnMain, interval)
+}
+
+type fakeUpdateBackend struct{}
+
+func (fakeUpdateBackend) Check(ctx context.Context) (update.Release, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-time.After(500 * time.Millisecond):
+	}
+	return fakeUpdateRelease{}, nil
+}
+
+func (fakeUpdateBackend) Relaunch() {
+	mygo.App.Relaunch()
+}
+
+type fakeUpdateRelease struct{}
+
+func (fakeUpdateRelease) Version() string { return "9.9.9" }
+
+func (fakeUpdateRelease) Install(ctx context.Context, progress func(int64, int64)) error {
+	const total = int64(20 << 20)
+	for done := int64(0); done <= total; done += 1 << 20 {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+		progress(done, total)
+		time.Sleep(100 * time.Millisecond)
+	}
+	return nil
 }
 
 type mygoUpdateBackend struct{}
