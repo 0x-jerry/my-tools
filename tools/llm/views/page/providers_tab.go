@@ -135,15 +135,6 @@ func (st *state) renderProviderForm() {
 			})
 		})
 		components.CardFooter(func() {
-			components.Button(components.ButtonProps{
-				Label: m.LlmSave(), Variant: components.ButtonPrimary,
-				OnClick: func() { _ = st.ctrl.SaveProviderDraft() },
-			})
-			components.Button(components.ButtonProps{
-				Label: m.LlmCancel(), Variant: components.ButtonSecondary,
-				OnClick: st.ctrl.CancelProviderDraft,
-			})
-			components.Spacer()
 			ui.Show(func() bool { return st.providers.draftID.Get() != 0 }, func() {
 				components.Button(components.ButtonProps{
 					Label: m.LlmDelete(), Variant: components.ButtonDanger,
@@ -155,6 +146,15 @@ func (st *state) renderProviderForm() {
 						}, func() { _ = st.ctrl.DeleteProvider(id) })
 					},
 				})
+			})
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label: m.LlmCancel(), Variant: components.ButtonGhost,
+				OnClick: st.ctrl.CancelProviderDraft,
+			})
+			components.Button(components.ButtonProps{
+				Label: m.LlmSave(), Variant: components.ButtonPrimary,
+				OnClick: func() { _ = st.ctrl.SaveProviderDraft() },
 			})
 		})
 	})

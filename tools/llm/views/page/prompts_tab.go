@@ -166,15 +166,6 @@ func (st *state) renderPromptForm() {
 			})
 		})
 		components.CardFooter(func() {
-			components.Button(components.ButtonProps{
-				Label: m.LlmSave(), Variant: components.ButtonPrimary,
-				OnClick: func() { _ = st.ctrl.SavePromptDraft() },
-			})
-			components.Button(components.ButtonProps{
-				Label: m.LlmCancel(), Variant: components.ButtonSecondary,
-				OnClick: st.ctrl.CancelPromptDraft,
-			})
-			components.Spacer()
 			ui.Show(func() bool { return st.prompts.draftID.Get() != 0 }, func() {
 				components.Button(components.ButtonProps{
 					Label: m.LlmDelete(), Variant: components.ButtonDanger,
@@ -185,6 +176,15 @@ func (st *state) renderPromptForm() {
 						}, func() { _ = st.ctrl.DeletePrompt(st.prompts.draftID.Peek()) })
 					},
 				})
+			})
+			components.Spacer()
+			components.Button(components.ButtonProps{
+				Label: m.LlmCancel(), Variant: components.ButtonGhost,
+				OnClick: st.ctrl.CancelPromptDraft,
+			})
+			components.Button(components.ButtonProps{
+				Label: m.LlmSave(), Variant: components.ButtonPrimary,
+				OnClick: func() { _ = st.ctrl.SavePromptDraft() },
 			})
 		})
 	})
