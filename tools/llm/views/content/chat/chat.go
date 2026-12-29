@@ -42,6 +42,7 @@ type state struct {
 	active    *ui.Signal[bool]
 	title     *ui.Signal[string]
 	meta      *ui.Signal[string]
+	icon      *ui.Signal[string]
 	ids       *ui.Signal[[]int64]
 	streaming *ui.Signal[bool]
 	missing   *ui.Signal[string]
@@ -65,12 +66,14 @@ func Body(p Props) func() {
 	return func() {
 		c := ui.Current()
 		initial := p.Ctrl.Snapshot()
+		initialMeta, initialIcon := chatHeader(initial)
 		st := &state{
 			props:     p,
 			c:         c,
 			active:    ui.NewSignal(initial.Chat.ID != 0),
 			title:     ui.NewSignal(initial.Chat.Title),
-			meta:      ui.NewSignal(""),
+			meta:      ui.NewSignal(initialMeta),
+			icon:      ui.NewSignal(initialIcon),
 			ids:       ui.NewSignalFunc([]int64(nil), nil),
 			streaming: ui.NewSignal(initial.Streaming),
 			missing:   ui.NewSignal(initial.Missing),
@@ -115,7 +118,9 @@ func Body(p Props) func() {
 			setBool(st.active, snap.Chat.ID != 0)
 			setString(st.title, snap.Chat.Title)
 			setString(st.sendMode, p.Ctrl.Settings().SendMode)
-			setString(st.meta, chatMeta(snap))
+			meta, icon := chatHeader(snap)
+			setString(st.meta, meta)
+			setString(st.icon, icon)
 			setBool(st.streaming, snap.Streaming)
 			setString(st.missing, snap.Missing)
 			setString(st.errText, snap.Error)
@@ -244,20 +249,6 @@ func sameIDs(a, b []int64) bool {
 	return true
 }
 
-func chatMeta(snap controller.Snapshot) string {
-	if snap.Provider.ID == 0 {
-		return ""
-	}
-	meta := snap.Provider.Name
-	if model := effectiveModel(snap); model != "" {
-		if meta != "" {
-			meta += " · "
-		}
-		meta += model
-	}
-	return meta
-}
-
 func (st *state) render() {
 	m := st.m
 	components.Column(components.Layout{FillWidth: true, FillHeight: true, Grow: true, GapPX: 0}, func() {
@@ -277,31 +268,6 @@ func (st *state) render() {
 		})
 		st.renderEdit()
 	})
-}
-
-func (st *state) renderHeader() {
-	m := st.m
-	components.Column(components.Layout{
-		FillWidth: true, PadTop: 10, PadRight: 16, PadBottom: 10, PadLeft: 16,
-	}, func() {
-		components.Row(components.Layout{FillWidth: true, GapPX: 10}, func() {
-			components.IconBadge(components.IconByName("chat"), 30)
-			components.Column(components.Layout{Grow: true, GapPX: 1}, func() {
-				components.TextClamped(st.title, 1, components.TextStrong)
-				ui.Show(func() bool { return st.meta.Get() != "" }, func() {
-					components.TextClamped(st.meta, 1, components.TextCaption)
-				})
-			})
-			ui.Show(func() bool { return st.props.OnOpenWindow != nil }, func() {
-				components.IconButton(components.IconButtonProps{
-					Label:   m.LlmChatOpenWindow(),
-					Icon:    components.IconByName("external-link"),
-					OnClick: func() { st.props.OnOpenWindow() },
-				})
-			})
-		})
-	})
-	components.Divider()
 }
 
 func (st *state) noticeKind() string {

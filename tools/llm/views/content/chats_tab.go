@@ -9,6 +9,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
+	"my-tools/tools/llm/views/content/chat"
 )
 
 type chatGroup struct {
@@ -65,36 +66,47 @@ func (st *state) renderChatList() {
 					components.Text(groupTitle(m, group.key), components.TextOverline)
 					for _, item := range group.chats {
 						chat := item
-						components.ListItem(components.ListItemProps{
-							Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
-							Icon:     components.IconByName("chat"),
-							Selected: func() bool { return st.chats.active.Get().ID == chat.ID },
-							OnClick:  func() { st.openChat(chat.ID) },
-							Trailing: func() {
-								components.IconButton(components.IconButtonProps{
-									Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,
-									OnClick: func() {
-										st.chats.renameID.Set(chat.ID)
-										st.chats.renameTxt.Set(chat.Title)
-										st.chats.renaming.Set(true)
-									},
-								})
-								components.IconButton(components.IconButtonProps{
-									Label: m.LlmDelete() + " " + chat.Title, Icon: components.IconByName("trash"), Size: 26,
-									OnClick: func() {
-										st.confirm(tool.ConfirmRequest{
-											Title: m.LlmDeleteChatTitle(), Message: m.LlmDeleteChatMessage(),
-											ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
-										}, func() { _ = st.ctrl.DeleteChat(chat.ID) })
-									},
-								})
-							},
+						ui.DynamicOn(func() string { return chatItemIcon(chat.PromptID, st.prompts.list.Get()) }, func(icon string) {
+							components.ListItem(components.ListItemProps{
+								Title: chat.Title, Subtitle: chatTime(chat.UpdatedAt),
+								Icon:     components.IconByName(icon),
+								Selected: func() bool { return st.chats.active.Get().ID == chat.ID },
+								OnClick:  func() { st.openChat(chat.ID) },
+								Trailing: func() {
+									components.IconButton(components.IconButtonProps{
+										Label: m.LlmChatRename() + " " + chat.Title, Icon: components.IconByName("square-pen"), Size: 26,
+										OnClick: func() {
+											st.chats.renameID.Set(chat.ID)
+											st.chats.renameTxt.Set(chat.Title)
+											st.chats.renaming.Set(true)
+										},
+									})
+									components.IconButton(components.IconButtonProps{
+										Label: m.LlmDelete() + " " + chat.Title, Icon: components.IconByName("trash"), Size: 26,
+										OnClick: func() {
+											st.confirm(tool.ConfirmRequest{
+												Title: m.LlmDeleteChatTitle(), Message: m.LlmDeleteChatMessage(),
+												ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+											}, func() { _ = st.ctrl.DeleteChat(chat.ID) })
+										},
+									})
+								},
+							})
 						})
 					}
 				})
 			}
 		})
 	})
+}
+
+func chatItemIcon(promptID int64, prompts []model.Prompt) string {
+	for _, p := range prompts {
+		if p.ID == promptID {
+			return chat.PromptIcon(p)
+		}
+	}
+	return "chat"
 }
 
 func chatTime(ts int64) string {

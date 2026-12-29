@@ -1,6 +1,9 @@
 package model
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 type Provider struct {
 	ID            int64
@@ -32,6 +35,13 @@ type Prompt struct {
 	SortOrder     int
 	CreatedAt     int64
 	UpdatedAt     int64
+}
+
+func (p Prompt) DisplayName() string {
+	if name := strings.TrimSpace(p.Name); name != "" {
+		return name
+	}
+	return p.Agent
 }
 
 type Chat struct {

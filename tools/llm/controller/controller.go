@@ -276,6 +276,13 @@ func (c *Controller) reloadLibrary() error {
 	c.providers = providers
 	c.prompts = prompts
 	if c.chat.ID != 0 {
+		c.prompt = model.Prompt{}
+		for _, p := range c.prompts {
+			if p.ID == c.chat.PromptID {
+				c.prompt = p
+				break
+			}
+		}
 		c.refreshProviderLocked()
 	}
 	c.mu.Unlock()

@@ -12,6 +12,7 @@ import (
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
+	"my-tools/tools/llm/views/content/chat"
 )
 
 func (st *state) renderPromptsTab() {
@@ -53,20 +54,13 @@ func (st *state) renderPromptList() {
 		ui.For(st.prompts.list, func(p model.Prompt) int64 { return p.ID }, func(p model.Prompt) {
 			prompt := p
 			index := promptIndex(st.prompts.list.Peek(), prompt.ID)
-			label := prompt.Name
-			if strings.TrimSpace(label) == "" {
-				label = prompt.Agent
-			}
+			label := prompt.DisplayName()
 			subtitle := ""
 			if label != prompt.Agent {
 				subtitle = prompt.Agent
 			}
-			icon := components.IconByName("sparkles")
-			if prompt.Icon != "" && components.IconExists(prompt.Icon) {
-				icon = components.IconByName(prompt.Icon)
-			}
 			components.ListItem(components.ListItemProps{
-				Title: label, Subtitle: subtitle, Icon: icon,
+				Title: label, Subtitle: subtitle, Icon: components.IconByName(chat.PromptIcon(prompt)),
 				Selected: func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
 				OnClick:  func() { st.selectPrompt(prompt.ID) },
 				Trailing: func() {
