@@ -23,11 +23,11 @@ type notebookPenMove struct {
 
 var notebookPenMoves = []notebookPenMove{
 	{0, 0, 0},
-	{200 * time.Millisecond, -5, 2},
-	{380 * time.Millisecond, -1, 4},
-	{560 * time.Millisecond, -5, 6},
-	{740 * time.Millisecond, 0, 6},
-	{1000 * time.Millisecond, 0, 0},
+	{120 * time.Millisecond, -5, 2},
+	{220 * time.Millisecond, -1, 4},
+	{320 * time.Millisecond, -5, 6},
+	{420 * time.Millisecond, 0, 6},
+	{580 * time.Millisecond, 0, 0},
 }
 
 func notebookPenFrames() ([]ui.Keyframe, []ui.Keyframe) {
