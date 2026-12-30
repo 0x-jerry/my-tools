@@ -58,7 +58,7 @@ func openToolController(t *testing.T, def tool.Definition) (*controller.Controll
 
 func TestToolDefinitionAndDynamicActions(t *testing.T) {
 	def := Tool()
-	if def.ID != "llm" || def.Icon != "chat" || def.Name() == "" || def.Summary() == "" || len(def.Tags()) == 0 {
+	if def.ID != "llm" || def.Icon != "message-square-more" || def.Name() == "" || def.Summary() == "" || len(def.Tags()) == 0 {
 		t.Fatalf("definition = %+v", def)
 	}
 	ctrl, _ := openToolController(t, def)

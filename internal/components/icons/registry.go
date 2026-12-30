@@ -35,6 +35,7 @@ var namedIcons = map[string]*ui.SVG{
 	"layout-grid-circles": LayoutGridCircles,
 	"link":                Link,
 	"loader-circle":       LoaderCircle,
+	"message-square-more": MessageSquareMore,
 	"mic":                 Mic,
 	"move-right":          MoveRight,
 	"notebook-pen":        NotebookPen,

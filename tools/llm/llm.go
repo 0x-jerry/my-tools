@@ -52,7 +52,7 @@ func Tool() tool.Definition {
 	state := &runtimeState{}
 	return tool.Definition{
 		ID:      toolID,
-		Icon:    "chat",
+		Icon:    "message-square-more",
 		Name:    locales.LlmTitle,
 		Summary: locales.LlmSummary,
 		Tags: func() []string {
