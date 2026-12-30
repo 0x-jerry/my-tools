@@ -53,10 +53,22 @@ func (st *state) renderPromptList() {
 		ui.For(st.prompts.list, func(p model.Prompt) int64 { return p.ID }, func(p model.Prompt) {
 			prompt := p
 			components.ListItem(components.ListItemProps{
-				Title:    prompt.DisplayName(),
-				Icon:     components.IconByName("sparkles"),
-				Selected: func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
-				OnClick:  func() { st.selectPrompt(prompt.ID) },
+				Title:           prompt.DisplayName(),
+				Icon:            components.IconByName("sparkles"),
+				Selected:        func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
+				OnClick:         func() { st.selectPrompt(prompt.ID) },
+				TrailingOnHover: true,
+				Trailing: func() {
+					components.IconButton(components.IconButtonProps{
+						Label: m.LlmDelete() + " " + prompt.DisplayName(), Icon: components.IconByName("trash"), Size: 26,
+						OnClick: func() {
+							st.confirm(tool.ConfirmRequest{
+								Title: m.LlmDeletePromptTitle(), Message: m.LlmDeletePromptMessage(),
+								ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+							}, func() { _ = st.ctrl.DeletePrompt(prompt.ID) })
+						},
+					})
+				},
 			})
 		})
 	})
@@ -140,17 +152,6 @@ func (st *state) renderPromptForm() {
 			})
 		})
 		components.CardFooter(func() {
-			ui.Show(func() bool { return st.prompts.draftID.Get() != 0 }, func() {
-				components.Button(components.ButtonProps{
-					Label: m.LlmDelete(), Variant: components.ButtonDanger,
-					OnClick: func() {
-						st.confirm(tool.ConfirmRequest{
-							Title: m.LlmDeletePromptTitle(), Message: m.LlmDeletePromptMessage(),
-							ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
-						}, func() { _ = st.ctrl.DeletePrompt(st.prompts.draftID.Peek()) })
-					},
-				})
-			})
 			components.Spacer()
 			components.Button(components.ButtonProps{
 				Label: m.LlmCancel(), Variant: components.ButtonGhost,

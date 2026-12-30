@@ -55,8 +55,20 @@ func (st *state) renderProviderList() {
 			}
 			components.ListItem(components.ListItemProps{
 				Title: provider.Name, Subtitle: subtitle, Icon: components.IconByName("settings"),
-				Selected: func() bool { return st.providers.draftOn.Get() && st.providers.draftID.Get() == provider.ID },
-				OnClick:  func() { st.selectProvider(provider.ID) },
+				Selected:        func() bool { return st.providers.draftOn.Get() && st.providers.draftID.Get() == provider.ID },
+				OnClick:         func() { st.selectProvider(provider.ID) },
+				TrailingOnHover: true,
+				Trailing: func() {
+					components.IconButton(components.IconButtonProps{
+						Label: m.LlmDelete() + " " + provider.Name, Icon: components.IconByName("trash"), Size: 26,
+						OnClick: func() {
+							st.confirm(tool.ConfirmRequest{
+								Title: m.LlmDeleteProviderTitle(), Message: m.LlmDeleteProviderMessage(),
+								ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
+							}, func() { _ = st.ctrl.DeleteProvider(provider.ID) })
+						},
+					})
+				},
 			})
 		})
 	})
@@ -140,18 +152,6 @@ func (st *state) renderProviderForm() {
 			})
 		})
 		components.CardFooter(func() {
-			ui.Show(func() bool { return st.providers.draftID.Get() != 0 }, func() {
-				components.Button(components.ButtonProps{
-					Label: m.LlmDelete(), Variant: components.ButtonDanger,
-					OnClick: func() {
-						id := st.providers.draftID.Peek()
-						st.confirm(tool.ConfirmRequest{
-							Title: m.LlmDeleteProviderTitle(), Message: m.LlmDeleteProviderMessage(),
-							ConfirmLabel: m.LlmConfirmDelete(), Danger: true,
-						}, func() { _ = st.ctrl.DeleteProvider(id) })
-					},
-				})
-			})
 			components.Spacer()
 			components.Button(components.ButtonProps{
 				Label: m.LlmCancel(), Variant: components.ButtonGhost,
