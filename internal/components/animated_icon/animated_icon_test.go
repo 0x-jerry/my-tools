@@ -328,8 +328,48 @@ func TestCustomAnimationLookup(t *testing.T) {
 	if _, ok := icons.CustomAnimationFor(icons.LayoutGridCircles); !ok {
 		t.Fatal("LayoutGridCircles should have a custom animation")
 	}
+	if _, ok := icons.CustomAnimationFor(icons.Mic); !ok {
+		t.Fatal("Mic should have a custom animation")
+	}
 	if _, ok := icons.CustomAnimationFor(icons.Home); ok {
 		t.Fatal("Home should not have a custom animation")
+	}
+}
+
+func TestMicCustomAnimationFillsAndVanishesTwice(t *testing.T) {
+	hovered := ui.NewSignal(false)
+	view := func() {
+		ui.Row().Label("触发").OnHover(hovered.Set).Children(func() {
+			AnimatedIcon(Props{
+				Icon:    icons.Mic,
+				Label:   "图标",
+				Size:    20,
+				Hovered: hovered.Get,
+			})
+		})
+	}
+	tt := ui.NewTester(view, 120, 80)
+	start, ok := iconBounds(tt)
+	if !ok || start.W != 20 || start.H != 20 {
+		t.Fatalf("initial icon bounds = %+v, found=%v", start, ok)
+	}
+	if err := tt.Hover("触发"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Animating() {
+		t.Fatal("hover should start the mic animation")
+	}
+	tt.Advance(600 * time.Millisecond)
+	if !tt.Animating() {
+		t.Fatal("mic should play the second fill cycle")
+	}
+	tt.Advance(2 * time.Second)
+	if tt.Animating() || tt.FrameRequested() {
+		t.Fatal("mic animation should settle")
+	}
+	end, ok := iconBounds(tt)
+	if !ok || end.W != start.W || end.H != start.H {
+		t.Fatalf("mic slot changed: %+v -> %+v", start, end)
 	}
 }
 
