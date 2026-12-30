@@ -45,11 +45,7 @@ func toolsCard(tools []ToolToggle, restart func()) {
 			})
 		},
 		Children: func() {
-			components.Row(components.Layout{
-				FillWidth: true,
-				GapPX:     12,
-				Wrap:      true,
-			}, func() {
+			components.Grid(240, 12, func() {
 				for _, tool := range tools {
 					components.CheckCard(components.CheckCardProps{
 						Checked: tool.Enabled,

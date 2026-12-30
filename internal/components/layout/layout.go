@@ -155,3 +155,14 @@ func Divider() ui.Element {
 		style.Background(theme.BorderSoft()),
 	))
 }
+
+// Grid lays out children in responsive equal-width columns of at least minWidth.
+func Grid(minWidth, gap float32, children func()) ui.Element {
+	grid := ui.Box().Style(style.Of(
+		style.Width(style.Fill),
+		style.Columns(style.RepeatAutoFit(style.Fr(1).Min(minWidth))),
+		style.Gap(gap),
+	))
+	grid.Children(children)
+	return grid
+}

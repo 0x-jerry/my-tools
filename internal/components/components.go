@@ -104,6 +104,9 @@ func Screen(children func()) ui.Element           { return layout.Screen(childre
 func Column(l Layout, children func()) ui.Element { return layout.Column(l, children) }
 func Row(l Layout, children func()) ui.Element    { return layout.Row(l, children) }
 func Scroll(l Layout, children func()) ui.Element { return layout.Scroll(l, children) }
+func Grid(minWidth, gap float32, children func()) ui.Element {
+	return layout.Grid(minWidth, gap, children)
+}
 
 type ScrollPaneProps = scroll_pane.Props
 
