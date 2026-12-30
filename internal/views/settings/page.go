@@ -196,6 +196,9 @@ func Page(p PageProps) func() {
 						Gap:       components.SpaceMedium,
 					}, func() {
 						ui.Show(func() bool { return section.Get() == "system" }, func() {
+							if len(tools) > 0 {
+								toolsCard(tools, p.Restart)
+							}
 							languageRow(language)
 							components.SettingRowCard(components.SettingRowCardProps{
 								Title:       m.AppearanceHeading(),
@@ -233,9 +236,6 @@ func Page(p PageProps) func() {
 									})
 								},
 							})
-							if len(tools) > 0 {
-								toolsCard(tools, p.Restart)
-							}
 							if p.Data != nil {
 								dataCard(*p.Data, dataSuccess, dataError, dataBusy)
 								ui.Show(func() bool { return dataSuccess.Get() != "" }, func() {
