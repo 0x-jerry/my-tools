@@ -166,6 +166,18 @@ func (msgs Messages) LlmSave() string {
 	return Catalog.Format(msgs.locale, "llmSave", nil)
 }
 
+// LlmSaved says "已保存"
+// in the language the app shows.
+func LlmSaved() string {
+	return Catalog.Say("llmSaved", nil)
+}
+
+// LlmSaved says "已保存"
+// in the language of msgs.
+func (msgs Messages) LlmSaved() string {
+	return Catalog.Format(msgs.locale, "llmSaved", nil)
+}
+
 // LlmCancel says "取消"
 // in the language the app shows.
 func LlmCancel() string {

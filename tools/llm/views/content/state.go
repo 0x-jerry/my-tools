@@ -1,6 +1,8 @@
 package content
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/tool"
@@ -57,6 +59,8 @@ type promptsState struct {
 	model       *ui.Signal[string]
 	thinking    *ui.Signal[string]
 	err         *ui.Signal[string]
+	saved       *ui.Signal[bool]
+	savedSeq    int
 	models      *ui.Signal[[]string]
 	modelsBusy  *ui.Signal[bool]
 	modelsError *ui.Signal[string]
@@ -74,7 +78,23 @@ type providersState struct {
 	model       *ui.Signal[string]
 	thinking    *ui.Signal[string]
 	err         *ui.Signal[string]
+	saved       *ui.Signal[bool]
+	savedSeq    int
 	models      *ui.Signal[[]string]
 	modelsBusy  *ui.Signal[bool]
 	modelsError *ui.Signal[string]
+}
+
+func (st *state) flashSaved(sig *ui.Signal[bool], seq *int) {
+	*seq++
+	token := *seq
+	sig.Set(true)
+	c := st.c
+	time.AfterFunc(2*time.Second, func() {
+		c.Post(func() {
+			if *seq == token {
+				sig.Set(false)
+			}
+		})
+	})
 }

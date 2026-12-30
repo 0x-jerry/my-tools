@@ -152,20 +152,35 @@ func (st *state) renderProviderForm() {
 			})
 		})
 		components.CardFooter(func() {
+			ui.Show(st.providers.saved.Get, func() {
+				components.Row(components.Layout{}, func() {
+					components.Badge(m.LlmSaved(), components.BadgeSuccess)
+				})
+			})
 			components.Spacer()
 			components.Button(components.ButtonProps{
 				Label: m.LlmCancel(), Variant: components.ButtonGhost,
-				OnClick: st.ctrl.CancelProviderDraft,
+				OnClick: func() {
+					st.providers.saved.Set(false)
+					st.ctrl.CancelProviderDraft()
+				},
 			})
 			components.Button(components.ButtonProps{
 				Label: m.LlmSave(), Variant: components.ButtonPrimary,
-				OnClick: func() { _ = st.ctrl.SaveProviderDraft() },
+				OnClick: func() {
+					if err := st.ctrl.SaveProviderDraft(); err != nil {
+						st.providers.saved.Set(false)
+						return
+					}
+					st.flashSaved(st.providers.saved, &st.providers.savedSeq)
+				},
 			})
 		})
 	})
 }
 
 func (st *state) saveProviderDraft() {
+	st.providers.saved.Set(false)
 	st.ctrl.SetProviderDraft(controller.ProviderDraft{
 		ID: st.providers.draftID.Peek(), Name: st.providers.name.Peek(), BaseURL: st.providers.base.Peek(),
 		APIKey: st.providers.key.Peek(), Model: st.providers.model.Peek(), ThinkingLevel: st.providers.thinking.Peek(),

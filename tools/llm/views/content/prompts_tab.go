@@ -152,20 +152,35 @@ func (st *state) renderPromptForm() {
 			})
 		})
 		components.CardFooter(func() {
+			ui.Show(st.prompts.saved.Get, func() {
+				components.Row(components.Layout{}, func() {
+					components.Badge(m.LlmSaved(), components.BadgeSuccess)
+				})
+			})
 			components.Spacer()
 			components.Button(components.ButtonProps{
 				Label: m.LlmCancel(), Variant: components.ButtonGhost,
-				OnClick: st.ctrl.CancelPromptDraft,
+				OnClick: func() {
+					st.prompts.saved.Set(false)
+					st.ctrl.CancelPromptDraft()
+				},
 			})
 			components.Button(components.ButtonProps{
 				Label: m.LlmSave(), Variant: components.ButtonPrimary,
-				OnClick: func() { _ = st.ctrl.SavePromptDraft() },
+				OnClick: func() {
+					if err := st.ctrl.SavePromptDraft(); err != nil {
+						st.prompts.saved.Set(false)
+						return
+					}
+					st.flashSaved(st.prompts.saved, &st.prompts.savedSeq)
+				},
 			})
 		})
 	})
 }
 
 func (st *state) savePromptDraft() {
+	st.prompts.saved.Set(false)
 	providerID, _ := strconv.ParseInt(st.prompts.provider.Peek(), 10, 64)
 	st.ctrl.SetPromptDraft(controller.PromptDraft{
 		ID: st.prompts.draftID.Peek(), Name: st.prompts.name.Peek(),

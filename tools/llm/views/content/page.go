@@ -51,6 +51,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 				model:       ui.NewSignal(""),
 				thinking:    ui.NewSignal(""),
 				err:         ui.NewSignal(""),
+				saved:       ui.NewSignal(false),
 				models:      ui.NewSignalFunc(initial.PromptModels, slices.Equal),
 				modelsBusy:  ui.NewSignal(initial.PromptModelsBusy),
 				modelsError: ui.NewSignal(initial.PromptModelsError),
@@ -67,6 +68,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 				model:       ui.NewSignal(""),
 				thinking:    ui.NewSignal(""),
 				err:         ui.NewSignal(""),
+				saved:       ui.NewSignal(false),
 				models:      ui.NewSignalFunc(initial.Models, slices.Equal),
 				modelsBusy:  ui.NewSignal(initial.ModelsBusy),
 				modelsError: ui.NewSignal(initial.ModelsError),
@@ -297,6 +299,7 @@ func (st *state) openChat(id int64) {
 }
 
 func (st *state) selectPrompt(id int64) {
+	st.prompts.saved.Set(false)
 	if st.ctrl.Dirty() {
 		st.confirm(tool.ConfirmRequest{
 			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
@@ -308,6 +311,7 @@ func (st *state) selectPrompt(id int64) {
 }
 
 func (st *state) newPrompt() {
+	st.prompts.saved.Set(false)
 	if st.ctrl.Dirty() {
 		st.confirm(tool.ConfirmRequest{
 			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
@@ -319,6 +323,7 @@ func (st *state) newPrompt() {
 }
 
 func (st *state) selectProvider(id int64) {
+	st.providers.saved.Set(false)
 	if st.ctrl.Dirty() {
 		st.confirm(tool.ConfirmRequest{
 			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
@@ -330,6 +335,7 @@ func (st *state) selectProvider(id int64) {
 }
 
 func (st *state) newProvider() {
+	st.providers.saved.Set(false)
 	if st.ctrl.Dirty() {
 		st.confirm(tool.ConfirmRequest{
 			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
