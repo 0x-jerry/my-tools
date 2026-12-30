@@ -52,24 +52,11 @@ func (st *state) renderPromptList() {
 		})
 		ui.For(st.prompts.list, func(p model.Prompt) int64 { return p.ID }, func(p model.Prompt) {
 			prompt := p
-			index := promptIndex(st.prompts.list.Peek(), prompt.ID)
-			label := prompt.DisplayName()
 			components.ListItem(components.ListItemProps{
-				Title: label, Icon: components.IconByName("sparkles"),
+				Title:    prompt.DisplayName(),
+				Icon:     components.IconByName("sparkles"),
 				Selected: func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
 				OnClick:  func() { st.selectPrompt(prompt.ID) },
-				Trailing: func() {
-					components.IconButton(components.IconButtonProps{
-						Label: m.LlmMoveUp() + " " + label, Icon: components.IconByName("arrow-up"), Size: 26,
-						Disabled: func() bool { return index <= 0 },
-						OnClick:  func() { _ = st.ctrl.MovePrompt(prompt.ID, -1) },
-					})
-					components.IconButton(components.IconButtonProps{
-						Label: m.LlmMoveDown() + " " + label, Icon: components.IconByName("arrow-down"), Size: 26,
-						Disabled: func() bool { return index < 0 || index >= len(st.prompts.list.Peek())-1 },
-						OnClick:  func() { _ = st.ctrl.MovePrompt(prompt.ID, 1) },
-					})
-				},
 			})
 		})
 	})
@@ -84,15 +71,6 @@ func (st *state) renderPromptEmpty() {
 		}
 		centeredEmpty(components.IconByName("sparkles"), m.LlmPromptListEmpty(), "")
 	})
-}
-
-func promptIndex(prompts []model.Prompt, id int64) int {
-	for i := range prompts {
-		if prompts[i].ID == id {
-			return i
-		}
-	}
-	return -1
 }
 
 func (st *state) renderPromptForm() {
