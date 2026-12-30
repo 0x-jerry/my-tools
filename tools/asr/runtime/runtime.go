@@ -1,20 +1,16 @@
 package runtime
 
 import (
-	"errors"
 	"sync"
 	"sync/atomic"
 	"time"
 
-	"my-tools/tools/asr/assets"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/hotkey"
 	"my-tools/tools/asr/platform"
 
 	audioPkg "my-tools/tools/asr/audio"
 )
-
-var errNoEngine = errors.New("asr: engine is not loaded")
 
 // Stream is one microphone capture stream.
 type Stream interface {
@@ -48,6 +44,7 @@ type controlMsg struct {
 type Runtime struct {
 	ctrl      *controller.Controller
 	engine    Engine
+	engineID  string
 	capture   Capture
 	injector  platform.Injector
 	install   hookInstaller
@@ -89,7 +86,7 @@ type Runtime struct {
 
 // Activate starts the runtime using the real Windows/Wasm implementations.
 func Activate(ctrl *controller.Controller) (func(), error) {
-	r := newRuntime(ctrl, &lazyEngine{ctrl: ctrl}, captureAdapter{audioPkg.NewCapture()}, platform.NewInjector(),
+	r := newRuntime(ctrl, ctrl.NewEngine(), captureAdapter{audioPkg.NewCapture()}, platform.NewInjector(),
 		platform.InstallKeyboardHook,
 		func(d time.Duration, fn func()) func() {
 			t := time.AfterFunc(d, fn)
@@ -116,8 +113,12 @@ func newRuntime(ctrl *controller.Controller, engine Engine, capture Capture, inj
 			return func() { t.Stop() }
 		}
 	}
+	engineID := ""
+	if ctrl != nil {
+		engineID = ctrl.Spec().ID
+	}
 	return &Runtime{
-		ctrl: ctrl, engine: engine, capture: capture, injector: injector, install: install, schedule: schedule,
+		ctrl: ctrl, engine: engine, engineID: engineID, capture: capture, injector: injector, install: install, schedule: schedule,
 		maxRecord: 120 * time.Second,
 		control:   make(chan controlMsg, 16), config: make(chan struct{}, 1),
 		quit: make(chan struct{}), done: make(chan struct{}),
@@ -280,27 +281,17 @@ func (r *Runtime) unloadEngine() {
 }
 
 func (r *Runtime) loadModel(modelID string) error {
-	paths, err := r.ctrl.Paths(modelID)
-	if err != nil {
-		return err
-	}
-	spec, ok := r.ctrl.Catalog().Models[modelID]
-	if !ok {
-		return assets.ErrLanguage
-	}
-	lang := spec.DetectCode
-	if lang == "" {
-		lang = spec.Language
-	}
-	if lang == "" {
-		lang = modelID
-	}
-	return r.engine.Load(paths.Model, paths.VAD, lang)
+	return r.engine.Load(modelID)
 }
 
 func (r *Runtime) reconcile() {
 	if r.stopping.Load() {
 		return
+	}
+	if id := r.ctrl.Spec().ID; id != r.engineID {
+		r.releaseEngine()
+		r.engine = r.ctrl.NewEngine()
+		r.engineID = id
 	}
 	settings := r.ctrl.Settings()
 	chord, err := hotkey.Parse(settings.Hotkey)
@@ -309,7 +300,7 @@ func (r *Runtime) reconcile() {
 		r.ctrl.SetRuntimeState(controller.PhaseError, "", "invalid hotkey")
 		return
 	}
-	if _, err := r.ctrl.EnginePaths(); err != nil {
+	if !r.ctrl.EngineInstalled() {
 		r.unloadEngine()
 		r.ctrl.SetRuntimeState(controller.PhaseMissing, "", "")
 		return
@@ -320,7 +311,7 @@ func (r *Runtime) reconcile() {
 			r.ctrl.SetRuntimeState(controller.PhaseMissing, "", "")
 			return
 		}
-	} else if _, err := r.ctrl.Paths(settings.Language); err != nil {
+	} else if !r.ctrl.Installed(settings.Language) {
 		r.unloadEngine()
 		r.ctrl.SetRuntimeState(controller.PhaseMissing, "", "")
 		return

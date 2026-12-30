@@ -11,6 +11,8 @@ import (
 
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/adapter/tinyasr"
+	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
 	"my-tools/tools/asr/controller"
 )
 
@@ -39,14 +41,14 @@ func waitSetting(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 func TestSettingLanguageAndHotkeyOnly(t *testing.T) {
 	store := appsettings.NewStore(t.TempDir())
 	settings := appsettings.NewController(store, appsettings.DefaultPreferences())
-	ctrl := controller.New(context.Background(), settings, nil)
+	ctrl := controller.New(context.Background(), settings, tinyasr.New(tinyasr.NewManager(t.TempDir(), tinyasr.DefaultCatalog()), tinyasrviews.New()))
 	defer ctrl.Close()
 	tt := newSettingTester(t, ctrl)
 	waitSetting(t, tt, "settings", func() bool {
 		return tt.HasText("识别语言") && tt.HasText("按住说话的快捷键") && tt.HasText("空闲后卸载") &&
 			tt.HasText("Ctrl+Alt+Space") && tt.HasText("自动（仅使用已下载的模型）") && tt.HasText("5 分钟")
 	})
-	for _, forbidden := range []string{"引擎和模型", "下载 Wasm 引擎", "下载 中文（普通话） 模型"} {
+	for _, forbidden := range []string{"引擎和模型", "下载引擎", "下载 中文（普通话） 模型"} {
 		if tt.HasText(forbidden) {
 			t.Fatalf("settings page still shows %q", forbidden)
 		}

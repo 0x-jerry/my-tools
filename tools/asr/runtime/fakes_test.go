@@ -66,26 +66,22 @@ type fakeEngine struct {
 	sessions     []*fakeSession
 }
 
-func (e *fakeEngine) Load(modelPath, vadPath, lang string) error {
+func (e *fakeEngine) Load(language string) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.loadErr != nil {
 		return e.loadErr
 	}
-	e.loads = append(e.loads, lang)
-	e.modelPaths = append(e.modelPaths, modelPath)
-	e.vadPaths = append(e.vadPaths, vadPath)
+	e.loads = append(e.loads, language)
 	return nil
 }
-func (e *fakeEngine) LoadLanguageID(lidPath, vadPath string) error {
+func (e *fakeEngine) LoadLanguageID() error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.lidErr != nil {
 		return e.lidErr
 	}
 	e.lidLoads++
-	e.lidPaths = append(e.lidPaths, lidPath)
-	e.vadPaths = append(e.vadPaths, vadPath)
 	return nil
 }
 func (e *fakeEngine) UnloadLanguageID() {

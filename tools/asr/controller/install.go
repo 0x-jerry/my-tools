@@ -4,45 +4,73 @@ import (
 	"context"
 	"errors"
 
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 )
 
-// StartInstallEngine downloads the shared Wasm, language ID and VAD files.
-func (c *Controller) StartInstallEngine() {
-	c.startInstall(true, "", func(ctx context.Context, progress func(assets.Progress)) error {
-		return c.assets.InstallEngine(ctx, progress)
+func (c *Controller) assetID(kind adapter.AssetKind, lang string) (string, bool) {
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind != kind {
+			continue
+		}
+		if kind == adapter.AssetEngine || asset.Language == lang {
+			return asset.ID, true
+		}
+	}
+	return "", false
+}
+
+// StartInstallAsset downloads one adapter asset.
+func (c *Controller) StartInstallAsset(id string) {
+	if c.backend == nil {
+		return
+	}
+	found := false
+	for _, asset := range c.Spec().Assets {
+		if asset.ID == id {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return
+	}
+	c.startInstall(id, func(ctx context.Context, progress func(adapter.Progress)) error {
+		return c.backend.InstallAsset(ctx, id, progress)
 	})
+}
+
+// StartInstallEngine downloads the adapter's shared engine assets.
+func (c *Controller) StartInstallEngine() {
+	if id, ok := c.assetID(adapter.AssetEngine, ""); ok {
+		c.StartInstallAsset(id)
+	}
 }
 
 // StartInstallModel downloads one language model.
 func (c *Controller) StartInstallModel(lang string) {
-	if _, ok := c.Catalog().Models[lang]; !ok {
-		return
+	if id, ok := c.assetID(adapter.AssetModel, lang); ok {
+		c.StartInstallAsset(id)
 	}
-	c.startInstall(false, lang, func(ctx context.Context, progress func(assets.Progress)) error {
-		return c.assets.InstallModel(ctx, lang, progress)
-	})
 }
 
-func (c *Controller) startInstall(downloadEngine bool, lang string, run func(context.Context, func(assets.Progress)) error) {
+func (c *Controller) startInstall(assetID string, run func(context.Context, func(adapter.Progress)) error) {
 	c.mu.Lock()
-	if c.closed || c.cancel != nil || c.assets == nil {
+	if c.closed || c.cancel != nil || c.backend == nil {
 		c.mu.Unlock()
 		return
 	}
 	ctx, cancel := context.WithCancel(c.ctx)
 	c.cancel = cancel
-	c.state.DownloadEngine = downloadEngine
-	c.state.DownloadLanguage = lang
-	c.state.Progress = assets.Progress{}
+	c.state.DownloadAsset = assetID
+	c.state.Progress = adapter.Progress{}
 	c.state.ActionError = ""
 	c.mu.Unlock()
 	c.notify()
 
 	go func() {
-		err := run(ctx, func(p assets.Progress) {
+		err := run(ctx, func(p adapter.Progress) {
 			c.mu.Lock()
-			if !c.closed && c.state.DownloadEngine == downloadEngine && c.state.DownloadLanguage == lang {
+			if !c.closed && c.state.DownloadAsset == assetID {
 				c.state.Progress = p
 				c.mu.Unlock()
 				c.notify()
@@ -56,11 +84,10 @@ func (c *Controller) startInstall(downloadEngine bool, lang string, run func(con
 			c.mu.Unlock()
 			return
 		}
-		active := c.state.DownloadEngine == downloadEngine && c.state.DownloadLanguage == lang
+		active := c.state.DownloadAsset == assetID
 		if active {
-			c.state.DownloadEngine = false
-			c.state.DownloadLanguage = ""
-			c.state.Progress = assets.Progress{}
+			c.state.DownloadAsset = ""
+			c.state.Progress = adapter.Progress{}
 			if err != nil && !errors.Is(err, context.Canceled) {
 				c.state.ActionError = err.Error()
 			}
@@ -84,12 +111,12 @@ func (c *Controller) CancelInstall() {
 	}
 }
 
-// DeleteEngine removes the shared engine files.
-func (c *Controller) DeleteEngine() error {
-	if c.assets == nil {
-		return assets.ErrIncomplete
+// DeleteAsset removes one installed adapter asset.
+func (c *Controller) DeleteAsset(id string) error {
+	if c.backend == nil {
+		return adapter.ErrIncomplete
 	}
-	if err := c.assets.DeleteEngine(); err != nil {
+	if err := c.backend.DeleteAsset(id); err != nil {
 		c.setActionError(err)
 		return err
 	}
@@ -98,18 +125,28 @@ func (c *Controller) DeleteEngine() error {
 	return nil
 }
 
+// DeleteEngine removes the adapter's shared engine assets.
+func (c *Controller) DeleteEngine() error {
+	id, ok := c.assetID(adapter.AssetEngine, "")
+	if !ok {
+		if c.backend == nil {
+			return adapter.ErrIncomplete
+		}
+		return adapter.ErrLanguage
+	}
+	return c.DeleteAsset(id)
+}
+
 // DeleteModel removes one language model.
 func (c *Controller) DeleteModel(lang string) error {
-	if c.assets == nil {
-		return assets.ErrIncomplete
+	id, ok := c.assetID(adapter.AssetModel, lang)
+	if !ok {
+		if c.backend == nil {
+			return adapter.ErrIncomplete
+		}
+		return adapter.ErrLanguage
 	}
-	if err := c.assets.DeleteModel(lang); err != nil {
-		c.setActionError(err)
-		return err
-	}
-	c.clearActionError()
-	notifyAssetChange()
-	return nil
+	return c.DeleteAsset(id)
 }
 
 func (c *Controller) setActionError(err error) {
@@ -123,4 +160,5 @@ func (c *Controller) clearActionError() {
 	c.mu.Lock()
 	c.state.ActionError = ""
 	c.mu.Unlock()
+	c.notify()
 }

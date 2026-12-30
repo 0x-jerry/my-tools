@@ -3,11 +3,12 @@ package controller
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"sync"
 
 	appsettings "my-tools/internal/controller/settings"
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 )
 
 // Phase is the user-visible state of the tool.
@@ -26,22 +27,24 @@ const (
 
 // State is an immutable snapshot for the UI.
 type State struct {
-	Phase            Phase
-	Progress         assets.Progress
-	LastText         string
-	PartialText      string
-	Notice           string
-	Error            string
-	DownloadEngine   bool
-	DownloadLanguage string
-	ActionError      string
+	Phase         Phase
+	Progress      adapter.Progress
+	LastText      string
+	PartialText   string
+	Notice        string
+	Error         string
+	DownloadAsset string
+	ActionError   string
 }
 
 // Controller owns settings, downloads and runtime status.
 type Controller struct {
 	ctx      context.Context
 	settings *appsettings.Controller
-	assets   *assets.Manager
+	registry *adapter.Registry
+	dataDir  string
+	specs    []adapter.Spec
+	backend  adapter.Adapter
 
 	mu              sync.RWMutex
 	applied         Settings
@@ -57,27 +60,108 @@ type Controller struct {
 }
 
 // New creates the tool controller without network or device access.
-func New(ctx context.Context, settingsCtrl *appsettings.Controller, manager *assets.Manager) *Controller {
+func New(ctx context.Context, settingsCtrl *appsettings.Controller, backend adapter.Adapter) *Controller {
+	var specs []adapter.Spec
+	if backend != nil {
+		specs = []adapter.Spec{backend.Spec()}
+	}
+	return newController(ctx, settingsCtrl, backend, nil, "", specs, loadApplied(settingsCtrl, specs, backend))
+}
+
+func NewWithRegistry(ctx context.Context, settingsCtrl *appsettings.Controller, registry *adapter.Registry, dataDir string) (*Controller, error) {
+	if registry == nil {
+		return nil, errors.New("asr: adapter registry is unavailable")
+	}
+	engineID := ""
+	if settingsCtrl != nil {
+		if raw := settingsCtrl.ToolSettings(ToolID); len(raw) > 0 {
+			if parsed, err := ParseSettings(raw); err == nil {
+				engineID = parsed.Engine
+			}
+		}
+	}
+	factory, ok := registry.Get(engineID)
+	if !ok {
+		factory, ok = registry.Default()
+	}
+	if !ok {
+		return nil, errors.New("asr: no engine available")
+	}
+	backend, err := factory.Open(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	specs := []adapter.Spec{factory.Spec()}
+	return newController(ctx, settingsCtrl, backend, registry, dataDir, registry.Specs(), loadApplied(settingsCtrl, specs, backend)), nil
+}
+
+func NewWithSpecs(ctx context.Context, settingsCtrl *appsettings.Controller, specs []adapter.Spec) *Controller {
+	return newController(ctx, settingsCtrl, nil, nil, "", specs, loadApplied(settingsCtrl, specs, nil))
+}
+
+func loadApplied(settingsCtrl *appsettings.Controller, specs []adapter.Spec, backend adapter.Adapter) Settings {
+	fallback := Defaults()
+	if backend != nil {
+		fallback.Engine = backend.Spec().ID
+	} else if len(specs) > 0 {
+		fallback.Engine = specs[0].ID
+	}
+	if settingsCtrl == nil {
+		return fallback
+	}
+	raw := settingsCtrl.ToolSettings(ToolID)
+	if len(raw) == 0 {
+		return fallback
+	}
+	parsed, err := ParseSettings(raw)
+	if err != nil {
+		log.Printf("asr: saved settings invalid, using defaults: %v", err)
+		return fallback
+	}
+	if backend != nil {
+		parsed.Engine = backend.Spec().ID
+		if parsed.Language != LanguageAuto {
+			if _, ok := backend.Spec().Language(parsed.Language); !ok {
+				log.Printf("asr: saved language %q is unsupported by %s, using defaults", parsed.Language, parsed.Engine)
+				return fallback
+			}
+		}
+		return parsed
+	}
+	if len(specs) > 0 {
+		if parsed.Engine == "" {
+			parsed.Engine = specs[0].ID
+		}
+		spec, ok := findSpec(specs, parsed.Engine)
+		if !ok {
+			log.Printf("asr: saved engine %q is unavailable, using defaults", parsed.Engine)
+			return fallback
+		}
+		if parsed.Language != LanguageAuto {
+			if _, ok := spec.Language(parsed.Language); !ok {
+				log.Printf("asr: saved language %q is unsupported by %s, using defaults", parsed.Language, parsed.Engine)
+				return fallback
+			}
+		}
+	}
+	return parsed
+}
+
+func newController(ctx context.Context, settingsCtrl *appsettings.Controller, backend adapter.Adapter, registry *adapter.Registry, dataDir string, specs []adapter.Spec, applied Settings) *Controller {
 	if ctx == nil {
 		ctx = context.Background()
 	}
 	c := &Controller{
 		ctx:         ctx,
 		settings:    settingsCtrl,
-		assets:      manager,
-		applied:     Defaults(),
+		registry:    registry,
+		dataDir:     dataDir,
+		specs:       specs,
+		backend:     backend,
+		applied:     applied,
 		state:       State{Phase: PhaseMissing},
 		observers:   map[int]func(){},
 		configWatch: map[int]func(){},
-	}
-	if settingsCtrl != nil {
-		if raw := settingsCtrl.ToolSettings(ToolID); len(raw) > 0 {
-			if parsed, err := ParseSettings(raw); err == nil {
-				c.applied = parsed
-			} else {
-				log.Printf("asr: saved settings invalid, using defaults: %v", err)
-			}
-		}
 	}
 	if settingsCtrl != nil {
 		c.unwatchSettings = settingsCtrl.Watch(c.settingsChanged)
@@ -133,51 +217,89 @@ func (c *Controller) Snapshot() State {
 	return c.state
 }
 
-// Paths returns installed files for a language.
-func (c *Controller) Paths(lang string) (assets.Paths, error) {
-	if c.assets == nil {
-		return assets.Paths{}, assets.ErrIncomplete
+// Spec returns the active recognition backend metadata.
+func (c *Controller) Spec() adapter.Spec {
+	if c.backend == nil {
+		return adapter.Spec{}
 	}
-	return c.assets.Paths(lang)
+	return c.backend.Spec()
 }
 
-// EnginePaths returns the installed shared engine files.
-func (c *Controller) EnginePaths() (assets.EnginePaths, error) {
-	if c.assets == nil {
-		return assets.EnginePaths{}, assets.ErrIncomplete
+func (c *Controller) Engines() []adapter.Spec {
+	if c.registry != nil {
+		return c.registry.Specs()
 	}
-	return c.assets.EnginePaths()
+	if len(c.specs) > 0 {
+		return append([]adapter.Spec(nil), c.specs...)
+	}
+	if c.backend != nil {
+		return []adapter.Spec{c.backend.Spec()}
+	}
+	return nil
 }
 
-// EngineInstalled reports whether the module, language ID and VAD are installed.
-func (c *Controller) EngineInstalled() bool {
-	return c.assets != nil && c.assets.EngineInstalled()
-}
-
-// ModelInstalled reports whether one language model is installed.
-func (c *Controller) ModelInstalled(lang string) bool {
-	return c.assets != nil && c.assets.ModelInstalled(lang)
-}
-
-// InstalledModels returns installed language models in catalog order.
-func (c *Controller) InstalledModels() []string {
-	if c.assets == nil {
+func (c *Controller) UI() adapter.UI {
+	if c.backend == nil {
 		return nil
 	}
-	return c.assets.InstalledModels()
+	return c.backend.UI()
 }
 
-// Installed reports whether the engine and a language model are ready.
-func (c *Controller) Installed(lang string) bool {
-	return c.assets != nil && c.assets.Installed(lang)
+func (c *Controller) AssetInstalled(id string) bool {
+	return c.backend != nil && c.backend.AssetInstalled(id)
 }
 
-// Catalog returns the pinned assets.
-func (c *Controller) Catalog() assets.Catalog {
-	if c.assets == nil {
-		return assets.DefaultCatalog()
+func (c *Controller) EngineInstalled() bool {
+	if c.backend == nil {
+		return false
 	}
-	return c.assets.Catalog()
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind == adapter.AssetEngine && !c.backend.AssetInstalled(asset.ID) {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *Controller) ModelInstalled(lang string) bool {
+	if c.backend == nil {
+		return false
+	}
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind == adapter.AssetModel && asset.Language == lang {
+			return c.backend.AssetInstalled(asset.ID)
+		}
+	}
+	return false
+}
+
+func (c *Controller) InstalledModels() []string {
+	if c.backend == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind != adapter.AssetModel || seen[asset.Language] {
+			continue
+		}
+		seen[asset.Language] = true
+		if c.backend.AssetInstalled(asset.ID) {
+			out = append(out, asset.Language)
+		}
+	}
+	return out
+}
+
+func (c *Controller) Installed(lang string) bool {
+	return c.EngineInstalled() && c.ModelInstalled(lang)
+}
+
+func (c *Controller) NewEngine() adapter.Engine {
+	if c.backend == nil {
+		return nil
+	}
+	return c.backend.NewEngine()
 }
 
 func (c *Controller) save(next Settings) error {
@@ -194,7 +316,7 @@ func (c *Controller) save(next Settings) error {
 	if err != nil {
 		return err
 	}
-	if err := c.settings.SetToolSettings(ToolID, raw, SettingsModel{}.Normalize); err != nil {
+	if err := c.settings.SetToolSettings(ToolID, raw, SettingsModel{Adapters: c.Engines()}.Normalize); err != nil {
 		c.mu.Lock()
 		c.saveErr = err
 		c.mu.Unlock()
@@ -215,10 +337,58 @@ func (c *Controller) save(next Settings) error {
 	return nil
 }
 
+func (c *Controller) SetEngine(id string) error {
+	if id == c.Spec().ID {
+		return nil
+	}
+	if c.registry == nil || c.dataDir == "" {
+		return ErrInvalidEngine
+	}
+	if _, ok := findSpec(c.Engines(), id); !ok {
+		return ErrInvalidEngine
+	}
+	factory, ok := c.registry.Get(id)
+	if !ok {
+		return ErrInvalidEngine
+	}
+	c.mu.RLock()
+	busy := c.cancel != nil
+	c.mu.RUnlock()
+	if busy {
+		return adapter.ErrBusy
+	}
+	next, err := factory.Open(c.dataDir)
+	if err != nil {
+		return err
+	}
+	nextSettings := c.Settings()
+	nextSettings.Engine = id
+	if nextSettings.Language != LanguageAuto {
+		if _, ok := factory.Spec().Language(nextSettings.Language); !ok {
+			nextSettings.Language = LanguageAuto
+		}
+	}
+	c.mu.Lock()
+	oldBackend := c.backend
+	oldApplied := c.applied
+	c.backend = next
+	c.applied = nextSettings
+	c.mu.Unlock()
+	if err := c.save(nextSettings); err != nil {
+		c.mu.Lock()
+		c.backend = oldBackend
+		c.applied = oldApplied
+		c.mu.Unlock()
+		c.notify()
+		return err
+	}
+	return nil
+}
+
 // SetLanguage persists auto or a language from the catalog.
 func (c *Controller) SetLanguage(lang string) error {
-	if lang != LanguageAuto {
-		if _, ok := c.Catalog().Models[lang]; !ok {
+	if lang != LanguageAuto && len(c.Spec().LanguageCodes()) > 0 {
+		if _, ok := c.Spec().Language(lang); !ok {
 			return ErrInvalidLanguage
 		}
 	}
@@ -263,7 +433,7 @@ func (c *Controller) SetRuntimeState(phase Phase, notice, errMsg string) {
 		c.mu.Lock()
 		progress := c.state.Progress
 		if phase == PhaseMissing || phase == PhaseLoading || phase == PhaseError {
-			progress = assets.Progress{}
+			progress = adapter.Progress{}
 		}
 		c.state.Phase = phase
 		c.state.Progress = progress

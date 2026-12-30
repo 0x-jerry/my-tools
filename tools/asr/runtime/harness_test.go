@@ -12,6 +12,7 @@ import (
 	"time"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/adapter/tinyasr"
 	"my-tools/tools/asr/assets"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/hotkey"
@@ -222,18 +223,18 @@ func installedController(t *testing.T) *controller.Controller {
 	hashB := strings.Repeat("b", 64)
 	hashC := strings.Repeat("c", 64)
 	hashD := strings.Repeat("d", 64)
-	cat := assets.DefaultCatalog()
+	cat := tinyasr.DefaultCatalog()
 	cat.Wasm = assets.Spec{Size: 4, SHA256: hashA}
 	cat.TinyLID = assets.Spec{Size: 3, SHA256: hashD}
 	cat.VAD = assets.Spec{Size: 2, SHA256: hashC}
-	makeModel := func(lang, detectCode, modelHash string) assets.ModelSpec {
-		return assets.ModelSpec{
+	makeModel := func(lang, detectCode, modelHash string) tinyasr.ModelSpec {
+		return tinyasr.ModelSpec{
 			Language: lang, DetectCode: detectCode, File: "model.tzf",
 			Model: assets.Spec{Size: 3, SHA256: modelHash},
 		}
 	}
-	cat.Models = map[string]assets.ModelSpec{
-		"zh": makeModel("zh", "zh-Hans", hashB),
+	cat.Models = map[string]tinyasr.ModelSpec{
+		"zh": makeModel("zh", "zh", hashB),
 		"en": makeModel("en", "en", hashB),
 	}
 	writeMarker := func(dir string, v any) {
@@ -264,7 +265,7 @@ func installedController(t *testing.T) *controller.Controller {
 		}
 	}
 	settings := appsettings.NewController(appsettings.NewStore(t.TempDir()), appsettings.DefaultPreferences())
-	ctrl := controller.New(context.Background(), settings, assets.NewManager(root, cat))
+	ctrl := controller.New(context.Background(), settings, tinyasr.New(tinyasr.NewManager(root, cat)))
 	t.Cleanup(func() { _ = ctrl.Close() })
 	return ctrl
 }

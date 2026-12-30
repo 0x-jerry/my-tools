@@ -5,14 +5,12 @@
   "asrSettingsLanguageHeading": "Recognition language",
   "asrSettingsLanguageDescription": "Choose the recognition language; auto uses only downloaded models.",
   "asrSettingsLanguageLabel": "Speech recognition language",
-  "asrLanguageZh": "Chinese (Mandarin)",
-  "asrLanguageEn": "English",
   "asrSettingsHotkeyHeading": "Push-to-talk shortcut",
   "asrSettingsHotkeyDescription": "Must include Ctrl, Alt or Shift plus one main key; active in other apps.",
   "asrSettingsHotkeyLabel": "Voice input shortcut",
   "asrSettingsHotkeyPlaceholder": "Ctrl+Alt+Space",
   "asrSettingsUnloadHeading": "Unload when idle",
-  "asrSettingsUnloadDescription": "Keep the model and Wasm loaded for this long after the last recognition; speaking again within this window avoids reloading them.",
+  "asrSettingsUnloadDescription": "Keep the model and engine loaded for this long after the last recognition; speaking again within this window avoids reloading them.",
   "asrSettingsUnloadLabel": "Idle unload delay",
   "asrUnloadOption1": "1 minute",
   "asrUnloadOption5": "5 minutes",
@@ -57,8 +55,8 @@
   "asrContentCopyButton": "Copy",
   "asrContentCopied": "Copied",
   "asrContentNoticeTargetChanged": "Focus changed, so the result was not typed into the new window.",
-  "asrContentSourceButton": "View tinyasr source",
-  "asrContentLicenseBody": "tinyasr and its models are distributed under GPL-3.0-or-later. The engine and models are downloaded by the user on this page.",
+  "asrContentSourceButton": "View {name} source",
+  "asrContentLicenseBody": "{name} and its models are distributed under {license}. The engine and models are downloaded by the user on this page.",
   "asrContentErrorDetail": "Error: {message}",
   "@asrContentErrorDetail": {
     "placeholders": {
@@ -70,11 +68,11 @@
   "asrContentModelSourceButton": "View model source",
   "asrLanguageAuto": "Auto (downloaded models only)",
   "asrAssetsHeading": "Engine and models",
-  "asrAssetsDescription": "Download or delete the Wasm engine and each language model separately. Nothing downloads automatically.",
-  "asrEngineLabel": "TinyASR Wasm engine",
+  "asrAssetsDescription": "Download or delete the engine and each language model separately. Nothing downloads automatically.",
+  "asrEngineLabel": "{name} engine",
   "asrNotInstalledBadge": "Not installed",
-  "asrDownloadEngineButton": "Download Wasm engine",
-  "asrDeleteEngineButton": "Delete Wasm engine",
+  "asrDownloadEngineButton": "Download engine",
+  "asrDeleteEngineButton": "Delete engine",
   "asrModelTitle": "{language} model",
   "@asrModelTitle": {
     "placeholders": {
@@ -108,5 +106,32 @@
     }
   },
   "asrDownloadAction": "Download",
-  "asrDeleteAction": "Delete"
+  "asrDeleteAction": "Delete",
+  "@asrContentSourceButton": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@asrContentLicenseBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "@asrEngineLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "asrEngineSelectHeading": "Recognition engine",
+  "asrEngineSelectDescription": "Choose the engine used for speech recognition. After switching, download its engine and models.",
+  "asrEngineSelectLabel": "Speech recognition engine"
 }

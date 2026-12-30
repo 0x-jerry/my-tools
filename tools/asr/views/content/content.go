@@ -8,6 +8,7 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/locales"
 )
@@ -22,6 +23,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 		lastText := ui.NewSignal(initial.LastText)
 		copied := ui.NewSignal(false)
 		hotkey := ui.NewSignal(ctrl.Settings().Hotkey)
+		engine := ui.NewSignal(ctrl.Settings().Engine)
+		engineError := ui.NewSignal("")
+		engines := ctrl.Engines()
 		assetState := newAssetSignals(ctrl, initial)
 		var disposed atomic.Bool
 		c := ui.Current()
@@ -40,6 +44,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			}
 			setSignal(hotkey, ctrl.Settings().Hotkey)
 			assetState.refresh(ctrl, st)
+			setSignal(engine, ctrl.Settings().Engine)
 		}
 		unwatch := ctrl.Subscribe(func() {
 			if disposed.Load() {
@@ -66,15 +71,51 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					Grow:      true,
 					Gap:       components.SpaceMedium,
 				}, func() {
+					engineCard(m, ctrl, engines, engine, engineError)
 					statusCard(m, ctrl, phase, notice, lastError, assetState.ready)
-					assetCard(m, ctrl, assetState)
+					ui.DynamicOn(engine.Get, func(string) {
+						assetCard(m, ctrl, assetState, components.CurrentLocale())
+					})
 					usageCard(m, hotkey)
 					lastResultCard(m, host, lastText, copied)
-					licenseCard(m, host)
+					ui.DynamicOn(engine.Get, func(string) {
+						licenseCard(m, ctrl, host)
+					})
 				})
 			})
 		})
 	}
+}
+
+func engineCard(m locales.Messages, ctrl *controller.Controller, engines []adapter.Spec, engine, engineError *ui.Signal[string]) {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.AsrEngineSelectHeading(),
+		Description: m.AsrEngineSelectDescription(),
+		Suffix: func() {
+			options := make([]components.SelectOption, 0, len(engines))
+			for _, spec := range engines {
+				options = append(options, components.SelectOption{Value: spec.ID, Label: spec.Name})
+			}
+			components.Select(components.SelectProps{
+				Value:   engine,
+				Label:   m.AsrEngineSelectLabel(),
+				Options: options,
+				OnChange: func() {
+					if err := ctrl.SetEngine(engine.Peek()); err != nil {
+						engineError.Set(err.Error())
+						setSignal(engine, ctrl.Settings().Engine)
+					} else {
+						engineError.Set("")
+					}
+				},
+			})
+		},
+		Children: func() {
+			ui.Show(func() bool { return engineError.Get() != "" }, func() {
+				components.Alert(func() string { return m.AsrContentErrorDetail(engineError.Get()) }, components.AlertError)
+			})
+		},
+	})
 }
 
 func statusCard(m locales.Messages, ctrl *controller.Controller,
@@ -155,12 +196,13 @@ func lastResultCard(m locales.Messages, host tool.Host, lastText *ui.Signal[stri
 	})
 }
 
-func licenseCard(m locales.Messages, host tool.Host) {
+func licenseCard(m locales.Messages, ctrl *controller.Controller, host tool.Host) {
+	spec := ctrl.Spec()
 	components.Card(func() {
-		components.Text(m.AsrContentLicenseBody(), components.TextMuted)
+		components.Text(m.AsrContentLicenseBody(spec.Name, spec.Attribution.LicenseName), components.TextMuted)
 		components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
 			components.Button(components.ButtonProps{
-				Label:   m.AsrContentSourceButton(),
+				Label:   m.AsrContentSourceButton(spec.Name),
 				Variant: components.ButtonGhost,
 				Icon:    components.LinkIcon(),
 				Disabled: func() bool {
@@ -168,7 +210,7 @@ func licenseCard(m locales.Messages, host tool.Host) {
 				},
 				OnClick: func() {
 					if host != nil {
-						_ = host.OpenExternal(controller.SourceURL)
+						_ = host.OpenExternal(ctrl.Spec().Attribution.SourceURL)
 					}
 				},
 			})
@@ -181,7 +223,7 @@ func licenseCard(m locales.Messages, host tool.Host) {
 				},
 				OnClick: func() {
 					if host != nil {
-						_ = host.OpenExternal(controller.ModelSourceURL)
+						_ = host.OpenExternal(ctrl.Spec().Attribution.ModelSourceURL)
 					}
 				},
 			})

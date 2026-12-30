@@ -10,21 +10,26 @@ import (
 
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/locales"
 )
 
 // Setting builds the ASR settings section.
-func Setting(settings *appsettings.Controller) func() {
+func Setting(settings *appsettings.Controller, specs []adapter.Spec, uiConfig adapter.UI) func() {
 	return func() {
-		ctrl := controller.New(context.Background(), settings, nil)
-		View(ctrl)()
+		ctrl := controller.NewWithSpecs(context.Background(), settings, specs)
+		view(ctrl, specs, uiConfig)()
 		ui.OnCleanup(func() { _ = ctrl.Close() })
 	}
 }
 
 // View renders settings backed by an existing controller.
 func View(ctrl *controller.Controller) func() {
+	return view(ctrl, ctrl.Engines(), ctrl.UI())
+}
+
+func view(ctrl *controller.Controller, specs []adapter.Spec, uiConfig adapter.UI) func() {
 	return func() {
 		initial := ctrl.Settings()
 		lang := ui.NewSignal(initial.Language)
@@ -92,13 +97,9 @@ func View(ctrl *controller.Controller) func() {
 					Description: m.AsrSettingsLanguageDescription(),
 					Suffix: func() {
 						components.Select(components.SelectProps{
-							Value: lang,
-							Label: m.AsrSettingsLanguageLabel(),
-							Options: []components.SelectOption{
-								{Value: controller.LanguageAuto, Label: m.AsrLanguageAuto()},
-								{Value: "zh", Label: m.AsrLanguageZh()},
-								{Value: "en", Label: m.AsrLanguageEn()},
-							},
+							Value:   lang,
+							Label:   m.AsrSettingsLanguageLabel(),
+							Options: languageOptions(m, activeSpec(ctrl, specs), uiConfig, components.CurrentLocale()),
 							OnChange: func() {
 								if err := ctrl.SetLanguage(lang.Peek()); err != nil {
 									actionErr.Set("")
@@ -170,4 +171,29 @@ func parseShortcut(raw string) ui.KeyShortcut {
 		return ui.KeyShortcut{}
 	}
 	return sc
+}
+
+func activeSpec(ctrl *controller.Controller, specs []adapter.Spec) adapter.Spec {
+	engine := ctrl.Settings().Engine
+	for _, spec := range specs {
+		if spec.ID == engine {
+			return spec
+		}
+	}
+	if len(specs) > 0 {
+		return specs[0]
+	}
+	return adapter.Spec{}
+}
+
+func languageOptions(m locales.Messages, spec adapter.Spec, uiConfig adapter.UI, locale string) []components.SelectOption {
+	options := []components.SelectOption{{Value: controller.LanguageAuto, Label: m.AsrLanguageAuto()}}
+	for _, lang := range spec.Languages {
+		label := lang.Code
+		if uiConfig != nil {
+			label = uiConfig.LanguageName(locale, lang.Code)
+		}
+		options = append(options, components.SelectOption{Value: lang.Code, Label: label})
+	}
+	return options
 }

@@ -1,7 +1,7 @@
 package runtime
 
 import (
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 )
 
@@ -23,20 +23,23 @@ func (r *Runtime) recordingPlan() (string, prepPlan, error) {
 	settings := r.ctrl.Settings()
 	lang := settings.Language
 	if lang != controller.LanguageAuto {
-		if _, err := r.ctrl.Paths(lang); err != nil {
-			return "", prepPlan{}, err
+		if !r.ctrl.EngineInstalled() || !r.ctrl.ModelInstalled(lang) {
+			return "", prepPlan{}, adapter.ErrIncomplete
 		}
 		return lang, prepPlan{model: lang}, nil
 	}
 	installed := r.ctrl.InstalledModels()
 	if len(installed) == 0 {
-		return "", prepPlan{}, assets.ErrIncomplete
+		return "", prepPlan{}, adapter.ErrIncomplete
 	}
 	if len(installed) == 1 {
 		return lang, prepPlan{model: installed[0]}, nil
 	}
-	if _, err := r.ctrl.EnginePaths(); err != nil {
-		return "", prepPlan{}, err
+	if !r.ctrl.EngineInstalled() {
+		return "", prepPlan{}, adapter.ErrIncomplete
+	}
+	if !r.ctrl.Spec().SupportsLanguageID {
+		return "", prepPlan{}, adapter.ErrLanguageIDUnsupported
 	}
 	return lang, prepPlan{lid: true}, nil
 }
@@ -53,11 +56,7 @@ func (r *Runtime) startPrep(plan prepPlan) {
 func (r *Runtime) prepareEngine(plan prepPlan) prepResult {
 	if plan.lid {
 		if !plan.lidReady {
-			paths, err := r.ctrl.EnginePaths()
-			if err != nil {
-				return prepResult{err: err}
-			}
-			if err := r.engine.LoadLanguageID(paths.LID, paths.VAD); err != nil {
+			if err := r.engine.LoadLanguageID(); err != nil {
 				return prepResult{err: err}
 			}
 		}

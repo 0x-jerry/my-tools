@@ -17,6 +17,8 @@ import (
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
+	"my-tools/tools/asr/adapter/tinyasr"
+	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
 	"my-tools/tools/asr/assets"
 	"my-tools/tools/asr/controller"
 )
@@ -71,7 +73,7 @@ func waitUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 }
 
 func TestPageShowsReadyResultAndCopies(t *testing.T) {
-	ctrl := controller.New(context.Background(), nil, nil)
+	ctrl := controller.New(context.Background(), nil, tinyasr.New(tinyasr.NewManager(t.TempDir(), tinyasr.DefaultCatalog()), tinyasrviews.New()))
 	defer ctrl.Close()
 	ctrl.SetRuntimeState(controller.PhaseReady, "", "")
 	ctrl.SetLastText("hello world")
@@ -88,10 +90,10 @@ func TestPageShowsReadyResultAndCopies(t *testing.T) {
 	if len(catalog.ids) != 1 || catalog.ids[0] != "system/copy" || catalog.invoked[0].Selection != "hello world" {
 		t.Fatalf("catalog calls = %v / %+v", catalog.ids, catalog.invoked)
 	}
-	if err := tt.Click("查看 tinyasr 源码"); err != nil {
+	if err := tt.Click("查看 TinyASR 源码"); err != nil {
 		t.Fatal(err)
 	}
-	if host.opened != controller.SourceURL {
+	if host.opened != tinyasr.DefaultSpec().Attribution.SourceURL {
 		t.Fatalf("opened = %q", host.opened)
 	}
 	ctrl.SetLastText("second")
@@ -104,7 +106,7 @@ func TestPageShowsReadyResultAndCopies(t *testing.T) {
 }
 
 func TestPageNotice(t *testing.T) {
-	ctrl := controller.New(context.Background(), nil, nil)
+	ctrl := controller.New(context.Background(), nil, tinyasr.New(tinyasr.NewManager(t.TempDir(), tinyasr.DefaultCatalog()), tinyasrviews.New()))
 	defer ctrl.Close()
 	ctrl.SetRuntimeState(controller.PhaseReady, "target-changed", "")
 	tt := newPageTester(t, ctrl, &fakeHost{catalog: &fakeCatalog{}})
@@ -124,7 +126,7 @@ func gzipped(t *testing.T, data []byte) []byte {
 	return b.Bytes()
 }
 
-func testAssetManager(t *testing.T, srv *httptest.Server) *assets.Manager {
+func testAssetManager(t *testing.T, srv *httptest.Server) *tinyasr.Manager {
 	t.Helper()
 	files := map[string][]byte{
 		"/wasm":     []byte("wasm"),
@@ -146,15 +148,15 @@ func testAssetManager(t *testing.T, srv *httptest.Server) *assets.Manager {
 		}
 		_, _ = w.Write(data)
 	})
-	catalog := assets.DefaultCatalog()
-	catalog.Wasm = makeSpec("/wasm")
-	catalog.TinyLID = makeSpec("/lid")
-	catalog.VAD = makeSpec("/vad")
-	catalog.Models = map[string]assets.ModelSpec{
+	cat := tinyasr.DefaultCatalog()
+	cat.Wasm = makeSpec("/wasm")
+	cat.TinyLID = makeSpec("/lid")
+	cat.VAD = makeSpec("/vad")
+	cat.Models = map[string]tinyasr.ModelSpec{
 		"zh": {Language: "zh", DetectCode: "zh-Hans", File: "model.tzf", Model: makeSpec("/zh-model")},
 		"en": {Language: "en", DetectCode: "en", File: "model.tzf", Model: makeSpec("/en-model")},
 	}
-	m := assets.NewManager(t.TempDir(), catalog)
+	m := tinyasr.NewManager(t.TempDir(), cat)
 	m.SetClient(srv.Client())
 	return m
 }
@@ -163,12 +165,12 @@ func TestPageDownloadsAndDeletesComponentsSeparately(t *testing.T) {
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
 	defer srv.Close()
 	manager := testAssetManager(t, srv)
-	ctrl := controller.New(context.Background(), nil, manager)
+	ctrl := controller.New(context.Background(), nil, tinyasr.New(manager, tinyasrviews.New()))
 	defer ctrl.Close()
 	tt := newPageTester(t, ctrl, &fakeHost{catalog: &fakeCatalog{}})
 	waitUI(t, tt, "asset card", func() bool {
 		return tt.HasText("引擎和模型") && tt.HasText("未安装") &&
-			tt.HasText("下载 Wasm 引擎") && tt.HasText("下载 中文（普通话） 模型")
+			tt.HasText("下载引擎") && tt.HasText("下载 中文（普通话） 模型")
 	})
 	if !tt.HasExactText("下载") || tt.HasExactText("删除") {
 		t.Fatal("download buttons should show only 下载")
@@ -178,11 +180,11 @@ func TestPageDownloadsAndDeletesComponentsSeparately(t *testing.T) {
 			t.Fatalf("asset row still shows details: %q", text)
 		}
 	}
-	if err := tt.Click("下载 Wasm 引擎"); err != nil {
+	if err := tt.Click("下载引擎"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "engine installed", func() bool {
-		return ctrl.EngineInstalled() && tt.HasText("删除 Wasm 引擎") && tt.HasText("下载 中文（普通话） 模型")
+		return ctrl.EngineInstalled() && tt.HasText("删除引擎") && tt.HasText("下载 中文（普通话） 模型")
 	})
 	if !tt.HasExactText("删除") || !tt.HasExactText("下载") {
 		t.Fatal("asset rows should show only 下载/删除 buttons")
@@ -194,17 +196,26 @@ func TestPageDownloadsAndDeletesComponentsSeparately(t *testing.T) {
 		return ctrl.ModelInstalled("zh") && tt.HasText("删除 中文（普通话） 模型") &&
 			tt.HasText("下载 English 模型")
 	})
-	if err := tt.Click("删除 Wasm 引擎"); err != nil {
+	if err := tt.Click("删除引擎"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "engine deleted", func() bool {
 		return !ctrl.EngineInstalled() && ctrl.ModelInstalled("zh") &&
-			tt.HasText("下载 Wasm 引擎") && tt.HasText("删除 中文（普通话） 模型")
+			tt.HasText("下载引擎") && tt.HasText("删除 中文（普通话） 模型")
 	})
 	if err := tt.Click("删除 中文（普通话） 模型"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "model deleted", func() bool {
 		return !ctrl.ModelInstalled("zh") && tt.HasText("下载 中文（普通话） 模型")
+	})
+}
+
+func TestPageShowsEngineSelectorAtTop(t *testing.T) {
+	ctrl := controller.New(context.Background(), nil, tinyasr.New(tinyasr.NewManager(t.TempDir(), tinyasr.DefaultCatalog()), tinyasrviews.New()))
+	defer ctrl.Close()
+	tt := newPageTester(t, ctrl, &fakeHost{catalog: &fakeCatalog{}})
+	waitUI(t, tt, "engine selector", func() bool {
+		return tt.HasText("识别引擎") && tt.HasText("语音识别引擎") && tt.HasExactText("TinyASR")
 	})
 }

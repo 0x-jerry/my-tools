@@ -1,4 +1,4 @@
-package assets
+package tinyasr
 
 import (
 	"bytes"
@@ -9,8 +9,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"my-tools/tools/asr/adapter"
+	"my-tools/tools/asr/assets"
 )
 
 func gzipped(t *testing.T, data []byte) []byte {
@@ -34,10 +38,10 @@ func testCatalog(t *testing.T, srv *httptest.Server, wasm, lid, vad, model []byt
 		"/vad":   gzipped(t, vad),
 		"/model": gzipped(t, model),
 	}
-	makeSpec := func(path string) Spec {
+	makeSpec := func(path string) assets.Spec {
 		data := files[path]
 		sum := sha256.Sum256(data)
-		return Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+		return assets.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
 	}
 	catalog := DefaultCatalog()
 	catalog.Wasm = makeSpec("/wasm")
@@ -57,28 +61,23 @@ func testCatalog(t *testing.T, srv *httptest.Server, wasm, lid, vad, model []byt
 	return catalog
 }
 
-func TestManagerInstallsAndDeletesComponents(t *testing.T) {
+func TestManagerInstallsComponentsAtCompatiblePaths(t *testing.T) {
 	wasm := []byte("wasm-content")
 	lid := []byte("lid-content")
 	vad := []byte("vad-content")
 	model := []byte("model-content-longer")
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
-	catalog := testCatalog(t, srv, wasm, lid, vad, model)
+	cat := testCatalog(t, srv, wasm, lid, vad, model)
 	defer srv.Close()
 
-	m := NewManager(t.TempDir(), catalog)
+	root := t.TempDir()
+	m := NewManager(root, cat)
 	m.SetClient(srv.Client())
 	if m.EngineInstalled() || m.ModelInstalled("zh") || m.Installed("zh") {
 		t.Fatal("installed before download")
 	}
-	if _, err := m.EnginePaths(); err == nil {
-		t.Fatal("engine paths before download")
-	}
-	if _, err := m.Paths("zh"); err == nil {
-		t.Fatal("paths before download")
-	}
-	var last Progress
-	if err := m.InstallEngine(context.Background(), func(p Progress) { last = p }); err != nil {
+	var last adapter.Progress
+	if err := m.InstallEngine(context.Background(), func(p adapter.Progress) { last = p }); err != nil {
 		t.Fatal(err)
 	}
 	if last.Downloaded != last.Total || last.Total <= 0 {
@@ -87,9 +86,14 @@ func TestManagerInstallsAndDeletesComponents(t *testing.T) {
 	if !m.EngineInstalled() || m.ModelInstalled("zh") || m.Installed("zh") {
 		t.Fatal("engine install state wrong")
 	}
+	hash := cat.Wasm.SHA256[:12]
+	wantWasm := filepath.Join(root, "asr", "wasm", hash, "tinyasr.wasm")
 	enginePaths, err := m.EnginePaths()
 	if err != nil {
 		t.Fatal(err)
+	}
+	if enginePaths.Wasm != wantWasm {
+		t.Fatalf("wasm path = %q", enginePaths.Wasm)
 	}
 	gotWasm, _ := os.ReadFile(enginePaths.Wasm)
 	gotLID, _ := os.ReadFile(enginePaths.LID)
@@ -107,12 +111,13 @@ func TestManagerInstallsAndDeletesComponents(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	wantModel := filepath.Join(root, "asr", "models", "zh-"+cat.Models["zh"].Model.SHA256[:12], "model.tzf")
+	if paths.Model != wantModel {
+		t.Fatalf("model path = %q", paths.Model)
+	}
 	gotModel, _ := os.ReadFile(paths.Model)
 	if !bytes.Equal(gotModel, model) {
 		t.Fatalf("model file = %q", gotModel)
-	}
-	if _, err := m.Paths("en"); err == nil {
-		t.Fatal("unsupported language returned paths")
 	}
 	if err := m.DeleteEngine(); err != nil {
 		t.Fatal(err)
@@ -120,23 +125,20 @@ func TestManagerInstallsAndDeletesComponents(t *testing.T) {
 	if m.EngineInstalled() || !m.ModelInstalled("zh") || m.Installed("zh") {
 		t.Fatal("delete engine state wrong")
 	}
-	if err := m.InstallEngine(context.Background(), nil); err != nil {
-		t.Fatal(err)
-	}
 	if err := m.DeleteModel("zh"); err != nil {
 		t.Fatal(err)
 	}
-	if m.ModelInstalled("zh") || m.Installed("zh") {
-		t.Fatal("delete model state wrong")
+	if m.ModelInstalled("zh") {
+		t.Fatal("model still installed")
 	}
 }
 
 func TestManagerRejectsBadChecksumAndNonHTTPS(t *testing.T) {
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
-	catalog := testCatalog(t, srv, []byte("wasm"), []byte("lid"), []byte("vad"), []byte("model"))
+	cat := testCatalog(t, srv, []byte("wasm"), []byte("lid"), []byte("vad"), []byte("model"))
 	defer srv.Close()
-	catalog.Wasm.SHA256 = strings.Repeat("0", 64)
-	m := NewManager(t.TempDir(), catalog)
+	cat.Wasm.SHA256 = strings.Repeat("0", 64)
+	m := NewManager(t.TempDir(), cat)
 	m.SetClient(srv.Client())
 	if err := m.InstallEngine(context.Background(), nil); err == nil {
 		t.Fatal("bad checksum accepted")

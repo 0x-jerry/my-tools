@@ -15,6 +15,7 @@ import (
 	"time"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/adapter/tinyasr"
 	"my-tools/tools/asr/assets"
 )
 
@@ -31,7 +32,7 @@ func gzipped(t *testing.T, data []byte) []byte {
 	return buf.Bytes()
 }
 
-func testManager(t *testing.T, srv *httptest.Server, dir string) *assets.Manager {
+func testManager(t *testing.T, srv *httptest.Server, dir string) *tinyasr.Manager {
 	t.Helper()
 	files := map[string][]byte{
 		"/wasm":  []byte("wasm"),
@@ -44,11 +45,11 @@ func testManager(t *testing.T, srv *httptest.Server, dir string) *assets.Manager
 		sum := sha256.Sum256(data)
 		return assets.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
 	}
-	catalog := assets.DefaultCatalog()
+	catalog := tinyasr.DefaultCatalog()
 	catalog.Wasm = makeSpec("/wasm")
 	catalog.TinyLID = makeSpec("/lid")
 	catalog.VAD = makeSpec("/vad")
-	catalog.Models = map[string]assets.ModelSpec{
+	catalog.Models = map[string]tinyasr.ModelSpec{
 		"zh": {Language: "zh", DetectCode: "zh-Hans", File: "model.tzf", Model: makeSpec("/model")},
 	}
 	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -59,7 +60,7 @@ func testManager(t *testing.T, srv *httptest.Server, dir string) *assets.Manager
 		}
 		_, _ = w.Write(data)
 	})
-	m := assets.NewManager(dir, catalog)
+	m := tinyasr.NewManager(dir, catalog)
 	m.SetClient(srv.Client())
 	return m
 }
@@ -103,8 +104,8 @@ func TestSettingsPersistAndPropagate(t *testing.T) {
 	dir := t.TempDir()
 	srv := httptest.NewTLSServer(http.NotFoundHandler())
 	defer srv.Close()
-	c1 := New(context.Background(), settings, testManager(t, srv, dir))
-	c2 := New(context.Background(), settings, assets.NewManager(dir, assets.DefaultCatalog()))
+	c1 := New(context.Background(), settings, tinyasr.New(testManager(t, srv, dir)))
+	c2 := New(context.Background(), settings, tinyasr.New(tinyasr.NewManager(dir, tinyasr.DefaultCatalog())))
 	defer c1.Close()
 	defer c2.Close()
 	if c1.Settings().Language != "en" || c1.Settings().Hotkey != "Ctrl+Shift+A" || c1.Settings().UnloadMinutes != DefaultUnloadMinutes {
@@ -149,7 +150,7 @@ func TestSettingsPersistAndPropagate(t *testing.T) {
 		}
 	}
 	raw := settings.ToolSettings(ToolID)
-	if string(raw) != `{"language":"auto","hotkey":"Ctrl+Alt+Space","unload_minutes":30}` {
+	if string(raw) != `{"engine":"tinyasr","language":"auto","hotkey":"Ctrl+Alt+Space","unload_minutes":30}` {
 		t.Fatalf("persisted = %s", raw)
 	}
 }
@@ -182,10 +183,10 @@ func TestInstallBroadcastsToOtherControllers(t *testing.T) {
 	defer srv.Close()
 	root := t.TempDir()
 	m1 := testManager(t, srv, root)
-	m2 := assets.NewManager(root, m1.Catalog())
+	m2 := tinyasr.NewManager(root, m1.Catalog())
 	m2.SetClient(srv.Client())
-	c1 := New(context.Background(), settings, m1)
-	c2 := New(context.Background(), settings, m2)
+	c1 := New(context.Background(), settings, tinyasr.New(m1))
+	c2 := New(context.Background(), settings, tinyasr.New(m2))
 	defer c1.Close()
 	defer c2.Close()
 	if c1.EngineInstalled() || c1.ModelInstalled("zh") || c2.EngineInstalled() {
@@ -199,7 +200,7 @@ func TestInstallBroadcastsToOtherControllers(t *testing.T) {
 	c1.StartInstallModel("zh")
 	waitCond(t, "model install", func() bool { return c1.ModelInstalled("zh") && c2.ModelInstalled("zh") })
 	waitCond(t, "config broadcast", func() bool { return configEvents.Load() > 0 })
-	if _, err := c2.Paths("zh"); err != nil {
+	if _, err := m2.Paths("zh"); err != nil {
 		t.Fatalf("paths after install: %v", err)
 	}
 	if err := c1.DeleteModel("zh"); err != nil {

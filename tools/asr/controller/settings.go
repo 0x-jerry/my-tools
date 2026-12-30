@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/hotkey"
 )
 
@@ -20,10 +20,12 @@ var (
 	ErrInvalidLanguage      = errors.New("asr: unsupported language")
 	ErrInvalidHotkey        = errors.New("asr: invalid hotkey")
 	ErrInvalidUnloadMinutes = errors.New("asr: invalid unload delay")
+	ErrInvalidEngine        = errors.New("asr: unsupported engine")
 )
 
 // Settings are persisted under toolSettings.asr.
 type Settings struct {
+	Engine        string `json:"engine"`
 	Language      string `json:"language"`
 	Hotkey        string `json:"hotkey"`
 	UnloadMinutes int    `json:"unload_minutes"`
@@ -46,17 +48,37 @@ func Defaults() Settings {
 }
 
 // SettingsModel validates settings stored by the settings controller.
-type SettingsModel struct{}
+type SettingsModel struct {
+	Adapters []adapter.Spec
+}
 
-func (SettingsModel) Defaults() json.RawMessage {
-	data, _ := json.Marshal(Defaults())
+func (m SettingsModel) Defaults() json.RawMessage {
+	s := Defaults()
+	if len(m.Adapters) > 0 {
+		s.Engine = m.Adapters[0].ID
+	}
+	data, _ := json.Marshal(s)
 	return data
 }
 
-func (SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
+func (m SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
 	s, err := ParseSettings(raw)
 	if err != nil {
 		return nil, err
+	}
+	if len(m.Adapters) > 0 {
+		if s.Engine == "" {
+			s.Engine = m.Adapters[0].ID
+		}
+		spec, ok := findSpec(m.Adapters, s.Engine)
+		if !ok {
+			return nil, ErrInvalidEngine
+		}
+		if s.Language != LanguageAuto {
+			if _, ok := spec.Language(s.Language); !ok {
+				return nil, ErrInvalidLanguage
+			}
+		}
 	}
 	data, err := json.Marshal(s)
 	if err != nil {
@@ -65,7 +87,17 @@ func (SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
 	return data, nil
 }
 
+func findSpec(specs []adapter.Spec, id string) (adapter.Spec, bool) {
+	for _, spec := range specs {
+		if spec.ID == id {
+			return spec, true
+		}
+	}
+	return adapter.Spec{}, false
+}
+
 type settingsWire struct {
+	Engine        *string `json:"engine"`
 	Language      *string `json:"language"`
 	Hotkey        *string `json:"hotkey"`
 	UnloadMinutes *int    `json:"unload_minutes"`
@@ -80,6 +112,9 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 		if err := json.Unmarshal(trimmed, &wire); err != nil {
 			return Settings{}, err
 		}
+		if wire.Engine != nil {
+			out.Engine = strings.TrimSpace(*wire.Engine)
+		}
 		if wire.Language != nil {
 			out.Language = strings.TrimSpace(*wire.Language)
 		}
@@ -92,11 +127,6 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 	}
 	if !validUnloadMinutes(out.UnloadMinutes) {
 		return Settings{}, ErrInvalidUnloadMinutes
-	}
-	if out.Language != LanguageAuto {
-		if _, ok := assets.DefaultCatalog().Models[out.Language]; !ok {
-			return Settings{}, ErrInvalidLanguage
-		}
 	}
 	chord, err := hotkey.Parse(out.Hotkey)
 	if err != nil {

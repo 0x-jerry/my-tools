@@ -106,30 +106,6 @@ func (msgs Messages) AsrSettingsLanguageLabel() string {
 	return Catalog.Format(msgs.locale, "asrSettingsLanguageLabel", nil)
 }
 
-// AsrLanguageZh says "中文（普通话）"
-// in the language the app shows.
-func AsrLanguageZh() string {
-	return Catalog.Say("asrLanguageZh", nil)
-}
-
-// AsrLanguageZh says "中文（普通话）"
-// in the language of msgs.
-func (msgs Messages) AsrLanguageZh() string {
-	return Catalog.Format(msgs.locale, "asrLanguageZh", nil)
-}
-
-// AsrLanguageEn says "English"
-// in the language the app shows.
-func AsrLanguageEn() string {
-	return Catalog.Say("asrLanguageEn", nil)
-}
-
-// AsrLanguageEn says "English"
-// in the language of msgs.
-func (msgs Messages) AsrLanguageEn() string {
-	return Catalog.Format(msgs.locale, "asrLanguageEn", nil)
-}
-
 // AsrSettingsHotkeyHeading says "按住说话的快捷键"
 // in the language the app shows.
 func AsrSettingsHotkeyHeading() string {
@@ -190,13 +166,13 @@ func (msgs Messages) AsrSettingsUnloadHeading() string {
 	return Catalog.Format(msgs.locale, "asrSettingsUnloadHeading", nil)
 }
 
-// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和 Wasm；期间再次说话无需重新加载。"
+// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和引擎；期间再次说话无需重新加载。"
 // in the language the app shows.
 func AsrSettingsUnloadDescription() string {
 	return Catalog.Say("asrSettingsUnloadDescription", nil)
 }
 
-// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和 Wasm；期间再次说话无需重新加载。"
+// AsrSettingsUnloadDescription says "最后一次识别结束后等待这段时间再卸载模型和引擎；期间再次说话无需重新加载。"
 // in the language of msgs.
 func (msgs Messages) AsrSettingsUnloadDescription() string {
 	return Catalog.Format(msgs.locale, "asrSettingsUnloadDescription", nil)
@@ -562,28 +538,28 @@ func (msgs Messages) AsrContentNoticeTargetChanged() string {
 	return Catalog.Format(msgs.locale, "asrContentNoticeTargetChanged", nil)
 }
 
-// AsrContentSourceButton says "查看 tinyasr 源码"
+// AsrContentSourceButton says "查看 {name} 源码"
 // in the language the app shows.
-func AsrContentSourceButton() string {
-	return Catalog.Say("asrContentSourceButton", nil)
+func AsrContentSourceButton(name string) string {
+	return Catalog.Say("asrContentSourceButton", map[string]any{"name": name})
 }
 
-// AsrContentSourceButton says "查看 tinyasr 源码"
+// AsrContentSourceButton says "查看 {name} 源码"
 // in the language of msgs.
-func (msgs Messages) AsrContentSourceButton() string {
-	return Catalog.Format(msgs.locale, "asrContentSourceButton", nil)
+func (msgs Messages) AsrContentSourceButton(name string) string {
+	return Catalog.Format(msgs.locale, "asrContentSourceButton", map[string]any{"name": name})
 }
 
-// AsrContentLicenseBody says "tinyasr 和模型按 GPL-3.0-or-later 分发。引擎与模型需要用户在此页面下载。"
+// AsrContentLicenseBody says "{name} 和模型按 {license} 分发。引擎与模型需要用户在此页面下载。"
 // in the language the app shows.
-func AsrContentLicenseBody() string {
-	return Catalog.Say("asrContentLicenseBody", nil)
+func AsrContentLicenseBody(name string, license string) string {
+	return Catalog.Say("asrContentLicenseBody", map[string]any{"name": name, "license": license})
 }
 
-// AsrContentLicenseBody says "tinyasr 和模型按 GPL-3.0-or-later 分发。引擎与模型需要用户在此页面下载。"
+// AsrContentLicenseBody says "{name} 和模型按 {license} 分发。引擎与模型需要用户在此页面下载。"
 // in the language of msgs.
-func (msgs Messages) AsrContentLicenseBody() string {
-	return Catalog.Format(msgs.locale, "asrContentLicenseBody", nil)
+func (msgs Messages) AsrContentLicenseBody(name string, license string) string {
+	return Catalog.Format(msgs.locale, "asrContentLicenseBody", map[string]any{"name": name, "license": license})
 }
 
 // AsrContentErrorDetail says "错误：{message}"
@@ -634,28 +610,28 @@ func (msgs Messages) AsrAssetsHeading() string {
 	return Catalog.Format(msgs.locale, "asrAssetsHeading", nil)
 }
 
-// AsrAssetsDescription says "Wasm 引擎和每个语言模型可以单独下载或删除；应用不会自动下载。"
+// AsrAssetsDescription says "引擎和每个语言模型可以单独下载或删除；应用不会自动下载。"
 // in the language the app shows.
 func AsrAssetsDescription() string {
 	return Catalog.Say("asrAssetsDescription", nil)
 }
 
-// AsrAssetsDescription says "Wasm 引擎和每个语言模型可以单独下载或删除；应用不会自动下载。"
+// AsrAssetsDescription says "引擎和每个语言模型可以单独下载或删除；应用不会自动下载。"
 // in the language of msgs.
 func (msgs Messages) AsrAssetsDescription() string {
 	return Catalog.Format(msgs.locale, "asrAssetsDescription", nil)
 }
 
-// AsrEngineLabel says "TinyASR Wasm 引擎"
+// AsrEngineLabel says "{name} 引擎"
 // in the language the app shows.
-func AsrEngineLabel() string {
-	return Catalog.Say("asrEngineLabel", nil)
+func AsrEngineLabel(name string) string {
+	return Catalog.Say("asrEngineLabel", map[string]any{"name": name})
 }
 
-// AsrEngineLabel says "TinyASR Wasm 引擎"
+// AsrEngineLabel says "{name} 引擎"
 // in the language of msgs.
-func (msgs Messages) AsrEngineLabel() string {
-	return Catalog.Format(msgs.locale, "asrEngineLabel", nil)
+func (msgs Messages) AsrEngineLabel(name string) string {
+	return Catalog.Format(msgs.locale, "asrEngineLabel", map[string]any{"name": name})
 }
 
 // AsrNotInstalledBadge says "未安装"
@@ -670,25 +646,25 @@ func (msgs Messages) AsrNotInstalledBadge() string {
 	return Catalog.Format(msgs.locale, "asrNotInstalledBadge", nil)
 }
 
-// AsrDownloadEngineButton says "下载 Wasm 引擎"
+// AsrDownloadEngineButton says "下载引擎"
 // in the language the app shows.
 func AsrDownloadEngineButton() string {
 	return Catalog.Say("asrDownloadEngineButton", nil)
 }
 
-// AsrDownloadEngineButton says "下载 Wasm 引擎"
+// AsrDownloadEngineButton says "下载引擎"
 // in the language of msgs.
 func (msgs Messages) AsrDownloadEngineButton() string {
 	return Catalog.Format(msgs.locale, "asrDownloadEngineButton", nil)
 }
 
-// AsrDeleteEngineButton says "删除 Wasm 引擎"
+// AsrDeleteEngineButton says "删除引擎"
 // in the language the app shows.
 func AsrDeleteEngineButton() string {
 	return Catalog.Say("asrDeleteEngineButton", nil)
 }
 
-// AsrDeleteEngineButton says "删除 Wasm 引擎"
+// AsrDeleteEngineButton says "删除引擎"
 // in the language of msgs.
 func (msgs Messages) AsrDeleteEngineButton() string {
 	return Catalog.Format(msgs.locale, "asrDeleteEngineButton", nil)
@@ -764,4 +740,40 @@ func AsrDeleteAction() string {
 // in the language of msgs.
 func (msgs Messages) AsrDeleteAction() string {
 	return Catalog.Format(msgs.locale, "asrDeleteAction", nil)
+}
+
+// AsrEngineSelectHeading says "识别引擎"
+// in the language the app shows.
+func AsrEngineSelectHeading() string {
+	return Catalog.Say("asrEngineSelectHeading", nil)
+}
+
+// AsrEngineSelectHeading says "识别引擎"
+// in the language of msgs.
+func (msgs Messages) AsrEngineSelectHeading() string {
+	return Catalog.Format(msgs.locale, "asrEngineSelectHeading", nil)
+}
+
+// AsrEngineSelectDescription says "选择用于语音识别的引擎；切换后需要下载对应的引擎和模型。"
+// in the language the app shows.
+func AsrEngineSelectDescription() string {
+	return Catalog.Say("asrEngineSelectDescription", nil)
+}
+
+// AsrEngineSelectDescription says "选择用于语音识别的引擎；切换后需要下载对应的引擎和模型。"
+// in the language of msgs.
+func (msgs Messages) AsrEngineSelectDescription() string {
+	return Catalog.Format(msgs.locale, "asrEngineSelectDescription", nil)
+}
+
+// AsrEngineSelectLabel says "语音识别引擎"
+// in the language the app shows.
+func AsrEngineSelectLabel() string {
+	return Catalog.Say("asrEngineSelectLabel", nil)
+}
+
+// AsrEngineSelectLabel says "语音识别引擎"
+// in the language of msgs.
+func (msgs Messages) AsrEngineSelectLabel() string {
+	return Catalog.Format(msgs.locale, "asrEngineSelectLabel", nil)
 }

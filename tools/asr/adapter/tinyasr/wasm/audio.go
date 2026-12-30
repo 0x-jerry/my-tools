@@ -1,4 +1,4 @@
-package tinyasr
+package wasm
 
 import (
 	"encoding/binary"

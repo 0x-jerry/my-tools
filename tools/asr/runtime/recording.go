@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/platform"
 )
@@ -300,46 +300,21 @@ func (r *Runtime) startDeferredSession() (bool, error) {
 func (r *Runtime) detectLanguage() (string, bool, error) {
 	installed := r.ctrl.InstalledModels()
 	if len(installed) == 0 {
-		return "", false, assets.ErrIncomplete
+		return "", false, adapter.ErrIncomplete
 	}
 	if len(installed) == 1 {
 		return installed[0], true, nil
 	}
-	catalog := r.ctrl.Catalog()
-	candidates := make([]string, 0, len(installed))
-	byCode := make(map[string]string, len(installed))
-	for _, id := range installed {
-		spec, ok := catalog.Models[id]
-		if !ok {
-			continue
-		}
-		code := spec.DetectCode
-		if code == "" {
-			code = spec.Language
-		}
-		if code == "" {
-			code = id
-		}
-		candidates = append(candidates, code)
-		byCode[strings.ToLower(code)] = id
-	}
-	if len(candidates) == 0 {
-		return "", false, assets.ErrIncomplete
-	}
-	detected, err := r.engine.DetectLanguage(r.buffer, candidates)
+	detected, err := r.engine.DetectLanguage(r.buffer, installed)
 	if err != nil {
 		return "", false, err
 	}
 	if detected == "" {
 		return "", false, nil
 	}
-	lower := strings.ToLower(detected)
-	if id, ok := byCode[lower]; ok {
-		return id, true, nil
-	}
-	for code, id := range byCode {
-		if strings.HasPrefix(code, lower+"-") || strings.HasPrefix(lower, code+"-") {
-			return id, true, nil
+	for _, language := range installed {
+		if language == detected {
+			return language, true, nil
 		}
 	}
 	return "", false, fmt.Errorf("asr: unsupported detected language %q", detected)

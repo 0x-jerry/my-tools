@@ -4,50 +4,58 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/tools/asr/assets"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/locales"
 )
 
 type assetSignals struct {
-	ctrl           *controller.Controller
-	order          []string
-	engine         *ui.Signal[bool]
-	models         map[string]*ui.Signal[bool]
-	ready          *ui.Signal[bool]
-	downloadEngine *ui.Signal[bool]
-	downloadLang   *ui.Signal[string]
-	progress       *ui.Signal[assets.Progress]
-	actionError    *ui.Signal[string]
+	ctrl          *controller.Controller
+	specID        string
+	order         []string
+	installed     map[string]*ui.Signal[bool]
+	ready         *ui.Signal[bool]
+	downloadAsset *ui.Signal[string]
+	progress      *ui.Signal[adapter.Progress]
+	actionError   *ui.Signal[string]
 }
 
 func newAssetSignals(ctrl *controller.Controller, initial controller.State) *assetSignals {
-	engine := ctrl.EngineInstalled()
+	spec := ctrl.Spec()
 	a := &assetSignals{
-		ctrl:           ctrl,
-		engine:         ui.NewSignal(engine),
-		models:         map[string]*ui.Signal[bool]{},
-		ready:          ui.NewSignal(assetReady(ctrl, engine)),
-		downloadEngine: ui.NewSignal(initial.DownloadEngine),
-		downloadLang:   ui.NewSignal(initial.DownloadLanguage),
-		progress:       ui.NewSignal(initial.Progress),
-		actionError:    ui.NewSignal(initial.ActionError),
+		ctrl:          ctrl,
+		specID:        spec.ID,
+		installed:     map[string]*ui.Signal[bool]{},
+		ready:         ui.NewSignal(assetReady(ctrl, ctrl.EngineInstalled())),
+		downloadAsset: ui.NewSignal(initial.DownloadAsset),
+		progress:      ui.NewSignal(initial.Progress),
+		actionError:   ui.NewSignal(initial.ActionError),
 	}
-	for _, lang := range ctrl.Catalog().Languages() {
-		a.order = append(a.order, lang)
-		a.models[lang] = ui.NewSignal(ctrl.ModelInstalled(lang))
+	for _, asset := range spec.Assets {
+		a.order = append(a.order, asset.ID)
+		a.installed[asset.ID] = ui.NewSignal(ctrl.AssetInstalled(asset.ID))
 	}
 	return a
 }
 
 func (a *assetSignals) refresh(ctrl *controller.Controller, st controller.State) {
-	engine := ctrl.EngineInstalled()
-	setSignal(a.engine, engine)
-	for _, lang := range a.order {
-		setSignal(a.models[lang], ctrl.ModelInstalled(lang))
+	spec := ctrl.Spec()
+	if a.specID != spec.ID {
+		a.specID = spec.ID
+		a.order = nil
+		a.installed = map[string]*ui.Signal[bool]{}
+		for _, asset := range spec.Assets {
+			a.order = append(a.order, asset.ID)
+			a.installed[asset.ID] = ui.NewSignal(ctrl.AssetInstalled(asset.ID))
+		}
 	}
-	setSignal(a.downloadEngine, st.DownloadEngine)
-	setSignal(a.downloadLang, st.DownloadLanguage)
+	engine := ctrl.EngineInstalled()
+	for _, asset := range spec.Assets {
+		if sig, ok := a.installed[asset.ID]; ok {
+			setSignal(sig, ctrl.AssetInstalled(asset.ID))
+		}
+	}
+	setSignal(a.downloadAsset, st.DownloadAsset)
 	setSignal(a.progress, st.Progress)
 	setSignal(a.actionError, st.ActionError)
 	setSignal(a.ready, assetReady(ctrl, engine))
@@ -65,10 +73,12 @@ func assetReady(ctrl *controller.Controller, engine bool) bool {
 }
 
 func (a *assetSignals) busy() bool {
-	return a.downloadEngine.Get() || a.downloadLang.Get() != ""
+	return a.downloadAsset.Get() != ""
 }
 
-func assetCard(m locales.Messages, ctrl *controller.Controller, a *assetSignals) {
+func assetCard(m locales.Messages, ctrl *controller.Controller, a *assetSignals, locale string) {
+	spec := ctrl.Spec()
+	uiConfig := ctrl.UI()
 	components.Card(func() {
 		components.Text(m.AsrAssetsHeading(), components.TextHeading)
 		components.Text(m.AsrAssetsDescription(), components.TextMuted)
@@ -76,32 +86,34 @@ func assetCard(m locales.Messages, ctrl *controller.Controller, a *assetSignals)
 			components.Alert(func() string { return m.AsrContentErrorDetail(a.actionError.Get()) }, components.AlertError)
 		})
 		components.Column(components.Layout{FillWidth: true, Gap: components.SpaceSmall}, func() {
-			assetRow(
-				m,
-				m.AsrEngineLabel(),
-				a.engine,
-				func() bool { return a.downloadEngine.Get() },
-				m.AsrDownloadEngineButton(),
-				m.AsrDeleteEngineButton(),
-				func() { ctrl.StartInstallEngine() },
-				ctrl.DeleteEngine,
-				a,
-			)
-			for _, lang := range a.order {
+			for _, asset := range spec.Assets {
+				title, downloadLabel, deleteLabel := assetLabels(m, spec, asset, uiConfig, locale)
+				installed := a.installed[asset.ID]
 				assetRow(
 					m,
-					m.AsrModelTitle(languageName(m, lang)),
-					a.models[lang],
-					func() bool { return a.downloadLang.Get() == lang },
-					m.AsrDownloadModelButton(languageName(m, lang)),
-					m.AsrDeleteModelButton(languageName(m, lang)),
-					func() { ctrl.StartInstallModel(lang) },
-					func() error { return ctrl.DeleteModel(lang) },
+					title,
+					installed,
+					func() bool { return a.downloadAsset.Get() == asset.ID },
+					downloadLabel,
+					deleteLabel,
+					func() { ctrl.StartInstallAsset(asset.ID) },
+					func() error { return ctrl.DeleteAsset(asset.ID) },
 					a,
 				)
 			}
 		})
 	})
+}
+
+func assetLabels(m locales.Messages, spec adapter.Spec, asset adapter.Asset, uiConfig adapter.UI, locale string) (title, downloadLabel, deleteLabel string) {
+	if asset.Kind == adapter.AssetEngine {
+		return m.AsrEngineLabel(spec.Name), m.AsrDownloadEngineButton(), m.AsrDeleteEngineButton()
+	}
+	name := asset.Language
+	if uiConfig != nil {
+		name = uiConfig.LanguageName(locale, asset.Language)
+	}
+	return m.AsrModelTitle(name), m.AsrDownloadModelButton(name), m.AsrDeleteModelButton(name)
 }
 
 func assetRow(
@@ -161,17 +173,6 @@ func assetRow(
 			})
 		})
 	})
-}
-
-func languageName(m locales.Messages, lang string) string {
-	switch lang {
-	case "zh":
-		return m.AsrLanguageZh()
-	case "en":
-		return m.AsrLanguageEn()
-	default:
-		return lang
-	}
 }
 
 func progressPercent(downloaded, total int64) int {

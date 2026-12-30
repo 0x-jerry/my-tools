@@ -16,6 +16,9 @@ func (c *Controller) settingsChanged() {
 		}
 		parsed = next
 	}
+	if parsed.Engine == "" {
+		parsed.Engine = c.Settings().Engine
+	}
 	c.mu.Lock()
 	if c.closed || c.applied == parsed {
 		c.mu.Unlock()
