@@ -111,22 +111,46 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 }
 
 // Status renders the update notice or error line, if any.
-func Status(ctrl *updatecontroller.Controller) ui.Element {
+func Status(ctrl *updatecontroller.Controller, onViewError ...func()) ui.Element {
 	if ctrl == nil {
 		return components.Row(components.Layout{GapPX: 0}, func() {})
+	}
+	viewError := ctrl.ShowErrorDetails
+	if len(onViewError) > 0 && onViewError[0] != nil {
+		viewError = onViewError[0]
 	}
 	revision := ui.NewSignal(0)
 	ui.OnCleanup(ctrl.Watch(func() {
 		revision.Set(revision.Peek() + 1)
 	}))
-	return components.Row(components.Layout{GapPX: 0}, func() {
+	return components.Row(components.Layout{GapPX: 8}, func() {
 		ui.DynamicOn(revision.Get, func(int) {
 			s := ctrl.Snapshot()
-			if message, variant := statusText(s); message != "" {
-				components.Text(message, variant)
+			if s.Err != nil {
+				components.Button(components.ButtonProps{
+					Label:   components.Messages().ViewErrorDetails(),
+					Variant: components.ButtonGhost,
+					OnClick: viewError,
+				})
+				return
+			}
+			if s.Notice == updatecontroller.NoticeUpToDate {
+				components.Text(components.Messages().UpToDate(), components.TextMuted)
 			}
 		})
 	})
+}
+
+// ErrorDetails renders the current update error for the details dialog.
+func ErrorDetails(ctrl *updatecontroller.Controller) ui.Element {
+	if ctrl == nil {
+		return components.Row(components.Layout{GapPX: 0}, func() {})
+	}
+	message, _ := statusText(ctrl.Snapshot())
+	if message == "" {
+		return components.Row(components.Layout{GapPX: 0}, func() {})
+	}
+	return components.Alert(message, components.AlertError)
 }
 
 func statusText(s updatecontroller.Snapshot) (string, components.TextVariant) {

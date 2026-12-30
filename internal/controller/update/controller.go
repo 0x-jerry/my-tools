@@ -41,13 +41,14 @@ var ErrUnavailable = errors.New("updates unavailable")
 
 // Snapshot is the controller state shown by the UI.
 type Snapshot struct {
-	State      State
-	Version    string
-	Downloaded int64
-	Total      int64
-	Notice     Notice
-	Err        error
-	ErrorKind  ErrorKind
+	State            State
+	Version          string
+	Downloaded       int64
+	Total            int64
+	Notice           Notice
+	Err              error
+	ErrorKind        ErrorKind
+	ErrorDetailsOpen bool
 }
 
 // Release is an update found by a check.
@@ -83,6 +84,7 @@ type Controller struct {
 	notice           Notice
 	err              error
 	errorKind        ErrorKind
+	errorDetailsOpen bool
 	release          Release
 	manualCheck      bool
 	progressPending  bool
@@ -184,13 +186,14 @@ func (c *Controller) Snapshot() Snapshot {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return Snapshot{
-		State:      c.state,
-		Version:    c.version,
-		Downloaded: c.downloaded,
-		Total:      c.total,
-		Notice:     c.notice,
-		Err:        c.err,
-		ErrorKind:  c.errorKind,
+		State:            c.state,
+		Version:          c.version,
+		Downloaded:       c.downloaded,
+		Total:            c.total,
+		Notice:           c.notice,
+		Err:              c.err,
+		ErrorKind:        c.errorKind,
+		ErrorDetailsOpen: c.errorDetailsOpen,
 	}
 }
 
@@ -225,6 +228,7 @@ func (c *Controller) startCheck(manual bool) {
 	c.notice = NoticeNone
 	c.err = nil
 	c.errorKind = ErrorNone
+	c.errorDetailsOpen = false
 	c.version = ""
 	c.downloaded = 0
 	c.total = 0
@@ -291,6 +295,7 @@ func (c *Controller) StartDownload() {
 	c.notice = NoticeNone
 	c.err = nil
 	c.errorKind = ErrorNone
+	c.errorDetailsOpen = false
 	rel := c.release
 	ctx := c.ctx
 	notify := c.scheduleNotifyLocked()
@@ -368,6 +373,37 @@ func (c *Controller) finishDownload(err error) {
 		c.errorKind = ErrorNone
 		c.notice = NoticeNone
 	}
+	notify := c.scheduleNotifyLocked()
+	c.mu.Unlock()
+	if notify {
+		c.dispatch(c.flushWatchers)
+	}
+}
+
+// ShowErrorDetails opens the update error details dialog.
+func (c *Controller) ShowErrorDetails() {
+	c.setErrorDetailsOpen(true)
+}
+
+// CloseErrorDetails closes the update error details dialog.
+func (c *Controller) CloseErrorDetails() {
+	c.setErrorDetailsOpen(false)
+}
+
+// ErrorDetailsOpen reports whether the error details dialog is open.
+func (c *Controller) ErrorDetailsOpen() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.errorDetailsOpen
+}
+
+func (c *Controller) setErrorDetailsOpen(open bool) {
+	c.mu.Lock()
+	if c.closed || c.errorDetailsOpen == open || (open && c.err == nil) {
+		c.mu.Unlock()
+		return
+	}
+	c.errorDetailsOpen = open
 	notify := c.scheduleNotifyLocked()
 	c.mu.Unlock()
 	if notify {

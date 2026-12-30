@@ -18,10 +18,11 @@ type Section struct {
 
 // Actions are the tray view actions wired by the shell.
 type Actions struct {
-	OnOpenApp func()
-	OnQuit    func()
-	Sections  []Section
-	Update    *updatecontroller.Controller
+	OnOpenApp         func()
+	OnQuit            func()
+	OnViewUpdateError func()
+	Sections          []Section
+	Update            *updatecontroller.Controller
 }
 
 // View renders the tray window shell around tool-provided sections.
@@ -55,11 +56,11 @@ func View(p Actions) func() {
 			}
 			components.Row(components.Layout{
 				FillWidth: true,
-				GapPX:     8,
+				GapPX:     4,
 			}, func() {
 				components.Text(version, components.TextMuted)
 				components.Row(components.Layout{GapPX: 8}, func() {
-					updateview.Status(p.Update)
+					updateview.Status(p.Update, p.OnViewUpdateError)
 					updateview.Control(p.Update, true)
 				})
 				components.Spacer()

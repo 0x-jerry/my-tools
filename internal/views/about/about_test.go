@@ -191,7 +191,20 @@ func TestAboutUpdateErrors(t *testing.T) {
 	if err := tt.Click("检查更新"); err != nil {
 		t.Fatal(err)
 	}
-	pump(tt, d, "unavailable", func() bool { return tt.HasText("当前版本不支持自动更新") })
+	pump(tt, d, "unavailable", func() bool { return tt.HasText("错误详情") })
+	if tt.HasText("当前版本不支持自动更新") {
+		t.Fatalf("inline unavailable text still visible: %v", tt.Texts())
+	}
+	if err := tt.Click("错误详情"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "unavailable details", func() bool {
+		return tt.HasText("更新错误详情") && tt.HasText("当前版本不支持自动更新")
+	})
+	if err := tt.Click("确定"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "dialog closed", func() bool { return !tt.HasText("更新错误详情") })
 
 	rel := &fakeRelease{version: "3.0.0", install: func(context.Context, func(int64, int64)) error {
 		return errors.New("disk full")
@@ -208,8 +221,40 @@ func TestAboutUpdateErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	pump(tt2, d, "install error", func() bool {
-		return tt2.HasText("安装更新失败：disk full") && tt2.HasText("下载 v3.0.0")
+		return tt2.HasText("错误详情") && tt2.HasText("下载 v3.0.0")
 	})
+	if tt2.HasText("安装更新失败：disk full") {
+		t.Fatalf("inline install error still visible: %v", tt2.Texts())
+	}
+}
+
+func TestAboutUpdateErrorDetailsDialog(t *testing.T) {
+	d := &dispatcher{}
+	rel := &fakeRelease{version: "3.0.0", install: func(context.Context, func(int64, int64)) error {
+		return errors.New("disk full")
+	}}
+	be := &fakeBackend{check: func(context.Context) (updatecontroller.Release, error) { return rel, nil }}
+	ctrl := updatecontroller.New(be, d.post, time.Hour)
+	tt, _ := newTester(t, ctrl, 900)
+	pump(tt, d, "about page", func() bool { return tt.HasText("检查更新") })
+	if err := tt.Click("检查更新"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "available", func() bool { return tt.HasText("下载 v3.0.0") })
+	if err := tt.Click("下载 v3.0.0"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "install error", func() bool { return tt.HasText("错误详情") })
+	if err := tt.Click("错误详情"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "error details dialog", func() bool {
+		return tt.HasText("更新错误详情") && tt.HasText("安装更新失败：disk full")
+	})
+	if err := tt.Click("确定"); err != nil {
+		t.Fatal(err)
+	}
+	pump(tt, d, "dialog closed", func() bool { return !tt.HasText("更新错误详情") })
 }
 
 func TestAboutWithoutUpdateController(t *testing.T) {

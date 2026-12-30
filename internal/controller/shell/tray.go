@@ -45,8 +45,9 @@ func (s *Shell) toggleTrayView() {
 			s.closeTray()
 			s.requestQuit()
 		},
-		Sections: trayview.Sections(s.core.registry.Enabled(), s.core.host),
-		Update:   s.core.update,
+		OnViewUpdateError: s.showUpdateError,
+		Sections:          trayview.Sections(s.core.registry.Enabled(), s.core.host),
+		Update:            s.core.update,
 	}))
 	s.tray.flyout = panel
 	panel.OnClosed(func() {

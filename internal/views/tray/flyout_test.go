@@ -96,6 +96,55 @@ func (q *trayQueue) drain() {
 	}
 }
 
+func TestTrayUpdateErrorDetailsAction(t *testing.T) {
+	q := &trayQueue{}
+	be := &trayBackend{check: func(context.Context) (updatecontroller.Release, error) {
+		return nil, context.DeadlineExceeded
+	}}
+	ctrl := updatecontroller.New(be, q.post, time.Hour)
+	clicked := 0
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(
+			style.Width(style.Fill),
+			style.Height(style.Fill),
+		).Children(func() {
+			View(Actions{
+				Update:            ctrl,
+				OnViewUpdateError: func() { clicked++ },
+				OnOpenApp:         func() {},
+				OnQuit:            func() {},
+			})()
+		})
+	}
+	tt := ui.NewTester(view, 320, 242)
+	defer tt.Close()
+	pump := func(what string, cond func() bool) {
+		for range 2000 {
+			q.drain()
+			tt.Frame()
+			if cond() {
+				return
+			}
+			time.Sleep(time.Millisecond)
+		}
+		t.Fatalf("timed out waiting for %s: %v", what, tt.Texts())
+	}
+	pump("idle", func() bool { return tt.HasText("检查更新") })
+	if err := tt.Click("检查更新"); err != nil {
+		t.Fatal(err)
+	}
+	pump("check error", func() bool { return tt.HasText("错误详情") })
+	if tt.HasText("检查更新失败：context deadline exceeded") {
+		t.Fatalf("inline check error still visible: %v", tt.Texts())
+	}
+	if err := tt.Click("错误详情"); err != nil {
+		t.Fatal(err)
+	}
+	if clicked != 1 {
+		t.Fatalf("view error details clicks = %d", clicked)
+	}
+}
+
 func TestTrayUpdateButtonFlow(t *testing.T) {
 	oldVersion := mygo.App.Version()
 	mygo.App.SetVersion("9.9.9")

@@ -1,6 +1,8 @@
 package about
 
 import (
+	"github.com/egoist/mygo/ui"
+
 	"my-tools/internal/components"
 	updatecontroller "my-tools/internal/controller/update"
 	updateview "my-tools/internal/views/update"
@@ -21,6 +23,17 @@ func Page(p PageProps) {
 		version = m.DevVersion()
 	}
 	components.Page(func() {
+		errorDetailsOpen := ui.NewSignal(p.Update != nil && p.Update.ErrorDetailsOpen())
+		if p.Update != nil {
+			ui.OnCleanup(p.Update.Watch(func() {
+				errorDetailsOpen.Set(p.Update.ErrorDetailsOpen())
+			}))
+			ui.Watch(errorDetailsOpen.Get, func(open, prev bool) {
+				if !open && p.Update.ErrorDetailsOpen() {
+					p.Update.CloseErrorDetails()
+				}
+			})
+		}
 		components.PageHeader(components.PageHeaderProps{
 			Title:    m.AboutTitle(),
 			Subtitle: m.AboutSubtitle(),
@@ -93,6 +106,15 @@ func Page(p PageProps) {
 					})
 				})
 			})
+		})
+		components.ModalDialog(components.ModalDialogProps{
+			Open:         errorDetailsOpen,
+			Title:        func() string { return m.UpdateErrorDetailsTitle() },
+			ConfirmLabel: m.ConfirmOk(),
+			Width:        480,
+			Children: func() {
+				updateview.ErrorDetails(p.Update)
+			},
 		})
 	})
 }

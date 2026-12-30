@@ -63,6 +63,8 @@
       "message": { "type": "String" }
     }
   },
+  "viewErrorDetails": "Error details",
+  "updateErrorDetailsTitle": "Update error details",
   "licenseTitle": "License",
   "licenseDescription": "My Tools is released under the MIT License.",
   "licenseAction": "View license",

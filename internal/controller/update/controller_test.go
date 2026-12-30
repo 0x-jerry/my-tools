@@ -194,6 +194,34 @@ func TestControllerBackgroundAndTimer(t *testing.T) {
 	}
 }
 
+func TestControllerErrorDetailsOpen(t *testing.T) {
+	be := &fakeBackend{check: func(context.Context) (Release, error) { return nil, errors.New("offline") }}
+	c := New(be, func(fn func()) { fn() }, time.Hour)
+	c.ShowErrorDetails()
+	if c.Snapshot().ErrorDetailsOpen {
+		t.Fatal("opened without an error")
+	}
+	c.StartCheck()
+	s := waitState(t, c, StateIdle)
+	if s.Err == nil {
+		t.Fatal("missing check error")
+	}
+	c.ShowErrorDetails()
+	if !c.Snapshot().ErrorDetailsOpen || !c.ErrorDetailsOpen() {
+		t.Fatal("error details did not open")
+	}
+	c.CloseErrorDetails()
+	if c.Snapshot().ErrorDetailsOpen {
+		t.Fatal("error details did not close")
+	}
+	c.ShowErrorDetails()
+	c.StartCheck()
+	waitState(t, c, StateIdle)
+	if c.Snapshot().ErrorDetailsOpen {
+		t.Fatal("new check did not close error details")
+	}
+}
+
 func TestControllerNotificationsUseDispatch(t *testing.T) {
 	var queueMu sync.Mutex
 	var queued []func()

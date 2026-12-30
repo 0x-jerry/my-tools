@@ -106,11 +106,13 @@ func Dialog(p DialogProps) {
 			style.BorderWidth(1, 0, 0, 0),
 			style.BorderColor(theme.BorderSoft()),
 		)).Children(func() {
-			button.Button(button.ButtonProps{
-				Label:   p.CancelLabel,
-				Variant: button.ButtonSecondary,
-				OnClick: cancel,
-			})
+			if p.CancelLabel != "" {
+				button.Button(button.ButtonProps{
+					Label:   p.CancelLabel,
+					Variant: button.ButtonSecondary,
+					OnClick: cancel,
+				})
+			}
 			button.Button(button.ButtonProps{
 				Label:   p.ConfirmLabel,
 				Variant: button.ButtonPrimary,

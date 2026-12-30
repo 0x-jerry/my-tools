@@ -454,6 +454,30 @@ func (msgs Messages) UpdateInstallFailed(message string) string {
 	return Catalog.Format(msgs.locale, "updateInstallFailed", map[string]any{"message": message})
 }
 
+// ViewErrorDetails says "错误详情"
+// in the language the app shows.
+func ViewErrorDetails() string {
+	return Catalog.Say("viewErrorDetails", nil)
+}
+
+// ViewErrorDetails says "错误详情"
+// in the language of msgs.
+func (msgs Messages) ViewErrorDetails() string {
+	return Catalog.Format(msgs.locale, "viewErrorDetails", nil)
+}
+
+// UpdateErrorDetailsTitle says "更新错误详情"
+// in the language the app shows.
+func UpdateErrorDetailsTitle() string {
+	return Catalog.Say("updateErrorDetailsTitle", nil)
+}
+
+// UpdateErrorDetailsTitle says "更新错误详情"
+// in the language of msgs.
+func (msgs Messages) UpdateErrorDetailsTitle() string {
+	return Catalog.Format(msgs.locale, "updateErrorDetailsTitle", nil)
+}
+
 // LicenseTitle says "许可证"
 // in the language the app shows.
 func LicenseTitle() string {

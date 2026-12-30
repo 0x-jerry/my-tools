@@ -63,6 +63,8 @@
       "message": { "type": "String" }
     }
   },
+  "viewErrorDetails": "错误详情",
+  "updateErrorDetailsTitle": "更新错误详情",
   "licenseTitle": "许可证",
   "licenseDescription": "My Tools 以 MIT 许可证发布。",
   "licenseAction": "查看许可证",

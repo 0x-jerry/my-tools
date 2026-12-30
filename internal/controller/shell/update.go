@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"errors"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -14,23 +15,28 @@ import (
 func NewUpdateController(interval time.Duration) *update.Controller {
 	var backend update.Backend = mygoUpdateBackend{}
 	if mygo.IsDev() {
-		backend = fakeUpdateBackend{}
+		backend = &fakeUpdateBackend{}
 	}
 	return update.New(backend, mygo.RunOnMain, interval)
 }
 
-type fakeUpdateBackend struct{}
+type fakeUpdateBackend struct {
+	checks atomic.Int32
+}
 
-func (fakeUpdateBackend) Check(ctx context.Context) (update.Release, error) {
+func (b *fakeUpdateBackend) Check(ctx context.Context) (update.Release, error) {
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	case <-time.After(500 * time.Millisecond):
 	}
+	if b.checks.Add(1) == 1 {
+		return nil, errors.New("mock update check error")
+	}
 	return fakeUpdateRelease{}, nil
 }
 
-func (fakeUpdateBackend) Relaunch() {
+func (*fakeUpdateBackend) Relaunch() {
 	mygo.App.Relaunch()
 }
 
@@ -50,6 +56,14 @@ func (fakeUpdateRelease) Install(ctx context.Context, progress func(int64, int64
 		time.Sleep(100 * time.Millisecond)
 	}
 	return nil
+}
+
+func (s *Shell) showUpdateError() {
+	s.showMain()
+	s.core.router.Push("/about")
+	if s.core.update != nil {
+		s.core.update.ShowErrorDetails()
+	}
 }
 
 type mygoUpdateBackend struct{}
