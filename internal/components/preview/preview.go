@@ -202,7 +202,6 @@ func PronounceButton(p PronounceButtonProps) ui.Element {
 		style.Radius(5),
 		style.TextColor(style.Palette.Accent),
 		style.FontSize(theme.TextSize(11.5)),
-		style.FontWeight(style.Medium),
 		style.Cursor(style.CursorPointer),
 		style.Hover(
 			style.BorderColor(style.Palette.BorderStrong),
@@ -223,7 +222,6 @@ func PronounceButton(p PronounceButtonProps) ui.Element {
 		icons.IconElement(icons.Volume, 13)
 		ui.Text(p.Text).Style(style.Of(
 			style.FontSize(theme.TextSize(11.5)),
-			style.FontWeight(style.Medium),
 			style.TextColor(style.Palette.Accent),
 			style.NoWrap(true),
 		))

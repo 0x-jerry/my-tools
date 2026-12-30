@@ -70,10 +70,7 @@ func Picker(p Props) ui.Element {
 					style.FontSize(theme.TextSize(12)),
 					style.LineHeight(1.2),
 					style.TextColor(style.Palette.TextMuted),
-					style.When(selected,
-						style.TextColor(style.Palette.Text),
-						style.FontWeight(style.Medium),
-					),
+					style.When(selected, style.TextColor(style.Palette.Text)),
 				))
 			})
 		}

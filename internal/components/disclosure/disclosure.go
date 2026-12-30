@@ -45,7 +45,6 @@ func Disclosure(p Props) ui.Element {
 			style.BorderWidth(0),
 			style.Cursor(style.CursorPointer),
 			style.FontSize(theme.TextSize(12)),
-			style.FontWeight(style.Medium),
 			style.TextColor(style.Palette.TextMuted),
 			style.Hover(style.TextColor(style.Palette.Text)),
 			style.Pressed(style.TextColor(style.Palette.Text)),

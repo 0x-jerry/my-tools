@@ -111,10 +111,7 @@ func Segmented(p SegmentedProps) ui.Element {
 				style.Background(style.Transparent),
 				style.TextColor(style.Palette.TextMuted),
 				style.Hover(style.TextColor(style.Palette.Text)),
-				style.Checked(
-					style.TextColor(style.Palette.Text),
-					style.FontWeight(style.Medium),
-				),
+				style.Checked(style.TextColor(style.Palette.Text)),
 			)).Label(option.AccessibleLabel).Children(func() {
 				ui.Text(option.Label).Style(style.Of(style.SingleLine(true)))
 			})

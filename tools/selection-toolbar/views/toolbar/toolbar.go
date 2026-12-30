@@ -85,7 +85,6 @@ func Item(p ItemProps) ui.Element {
 		style.BorderWidth(0),
 		style.Radius(0),
 		style.FontSize(theme.TextSize(11.5)),
-		style.FontWeight(style.Medium),
 		style.Cursor(style.CursorPointer),
 		style.TextColor(func() style.Color {
 			if p.Selected {

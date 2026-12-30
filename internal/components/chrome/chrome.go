@@ -132,7 +132,6 @@ func PageHeader(p PageHeaderProps) ui.Element {
 				}
 				ui.Text(p.Meta).Style(style.Of(
 					style.FontSize(theme.TextSize(12)),
-					style.FontWeight(style.Medium),
 					style.TextColor(style.Palette.Text),
 					style.NoWrap(true),
 				))

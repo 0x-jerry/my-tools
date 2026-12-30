@@ -178,7 +178,6 @@ func NavItem(p NavItemProps) ui.Element {
 		style.Background(style.Transparent),
 		style.TextColor(style.Palette.TextMuted),
 		style.FontSize(theme.TextSize(13)),
-		style.FontWeight(style.Medium),
 		style.Gap(10),
 		style.Hover(style.Background(theme.SidebarSlider()), style.TextColor(style.Palette.Text)),
 		style.Pressed(style.Background(theme.SidebarActive()), style.TextColor(style.Palette.Text)),
@@ -202,7 +201,6 @@ func NavItem(p NavItemProps) ui.Element {
 		}
 		ui.Text(p.Label).Style(style.Of(
 			style.FontSize(theme.TextSize(13)),
-			style.FontWeight(style.Medium),
 			style.TextColor(style.Palette.TextMuted),
 			style.When(selected, style.TextColor(style.Palette.Text)),
 		))

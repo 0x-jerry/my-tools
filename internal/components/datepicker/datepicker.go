@@ -94,7 +94,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 			style.Radius(5),
 			style.TextColor(style.Palette.TextMuted),
 			style.FontSize(theme.TextSize(11.5)),
-			style.FontWeight(style.Medium),
 			style.Cursor(style.CursorPointer),
 			style.Hover(style.BorderColor(style.Palette.BorderStrong), style.TextColor(style.Palette.Text)),
 			style.When(open.Get,
@@ -133,7 +132,6 @@ func DatePicker(p DatePickerProps) ui.Element {
 				return placeholder
 			}).Style(style.Of(
 				style.FontSize(theme.TextSize(11.5)),
-				style.FontWeight(style.Medium),
 				style.NoWrap(true),
 				style.TextColor(color),
 			))
