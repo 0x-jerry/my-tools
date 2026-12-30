@@ -358,18 +358,6 @@ func (msgs Messages) SelectionToolbarConfigIconPicker() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarConfigIconPicker", nil)
 }
 
-// SelectionToolbarConfigIconDefault says "默认"
-// in the language the app shows.
-func SelectionToolbarConfigIconDefault() string {
-	return Catalog.Say("selectionToolbarConfigIconDefault", nil)
-}
-
-// SelectionToolbarConfigIconDefault says "默认"
-// in the language of msgs.
-func (msgs Messages) SelectionToolbarConfigIconDefault() string {
-	return Catalog.Format(msgs.locale, "selectionToolbarConfigIconDefault", nil)
-}
-
 // SelectionToolbarConfigItemEnabled says "启用此项目"
 // in the language the app shows.
 func SelectionToolbarConfigItemEnabled() string {

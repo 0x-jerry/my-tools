@@ -1,46 +1,62 @@
 package icons
 
-import "github.com/egoist/mygo/ui"
+import (
+	"sort"
+
+	"github.com/egoist/mygo/ui"
+)
 
 var namedIcons = map[string]*ui.SVG{
-	"arrow-down":     ArrowDown,
-	"arrow-left":     ArrowLeft,
-	"arrow-right":    ArrowRight,
-	"arrow-up":       ArrowUp,
-	"book":           Book,
-	"calendar":       Calendar,
-	"chat":           Chat,
-	"eye":            Eye,
-	"eye-off":        EyeOff,
-	"certificate":    Certificate,
-	"check":          Check,
-	"component":      Component,
-	"copy":           Copy,
-	"database":       Database,
-	"document":       Document,
-	"external-link":  ExternalLink,
-	"grid":           Grid,
-	"home":           Home,
-	"info":           Info,
-	"link":           Link,
-	"mic":            Mic,
-	"open-in-window": OpenInWindow,
-	"pin":            Pin,
-	"pin-off":        PinOff,
-	"send":           Send,
-	"stop":           Stop,
-	"notebook-pen":   NotebookPen,
-	"plus":           Plus,
-	"rotate":         Rotate,
-	"scroll-text":    ScrollText,
-	"search":         Search,
-	"settings":       Settings,
-	"sparkles":       Sparkles,
-	"square-pen":     SquarePen,
-	"text-cursor":    TextCursor,
-	"trash":          Trash,
-	"volume":         Volume,
-	"x":              X,
+	"arrow-down":          ArrowDown,
+	"arrow-down-to-line":  ArrowDownToLine,
+	"arrow-left":          ArrowLeft,
+	"arrow-right":         ArrowRight,
+	"arrow-up":            ArrowUp,
+	"book":                Book,
+	"calendar":            Calendar,
+	"certificate":         Certificate,
+	"chat":                Chat,
+	"check":               Check,
+	"chevron-down":        ChevronDown,
+	"chevron-left":        ChevronLeft,
+	"chevron-right":       ChevronRight,
+	"component":           Component,
+	"copy":                Copy,
+	"copy-check":          CopyCheck,
+	"database":            Database,
+	"document":            Document,
+	"external-link":       ExternalLink,
+	"eye":                 Eye,
+	"eye-off":             EyeOff,
+	"grid":                Grid,
+	"home":                Home,
+	"info":                Info,
+	"languages":           Languages,
+	"layout-grid-circles": LayoutGridCircles,
+	"link":                Link,
+	"loader-circle":       LoaderCircle,
+	"mic":                 Mic,
+	"move-right":          MoveRight,
+	"notebook-pen":        NotebookPen,
+	"open-in-window":      OpenInWindow,
+	"pencil":              Pencil,
+	"pin":                 Pin,
+	"pin-off":             PinOff,
+	"plus":                Plus,
+	"power":               Power,
+	"rotate":              Rotate,
+	"scan-text":           ScanText,
+	"scroll-text":         ScrollText,
+	"search":              Search,
+	"send":                Send,
+	"settings":            Settings,
+	"sparkles":            Sparkles,
+	"square-pen":          SquarePen,
+	"stop":                Stop,
+	"text-cursor":         TextCursor,
+	"trash":               Trash,
+	"volume":              Volume,
+	"x":                   X,
 }
 
 var userIconOrder = []string{
@@ -74,7 +90,19 @@ func Has(name string) bool {
 	return ok
 }
 
-// IconNames lists the user-facing icon names offered by pickers.
+// IconNames lists all registered icon names for pickers, with curated icons first.
 func IconNames() []string {
-	return append([]string(nil), userIconOrder...)
+	names := append([]string(nil), userIconOrder...)
+	seen := make(map[string]bool, len(userIconOrder))
+	for _, name := range userIconOrder {
+		seen[name] = true
+	}
+	var rest []string
+	for name := range namedIcons {
+		if !seen[name] {
+			rest = append(rest, name)
+		}
+	}
+	sort.Strings(rest)
+	return append(names, rest...)
 }

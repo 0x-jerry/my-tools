@@ -25,9 +25,8 @@ func renderEditorDialog(st *formState, m locales.Messages) {
 				Label: m.SelectionToolbarConfigItemIcon(),
 				Children: func() {
 					components.IconPicker(components.IconPickerProps{
-						Value:        st.editorIcon,
-						Label:        m.SelectionToolbarConfigIconPicker(),
-						DefaultLabel: m.SelectionToolbarConfigIconDefault(),
+						Value: st.editorIcon,
+						Label: m.SelectionToolbarConfigIconPicker(),
 					})
 				},
 			})
