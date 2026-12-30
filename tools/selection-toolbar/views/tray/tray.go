@@ -64,7 +64,7 @@ func View(host tool.Host) func() {
 				components.Row(components.Layout{
 					FillWidth: true,
 				}, func() {
-					components.Icon(components.IconByName("text-cursor"), 22)
+					components.Icon(components.IconByName("toolbar"), 22)
 					components.Text(m.SelectionToolbarTitle(), components.TextHeading)
 				})
 				components.Switch(components.SwitchProps{

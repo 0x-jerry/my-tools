@@ -21,7 +21,7 @@ func Tool() tool.Definition {
 	var store controller.Store
 	return tool.Definition{
 		ID:      controller.ToolID,
-		Icon:    "text-cursor",
+		Icon:    "toolbar",
 		Name:    locales.SelectionToolbarTitle,
 		Summary: locales.SelectionToolbarSummary,
 		Tags: func() []string {

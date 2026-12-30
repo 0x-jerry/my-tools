@@ -31,7 +31,7 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 							saveErrorAlert(st)
 							components.Spacer()
 							components.EmptyState(components.EmptyStateProps{
-								Icon:    components.IconByName("text-cursor"),
+								Icon:    components.IconByName("toolbar"),
 								Message: m.SelectionToolbarConfigEmptyItems(),
 							})
 							components.Spacer()
