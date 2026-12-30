@@ -19,7 +19,6 @@ func micAnimated(p CustomAnimationProps) ui.Element {
 		size = 20
 	}
 	level := ui.NewAnimated(0, ui.Animation{})
-	alpha := ui.NewAnimated(1, ui.Animation{})
 	state := p.Hovered
 	var ownHover *ui.Signal[bool]
 	if state == nil {
@@ -30,19 +29,13 @@ func micAnimated(p CustomAnimationProps) ui.Element {
 		if !on || prev {
 			return
 		}
-		opts := ui.KeyframeOptions{Repeat: 1, RepeatDelay: 120 * time.Millisecond}
 		level.Jump(0)
 		level.Play([]ui.Keyframe{
 			{At: 0, Value: 0},
-			{At: 280 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
-			{At: 440 * time.Millisecond, Value: 1},
-		}, opts)
-		alpha.Jump(1)
-		alpha.Play([]ui.Keyframe{
-			{At: 0, Value: 1},
-			{At: 280 * time.Millisecond, Value: 1},
-			{At: 440 * time.Millisecond, Value: 0, Ease: ui.EaseIn},
-		}, opts)
+			{At: 180 * time.Millisecond, Value: 1, Ease: ui.EaseOut},
+			{At: 240 * time.Millisecond, Value: 1},
+			{At: 380 * time.Millisecond, Value: 0, Ease: ui.EaseInOut},
+		})
 	})
 	slot := ui.Box().Style(style.Of(
 		style.Width(size),
@@ -71,10 +64,7 @@ func micAnimated(p CustomAnimationProps) ui.Element {
 				style.Height(fillH),
 				style.Left(0),
 				style.Dynamic(func() style.Attr {
-					return style.Of(
-						style.Top(fillH*(1-level.Get())),
-						style.Opacity(alpha.Get()),
-					)
+					return style.Top(fillH * (1 - level.Get()))
 				}),
 			))
 		})

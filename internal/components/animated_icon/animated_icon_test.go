@@ -336,7 +336,7 @@ func TestCustomAnimationLookup(t *testing.T) {
 	}
 }
 
-func TestMicCustomAnimationFillsAndVanishesTwice(t *testing.T) {
+func TestMicCustomAnimationFillsAndDrainsOnce(t *testing.T) {
 	hovered := ui.NewSignal(false)
 	view := func() {
 		ui.Row().Label("触发").OnHover(hovered.Set).Children(func() {
@@ -360,12 +360,8 @@ func TestMicCustomAnimationFillsAndVanishesTwice(t *testing.T) {
 		t.Fatal("hover should start the mic animation")
 	}
 	tt.Advance(600 * time.Millisecond)
-	if !tt.Animating() {
-		t.Fatal("mic should play the second fill cycle")
-	}
-	tt.Advance(2 * time.Second)
 	if tt.Animating() || tt.FrameRequested() {
-		t.Fatal("mic animation should settle")
+		t.Fatal("mic animation should finish after one fill cycle")
 	}
 	end, ok := iconBounds(tt)
 	if !ok || end.W != start.W || end.H != start.H {
