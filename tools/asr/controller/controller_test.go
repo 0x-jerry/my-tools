@@ -15,6 +15,7 @@ import (
 	"time"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/adapter/tinyasr"
 	"my-tools/tools/asr/assets"
 )
@@ -216,4 +217,70 @@ func TestInstallBroadcastsToOtherControllers(t *testing.T) {
 	waitCond(t, "engine delete", func() bool { return !c1.EngineInstalled() && !c2.EngineInstalled() })
 	// Cancelling with no active action is a no-op.
 	c1.CancelInstall()
+}
+
+type concurrentTestAdapter struct {
+	spec    adapter.Spec
+	started chan string
+	release map[string]chan struct{}
+}
+
+func (a *concurrentTestAdapter) Spec() adapter.Spec         { return a.spec }
+func (a *concurrentTestAdapter) UI() adapter.UI             { return nil }
+func (a *concurrentTestAdapter) AssetInstalled(string) bool { return false }
+func (a *concurrentTestAdapter) InstallAsset(ctx context.Context, id string, progress func(adapter.Progress)) error {
+	a.started <- id
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-a.release[id]:
+	}
+	if progress != nil {
+		progress(adapter.Progress{Downloaded: 1, Total: 1})
+	}
+	return nil
+}
+func (a *concurrentTestAdapter) DeleteAsset(string) error  { return nil }
+func (a *concurrentTestAdapter) NewEngine() adapter.Engine { return nil }
+
+func TestConcurrentAssetDownloadsAndCancel(t *testing.T) {
+	releases := map[string]chan struct{}{
+		"engine":   make(chan struct{}),
+		"model:en": make(chan struct{}),
+	}
+	a := &concurrentTestAdapter{
+		spec: adapter.Spec{ID: "test", Name: "Test", Assets: []adapter.Asset{
+			{ID: "engine", Kind: adapter.AssetEngine},
+			{ID: "model:en", Kind: adapter.AssetModel, Language: "en"},
+		}},
+		started: make(chan string, 2),
+		release: releases,
+	}
+	ctrl := New(context.Background(), nil, a)
+	defer ctrl.Close()
+	ctrl.StartInstallEngine()
+	if id := <-a.started; id != "engine" {
+		t.Fatalf("first download = %q", id)
+	}
+	ctrl.StartInstallAsset("model:en")
+	if id := <-a.started; id != "model:en" {
+		t.Fatalf("second download = %q", id)
+	}
+	waitCond(t, "both downloads", func() bool {
+		st := ctrl.Snapshot()
+		_, engine := st.Downloads["engine"]
+		_, model := st.Downloads["model:en"]
+		return engine && model
+	})
+	ctrl.CancelInstallAsset("model:en")
+	waitCond(t, "model canceled", func() bool {
+		st := ctrl.Snapshot()
+		_, engine := st.Downloads["engine"]
+		_, model := st.Downloads["model:en"]
+		return engine && !model
+	})
+	close(releases["engine"])
+	waitCond(t, "engine completed", func() bool {
+		return len(ctrl.Snapshot().Downloads) == 0
+	})
 }

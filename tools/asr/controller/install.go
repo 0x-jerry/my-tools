@@ -55,14 +55,23 @@ func (c *Controller) StartInstallModel(lang string) {
 
 func (c *Controller) startInstall(assetID string, run func(context.Context, func(adapter.Progress)) error) {
 	c.mu.Lock()
-	if c.closed || c.cancel != nil || c.backend == nil {
+	if c.closed || c.backend == nil {
 		c.mu.Unlock()
 		return
 	}
+	if _, active := c.cancels[assetID]; active {
+		c.mu.Unlock()
+		return
+	}
+	if c.cancels == nil {
+		c.cancels = map[string]context.CancelFunc{}
+	}
 	ctx, cancel := context.WithCancel(c.ctx)
-	c.cancel = cancel
-	c.state.DownloadAsset = assetID
-	c.state.Progress = adapter.Progress{}
+	c.cancels[assetID] = cancel
+	if c.state.Downloads == nil {
+		c.state.Downloads = map[string]adapter.Progress{}
+	}
+	c.state.Downloads[assetID] = adapter.Progress{}
 	c.state.ActionError = ""
 	c.mu.Unlock()
 	c.notify()
@@ -70,30 +79,28 @@ func (c *Controller) startInstall(assetID string, run func(context.Context, func
 	go func() {
 		err := run(ctx, func(p adapter.Progress) {
 			c.mu.Lock()
-			if !c.closed && c.state.DownloadAsset == assetID {
-				c.state.Progress = p
-				c.mu.Unlock()
-				c.notify()
-				return
+			if !c.closed {
+				if _, active := c.cancels[assetID]; active {
+					c.state.Downloads[assetID] = p
+					c.mu.Unlock()
+					c.notify()
+					return
+				}
 			}
 			c.mu.Unlock()
 		})
 		c.mu.Lock()
-		c.cancel = nil
+		delete(c.cancels, assetID)
 		if c.closed {
 			c.mu.Unlock()
 			return
 		}
-		active := c.state.DownloadAsset == assetID
-		if active {
-			c.state.DownloadAsset = ""
-			c.state.Progress = adapter.Progress{}
-			if err != nil && !errors.Is(err, context.Canceled) {
-				c.state.ActionError = err.Error()
-			}
+		delete(c.state.Downloads, assetID)
+		if err != nil && !errors.Is(err, context.Canceled) {
+			c.state.ActionError = err.Error()
 		}
 		c.mu.Unlock()
-		if active && err == nil {
+		if err == nil {
 			notifyAssetChange()
 		} else {
 			c.notify()
@@ -101,10 +108,23 @@ func (c *Controller) startInstall(assetID string, run func(context.Context, func
 	}()
 }
 
-// CancelInstall cancels an active download.
+// CancelInstall cancels all active downloads.
 func (c *Controller) CancelInstall() {
 	c.mu.RLock()
-	cancel := c.cancel
+	cancels := make([]context.CancelFunc, 0, len(c.cancels))
+	for _, cancel := range c.cancels {
+		cancels = append(cancels, cancel)
+	}
+	c.mu.RUnlock()
+	for _, cancel := range cancels {
+		cancel()
+	}
+}
+
+// CancelInstallAsset cancels one active download.
+func (c *Controller) CancelInstallAsset(id string) {
+	c.mu.RLock()
+	cancel := c.cancels[id]
 	c.mu.RUnlock()
 	if cancel != nil {
 		cancel()
@@ -161,4 +181,54 @@ func (c *Controller) clearActionError() {
 	c.state.ActionError = ""
 	c.mu.Unlock()
 	c.notify()
+}
+
+func (c *Controller) AssetInstalled(id string) bool {
+	return c.backend != nil && c.backend.AssetInstalled(id)
+}
+
+func (c *Controller) EngineInstalled() bool {
+	if c.backend == nil {
+		return false
+	}
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind == adapter.AssetEngine && !c.backend.AssetInstalled(asset.ID) {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *Controller) ModelInstalled(lang string) bool {
+	if c.backend == nil {
+		return false
+	}
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind == adapter.AssetModel && asset.Language == lang {
+			return c.backend.AssetInstalled(asset.ID)
+		}
+	}
+	return false
+}
+
+func (c *Controller) InstalledModels() []string {
+	if c.backend == nil {
+		return nil
+	}
+	var out []string
+	seen := map[string]bool{}
+	for _, asset := range c.Spec().Assets {
+		if asset.Kind != adapter.AssetModel || seen[asset.Language] {
+			continue
+		}
+		seen[asset.Language] = true
+		if c.backend.AssetInstalled(asset.ID) {
+			out = append(out, asset.Language)
+		}
+	}
+	return out
+}
+
+func (c *Controller) Installed(lang string) bool {
+	return c.EngineInstalled() && c.ModelInstalled(lang)
 }

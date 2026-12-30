@@ -30,7 +30,8 @@ type Manager struct {
 	root       string
 	catalog    Catalog
 	downloader *assets.Downloader
-	mu         sync.Mutex
+	locksMu    sync.Mutex
+	locks      map[string]*sync.Mutex
 }
 
 func NewManager(dataDir string, catalog Catalog) *Manager {
@@ -44,6 +45,23 @@ func NewManager(dataDir string, catalog Catalog) *Manager {
 func (m *Manager) SetClient(c *http.Client) { m.downloader.SetClient(c) }
 
 func (m *Manager) Catalog() Catalog { return m.catalog }
+
+func (m *Manager) tryLock(key string) (func(), bool) {
+	m.locksMu.Lock()
+	if m.locks == nil {
+		m.locks = map[string]*sync.Mutex{}
+	}
+	lock := m.locks[key]
+	if lock == nil {
+		lock = &sync.Mutex{}
+		m.locks[key] = lock
+	}
+	m.locksMu.Unlock()
+	if !lock.TryLock() {
+		return nil, false
+	}
+	return lock.Unlock, true
+}
 
 func shortHash(s string) string {
 	if len(s) > 12 {
@@ -152,10 +170,11 @@ func (m *Manager) Paths(lang string) (Paths, error) {
 }
 
 func (m *Manager) InstallEngine(ctx context.Context, progress func(adapter.Progress)) error {
-	if !m.mu.TryLock() {
+	unlock, ok := m.tryLock("engine")
+	if !ok {
 		return adapter.ErrBusy
 	}
-	defer m.mu.Unlock()
+	defer unlock()
 	if m.EngineInstalled() {
 		if progress != nil {
 			progress(adapter.Progress{})
@@ -202,10 +221,11 @@ func (m *Manager) InstallModel(ctx context.Context, lang string, progress func(a
 	if _, ok := m.catalog.Models[lang]; !ok {
 		return adapter.ErrLanguage
 	}
-	if !m.mu.TryLock() {
+	unlock, ok := m.tryLock("model:" + lang)
+	if !ok {
 		return adapter.ErrBusy
 	}
-	defer m.mu.Unlock()
+	defer unlock()
 	if m.ModelInstalled(lang) {
 		if progress != nil {
 			progress(adapter.Progress{})
@@ -235,10 +255,11 @@ func (m *Manager) InstallModel(ctx context.Context, lang string, progress func(a
 }
 
 func (m *Manager) DeleteEngine() error {
-	if !m.mu.TryLock() {
+	unlock, ok := m.tryLock("engine")
+	if !ok {
 		return adapter.ErrBusy
 	}
-	defer m.mu.Unlock()
+	defer unlock()
 	return os.RemoveAll(m.wasmDir())
 }
 
@@ -247,10 +268,11 @@ func (m *Manager) DeleteModel(lang string) error {
 	if err != nil {
 		return err
 	}
-	if !m.mu.TryLock() {
+	unlock, ok := m.tryLock("model:" + lang)
+	if !ok {
 		return adapter.ErrBusy
 	}
-	defer m.mu.Unlock()
+	defer unlock()
 	return os.RemoveAll(dir)
 }
 

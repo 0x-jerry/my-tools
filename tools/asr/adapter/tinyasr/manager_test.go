@@ -11,7 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/assets"
@@ -152,5 +154,48 @@ func TestManagerRejectsBadChecksumAndNonHTTPS(t *testing.T) {
 	m2.SetClient(srv.Client())
 	if err := m2.InstallEngine(context.Background(), nil); err == nil || !strings.Contains(err.Error(), "HTTPS") {
 		t.Fatalf("non-HTTPS download error = %v", err)
+	}
+}
+
+func TestManagerInstallsEngineAndModelConcurrently(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler())
+	cat := testCatalog(t, srv, []byte("wasm"), []byte("lid"), []byte("vad"), []byte("model"))
+	defer srv.Close()
+	files := srv.Config.Handler
+	started := make(chan struct{}, 2)
+	release := make(chan struct{})
+	var startCount atomic.Int32
+	var serialized atomic.Bool
+	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/wasm" || r.URL.Path == "/model" {
+			started <- struct{}{}
+			if startCount.Add(1) == 2 {
+				close(release)
+			}
+			select {
+			case <-release:
+			case <-time.After(2 * time.Second):
+				serialized.Store(true)
+				http.Error(w, "serialized", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		files.ServeHTTP(w, r)
+	})
+	m := NewManager(t.TempDir(), cat)
+	m.SetClient(srv.Client())
+	errCh := make(chan error, 2)
+	go func() { errCh <- m.InstallEngine(context.Background(), nil) }()
+	go func() { errCh <- m.InstallModel(context.Background(), "zh", nil) }()
+	for range 2 {
+		if err := <-errCh; err != nil {
+			t.Fatal(err)
+		}
+	}
+	if serialized.Load() {
+		t.Fatal("downloads were serialized")
+	}
+	if !m.EngineInstalled() || !m.ModelInstalled("zh") {
+		t.Fatal("components not installed")
 	}
 }

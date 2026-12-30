@@ -2,9 +2,9 @@ package controller
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log"
+	"maps"
 	"sync"
 
 	appsettings "my-tools/internal/controller/settings"
@@ -27,14 +27,13 @@ const (
 
 // State is an immutable snapshot for the UI.
 type State struct {
-	Phase         Phase
-	Progress      adapter.Progress
-	LastText      string
-	PartialText   string
-	Notice        string
-	Error         string
-	DownloadAsset string
-	ActionError   string
+	Phase       Phase
+	Downloads   map[string]adapter.Progress
+	LastText    string
+	PartialText string
+	Notice      string
+	Error       string
+	ActionError string
 }
 
 // Controller owns settings, downloads and runtime status.
@@ -50,7 +49,7 @@ type Controller struct {
 	applied         Settings
 	state           State
 	saveErr         error
-	cancel          context.CancelFunc
+	cancels         map[string]context.CancelFunc
 	closed          bool
 	observers       map[int]func()
 	configWatch     map[int]func()
@@ -160,6 +159,7 @@ func newController(ctx context.Context, settingsCtrl *appsettings.Controller, ba
 		backend:     backend,
 		applied:     applied,
 		state:       State{Phase: PhaseMissing},
+		cancels:     map[string]context.CancelFunc{},
 		observers:   map[int]func(){},
 		configWatch: map[int]func(){},
 	}
@@ -181,10 +181,13 @@ func (c *Controller) Close() error {
 		return nil
 	}
 	c.closed = true
-	cancel := c.cancel
-	c.cancel = nil
+	cancels := make([]context.CancelFunc, 0, len(c.cancels))
+	for _, cancel := range c.cancels {
+		cancels = append(cancels, cancel)
+	}
+	c.cancels = map[string]context.CancelFunc{}
 	c.mu.Unlock()
-	if cancel != nil {
+	for _, cancel := range cancels {
 		cancel()
 	}
 	if c.unwatchSettings != nil {
@@ -214,7 +217,12 @@ func (c *Controller) SaveError() error {
 func (c *Controller) Snapshot() State {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
-	return c.state
+	st := c.state
+	if len(c.state.Downloads) > 0 {
+		st.Downloads = make(map[string]adapter.Progress, len(c.state.Downloads))
+		maps.Copy(st.Downloads, c.state.Downloads)
+	}
+	return st
 }
 
 // Spec returns the active recognition backend metadata.
@@ -245,56 +253,6 @@ func (c *Controller) UI() adapter.UI {
 	return c.backend.UI()
 }
 
-func (c *Controller) AssetInstalled(id string) bool {
-	return c.backend != nil && c.backend.AssetInstalled(id)
-}
-
-func (c *Controller) EngineInstalled() bool {
-	if c.backend == nil {
-		return false
-	}
-	for _, asset := range c.Spec().Assets {
-		if asset.Kind == adapter.AssetEngine && !c.backend.AssetInstalled(asset.ID) {
-			return false
-		}
-	}
-	return true
-}
-
-func (c *Controller) ModelInstalled(lang string) bool {
-	if c.backend == nil {
-		return false
-	}
-	for _, asset := range c.Spec().Assets {
-		if asset.Kind == adapter.AssetModel && asset.Language == lang {
-			return c.backend.AssetInstalled(asset.ID)
-		}
-	}
-	return false
-}
-
-func (c *Controller) InstalledModels() []string {
-	if c.backend == nil {
-		return nil
-	}
-	var out []string
-	seen := map[string]bool{}
-	for _, asset := range c.Spec().Assets {
-		if asset.Kind != adapter.AssetModel || seen[asset.Language] {
-			continue
-		}
-		seen[asset.Language] = true
-		if c.backend.AssetInstalled(asset.ID) {
-			out = append(out, asset.Language)
-		}
-	}
-	return out
-}
-
-func (c *Controller) Installed(lang string) bool {
-	return c.EngineInstalled() && c.ModelInstalled(lang)
-}
-
 func (c *Controller) NewEngine() adapter.Engine {
 	if c.backend == nil {
 		return nil
@@ -302,151 +260,15 @@ func (c *Controller) NewEngine() adapter.Engine {
 	return c.backend.NewEngine()
 }
 
-func (c *Controller) save(next Settings) error {
-	if c.settings == nil {
-		c.mu.Lock()
-		c.applied = next
-		c.saveErr = nil
-		c.mu.Unlock()
-		c.notifyConfig()
-		c.notify()
-		return nil
-	}
-	raw, err := json.Marshal(next)
-	if err != nil {
-		return err
-	}
-	if err := c.settings.SetToolSettings(ToolID, raw, SettingsModel{Adapters: c.Engines()}.Normalize); err != nil {
-		c.mu.Lock()
-		c.saveErr = err
-		c.mu.Unlock()
-		c.notify()
-		return err
-	}
-	if raw := c.settings.ToolSettings(ToolID); len(raw) > 0 {
-		if parsed, err := ParseSettings(raw); err == nil {
-			next = parsed
-		}
-	}
-	c.mu.Lock()
-	c.applied = next
-	c.saveErr = nil
-	c.mu.Unlock()
-	c.notifyConfig()
-	c.notify()
-	return nil
-}
-
-func (c *Controller) SetEngine(id string) error {
-	if id == c.Spec().ID {
-		return nil
-	}
-	if c.registry == nil || c.dataDir == "" {
-		return ErrInvalidEngine
-	}
-	if _, ok := findSpec(c.Engines(), id); !ok {
-		return ErrInvalidEngine
-	}
-	factory, ok := c.registry.Get(id)
-	if !ok {
-		return ErrInvalidEngine
-	}
-	c.mu.RLock()
-	busy := c.cancel != nil
-	c.mu.RUnlock()
-	if busy {
-		return adapter.ErrBusy
-	}
-	next, err := factory.Open(c.dataDir)
-	if err != nil {
-		return err
-	}
-	nextSettings := c.Settings()
-	nextSettings.Engine = id
-	if nextSettings.Language != LanguageAuto {
-		if _, ok := factory.Spec().Language(nextSettings.Language); !ok {
-			nextSettings.Language = LanguageAuto
-		}
-	}
-	c.mu.Lock()
-	oldBackend := c.backend
-	oldApplied := c.applied
-	c.backend = next
-	c.applied = nextSettings
-	c.mu.Unlock()
-	if err := c.save(nextSettings); err != nil {
-		c.mu.Lock()
-		c.backend = oldBackend
-		c.applied = oldApplied
-		c.mu.Unlock()
-		c.notify()
-		return err
-	}
-	return nil
-}
-
-// SetLanguage persists auto or a language from the catalog.
-func (c *Controller) SetLanguage(lang string) error {
-	if lang != LanguageAuto && len(c.Spec().LanguageCodes()) > 0 {
-		if _, ok := c.Spec().Language(lang); !ok {
-			return ErrInvalidLanguage
-		}
-	}
-	next := c.Settings()
-	if next.Language == lang {
-		return nil
-	}
-	next.Language = lang
-	return c.save(next)
-}
-
-// SetHotkey validates and persists the accelerator.
-func (c *Controller) SetHotkey(raw string) error {
-	next := c.Settings()
-	if err := validateHotkey(raw); err != nil {
-		return err
-	}
-	normalized := normalizeHotkey(raw)
-	if next.Hotkey == normalized {
-		return nil
-	}
-	next.Hotkey = normalized
-	return c.save(next)
-}
-
-// SetUnloadMinutes persists the idle unload delay in minutes.
-func (c *Controller) SetUnloadMinutes(minutes int) error {
-	if !validUnloadMinutes(minutes) {
-		return ErrInvalidUnloadMinutes
-	}
-	next := c.Settings()
-	if next.UnloadMinutes == minutes {
-		return nil
-	}
-	next.UnloadMinutes = minutes
-	return c.save(next)
-}
-
 // SetRuntimeState updates runtime-owned status fields.
 func (c *Controller) SetRuntimeState(phase Phase, notice, errMsg string) {
-	if phase != PhaseDownloading {
-		c.mu.Lock()
-		progress := c.state.Progress
-		if phase == PhaseMissing || phase == PhaseLoading || phase == PhaseError {
-			progress = adapter.Progress{}
-		}
-		c.state.Phase = phase
-		c.state.Progress = progress
-		c.state.Notice = notice
-		c.state.Error = errMsg
-		c.mu.Unlock()
-		c.notify()
-		return
+	if phase == PhaseDownloading {
+		notice, errMsg = "", ""
 	}
 	c.mu.Lock()
 	c.state.Phase = phase
-	c.state.Notice = ""
-	c.state.Error = ""
+	c.state.Notice = notice
+	c.state.Error = errMsg
 	c.mu.Unlock()
 	c.notify()
 }
