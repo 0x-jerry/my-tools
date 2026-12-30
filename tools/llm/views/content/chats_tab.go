@@ -1,6 +1,7 @@
 package content
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/egoist/mygo/style"
@@ -30,10 +31,8 @@ func (st *state) renderChatsTab() {
 					components.Text(m.LlmTabChats(), components.TextHeading)
 					components.Button(components.ButtonProps{
 						Label: m.LlmChatNew(), Variant: components.ButtonSecondary,
-						Icon: components.IconByName("plus"),
-						OnClick: func() {
-							_, _ = st.ctrl.NewChat(m.LlmChatUntitled())
-						},
+						Icon:    components.IconByName("plus"),
+						OnClick: st.openNewChat,
 					})
 				})
 				components.Row(components.Layout{FillWidth: true, PadLeft: 12, PadRight: 12}, func() {
@@ -54,6 +53,16 @@ func (st *state) renderChatsTab() {
 			chatBody(st)()
 		})
 	})
+}
+
+func (st *state) openNewChat() {
+	prompts := st.prompts.list.Peek()
+	value := ""
+	if len(prompts) > 0 {
+		value = strconv.FormatInt(prompts[0].ID, 10)
+	}
+	st.chats.newPrompt.Set(value)
+	st.chats.newChatOpen.Set(true)
 }
 
 func (st *state) renderChatList() {

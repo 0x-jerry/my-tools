@@ -346,6 +346,18 @@ func (msgs Messages) LlmChatNew() string {
 	return Catalog.Format(msgs.locale, "llmChatNew", nil)
 }
 
+// LlmNewChatStart says "开始会话"
+// in the language the app shows.
+func LlmNewChatStart() string {
+	return Catalog.Say("llmNewChatStart", nil)
+}
+
+// LlmNewChatStart says "开始会话"
+// in the language of msgs.
+func (msgs Messages) LlmNewChatStart() string {
+	return Catalog.Format(msgs.locale, "llmNewChatStart", nil)
+}
+
 // LlmChatUntitled says "新会话"
 // in the language the app shows.
 func LlmChatUntitled() string {

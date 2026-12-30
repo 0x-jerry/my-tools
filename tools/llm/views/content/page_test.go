@@ -135,9 +135,25 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 	if err := tt.Click("新建会话"); err != nil {
 		t.Fatal(err)
 	}
+	wait("new chat prompt dialog", func() bool { return tt.HasText("选择一个提示词") && tt.HasText("开始会话") })
+	if err := tt.Click("选择一个提示词"); err != nil {
+		t.Fatal(err)
+	}
+	for range 100 {
+		tt.Frame()
+		if _, ok := tt.Find("Explain"); ok {
+			break
+		}
+	}
+	if err := tt.Click("Explain"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("开始会话"); err != nil {
+		t.Fatal(err)
+	}
 	wait("new chat", func() bool {
 		snap := ctrl.Snapshot()
-		return snap.Chat.Title == "新会话" && len(snap.Messages) == 0 && len(snap.Chats) == 2
+		return snap.Chat.Title == "新会话" && snap.Chat.PromptID != 0 && snap.Prompt.ID == snap.Chat.PromptID && len(snap.Messages) == 0 && len(snap.Chats) == 2
 	})
 	if err := tt.Click("提示词"); err != nil {
 		t.Fatal(err)

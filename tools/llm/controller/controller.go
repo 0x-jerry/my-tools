@@ -14,10 +14,11 @@ import (
 )
 
 var (
-	ErrAgentUnknown = errors.New("llm: agent not found")
-	ErrDirty        = errors.New("llm: unsaved changes")
-	ErrNoChat       = errors.New("llm: no active chat")
-	ErrStreaming    = errors.New("llm: stream in progress")
+	ErrAgentUnknown   = errors.New("llm: agent not found")
+	ErrPromptNotFound = errors.New("llm: prompt not found")
+	ErrDirty          = errors.New("llm: unsaved changes")
+	ErrNoChat         = errors.New("llm: no active chat")
+	ErrStreaming      = errors.New("llm: stream in progress")
 )
 
 type Streamer interface {

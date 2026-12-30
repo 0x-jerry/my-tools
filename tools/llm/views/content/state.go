@@ -40,6 +40,8 @@ type chatsState struct {
 	renaming    *ui.Signal[bool]
 	renameID    *ui.Signal[int64]
 	renameTxt   *ui.Signal[string]
+	newChatOpen *ui.Signal[bool]
+	newPrompt   *ui.Signal[string]
 	scroll      *ui.ScrollState
 	loadingMore bool
 }

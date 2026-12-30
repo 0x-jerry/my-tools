@@ -18,6 +18,7 @@ type DialogProps struct {
 	Description  func() string
 	CancelLabel  string
 	ConfirmLabel string
+	Width        float32
 	OnCancel     func()
 	OnConfirm    func()
 	Children     func()
@@ -28,8 +29,12 @@ func Dialog(p DialogProps) {
 	ui.Dialog(p.Open, func(panel ui.Element) {
 		t := theme.T()
 		title := p.Title()
+		width := p.Width
+		if width <= 0 {
+			width = 520
+		}
 		panel.Label(title).Style(style.Of(
-			style.Width(520),
+			style.Width(width),
 			style.Padding(0),
 			style.Gap(0),
 			style.Background(style.Palette.Surface),

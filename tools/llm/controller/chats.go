@@ -67,23 +67,38 @@ func (c *Controller) refreshProviderLocked() {
 	c.applyMissingLocked()
 }
 
-func (c *Controller) NewChat(title string) (int64, error) {
+func (c *Controller) NewChat(title string, promptID int64) (int64, error) {
 	title = strings.TrimSpace(title)
 	c.mu.Lock()
 	c.stopLocked()
 	c.discardEmptyLocked(0)
-	var providerID int64
-	if len(c.providers) > 0 {
+	var prompt model.Prompt
+	if promptID != 0 {
+		found := false
+		for i := range c.prompts {
+			if c.prompts[i].ID == promptID {
+				prompt = c.prompts[i]
+				found = true
+				break
+			}
+		}
+		if !found {
+			c.mu.Unlock()
+			return 0, ErrPromptNotFound
+		}
+	}
+	providerID := prompt.ProviderID
+	if providerID == 0 && len(c.providers) > 0 {
 		providerID = c.providers[0].ID
 	}
-	chat := model.Chat{Title: title, ProviderID: providerID}
+	chat := model.Chat{Title: title, PromptID: prompt.ID, ProviderID: providerID}
 	if err := c.store.CreateChat(c.ctx, &chat); err != nil {
 		c.mu.Unlock()
 		return 0, err
 	}
 	c.generation++
 	c.chat = chat
-	c.prompt = model.Prompt{}
+	c.prompt = prompt
 	c.provider = model.Provider{}
 	c.messages = nil
 	c.composer = ""

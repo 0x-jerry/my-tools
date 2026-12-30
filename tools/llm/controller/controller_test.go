@@ -413,7 +413,7 @@ func TestNewChatCreatesEmptyActiveChatWithDefaultProvider(t *testing.T) {
 	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
 		t.Fatal(err)
 	}
-	id, err := ctrl.NewChat("New chat")
+	id, err := ctrl.NewChat("New chat", 0)
 	if err != nil || id == 0 {
 		t.Fatalf("new chat = %d err=%v", id, err)
 	}
@@ -433,6 +433,36 @@ func TestNewChatCreatesEmptyActiveChatWithDefaultProvider(t *testing.T) {
 	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming && len(s.Messages) == 2 })
 	reqs := fs.Requests()
 	if len(reqs) != 1 || len(reqs[0].Messages) != 1 || reqs[0].Messages[0].Content != "hello" || reqs[0].Model != "m" {
+		t.Fatalf("requests = %+v", reqs)
+	}
+}
+
+func TestNewChatWithPromptUsesPromptInstructionAndProvider(t *testing.T) {
+	fs := &fakeStreamer{}
+	ctrl, _ := newTestController(t, fs)
+	ctrl.EditProviderDraft(1)
+	ctrl.SetProviderDraft(ProviderDraft{ID: 1, Name: "OpenAI", BaseURL: "https://api.openai.com/v1", APIKey: "k", Model: "m"})
+	if err := ctrl.SaveProviderDraft(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ctrl.NewChat("Bad prompt", 999); !errors.Is(err, ErrPromptNotFound) {
+		t.Fatalf("missing prompt err = %v", err)
+	}
+	prompt := ctrl.Prompts()[0]
+	id, err := ctrl.NewChat("Prompt chat", prompt.ID)
+	if err != nil || id == 0 {
+		t.Fatalf("new chat = %d err=%v", id, err)
+	}
+	snap := ctrl.Snapshot()
+	if snap.Chat.ID != id || snap.Chat.PromptID != prompt.ID || snap.Prompt.ID != prompt.ID || snap.Provider.ID != prompt.ProviderID {
+		t.Fatalf("chat = %+v prompt = %+v provider = %+v", snap.Chat, snap.Prompt, snap.Provider)
+	}
+	if err := ctrl.Send("hello"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, ctrl, func(s Snapshot) bool { return !s.Streaming && len(s.Messages) == 2 })
+	reqs := fs.Requests()
+	if len(reqs) != 1 || len(reqs[0].Messages) != 2 || reqs[0].Messages[0].Role != "system" || reqs[0].Messages[0].Content != prompt.Instruction || reqs[0].Messages[1].Content != "hello" {
 		t.Fatalf("requests = %+v", reqs)
 	}
 }
