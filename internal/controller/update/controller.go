@@ -70,11 +70,10 @@ type watcher struct {
 
 // Controller owns the update state shared by the about page and tray flyout.
 type Controller struct {
-	backend    Backend
-	dispatch   func(func())
-	interval   time.Duration
-	firstDelay time.Duration
-	afterFunc  func(time.Duration, func()) func() bool
+	backend   Backend
+	dispatch  func(func())
+	interval  time.Duration
+	afterFunc func(time.Duration, func()) func() bool
 
 	mu               sync.Mutex
 	state            State
@@ -113,12 +112,11 @@ func New(backend Backend, dispatch func(func()), interval time.Duration) *Contro
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &Controller{
-		backend:    backend,
-		dispatch:   dispatch,
-		interval:   interval,
-		firstDelay: 10 * time.Second,
-		ctx:        ctx,
-		cancel:     cancel,
+		backend:  backend,
+		dispatch: dispatch,
+		interval: interval,
+		ctx:      ctx,
+		cancel:   cancel,
 	}
 	c.afterFunc = func(d time.Duration, fn func()) func() bool {
 		t := time.AfterFunc(d, fn)
@@ -145,7 +143,7 @@ func (c *Controller) Start(ctx context.Context) {
 	c.ctx = ctx
 	c.cancel = cancel
 	c.started = true
-	c.armLocked(c.firstDelay)
+	c.armLocked(c.interval)
 	c.mu.Unlock()
 }
 

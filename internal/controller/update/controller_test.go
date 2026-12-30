@@ -173,7 +173,7 @@ func TestControllerBackgroundAndTimer(t *testing.T) {
 	}
 	c.Start(context.Background())
 	mu.Lock()
-	if len(timers) != 1 || timers[0].d != c.firstDelay {
+	if len(timers) != 1 || timers[0].d != 2*time.Hour {
 		t.Fatalf("timers = %+v", timers)
 	}
 	fire := timers[0].fn
