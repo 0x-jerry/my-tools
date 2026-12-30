@@ -108,11 +108,7 @@ func dictionariesRow(toggles []dictionaryToggle) {
 		Title:       m.VocabSettingsDictionariesHeading(),
 		Description: m.VocabSettingsDictionariesDescription(),
 		Children: func() {
-			components.Row(components.Layout{
-				FillWidth: true,
-				GapPX:     12,
-				Wrap:      true,
-			}, func() {
+			components.Grid(240, 12, func() {
 				for _, toggle := range toggles {
 					from, to := dictionaryLanguages(toggle.id)
 					components.CheckCard(components.CheckCardProps{
