@@ -1,4 +1,4 @@
-package toolcard
+package layout
 
 import (
 	"testing"
@@ -9,10 +9,10 @@ import (
 	"my-tools/internal/components/theme"
 )
 
-func TestToolGridFitsThreeColumnsAtMinimumWidth(t *testing.T) {
+func TestGridFitsThreeColumnsAtMinimumWidth(t *testing.T) {
 	view := func() {
 		ui.Themed(theme.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
-			ToolGrid(func() {
+			Grid(280, 14, func() {
 				for _, name := range []string{"card-a", "card-b", "card-c"} {
 					ui.Box().Label(name).Style(style.Of(style.Width(style.Fill), style.Height(40))).Children(func() {
 						ui.Text(name)

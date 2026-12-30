@@ -135,15 +135,3 @@ func ToolCard(p ToolCardProps) ui.Element {
 	})
 	return card
 }
-
-// ToolGrid lays out tool cards in a responsive grid.
-func ToolGrid(children func()) ui.Element {
-	grid := ui.Box().Style(style.Of(
-		style.Width(style.Fill),
-		style.Columns(style.RepeatAutoFit(style.Fr(1).Min(280).Max(340))),
-		style.Gap(14),
-		style.Align(style.Start),
-	))
-	grid.Children(children)
-	return grid
-}

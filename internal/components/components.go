@@ -342,7 +342,6 @@ type DatePickerProps = datepicker.DatePickerProps
 type PaginationProps = pagination.PaginationProps
 
 func ToolCard(p ToolCardProps) ui.Element             { return tool_card.ToolCard(p) }
-func ToolGrid(children func()) ui.Element             { return tool_card.ToolGrid(children) }
 func ExpandableCard(p ExpandableCardProps) ui.Element { return expandable_card.ExpandableCard(p) }
 func SearchInput(p SearchInputProps) ui.Element       { return search.SearchInput(p) }
 func Select(p SelectProps) ui.Element                 { return selectbox.Select(p) }

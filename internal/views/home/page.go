@@ -37,7 +37,7 @@ func Page(p PageProps) {
 			components.Alert(m.HomeEmpty(), components.AlertInfo)
 			return
 		}
-		components.ToolGrid(func() {
+		components.Grid(280, 14, func() {
 			for _, tool := range tools {
 				components.ToolCard(components.ToolCardProps{
 					Name:    tool.Name,
