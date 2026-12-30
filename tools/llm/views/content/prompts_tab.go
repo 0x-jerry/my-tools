@@ -12,7 +12,6 @@ import (
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
-	"my-tools/tools/llm/views/content/chat"
 )
 
 func (st *state) renderPromptsTab() {
@@ -55,22 +54,18 @@ func (st *state) renderPromptList() {
 			prompt := p
 			index := promptIndex(st.prompts.list.Peek(), prompt.ID)
 			label := prompt.DisplayName()
-			subtitle := ""
-			if label != prompt.Agent {
-				subtitle = prompt.Agent
-			}
 			components.ListItem(components.ListItemProps{
-				Title: label, Subtitle: subtitle, Icon: components.IconByName(chat.PromptIcon(prompt)),
+				Title: label, Icon: components.IconByName("sparkles"),
 				Selected: func() bool { return st.prompts.draftOn.Get() && st.prompts.draftID.Get() == prompt.ID },
 				OnClick:  func() { st.selectPrompt(prompt.ID) },
 				Trailing: func() {
 					components.IconButton(components.IconButtonProps{
-						Label: m.LlmMoveUp() + " " + prompt.Agent, Icon: components.IconByName("arrow-up"), Size: 26,
+						Label: m.LlmMoveUp() + " " + label, Icon: components.IconByName("arrow-up"), Size: 26,
 						Disabled: func() bool { return index <= 0 },
 						OnClick:  func() { _ = st.ctrl.MovePrompt(prompt.ID, -1) },
 					})
 					components.IconButton(components.IconButtonProps{
-						Label: m.LlmMoveDown() + " " + prompt.Agent, Icon: components.IconByName("arrow-down"), Size: 26,
+						Label: m.LlmMoveDown() + " " + label, Icon: components.IconByName("arrow-down"), Size: 26,
 						Disabled: func() bool { return index < 0 || index >= len(st.prompts.list.Peek())-1 },
 						OnClick:  func() { _ = st.ctrl.MovePrompt(prompt.ID, 1) },
 					})
@@ -104,34 +99,16 @@ func (st *state) renderPromptForm() {
 	m := st.m
 	components.Column(components.Layout{FillWidth: true, FillHeight: true, Grow: true, GapPX: 0}, func() {
 		components.CardHeader(func() {
-			components.IconBadge(components.IconByName("sparkles"), 30)
+			components.Icon(components.IconByName("sparkles"), 30)
 			components.Text(m.LlmPromptEdit(), components.TextHeading)
 		})
 		components.Scroll(components.Layout{
 			FillWidth: true, Grow: true, GapPX: 12,
 			PadTop: 16, PadRight: 18, PadBottom: 16, PadLeft: 18,
 		}, func() {
-			components.Row(components.Layout{FillWidth: true, GapPX: 12, AlignTop: true}, func() {
-				components.Column(components.Layout{Grow: true}, func() {
-					components.Field(components.FieldProps{Label: m.LlmPromptName(), Children: func() {
-						components.TextInput(components.TextInputProps{
-							Value: st.prompts.name, Label: m.LlmPromptName(), Placeholder: m.LlmPromptNamePlaceholder(), OnChange: st.savePromptDraft,
-						})
-					}})
-				})
-				components.Column(components.Layout{Grow: true}, func() {
-					components.Field(components.FieldProps{Label: m.LlmPromptAgent(), Children: func() {
-						components.TextInput(components.TextInputProps{
-							Value: st.prompts.agent, Label: m.LlmPromptAgent(), Placeholder: m.LlmPromptAgentPlaceholder(), OnChange: st.savePromptDraft,
-						})
-					}})
-				})
-			})
-			components.FormNote(components.FormNoteProps{Text: func() string { return m.LlmPromptAgentHint() }})
-			components.Field(components.FieldProps{Label: m.LlmPromptIcon(), Children: func() {
-				components.IconPicker(components.IconPickerProps{
-					Value: st.prompts.icon, Label: m.LlmPromptIcon(), DefaultLabel: m.LlmPromptIcon(),
-					OnChange: st.savePromptDraft,
+			components.Field(components.FieldProps{Label: m.LlmPromptName(), Children: func() {
+				components.TextInput(components.TextInputProps{
+					Value: st.prompts.name, Label: m.LlmPromptName(), Placeholder: m.LlmPromptNamePlaceholder(), OnChange: st.savePromptDraft,
 				})
 			}})
 			components.Field(components.FieldProps{Label: m.LlmPromptInstruction(), Children: func() {
@@ -212,8 +189,8 @@ func (st *state) renderPromptForm() {
 func (st *state) savePromptDraft() {
 	providerID, _ := strconv.ParseInt(st.prompts.provider.Peek(), 10, 64)
 	st.ctrl.SetPromptDraft(controller.PromptDraft{
-		ID: st.prompts.draftID.Peek(), Agent: st.prompts.agent.Peek(), Name: st.prompts.name.Peek(),
-		Icon: st.prompts.icon.Peek(), Instruction: st.prompts.instruction.Peek(), ProviderID: providerID,
+		ID: st.prompts.draftID.Peek(), Name: st.prompts.name.Peek(),
+		Instruction: st.prompts.instruction.Peek(), ProviderID: providerID,
 		ModelOverride: st.prompts.model.Peek(), ThinkingLevel: st.prompts.thinking.Peek(),
 	})
 }

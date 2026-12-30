@@ -49,9 +49,7 @@ type promptsState struct {
 	draftKey    string
 	draftOn     *ui.Signal[bool]
 	draftID     *ui.Signal[int64]
-	agent       *ui.Signal[string]
 	name        *ui.Signal[string]
-	icon        *ui.Signal[string]
 	instruction *ui.Signal[string]
 	provider    *ui.Signal[string]
 	model       *ui.Signal[string]

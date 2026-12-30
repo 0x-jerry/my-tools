@@ -77,7 +77,7 @@ func (st *state) renderProviderForm() {
 	m := st.m
 	components.Column(components.Layout{FillWidth: true, FillHeight: true, Grow: true, GapPX: 0}, func() {
 		components.CardHeader(func() {
-			components.IconBadge(components.IconByName("settings"), 30)
+			components.Icon(components.IconByName("settings"), 30)
 			components.Text(m.LlmProviderEdit(), components.TextHeading)
 		})
 		components.Scroll(components.Layout{

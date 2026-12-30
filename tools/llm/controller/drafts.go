@@ -2,6 +2,7 @@ package controller
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 
 	"my-tools/internal/tool"
@@ -168,6 +169,9 @@ func (c *Controller) SavePromptDraft() error {
 		return nil
 	}
 	p := draftToPrompt(*c.promptDraft)
+	if p.Agent == "" {
+		p.Agent = c.promptAgentForSaveLocked(p)
+	}
 	if p.ProviderID == 0 && len(c.providers) > 0 {
 		p.ProviderID = c.providers[0].ID
 	}
@@ -210,6 +214,53 @@ func (c *Controller) SavePromptDraft() error {
 	c.mu.Unlock()
 	c.notify()
 	return nil
+}
+
+func (c *Controller) promptAgentForSaveLocked(p model.Prompt) string {
+	used := make(map[string]bool, len(c.prompts))
+	for _, existing := range c.prompts {
+		if existing.ID == p.ID {
+			if existing.Agent != "" {
+				return existing.Agent
+			}
+			continue
+		}
+		used[model.NormalizeAgent(existing.Agent)] = true
+	}
+	base := promptAgentSlug(p.Name)
+	candidate := base
+	for i := 2; used[candidate]; i++ {
+		suffix := "-" + strconv.Itoa(i)
+		trimmed := base
+		if len(trimmed) > 64-len(suffix) {
+			trimmed = strings.TrimRight(trimmed[:64-len(suffix)], "-")
+		}
+		candidate = trimmed + suffix
+	}
+	return candidate
+}
+
+func promptAgentSlug(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(strings.TrimSpace(name)) {
+		switch {
+		case r >= 'a' && r <= 'z' || r >= '0' && r <= '9':
+			b.WriteRune(r)
+			dash = false
+		case b.Len() > 0 && !dash:
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	slug := strings.Trim(b.String(), "-")
+	if len(slug) > 64 {
+		slug = strings.TrimRight(slug[:64], "-")
+	}
+	if slug == "" {
+		return "prompt"
+	}
+	return slug
 }
 
 func (c *Controller) DeletePrompt(id int64) error {

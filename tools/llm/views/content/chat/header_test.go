@@ -13,11 +13,10 @@ func TestChatHeaderUsesPrompt(t *testing.T) {
 		Provider: model.Provider{ID: 1, Name: "OpenAI"},
 	}
 	meta, icon := chatHeader(snap)
-	if meta != "Explain" || icon != "book" {
+	if meta != "Explain" || icon != "sparkles" {
 		t.Fatalf("header = %q %q", meta, icon)
 	}
 	snap.Prompt.Name = ""
-	snap.Prompt.Icon = "missing"
 	meta, icon = chatHeader(snap)
 	if meta != "explain" || icon != "sparkles" {
 		t.Fatalf("fallback header = %q %q", meta, icon)

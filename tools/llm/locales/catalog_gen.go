@@ -538,54 +538,6 @@ func (msgs Messages) LlmPromptNamePlaceholder() string {
 	return Catalog.Format(msgs.locale, "llmPromptNamePlaceholder", nil)
 }
 
-// LlmPromptAgent says "Agent 标识"
-// in the language the app shows.
-func LlmPromptAgent() string {
-	return Catalog.Say("llmPromptAgent", nil)
-}
-
-// LlmPromptAgent says "Agent 标识"
-// in the language of msgs.
-func (msgs Messages) LlmPromptAgent() string {
-	return Catalog.Format(msgs.locale, "llmPromptAgent", nil)
-}
-
-// LlmPromptAgentPlaceholder says "请输入 Agent 标识，例如 code-review"
-// in the language the app shows.
-func LlmPromptAgentPlaceholder() string {
-	return Catalog.Say("llmPromptAgentPlaceholder", nil)
-}
-
-// LlmPromptAgentPlaceholder says "请输入 Agent 标识，例如 code-review"
-// in the language of msgs.
-func (msgs Messages) LlmPromptAgentPlaceholder() string {
-	return Catalog.Format(msgs.locale, "llmPromptAgentPlaceholder", nil)
-}
-
-// LlmPromptAgentHint says "用于深链和工具栏动作，只能包含小写字母、数字和连字符。"
-// in the language the app shows.
-func LlmPromptAgentHint() string {
-	return Catalog.Say("llmPromptAgentHint", nil)
-}
-
-// LlmPromptAgentHint says "用于深链和工具栏动作，只能包含小写字母、数字和连字符。"
-// in the language of msgs.
-func (msgs Messages) LlmPromptAgentHint() string {
-	return Catalog.Format(msgs.locale, "llmPromptAgentHint", nil)
-}
-
-// LlmPromptIcon says "图标"
-// in the language the app shows.
-func LlmPromptIcon() string {
-	return Catalog.Say("llmPromptIcon", nil)
-}
-
-// LlmPromptIcon says "图标"
-// in the language of msgs.
-func (msgs Messages) LlmPromptIcon() string {
-	return Catalog.Format(msgs.locale, "llmPromptIcon", nil)
-}
-
 // LlmPromptInstruction says "系统提示词"
 // in the language the app shows.
 func LlmPromptInstruction() string {

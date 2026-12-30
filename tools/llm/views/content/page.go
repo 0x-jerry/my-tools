@@ -42,9 +42,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 				draftKey:    "none",
 				draftOn:     ui.NewSignal(false),
 				draftID:     ui.NewSignal(int64(0)),
-				agent:       ui.NewSignal(""),
 				name:        ui.NewSignal(""),
-				icon:        ui.NewSignal(""),
 				instruction: ui.NewSignal(""),
 				provider:    ui.NewSignal(""),
 				model:       ui.NewSignal(""),
@@ -148,9 +146,7 @@ func (st *state) syncPromptDraft(snap controller.Snapshot) {
 		} else {
 			setBool(st.prompts.draftOn, true)
 			setInt(st.prompts.draftID, d.ID)
-			st.prompts.agent.Set(d.Agent)
 			st.prompts.name.Set(d.Name)
-			st.prompts.icon.Set(d.Icon)
 			st.prompts.instruction.Set(d.Instruction)
 			st.prompts.provider.Set(fmt.Sprintf("%d", d.ProviderID))
 			st.prompts.model.Set(d.ModelOverride)

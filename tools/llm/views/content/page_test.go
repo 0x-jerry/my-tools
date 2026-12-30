@@ -146,7 +146,9 @@ func TestPageShowsChatsPromptsAndProviders(t *testing.T) {
 	if err := tt.Click("Explain"); err != nil {
 		t.Fatal(err)
 	}
-	wait("prompt form", func() bool { return tt.HasText("Agent 标识") && tt.HasText("系统提示词") })
+	wait("prompt form", func() bool {
+		return tt.HasText("系统提示词") && !tt.HasText("Agent 标识") && !tt.HasText("图标")
+	})
 	if err := tt.Click("服务商"); err != nil {
 		t.Fatal(err)
 	}

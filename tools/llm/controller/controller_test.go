@@ -147,6 +147,14 @@ func TestPromptDraftsDirtyValidationAndAgentConflict(t *testing.T) {
 	if ctrl.Snapshot().PromptDraft != nil {
 		t.Fatal("draft not cleared")
 	}
+	ctrl.NewPromptDraft()
+	ctrl.SetPromptDraft(PromptDraft{Name: "Code Review"})
+	if err := ctrl.SavePromptDraft(); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := ctrl.FindAgent("code-review"); !ok {
+		t.Fatal("generated agent missing")
+	}
 }
 
 func TestOpenAgentUnknownAndMissingKeyPrefillsComposer(t *testing.T) {

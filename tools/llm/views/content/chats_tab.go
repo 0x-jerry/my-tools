@@ -10,7 +10,6 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/locales"
 	"my-tools/tools/llm/model"
-	"my-tools/tools/llm/views/content/chat"
 )
 
 type chatGroup struct {
@@ -140,7 +139,7 @@ func (st *state) handleChatScroll(ev ui.ScrollEvent) bool {
 func chatItemIcon(promptID int64, prompts []model.Prompt) string {
 	for _, p := range prompts {
 		if p.ID == promptID {
-			return chat.PromptIcon(p)
+			return "sparkles"
 		}
 	}
 	return "chat"
