@@ -21,6 +21,7 @@ type PageProps struct {
 	Controller *appsettings.Controller
 	Sections   []ToolSection
 	Tools      []ToolToggle
+	Startup    *Startup
 	Data       *DataActions
 	Restart    func()
 }
@@ -41,6 +42,8 @@ func Page(p PageProps) func() {
 		language := ui.NewSignal(string(ctrl.Language()))
 		frequency := ui.NewSignal(string(ctrl.UpdateFrequency()))
 		message := ui.NewSignal(ctrl.Message())
+		startup := ui.NewSignal(startupInitialValue(p.Startup))
+		startupError := ui.NewSignal("")
 		dataSuccess := ui.NewSignal("")
 		dataError := ui.NewSignal("")
 		dataBusy := ui.NewSignal(false)
@@ -147,6 +150,21 @@ func Page(p PageProps) func() {
 				language.Set(string(ctrl.Language()))
 			}
 		})
+		if p.Startup != nil && p.Startup.Set != nil {
+			current := startup.Peek()
+			ui.Watch(startup.Get, func(value, _ bool) {
+				if value == current {
+					return
+				}
+				if err := p.Startup.Set(value); err != nil {
+					startupError.Set(err.Error())
+					startup.Set(current)
+					return
+				}
+				current = value
+				startupError.Set("")
+			})
+		}
 		for _, tool := range tools {
 			ui.Watch(tool.Enabled.Get, func(value, _ bool) {
 				if ctrl.ToolDisabled(tool.ID) == !value {
@@ -221,6 +239,12 @@ func Page(p PageProps) func() {
 							})
 							fontRow(font)
 							fontSizeRow(fontSize)
+							if p.Startup != nil {
+								startupRow(startup)
+								ui.Show(func() bool { return startupError.Get() != "" }, func() {
+									components.Alert(func() string { return m.SettingsStartupFailed(startupError.Get()) }, components.AlertError)
+								})
+							}
 							components.SettingRowCard(components.SettingRowCardProps{
 								Title:       m.UpdatesFrequencyHeading(),
 								Description: m.UpdatesFrequencyDescription(),

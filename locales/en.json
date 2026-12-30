@@ -113,6 +113,16 @@
   "languageSystem": "System",
   "languageChinese": "中文",
   "languageEnglish": "English",
+  "settingsStartupHeading": "Launch at login",
+  "settingsStartupDescription": "Start My Tools automatically when you log in.",
+  "settingsStartupFailed": "Failed to set launch at login: {error}",
+  "@settingsStartupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "updatesFrequencyHeading": "Updates",
   "updatesFrequencyDescription": "Automatic update checks run in the background; a frequency change takes effect on the next launch.",
   "updatesFrequencySelectLabel": "Update frequency",

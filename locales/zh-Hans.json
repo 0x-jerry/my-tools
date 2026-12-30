@@ -113,6 +113,16 @@
   "languageSystem": "系统语言",
   "languageChinese": "中文",
   "languageEnglish": "English",
+  "settingsStartupHeading": "开机启动",
+  "settingsStartupDescription": "登录系统后自动启动 My Tools。",
+  "settingsStartupFailed": "设置开机启动失败：{error}",
+  "@settingsStartupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "updatesFrequencyHeading": "更新",
   "updatesFrequencyDescription": "自动检查更新会在后台运行；频率修改后下次启动生效。",
   "updatesFrequencySelectLabel": "更新频率选择",

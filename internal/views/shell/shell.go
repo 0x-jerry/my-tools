@@ -15,6 +15,7 @@ type Props struct {
 	Tools   ToolsProps
 	Confirm ConfirmProps
 	Data    DataProps
+	Startup *StartupProps
 	Update  *update.Controller
 }
 
@@ -40,6 +41,11 @@ type DataProps struct {
 	Export   func(string) (string, error)
 	Import   func(string) (func(), error)
 	Relaunch func()
+}
+
+type StartupProps struct {
+	Enabled func() bool
+	Set     func(bool) error
 }
 
 // View renders the main window frame, pages, and confirm dialog.

@@ -111,6 +111,7 @@ func main() {
 			appearance.ApplyLanguage(prefs)
 		})
 		appShell.SetUpdate(updates)
+		appShell.SetOpenAtLogin(mygo.App.OpenAtLogin, mygo.App.SetOpenAtLogin)
 		if dataService != nil {
 			appShell.SetDataService(dataService)
 		}

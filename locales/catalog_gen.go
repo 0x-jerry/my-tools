@@ -1054,6 +1054,42 @@ func (msgs Messages) LanguageEnglish() string {
 	return Catalog.Format(msgs.locale, "languageEnglish", nil)
 }
 
+// SettingsStartupHeading says "开机启动"
+// in the language the app shows.
+func SettingsStartupHeading() string {
+	return Catalog.Say("settingsStartupHeading", nil)
+}
+
+// SettingsStartupHeading says "开机启动"
+// in the language of msgs.
+func (msgs Messages) SettingsStartupHeading() string {
+	return Catalog.Format(msgs.locale, "settingsStartupHeading", nil)
+}
+
+// SettingsStartupDescription says "登录系统后自动启动 My Tools。"
+// in the language the app shows.
+func SettingsStartupDescription() string {
+	return Catalog.Say("settingsStartupDescription", nil)
+}
+
+// SettingsStartupDescription says "登录系统后自动启动 My Tools。"
+// in the language of msgs.
+func (msgs Messages) SettingsStartupDescription() string {
+	return Catalog.Format(msgs.locale, "settingsStartupDescription", nil)
+}
+
+// SettingsStartupFailed says "设置开机启动失败：{error}"
+// in the language the app shows.
+func SettingsStartupFailed(error string) string {
+	return Catalog.Say("settingsStartupFailed", map[string]any{"error": error})
+}
+
+// SettingsStartupFailed says "设置开机启动失败：{error}"
+// in the language of msgs.
+func (msgs Messages) SettingsStartupFailed(error string) string {
+	return Catalog.Format(msgs.locale, "settingsStartupFailed", map[string]any{"error": error})
+}
+
 // UpdatesFrequencyHeading says "更新"
 // in the language the app shows.
 func UpdatesFrequencyHeading() string {

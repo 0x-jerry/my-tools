@@ -154,6 +154,10 @@ Prompt `agent` is a stable unique case-insensitive slug `[a-z0-9][a-z0-9-]{0,63}
 
 Deep link `mytools://tool/llm?agent=<agent>&text=<text>` opens the floating window directly with the selected text; missing, invalid, or unknown agents never create a chat and instead open the prompts page with a visible notice. Closing the floating window stops its stream and deletes an empty chat unless that chat is currently displayed by the main page. Main page and floating window share one controller, active session, and composer; navigation uses revisioned intents. Copy uses the shell `system/copy` action catalog, and messages render with MyGo `ui/markdown.View`/`Stream` with links routed to `Host.OpenExternal`. Tests use fake streamers, `httptest`, and fake window platforms; no test opens a real window or calls a real provider.
 
+## Launch at login
+
+The system settings page has a "开机启动" switch above the update frequency card. It reads and writes the OS launch-at-login state through `mygo.App.OpenAtLogin`/`SetOpenAtLogin`, wired in `main.go` into `Shell.SetOpenAtLogin`; OS state is the source of truth and is not stored in `settings.json`. Failed changes roll the switch back and show a localized error.
+
 ## Auto updates
 
 `mygo.json` configures `updates` with the shared Ed25519 public key (`mygo keygen` output in `$APPDATA/mygo/update-keys/mygo-update.pub`, same key as q-toolbar) and GitHub repo `0x-jerry/my-tools`. `main.go` registers `mygo.Use(updater.Plugin)`: background check after ~10s then daily, update window + install/relaunch. Development builds have updates disabled. Release uploads need CI secret `MYGO_UPDATER_PRIVATE_KEY` matching that public key. `mygo build -upload` signs manifests and uploads to the draft release for `mygo.json`'s version (tag must match `v<version>`); `.github/workflows/release.yml` runs on `v*` tags. `CHANGELOG.md` is optional; without a matching version section the update window shows no release notes.

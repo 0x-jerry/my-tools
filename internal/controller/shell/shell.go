@@ -69,12 +69,14 @@ type lifeState struct {
 }
 
 type actionState struct {
-	copyText     func(string) error
-	openExternal func(string) error
-	data         DataService
-	pickExport   func() (string, error)
-	pickImport   func() (string, error)
-	relaunch     func()
+	copyText       func(string) error
+	openExternal   func(string) error
+	data           DataService
+	pickExport     func() (string, error)
+	pickImport     func() (string, error)
+	relaunch       func()
+	openAtLogin    func() bool
+	setOpenAtLogin func(bool) error
 }
 
 // New creates the shell with the given tool registry and environment.
@@ -147,7 +149,8 @@ func (s *Shell) View() func() {
 			Import:   s.importData,
 			Relaunch: s.actions.relaunch,
 		},
-		Update: s.core.update,
+		Startup: s.startupProps(),
+		Update:  s.core.update,
 	})
 	return func() {
 		ui.Watch(s.core.router.Path, func(_, prev string) {
@@ -189,5 +192,21 @@ func (s *Shell) confirmed() {
 	s.confirm.cancel = nil
 	if action != nil {
 		action()
+	}
+}
+
+// SetOpenAtLogin connects the system launch-at-login setting to the settings page.
+func (s *Shell) SetOpenAtLogin(read func() bool, write func(bool) error) {
+	s.actions.openAtLogin = read
+	s.actions.setOpenAtLogin = write
+}
+
+func (s *Shell) startupProps() *shellview.StartupProps {
+	if s.actions.openAtLogin == nil && s.actions.setOpenAtLogin == nil {
+		return nil
+	}
+	return &shellview.StartupProps{
+		Enabled: s.actions.openAtLogin,
+		Set:     s.actions.setOpenAtLogin,
 	}
 }

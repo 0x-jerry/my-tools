@@ -23,10 +23,15 @@ func page(p Props, r *ui.Route) {
 		if p.Data.Export != nil || p.Data.Import != nil {
 			data = &settingsview.DataActions{Export: p.Data.Export, Import: p.Data.Import}
 		}
+		var startup *settingsview.Startup
+		if p.Startup != nil {
+			startup = &settingsview.Startup{Enabled: p.Startup.Enabled, Set: p.Startup.Set}
+		}
 		settingsview.Page(settingsview.PageProps{
 			Controller: p.App.Settings,
 			Sections:   settingsSections(p.App.Registry),
 			Tools:      toolToggles(p.App.Registry, p.App.Settings),
+			Startup:    startup,
 			Data:       data,
 			Restart:    p.Data.Relaunch,
 		})()
