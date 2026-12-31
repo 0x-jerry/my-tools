@@ -38,6 +38,7 @@ func (p *fakePlatform) count() int {
 type fakeWindow struct {
 	mu           sync.Mutex
 	visible      bool
+	focused      bool
 	showCount    int
 	hideCount    int
 	destroyCount int
@@ -47,15 +48,17 @@ type fakeWindow struct {
 	top          bool
 }
 
-func (w *fakeWindow) ShowInactive() {
+func (w *fakeWindow) Show() {
 	w.mu.Lock()
 	w.visible = true
+	w.focused = true
 	w.showCount++
 	w.mu.Unlock()
 }
 func (w *fakeWindow) Hide() {
 	w.mu.Lock()
 	w.visible = false
+	w.focused = false
 	w.hideCount++
 	w.mu.Unlock()
 }
@@ -88,6 +91,11 @@ func (w *fakeWindow) isTop() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	return w.top
+}
+func (w *fakeWindow) isFocused() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.focused
 }
 func (w *fakeWindow) isVisible() bool {
 	w.mu.Lock()
@@ -272,5 +280,55 @@ func TestRuntimeAppliesPinSetting(t *testing.T) {
 	rt.ApplyPin()
 	if p.windows[0].isTop() {
 		t.Fatal("pin setting not cleared")
+	}
+}
+
+func TestRuntimeOpenEmptyShowsWindow(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	rt, ctrl := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, p)
+	if err := rt.Open("   "); err != nil {
+		t.Fatal(err)
+	}
+	if p.count() != 1 || !p.windows[0].isVisible() {
+		t.Fatalf("window count = %d", p.count())
+	}
+	if st := ctrl.Floating(); st.Phase != "" || st.Issue != "" {
+		t.Fatalf("floating state = %+v", st)
+	}
+}
+
+func TestRuntimeBlurKeepsPinnedWindow(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	rt, ctrl := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, p)
+	if err := ctrl.SetPinFloating(true); err != nil {
+		t.Fatal(err)
+	}
+	if err := rt.Open("hello"); err != nil {
+		t.Fatal(err)
+	}
+	p.windows[0].blur()
+	if _, _, destroy, _, _ := p.windows[0].stats(); destroy != 0 {
+		t.Fatalf("pinned window destroyed: %d", destroy)
+	}
+	if !p.windows[0].isVisible() {
+		t.Fatal("pinned window hidden on blur")
+	}
+	if err := ctrl.SetPinFloating(false); err != nil {
+		t.Fatal(err)
+	}
+	p.windows[0].blur()
+	if _, _, destroy, _, _ := p.windows[0].stats(); destroy != 1 {
+		t.Fatalf("unpinned window destroy count = %d", destroy)
+	}
+}
+
+func TestRuntimeOpenFocusesWindow(t *testing.T) {
+	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	rt, _ := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, p)
+	if err := rt.Open("hello"); err != nil {
+		t.Fatal(err)
+	}
+	if !p.windows[0].isFocused() {
+		t.Fatal("opened window not focused")
 	}
 }

@@ -113,7 +113,11 @@ func toolDefinition(state *runtimeState) tool.Definition {
 			if !ok {
 				return nil, false
 			}
-			return content.Page(c, host), true
+			return content.Page(c, host, func(text string) {
+				if rt := state.get(); rt != nil {
+					_ = rt.Open(text)
+				}
+			}), true
 		},
 		ToolbarActions: func(tool.Controller) []tool.ToolbarAction {
 			return []tool.ToolbarAction{{

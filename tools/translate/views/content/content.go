@@ -15,7 +15,7 @@ import (
 	"my-tools/tools/translate/views/translation"
 )
 
-func Page(ctrl *controller.Controller, host tool.Host) func() {
+func Page(ctrl *controller.Controller, host tool.Host, openFloating func(string)) func() {
 	return func() {
 		initial := ctrl.Snapshot()
 		engine := ui.NewSignal(initial.Settings.Engine)
@@ -94,7 +94,6 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					PadRight:  14,
 				}, func() {
 					engineCard(m, ctrl, engine, notice, refresh, &specs)
-					downloadCard(m, ctrl, host, missing, planBytes, installing, downloaded, total, translating, notice)
 					translation.Card(translation.Props{
 						M: m, From: from, To: to, Input: input, Result: result,
 						Missing: missing, Installing: installing, Translating: translating, Notice: notice, Languages: &languages,
@@ -105,12 +104,18 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 						InputChange: func() { ctrl.ClearResult() },
 						Clear:       func() { ctrl.ClearResult() },
 						Translate:   func() error { return ctrl.Translate(input.Peek()) },
+						Open: func() {
+							if openFloating != nil {
+								openFloating(input.Peek())
+							}
+						},
 					})
 					ui.Show(func() bool { return issue.Get() != "" }, func() {
 						components.Alert(func() string {
 							return issues.Text(m, issueKind.Get(), issue.Get())
 						}, components.AlertError)
 					})
+					downloadCard(m, ctrl, host, missing, planBytes, installing, downloaded, total, translating, notice)
 					licenseCard(m, engine, &specs, host)
 				})
 			})

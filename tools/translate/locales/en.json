@@ -113,6 +113,7 @@
   "translateToolbarDescription": "Show the translation of selected text in a floating window",
   "translateFloatingTitle": "Translate",
   "translateFloatingOpenMain": "Open translation page",
+  "translateFloatingOpen": "Open floating window",
   "translateFloatingClose": "Close translation window",
   "translateFloatingPin": "Pin translation window",
   "translateFloatingUnpin": "Unpin translation window",

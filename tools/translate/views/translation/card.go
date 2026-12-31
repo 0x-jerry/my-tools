@@ -27,6 +27,7 @@ type Props struct {
 	InputChange func()
 	Clear       func()
 	Translate   func() error
+	Open        func()
 }
 
 func Card(p Props) ui.Element {
@@ -68,6 +69,12 @@ func Card(p Props) ui.Element {
 						save(p, p.SetTo)
 					},
 				})
+				if p.Open != nil {
+					components.IconButton(components.IconButtonProps{
+						Label: m.TranslateFloatingOpen(), Icon: components.IconByName("external-link"),
+						OnClick: p.Open,
+					})
+				}
 			})
 		})
 		components.TextArea(components.TextAreaProps{

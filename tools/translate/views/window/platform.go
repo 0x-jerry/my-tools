@@ -13,7 +13,7 @@ type Rect struct {
 }
 
 type Window interface {
-	ShowInactive()
+	Show()
 	Hide()
 	SetPosition(x, y int)
 	SetAlwaysOnTop(bool)
@@ -70,7 +70,7 @@ type mygoWindow struct {
 	win *mygo.Window
 }
 
-func (w *mygoWindow) ShowInactive()          { w.win.ShowInactive() }
+func (w *mygoWindow) Show()                  { w.win.Show() }
 func (w *mygoWindow) Hide()                  { w.win.Hide() }
 func (w *mygoWindow) SetPosition(x, y int)   { w.win.SetPosition(x, y) }
 func (w *mygoWindow) SetAlwaysOnTop(on bool) { w.win.SetAlwaysOnTop(on) }

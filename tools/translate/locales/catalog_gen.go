@@ -694,6 +694,18 @@ func (msgs Messages) TranslateFloatingOpenMain() string {
 	return Catalog.Format(msgs.locale, "translateFloatingOpenMain", nil)
 }
 
+// TranslateFloatingOpen says "打开悬浮窗"
+// in the language the app shows.
+func TranslateFloatingOpen() string {
+	return Catalog.Say("translateFloatingOpen", nil)
+}
+
+// TranslateFloatingOpen says "打开悬浮窗"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingOpen() string {
+	return Catalog.Format(msgs.locale, "translateFloatingOpen", nil)
+}
+
 // TranslateFloatingClose says "关闭翻译悬浮窗"
 // in the language the app shows.
 func TranslateFloatingClose() string {

@@ -2,6 +2,7 @@ package window
 
 import (
 	"errors"
+	"strings"
 	"sync"
 
 	"my-tools/internal/tool"
@@ -50,7 +51,9 @@ func (r *Runtime) Open(text string) error {
 		if stopped {
 			return
 		}
-		_ = r.ctrl.TranslateFloating(text)
+		if strings.TrimSpace(text) != "" {
+			_ = r.ctrl.TranslateFloating(text)
+		}
 		r.showOnUI()
 	})
 	return nil
@@ -116,7 +119,8 @@ func (r *Runtime) showOnUI() {
 	area := r.platform.WorkArea(cx, cy)
 	x, y := Place(cx, cy, area, WindowWidth, WindowHeight)
 	win.SetPosition(x, y)
-	win.ShowInactive()
+	win.SetAlwaysOnTop(r.ctrl.Snapshot().Settings.PinFloating)
+	win.Show()
 }
 
 func (r *Runtime) ensureWindowOnUI() bool {
@@ -137,6 +141,9 @@ func (r *Runtime) ensureWindowOnUI() bool {
 }
 
 func (r *Runtime) destroyOnUI() {
+	if r.ctrl != nil && r.ctrl.Snapshot().Settings.PinFloating {
+		return
+	}
 	r.mu.Lock()
 	win := r.win
 	r.win = nil
