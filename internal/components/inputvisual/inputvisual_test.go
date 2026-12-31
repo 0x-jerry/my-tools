@@ -134,7 +134,7 @@ func TestBoundVisualsRenderAndUpdate(t *testing.T) {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			components.Install(ui.Current())
 			Surface(style.Center, style.Center, func() {
-				KeycapBound("A", 40, func() bool { return pressed.Get() }, nil, fixedHighlight(DefaultHighlight))
+				KeycapBound("A", 40, func() bool { return pressed.Get() }, fixedHighlight(DefaultHighlight))
 				MouseIconLive(MouseIconLiveProps{
 					State: func() MouseIconState { return state.Get() },
 					Label: func(s MouseIconState) string {
@@ -182,7 +182,7 @@ func TestKeycapBoundAnimatesCapEdge(t *testing.T) {
 		ui.Themed(components.LightTheme()).Style(style.Of(style.Width(style.Fill), style.Height(style.Fill))).Children(func() {
 			components.Install(ui.Current())
 			Surface(style.Center, style.Center, func() {
-				KeycapBound("A", 40, func() bool { return pressed.Get() }, nil, fixedHighlight(DefaultHighlight))
+				KeycapBound("A", 40, func() bool { return pressed.Get() }, fixedHighlight(DefaultHighlight))
 			})
 		})
 	}
@@ -361,7 +361,7 @@ func TestKeycapCountWidthAndReactiveLabel(t *testing.T) {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			components.Install(ui.Current())
 			Surface(style.Center, style.Center, func() {
-				KeycapCountBound("A", 40, count.Get, nil, nil, fixedHighlight(DefaultHighlight))
+				KeycapCountBound("A", 40, count.Get, nil, fixedHighlight(DefaultHighlight))
 			})
 		})
 	}
@@ -417,7 +417,7 @@ func TestKeycapCountPopsOnRepeat(t *testing.T) {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			components.Install(ui.Current())
 			Surface(style.Center, style.Center, func() {
-				KeycapCountBound("A", 40, count.Get, nil, nil, fixedHighlight(DefaultHighlight))
+				KeycapCountBound("A", 40, count.Get, nil, fixedHighlight(DefaultHighlight))
 			})
 		})
 	}

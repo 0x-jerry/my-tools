@@ -45,7 +45,7 @@ func KeycapSized(label string, width float32, pressed bool, highlight func() str
 		style.Position(style.Relative),
 		style.NoShrink(true),
 		style.TextColor(style.Palette.Text),
-		ui.Animate(visualTransition()),
+		ui.Animate(keycapTransition()),
 		appearEnter(),
 		keycapExit(),
 	}
@@ -56,13 +56,13 @@ func KeycapSized(label string, width float32, pressed bool, highlight func() str
 }
 
 // KeycapBound renders one keycap following a reactive pressed state.
-func KeycapBound(label string, width float32, pressed, leaving func() bool, highlight func() string) ui.Element {
-	return keycapBound(label, width, nil, pressed, leaving, highlight)
+func KeycapBound(label string, width float32, pressed func() bool, highlight func() string) ui.Element {
+	return keycapBound(label, width, nil, pressed, highlight)
 }
 
 // KeycapCountBound renders one keycap with a reactive repeated-input count.
-func KeycapCountBound(label string, width float32, count func() int, pressed, leaving func() bool, highlight func() string) ui.Element {
-	return keycapBound(label, width, count, pressed, leaving, highlight)
+func KeycapCountBound(label string, width float32, count func() int, pressed func() bool, highlight func() string) ui.Element {
+	return keycapBound(label, width, count, pressed, highlight)
 }
 
 const keycapCountGap float32 = 6
@@ -79,15 +79,12 @@ func keycapCountTextWidth(count int) float32 {
 	return float32(14 + len([]rune("× "+strconv.Itoa(count)))*13)
 }
 
-func keycapBound(label string, width float32, count func() int, pressed, leaving func() bool, highlight func() string) ui.Element {
+func keycapBound(label string, width float32, count func() int, pressed func() bool, highlight func() string) ui.Element {
 	if width <= 0 {
 		width = KeycapWidth(label)
 	}
 	if pressed == nil {
 		pressed = func() bool { return false }
-	}
-	if leaving == nil {
-		leaving = func() bool { return false }
 	}
 	countValue := func() int {
 		if count == nil {
@@ -124,40 +121,21 @@ func keycapBound(label string, width float32, count func() int, pressed, leaving
 		}
 		return 0
 	}, pressSpring)
-	leaveOpacity := ui.AnimateTo(func() float32 {
-		if leaving() {
-			return 0
-		}
-		return 1
-	}, keycapExitMotion)
-	leaveScale := ui.AnimateTo(func() float32 {
-		if leaving() {
-			return 0.82
-		}
-		return 1
-	}, keycapExitMotion)
-	leaveY := ui.AnimateTo(func() float32 {
-		if leaving() {
-			return -6
-		}
-		return 0
-	}, keycapExitMotion)
 	attrs := []style.Attr{
 		style.Dynamic(func() style.Attr { return style.Width(totalWidth()) }),
 		style.Height(KeycapHeight),
 		style.Position(style.Relative),
 		style.NoShrink(true),
 		style.TextColor(style.Palette.Text),
-		ui.Animate(visualTransition()),
+		ui.Animate(keycapTransition()),
 		appearEnter(),
+		keycapExit(),
 	}
 	return ui.Box().Style(style.Of(attrs...)).Children(func() {
 		ui.Box().Style(style.Of(
 			style.Dynamic(func() style.Attr { return style.Width(totalWidth()) }),
 			style.Height(KeycapHeight),
 			style.Position(style.Relative),
-			ui.LiveOpacity(leaveOpacity),
-			ui.LivePose(ui.AnimatedPose{Scale: leaveScale, Y: leaveY}),
 		)).Children(func() {
 			keycapLayer(keycapBaseSVG(width), width, style.Position(style.Absolute), style.Left(0), style.Top(0))
 			keycapLayer(keycapCapSVG(width, false, ""), width, style.Position(style.Absolute), style.Left(0), style.Top(0),

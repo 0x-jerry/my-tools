@@ -234,3 +234,109 @@ func TestOverlayViewUpdatesRepeatCountInPlace(t *testing.T) {
 		t.Fatalf("count update changed key rows: %+v", state.keys.Peek())
 	}
 }
+
+func leftInkX(img *image.RGBA, x0, y0, x1, y1 int) int {
+	bg := img.RGBAAt(0, 0)
+	for x := x0; x < x1; x++ {
+		for y := y0; y < y1; y++ {
+			if img.RGBAAt(x, y) != bg {
+				return x
+			}
+		}
+	}
+	return -1
+}
+
+func TestOverlayViewKeycapsGlideWhenRowChanges(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	items := []keyItem{
+		{ID: 1, Label: input.KeyLabel{Text: "A"}, Width: 40},
+		{ID: 2, Label: input.KeyLabel{Text: "B"}, Width: 40},
+	}
+	state := newOverlayState()
+	state.Set(overlayView{Keys: items, Position: controller.PositionRight})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "two keycaps", func() bool { return tt.HasText("A") && tt.HasText("B") })
+	tt.Advance(400 * time.Millisecond)
+	top := mouseIconHeight + rowGap
+	start := leftInkX(tt.Image(), 0, top, 557, overlayHeight)
+	if start < 0 {
+		t.Fatal("no keycap ink before adding a key")
+	}
+	items = append(items, keyItem{ID: 3, Label: input.KeyLabel{Text: "C"}, Width: 40})
+	state.Set(overlayView{Keys: items, Position: controller.PositionRight})
+	tt.Frame()
+	if moved := leftInkX(tt.Image(), 0, top, 557, overlayHeight); moved != start {
+		t.Fatalf("keycap jumped on the first frame: %d -> %d", start, moved)
+	}
+	tt.Advance(80 * time.Millisecond)
+	mid := leftInkX(tt.Image(), 0, top, 557, overlayHeight)
+	tt.Advance(300 * time.Millisecond)
+	end := leftInkX(tt.Image(), 0, top, 557, overlayHeight)
+	if mid >= start || mid <= end {
+		t.Fatalf("keycap did not glide: start=%d mid=%d end=%d", start, mid, end)
+	}
+	if end != start-46 {
+		t.Fatalf("keycap settled at %d, want %d", end, start-46)
+	}
+}
+
+func TestOverlayViewLeavesKeycapInPlaceWithoutReuse(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	items := make([]keyItem, 0, 11)
+	ids := map[string]uint64{}
+	for i := 1; i <= 10; i++ {
+		label := string(rune('A' + i - 1))
+		items = append(items, keyItem{ID: i, Label: input.KeyLabel{Text: label}, Width: 40})
+	}
+	state := newOverlayState()
+	state.Set(overlayView{Keys: items, Position: controller.PositionRight})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "ten keycaps", func() bool { return tt.HasText("J") })
+	tt.Advance(400 * time.Millisecond)
+	top := mouseIconHeight + rowGap
+	start := leftInkX(tt.Image(), 0, top, overlayWidth, overlayHeight)
+	for i := 1; i <= 10; i++ {
+		label := string(rune('A' + i - 1))
+		info, ok := tt.AccessNamed(label)
+		if !ok {
+			t.Fatalf("missing keycap %s", label)
+		}
+		ids[label] = info.ID
+	}
+	items = append(items[1:], keyItem{ID: 11, Label: input.KeyLabel{Text: "K"}, Width: 40})
+	state.Set(overlayView{Keys: items, Position: controller.PositionRight})
+	tt.Frame()
+	for i := 2; i <= 10; i++ {
+		label := string(rune('A' + i - 1))
+		info, ok := tt.AccessNamed(label)
+		if !ok {
+			t.Fatalf("missing kept keycap %s", label)
+		}
+		if info.ID != ids[label] {
+			t.Fatalf("keycap %s was reused: node %d -> %d", label, ids[label], info.ID)
+		}
+	}
+	k, ok := tt.AccessNamed("K")
+	if !ok {
+		t.Fatal("missing new keycap K")
+	}
+	for label, id := range ids {
+		if k.ID == id {
+			t.Fatalf("new keycap K reused node of %s: %d", label, k.ID)
+		}
+	}
+	if moved := leftInkX(tt.Image(), 0, top, overlayWidth, overlayHeight); moved != start {
+		t.Fatalf("leaving keycap moved from %d to %d", start, moved)
+	}
+	tt.Advance(80 * time.Millisecond)
+	if moved := leftInkX(tt.Image(), 0, top, overlayWidth, overlayHeight); moved != start {
+		t.Fatalf("leaving keycap moved during exit: %d -> %d", start, moved)
+	}
+	tt.Advance(300 * time.Millisecond)
+	waitOverlay(t, tt, "new last keycap", func() bool {
+		return !tt.HasText("A") && tt.HasText("B") && tt.HasText("K")
+	})
+}

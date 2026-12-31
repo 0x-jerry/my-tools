@@ -27,7 +27,6 @@ type keyItem struct {
 	Width   float32
 	Count   int
 	Pressed bool
-	Leaving bool
 }
 
 type overlayView struct {

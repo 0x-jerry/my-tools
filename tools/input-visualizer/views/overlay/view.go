@@ -1,8 +1,6 @@
 package overlay
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -12,12 +10,9 @@ import (
 	"my-tools/tools/input-visualizer/locales"
 )
 
-const keyLeavePurgeDelay = inputvisual.KeycapExitDuration + 32*time.Millisecond
-
 // OverlayView renders the mouse row above the key row in one fixed transparent region.
 func OverlayView(state *overlayState) {
 	ui.Current().Root().Style(style.Background(style.Transparent))
-	scheduleLeavePurge(state)
 	ui.DynamicOn(components.SelectedLanguage, func(string) {
 		m := locales.In(components.CurrentLocale())
 		ui.DynamicOn(state.position.Get, func(position string) {
@@ -39,41 +34,16 @@ func OverlayView(state *overlayState) {
 							ui.ForStore(state.keys, func(item keyItem) int { return item.ID }, func(store *ui.Store[keyItem]) {
 								item := store.Peek()
 								pressed := store.Select(func(item *keyItem) bool { return item.Pressed })
-								leaving := store.Select(func(item *keyItem) bool { return item.Leaving })
 								count := store.Select(func(item *keyItem) int { return item.Count })
 								inputvisual.KeycapCountBound(labelText(m, item.Label), item.Width, func() int { return count.Get() }, func() bool {
 									return pressed.Get()
-								}, func() bool {
-									return leaving.Get()
 								}, state.highlight.Get)
 							})
-						})
+						}).Style(style.Width(style.Fill), style.Justify(horizontal))
 					})
 				})
 			})
 		})
-	})
-}
-
-func scheduleLeavePurge(state *overlayState) {
-	var cancel func()
-	ui.Watch(func() uint64 { return state.leaveSeq.Get() }, func(seq, _ uint64) {
-		if cancel != nil {
-			cancel()
-			cancel = nil
-		}
-		if seq == 0 {
-			return
-		}
-		cancel = ui.Current().After(keyLeavePurgeDelay, func() {
-			cancel = nil
-			state.purgeLeaving()
-		})
-	})
-	ui.OnCleanup(func() {
-		if cancel != nil {
-			cancel()
-		}
 	})
 }
 
