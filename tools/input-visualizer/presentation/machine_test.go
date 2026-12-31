@@ -117,7 +117,7 @@ func TestMaxFourClickEffectsAndDoubleClick(t *testing.T) {
 	}
 }
 
-func TestWheelMergeCancelAndExpire(t *testing.T) {
+func TestWheelDirectionFollowsLatestTickAndExpires(t *testing.T) {
 	m := New()
 	t0 := time.Unix(500, 0)
 	wheel := func(v, h int32, at time.Time) {
@@ -130,12 +130,12 @@ func TestWheelMergeCancelAndExpire(t *testing.T) {
 		t.Fatalf("scroll = %+v", scroll)
 	}
 	wheel(-120, 0, t0.Add(200*time.Millisecond))
-	if scroll := m.Snapshot().Scroll; scroll == nil || scroll.Direction != 1 {
-		t.Fatalf("net scroll = %+v", scroll)
+	if scroll := m.Snapshot().Scroll; scroll == nil || scroll.Axis != AxisVertical || scroll.Direction != -1 {
+		t.Fatalf("reversed scroll = %+v", scroll)
 	}
-	wheel(-120, 0, t0.Add(300*time.Millisecond))
-	if scroll := m.Snapshot().Scroll; scroll != nil {
-		t.Fatalf("cancelled scroll = %+v", scroll)
+	wheel(120, 0, t0.Add(300*time.Millisecond))
+	if scroll := m.Snapshot().Scroll; scroll == nil || scroll.Direction != 1 {
+		t.Fatalf("forward scroll = %+v", scroll)
 	}
 	wheel(0, 120, t0.Add(400*time.Millisecond))
 	scroll = m.Snapshot().Scroll
@@ -146,7 +146,12 @@ func TestWheelMergeCancelAndExpire(t *testing.T) {
 	if !ok || !deadline.Equal(t0.Add(400*time.Millisecond+ScrollIdle)) {
 		t.Fatalf("scroll deadline = %v %v", deadline, ok)
 	}
-	m.Advance(t0.Add(400*time.Millisecond + ScrollIdle))
+	wheel(0, 0, t0.Add(410*time.Millisecond))
+	if m.Snapshot().Scroll != nil {
+		t.Fatal("zero wheel event did not cancel scroll")
+	}
+	wheel(0, 120, t0.Add(420*time.Millisecond))
+	m.Advance(t0.Add(420*time.Millisecond + ScrollIdle))
 	if m.Snapshot().Scroll != nil {
 		t.Fatal("scroll hint did not expire")
 	}

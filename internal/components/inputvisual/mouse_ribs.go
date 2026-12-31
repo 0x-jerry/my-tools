@@ -22,7 +22,7 @@ const (
 	mouseRibOverhang = 5
 	mouseRibHeight   = 30
 	mouseRibSpacing  = 5
-	mouseRibSpeed    = 16
+	mouseRibSpeed    = 24
 )
 
 type mouseScrollWatch struct {

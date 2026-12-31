@@ -183,8 +183,8 @@ func (m *Machine) wheel(ev input.Event, now time.Time) {
 		m.scroll = &scrollState{displayID: ev.DisplayID, point: ev.Point}
 	}
 	m.scroll.point = ev.Point
-	m.scroll.vertical += int(ev.WheelY)
-	m.scroll.horizontal += int(ev.WheelX)
+	m.scroll.vertical = int(ev.WheelY)
+	m.scroll.horizontal = int(ev.WheelX)
 	if m.scroll.vertical == 0 && m.scroll.horizontal == 0 {
 		m.scroll = nil
 		return
