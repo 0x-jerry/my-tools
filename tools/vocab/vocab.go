@@ -116,7 +116,7 @@ func Tool() tool.Definition {
 					if err != nil {
 						settings = controller.DefaultSettings()
 					}
-					ctrl.Configure(settings.Dictionaries, string(settings.TargetLanguage))
+					ctrl.Configure(settings.Dictionaries, string(settings.TargetLanguage), settings.PageSize)
 				}
 				apply()
 				unwatch = env.Settings.Watch(apply)

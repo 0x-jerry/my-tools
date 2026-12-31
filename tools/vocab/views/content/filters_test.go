@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"testing"
 	"time"
+
+	appsettings "my-tools/internal/controller/settings"
+	"my-tools/tools/vocab/controller"
 )
 
 func TestVocabPageDateFilterAndSearchCount(t *testing.T) {
@@ -116,4 +119,32 @@ func TestVocabPagePaginationAndPageSize(t *testing.T) {
 	if got := h.ctrl.State().SelectedID; got != initialSelected {
 		t.Fatalf("search altered selected: %d != %d", got, initialSelected)
 	}
+}
+
+func TestVocabPageSizePersists(t *testing.T) {
+	now := time.Now()
+	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
+	settingsCtrl := appsettings.NewController(appsettings.NewStore(t.TempDir()), appsettings.DefaultPreferences())
+	h := newVocabPageHarnessWithSettings(t, settingsCtrl, func(db *sql.DB) {
+		for i := range 30 {
+			seedVocabEntry(t, db, fmt.Sprintf("word%02d", i), now.Add(time.Duration(i)*time.Minute))
+		}
+	}, en)
+
+	waitUI(t, h.tt, "30 seeded entries", func() bool {
+		return h.ctrl.State().PageSize == 10 && h.tt.HasText("第 1-10 条，共 30 条")
+	})
+	if err := h.tt.Click("每页条数"); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.tt.Click("20 条"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, h.tt, "page size 20 persisted", func() bool {
+		if h.ctrl.State().PageSize != 20 || !h.tt.HasText("第 1-20 条，共 30 条") {
+			return false
+		}
+		settings, err := controller.ParseSettings(settingsCtrl.ToolSettings("vocab"))
+		return err == nil && settings.PageSize == 20
+	})
 }

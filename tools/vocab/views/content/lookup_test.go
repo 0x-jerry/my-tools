@@ -182,7 +182,7 @@ func TestVocabPageDictionarySourceShowsOnlyEnabledAdapters(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	zh := &fakeAdapter{id: "fake-zh", name: "Fake ZH"}
 	h := newVocabPageHarness(t, en, zh)
-	h.ctrl.Configure([]string{en.id}, dictionary.LanguageEnglish)
+	h.ctrl.Configure([]string{en.id}, dictionary.LanguageEnglish, 10)
 	waitUI(t, h.tt, "enabled adapter only", func() bool {
 		return len(h.ctrl.State().Adapters) == 1 && h.ctrl.State().Adapters[0].ID == en.id
 	})
@@ -251,7 +251,7 @@ func TestVocabPageDictionarySourceFiltersByTermLanguage(t *testing.T) {
 func TestVocabPageDictionarySourceEmptyPlaceholderAndHint(t *testing.T) {
 	en := &fakeAdapter{id: "fake-en", name: "Fake EN"}
 	h := newVocabPageHarness(t, en)
-	h.ctrl.Configure([]string{}, "")
+	h.ctrl.Configure([]string{}, "", 10)
 	waitUI(t, h.tt, "empty dictionary source placeholder", func() bool {
 		return h.tt.HasText("未启用词典")
 	})

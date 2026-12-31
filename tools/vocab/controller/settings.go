@@ -25,11 +25,13 @@ const (
 var (
 	ErrInvalidTargetLanguage = &messageError{locales.VocabSettingsErrorInvalidTargetLanguage}
 	ErrInvalidDictionaries   = &messageError{locales.VocabSettingsErrorInvalidDictionaries}
+	ErrInvalidPageSize       = &messageError{locales.VocabSettingsErrorInvalidPageSize}
 )
 
 type Settings struct {
 	TargetLanguage TargetLanguage `json:"targetLanguage"`
 	Dictionaries   []string       `json:"dictionaries"`
+	PageSize       int            `json:"pageSize"`
 }
 
 type SettingsModel struct{}
@@ -38,6 +40,7 @@ func DefaultSettings() Settings {
 	return Settings{
 		TargetLanguage: TargetLanguageSystem,
 		Dictionaries:   []string{DictionaryCambridge, DictionaryHwxnet},
+		PageSize:       defaultPageSize,
 	}
 }
 
@@ -89,7 +92,20 @@ func normalizeSettings(settings Settings) (Settings, error) {
 		}
 		settings.Dictionaries = ids
 	}
+	if settings.PageSize == 0 {
+		settings.PageSize = defaultPageSize
+	} else if !validPageSize(settings.PageSize) {
+		return Settings{}, ErrInvalidPageSize
+	}
 	return settings, nil
+}
+
+func validPageSize(size int) bool {
+	switch size {
+	case 10, 20, 50:
+		return true
+	}
+	return false
 }
 
 func validTargetLanguage(language TargetLanguage) bool {

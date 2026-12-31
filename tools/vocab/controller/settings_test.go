@@ -15,7 +15,8 @@ func TestSettingsDefaultsAndNormalize(t *testing.T) {
 	if defaults.TargetLanguage != TargetLanguageSystem ||
 		len(defaults.Dictionaries) != 2 ||
 		defaults.Dictionaries[0] != DictionaryCambridge ||
-		defaults.Dictionaries[1] != DictionaryHwxnet {
+		defaults.Dictionaries[1] != DictionaryHwxnet ||
+		defaults.PageSize != defaultPageSize {
 		t.Fatalf("defaults = %+v", defaults)
 	}
 
@@ -27,7 +28,7 @@ func TestSettingsDefaultsAndNormalize(t *testing.T) {
 	if err := json.Unmarshal(normalized, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.TargetLanguage != TargetLanguageSystem || len(got.Dictionaries) != 2 {
+	if got.TargetLanguage != TargetLanguageSystem || len(got.Dictionaries) != 2 || got.PageSize != defaultPageSize {
 		t.Fatalf("normalized empty = %+v", got)
 	}
 
@@ -52,6 +53,17 @@ func TestSettingsDefaultsAndNormalize(t *testing.T) {
 	if got.TargetLanguage != TargetLanguageSystem || len(got.Dictionaries) != 0 {
 		t.Fatalf("normalized empty dictionaries = %+v", got)
 	}
+
+	normalized, err = model.Normalize(json.RawMessage(`{"pageSize":50}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(normalized, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.PageSize != 50 {
+		t.Fatalf("normalized page size = %+v", got)
+	}
 }
 
 func TestSettingsNormalizeRejectsInvalidValues(t *testing.T) {
@@ -61,6 +73,9 @@ func TestSettingsNormalizeRejectsInvalidValues(t *testing.T) {
 	}
 	if _, err := model.Normalize(json.RawMessage(`{"dictionaries":["unknown"]}`)); !errors.Is(err, ErrInvalidDictionaries) {
 		t.Fatalf("invalid dictionaries error = %v", err)
+	}
+	if _, err := model.Normalize(json.RawMessage(`{"pageSize":15}`)); !errors.Is(err, ErrInvalidPageSize) {
+		t.Fatalf("invalid page size error = %v", err)
 	}
 	if _, err := model.Normalize(json.RawMessage(`not-json`)); err == nil {
 		t.Fatal("malformed settings accepted")

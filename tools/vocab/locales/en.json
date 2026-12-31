@@ -8,6 +8,7 @@
   "vocabSettingsDictionariesDescription": "Choose which dictionary sources are available in the vocabulary tool.",
   "vocabSettingsErrorInvalidTargetLanguage": "Invalid target language option",
   "vocabSettingsErrorInvalidDictionaries": "Invalid dictionary option",
+  "vocabSettingsErrorInvalidPageSize": "Invalid page size option",
   "vocabTitle": "Vocabulary",
   "vocabSummary": "Enter a word or rare character to look up pronunciation, definitions, and examples, then save it to this device after confirming.",
   "vocabToolbarAddName": "Add to vocabulary",

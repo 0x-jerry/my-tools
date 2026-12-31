@@ -23,8 +23,16 @@ func (c *Controller) adapterNameLocked(id string) string {
 	return id
 }
 
-func (c *Controller) Configure(enabled []string, targetLanguage string) {
+func (c *Controller) Configure(enabled []string, targetLanguage string, pageSize int) {
 	c.mu.Lock()
+	if !validPageSize(pageSize) {
+		pageSize = defaultPageSize
+	}
+	if c.pageSize != pageSize {
+		c.pageSize = pageSize
+		c.page = 1
+		c.reloadEntriesLocked()
+	}
 	if enabled == nil {
 		c.enabled = nil
 	} else {

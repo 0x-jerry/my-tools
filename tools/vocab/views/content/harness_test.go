@@ -163,8 +163,9 @@ func testDateKey(t time.Time) string {
 }
 
 type fakeHost struct {
-	confirm tool.ConfirmHandler
-	audio   tool.AudioPlayer
+	confirm  tool.ConfirmHandler
+	audio    tool.AudioPlayer
+	settings *appsettings.Controller
 }
 
 func (h *fakeHost) Confirm(req tool.ConfirmRequest, fn func()) {
@@ -179,7 +180,7 @@ func (h *fakeHost) Audio() tool.AudioPlayer                { return h.audio }
 func (h *fakeHost) OpenLink(string) bool                   { return false }
 func (h *fakeHost) OpenExternal(string) error              { return nil }
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return nil }
-func (h *fakeHost) Settings() *appsettings.Controller      { return nil }
+func (h *fakeHost) Settings() *appsettings.Controller      { return h.settings }
 func (h *fakeHost) OpenSettings(string)                    {}
 
 type vocabPageHarness struct {
@@ -195,6 +196,10 @@ func newVocabPageHarness(t *testing.T, adapters ...dictionary.Adapter) *vocabPag
 }
 
 func newVocabPageHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...dictionary.Adapter) *vocabPageHarness {
+	return newVocabPageHarnessWithSettings(t, nil, seed, adapters...)
+}
+
+func newVocabPageHarnessWithSettings(t *testing.T, settings *appsettings.Controller, seed func(*sql.DB), adapters ...dictionary.Adapter) *vocabPageHarness {
 	t.Helper()
 	ctx := context.Background()
 	db := openVocabDB(t)
@@ -222,7 +227,7 @@ func newVocabPageHarnessWithSeed(t *testing.T, seed func(*sql.DB), adapters ...d
 			onConfirm()
 		}
 	}
-	host := &fakeHost{confirm: confirm, audio: h.audio}
+	host := &fakeHost{confirm: confirm, audio: h.audio, settings: settings}
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(
 			style.Width(style.Fill),

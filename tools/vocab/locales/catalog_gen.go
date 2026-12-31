@@ -142,6 +142,18 @@ func (msgs Messages) VocabSettingsErrorInvalidDictionaries() string {
 	return Catalog.Format(msgs.locale, "vocabSettingsErrorInvalidDictionaries", nil)
 }
 
+// VocabSettingsErrorInvalidPageSize says "无效的每页条数选项"
+// in the language the app shows.
+func VocabSettingsErrorInvalidPageSize() string {
+	return Catalog.Say("vocabSettingsErrorInvalidPageSize", nil)
+}
+
+// VocabSettingsErrorInvalidPageSize says "无效的每页条数选项"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsErrorInvalidPageSize() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsErrorInvalidPageSize", nil)
+}
+
 // VocabTitle says "生词本"
 // in the language the app shows.
 func VocabTitle() string {

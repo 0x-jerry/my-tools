@@ -126,6 +126,7 @@ func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 				return
 			}
 			ctrl.SetPageSize(size)
+			p.persistPageSize(size)
 		})
 		ui.Watch(p.sig.selected.Get, func(id, _ int64) {
 			if id == 0 {

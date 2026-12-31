@@ -1,7 +1,10 @@
 package content
 
 import (
+	"encoding/json"
 	"strconv"
+
+	"my-tools/tools/vocab/controller"
 )
 
 func parsePageSize(raw string) int {
@@ -10,6 +13,29 @@ func parsePageSize(raw string) int {
 		return 10
 	}
 	return n
+}
+
+func (p *vocabPage) persistPageSize(size int) {
+	if p.host == nil {
+		return
+	}
+	settingsCtrl := p.host.Settings()
+	if settingsCtrl == nil {
+		return
+	}
+	settings, err := controller.ParseSettings(settingsCtrl.ToolSettings("vocab"))
+	if err != nil {
+		settings = controller.DefaultSettings()
+	}
+	if settings.PageSize == size {
+		return
+	}
+	settings.PageSize = size
+	raw, err := json.Marshal(settings)
+	if err != nil {
+		return
+	}
+	_ = settingsCtrl.SetToolSettings("vocab", raw, controller.SettingsModel{}.Normalize)
 }
 
 func (p *vocabPage) totalPages() int {
