@@ -81,7 +81,7 @@ func TestPickerSearchFiltersIcons(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Type("scan-text")
-	for i := 0; i < 100; i++ {
+	for i := range 100 {
 		tt.Frame()
 		if tt.HasText("scan-text") && !tt.HasText("pencil") {
 			break

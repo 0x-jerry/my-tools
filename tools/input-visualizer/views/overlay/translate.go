@@ -3,6 +3,7 @@ package overlay
 import (
 	"strconv"
 
+	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/locales"
 )
@@ -93,25 +94,27 @@ func specialText(m locales.Messages, s input.SpecialKey) string {
 	return m.IvKeyUnknown()
 }
 
-func buttonText(m locales.Messages, b input.Button) string {
-	switch b {
-	case input.ButtonLeft:
-		return m.IvMouseLeft()
-	case input.ButtonRight:
-		return m.IvMouseRight()
-	}
-	return m.IvMouseMiddle()
-}
-
-func scrollText(m locales.Messages, axis presentationAxis, direction int) string {
-	if axis == 1 {
-		if direction > 0 {
+func mouseLabel(m locales.Messages, state inputvisual.MouseIconState) string {
+	if state.Scrolling {
+		switch state.Scroll {
+		case inputvisual.ScrollUp:
+			return m.IvScrollUp()
+		case inputvisual.ScrollDown:
+			return m.IvScrollDown()
+		case inputvisual.ScrollLeft:
+			return m.IvScrollLeft()
+		default:
 			return m.IvScrollRight()
 		}
-		return m.IvScrollLeft()
 	}
-	if direction > 0 {
-		return m.IvScrollUp()
+	if state.Left {
+		return m.IvMouseLeft()
 	}
-	return m.IvScrollDown()
+	if state.Right {
+		return m.IvMouseRight()
+	}
+	if state.Middle {
+		return m.IvMouseMiddle()
+	}
+	return m.IvMouseIdle()
 }

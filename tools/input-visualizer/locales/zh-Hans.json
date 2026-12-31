@@ -50,6 +50,7 @@
   "ivMouseLeft": "左键",
   "ivMouseRight": "右键",
   "ivMouseMiddle": "中键",
+  "ivMouseIdle": "鼠标",
   "ivScrollUp": "向上滚动",
   "ivScrollDown": "向下滚动",
   "ivScrollLeft": "向左滚动",
@@ -74,7 +75,7 @@
   "ivContentPrivacyBody": "开启后能显示所有普通窗口的物理按键，包括密码框；输入法只显示物理键，不显示候选或最终文字。不会记录、保存或上传任何按键和鼠标内容，管理员窗口和锁屏界面可能看不到。",
   "ivContentUnsupported": "输入可视化当前只支持 Windows。",
   "ivContentPreviewHeading": "预览",
-  "ivContentPreviewDescription": "以下为固定示例，用于展示同一悬浮面板中的键帽组合、鼠标点击圆环和滚动提示的外观，不读取系统输入。",
+  "ivContentPreviewDescription": "以下为固定示例，用于展示同一悬浮面板中的键帽组合和鼠标图标（点击按键与滚轮方向高亮）的外观，不读取系统输入。",
   "ivContentSaveError": "保存失败：{message}",
   "@ivContentSaveError": {
     "placeholders": {

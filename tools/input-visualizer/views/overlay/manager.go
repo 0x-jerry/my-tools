@@ -56,7 +56,7 @@ func (m *Manager) ensureWindow() *overlayWindow {
 }
 
 // Render updates the overlay window from a snapshot.
-func (m *Manager) Render(snap presentation.Snapshot, now time.Time) {
+func (m *Manager) Render(snap presentation.Snapshot, _ time.Time) {
 	if m.closed {
 		return
 	}
@@ -69,7 +69,7 @@ func (m *Manager) Render(snap presentation.Snapshot, now time.Time) {
 		m.hide()
 		return
 	}
-	view := buildOverlay(snap, m.opts.ShowKeyboard, m.opts.ShowMouse, now)
+	view := buildOverlay(snap, m.opts.ShowKeyboard, m.opts.ShowMouse)
 	if view.Width == 0 || view.Height == 0 {
 		m.hide()
 		return

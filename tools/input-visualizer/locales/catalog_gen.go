@@ -526,6 +526,18 @@ func (msgs Messages) IvMouseMiddle() string {
 	return Catalog.Format(msgs.locale, "ivMouseMiddle", nil)
 }
 
+// IvMouseIdle says "鼠标"
+// in the language the app shows.
+func IvMouseIdle() string {
+	return Catalog.Say("ivMouseIdle", nil)
+}
+
+// IvMouseIdle says "鼠标"
+// in the language of msgs.
+func (msgs Messages) IvMouseIdle() string {
+	return Catalog.Format(msgs.locale, "ivMouseIdle", nil)
+}
+
 // IvScrollUp says "向上滚动"
 // in the language the app shows.
 func IvScrollUp() string {

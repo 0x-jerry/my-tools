@@ -175,8 +175,11 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 	if !mouseWin.shown || mouseWin.width <= 0 {
 		t.Fatal("mouse-only content should still show")
 	}
-	if win.width <= keyboardWin.width || win.width <= mouseWin.width {
-		t.Fatalf("combined window should be widest: combined=%d keyboard=%d mouse=%d", win.width, keyboardWin.width, mouseWin.width)
+	if win.height <= keyboardWin.height || win.height <= mouseWin.height {
+		t.Fatalf("combined window should be tallest: combined=%d keyboard=%d mouse=%d", win.height, keyboardWin.height, mouseWin.height)
+	}
+	if win.width < keyboardWin.width || win.width < mouseWin.width {
+		t.Fatalf("combined window narrower than a section: combined=%d keyboard=%d mouse=%d", win.width, keyboardWin.width, mouseWin.width)
 	}
 
 	none := New(p, Options{ShowKeyboard: false, ShowMouse: false})

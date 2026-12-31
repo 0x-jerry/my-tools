@@ -45,7 +45,6 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			}
 			c.Post(refresh)
 		})
-		refresh()
 		ui.OnCleanup(func() {
 			disposed.Store(true)
 			unwatchStatus()
@@ -156,16 +155,21 @@ func previewCard(m locales.Messages) {
 					inputvisual.Keycap("T", false)
 				})
 				components.Row(components.Layout{GapPX: 8, Wrap: true}, func() {
-					inputvisual.ClickRing(inputvisual.ClickRingProps{
-						Label: m.IvMouseLeft(), Shape: inputvisual.RingCircle, Pressed: true,
+					inputvisual.MouseIcon(inputvisual.MouseIconProps{
+						Size: 72, Label: m.IvMouseIdle(),
 					})
-					inputvisual.ClickRing(inputvisual.ClickRingProps{
-						Label: m.IvMouseRight(), Shape: inputvisual.RingOutline, Progress: 0.45,
+					inputvisual.MouseIcon(inputvisual.MouseIconProps{
+						State: inputvisual.MouseIconState{Scrolling: true, Scroll: inputvisual.ScrollUp},
+						Size:  72, Label: m.IvScrollUp(),
 					})
-					inputvisual.ClickRing(inputvisual.ClickRingProps{
-						Label: m.IvMouseMiddle(), Shape: inputvisual.RingSquare, Progress: 0.25,
+					inputvisual.MouseIcon(inputvisual.MouseIconProps{
+						State: inputvisual.MouseIconState{Middle: true},
+						Size:  72, Label: m.IvMouseMiddle(),
 					})
-					inputvisual.ScrollHint(m.IvScrollUp(), inputvisual.ScrollUp)
+					inputvisual.MouseIcon(inputvisual.MouseIconProps{
+						State: inputvisual.MouseIconState{Left: true},
+						Size:  72, Label: m.IvMouseLeft(),
+					})
 				})
 			})
 		})

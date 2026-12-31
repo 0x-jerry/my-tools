@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/input"
 )
 
@@ -32,6 +33,11 @@ func newViewTester(t *testing.T, render func()) *ui.Tester {
 	return ui.NewTester(view, 520, 260)
 }
 
+func hasImage(tt *ui.Tester, label string) bool {
+	_, ok := tt.AccessByRole(ui.RoleImage, label)
+	return ok
+}
+
 func TestOverlayViewRendersKeyboardAndMouseTogether(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")
@@ -44,30 +50,34 @@ func TestOverlayViewRendersKeyboardAndMouseTogether(t *testing.T) {
 	state := newOverlayState()
 	state.Set(overlayView{
 		Groups: []keyGroup{group},
-		MouseRows: [][]mouseItem{{
-			{Kind: effectClick, Button: input.ButtonRight, Progress: 0.4, Width: effectSize},
-			{Kind: effectClick, Button: input.ButtonMiddle, Pressed: true, Width: effectSize},
-			{Kind: effectScroll, Axis: 1, Direction: -1, Width: scrollItemWidth},
-		}},
-		Width: 300, Height: 160,
+		Mouse:  &inputvisual.MouseIconState{Right: true},
+		Width:  300, Height: 160,
 	})
 	tt := newViewTester(t, func() { OverlayView(state) })
 	waitOverlay(t, tt, "combined labels", func() bool {
-		return tt.HasText("Ctrl") && tt.HasText("空格") && tt.HasText("A") &&
-			tt.HasText("右键") && tt.HasText("中键") && tt.HasText("向左滚动")
+		return tt.HasText("Ctrl") && tt.HasText("空格") && tt.HasText("A") && hasImage(tt, "右键")
 	})
+	state.Set(overlayView{
+		Groups: []keyGroup{group},
+		Mouse:  &inputvisual.MouseIconState{Scrolling: true, Scroll: inputvisual.ScrollLeft},
+		Width:  300, Height: 160,
+	})
+	waitOverlay(t, tt, "scroll label", func() bool { return hasImage(tt, "向左滚动") })
 	components.SelectLanguage("en")
 	waitOverlay(t, tt, "english labels", func() bool {
-		return tt.HasText("Space") && tt.HasText("Right") && tt.HasText("Scroll left")
+		return tt.HasText("Space") && hasImage(tt, "Scroll left")
 	})
 }
 
 func TestOverlayViewHiddenWhenEmpty(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
 	state := newOverlayState()
 	tt := newViewTester(t, func() { OverlayView(state) })
 	waitOverlay(t, tt, "empty view", func() bool { return len(tt.Texts()) == 0 })
-	state.Set(overlayView{Width: 100, Height: 50, MouseRows: [][]mouseItem{{{
-		Kind: effectClick, Button: input.ButtonLeft, Pressed: true, Width: effectSize,
-	}}}})
-	waitOverlay(t, tt, "click label", func() bool { return tt.HasText("左键") || tt.HasText("Left") })
+	state.Set(overlayView{
+		Mouse: &inputvisual.MouseIconState{Left: true},
+		Width: 100, Height: 50,
+	})
+	waitOverlay(t, tt, "left click", func() bool { return hasImage(tt, "左键") })
 }

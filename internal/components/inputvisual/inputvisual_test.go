@@ -10,23 +10,51 @@ import (
 )
 
 func TestKeycapWidthIsStable(t *testing.T) {
-	if KeycapWidth("A") != 36 || KeycapWidth("Ctrl") != 50 || KeycapWidth("PageDown") != 82 {
+	if KeycapWidth("A") != 40 || KeycapWidth("Ctrl") != 50 || KeycapWidth("PageDown") != 82 {
 		t.Fatalf("widths = %v %v %v", KeycapWidth("A"), KeycapWidth("Ctrl"), KeycapWidth("PageDown"))
 	}
 }
 
-func TestVisualsRenderDistinctLabels(t *testing.T) {
+func TestKeycapVariantsAreDistinctAndCached(t *testing.T) {
+	released := keycapSVG(60, false)
+	pressed := keycapSVG(60, true)
+	if released == pressed {
+		t.Fatal("pressed and released keycaps should be distinct SVGs")
+	}
+	if keycapSVG(60, true) != pressed {
+		t.Fatal("keycap SVG should be cached")
+	}
+	if len(released.Unsupported()) != 0 || len(pressed.Unsupported()) != 0 {
+		t.Fatalf("unsupported svg features: %v %v", released.Unsupported(), pressed.Unsupported())
+	}
+}
+
+func TestMouseIconVariantsAreDistinctAndCached(t *testing.T) {
+	idle := mouseSVG(MouseIconState{})
+	left := mouseSVG(MouseIconState{Left: true})
+	right := mouseSVG(MouseIconState{Right: true})
+	up := mouseSVG(MouseIconState{Scrolling: true, Scroll: ScrollUp})
+	down := mouseSVG(MouseIconState{Scrolling: true, Scroll: ScrollDown})
+	if idle == left || left == right || up == down || idle == up {
+		t.Fatal("mouse icon states should produce distinct SVGs")
+	}
+	if mouseSVG(MouseIconState{Left: true}) != left {
+		t.Fatal("mouse icon SVG should be cached")
+	}
+	if len(left.Unsupported()) != 0 || len(up.Unsupported()) != 0 {
+		t.Fatalf("unsupported svg features: %v %v", left.Unsupported(), up.Unsupported())
+	}
+}
+
+func TestMouseIconRendersLabels(t *testing.T) {
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			components.Install(ui.Current())
 			Surface(func() {
 				KeyboardPanel(func() {
 					Keycap("Ctrl", true)
-					Keycap("A", false)
-					ClickRing(ClickRingProps{Label: "Left", Shape: RingCircle, Pressed: true})
-					ClickRing(ClickRingProps{Label: "Right", Shape: RingOutline, Progress: 0.5})
-					ClickRing(ClickRingProps{Label: "Middle", Shape: RingSquare, Progress: 0.2})
-					ScrollHint("Scroll up", ScrollUp)
+					MouseIcon(MouseIconProps{State: MouseIconState{Left: true}, Label: "Left"})
+					MouseIcon(MouseIconProps{State: MouseIconState{Scrolling: true, Scroll: ScrollDown}, Label: "Scroll down"})
 				})
 			})
 		})
@@ -34,10 +62,11 @@ func TestVisualsRenderDistinctLabels(t *testing.T) {
 	tt := ui.NewTester(view, 500, 500)
 	for range 200 {
 		tt.Frame()
-		if tt.HasText("Ctrl") && tt.HasText("A") && tt.HasText("Left") &&
-			tt.HasText("Right") && tt.HasText("Middle") && tt.HasText("Scroll up") {
+		_, hasLeft := tt.AccessByRole(ui.RoleImage, "Left")
+		_, hasScroll := tt.AccessByRole(ui.RoleImage, "Scroll down")
+		if tt.HasText("Ctrl") && hasLeft && hasScroll {
 			return
 		}
 	}
-	t.Fatalf("visuals missing labels: %v", tt.Texts())
+	t.Fatalf("mouse icon labels missing: %v", tt.Texts())
 }

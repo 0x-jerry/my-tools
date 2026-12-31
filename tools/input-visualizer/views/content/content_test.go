@@ -24,6 +24,11 @@ func newPageTester(t *testing.T, ctrl *controller.Controller) *ui.Tester {
 	return ui.NewTester(view, 1000, 1800)
 }
 
+func hasImage(tt *ui.Tester, label string) bool {
+	_, ok := tt.AccessByRole(ui.RoleImage, label)
+	return ok
+}
+
 func waitUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
 	for range 3000 {
@@ -49,7 +54,7 @@ func TestPageToggleStatusAndRetry(t *testing.T) {
 	ctrl, settings := newController(t)
 	tt := newPageTester(t, ctrl)
 	waitUI(t, tt, "initial page", func() bool {
-		return tt.HasText("输入可视化") && tt.HasText("已关闭") && tt.HasText("左键") && tt.HasText("向上滚动")
+		return tt.HasText("输入可视化") && tt.HasText("已关闭") && hasImage(tt, "左键") && hasImage(tt, "向上滚动")
 	})
 	if err := tt.Click("显示按键和鼠标操作"); err != nil {
 		t.Fatal(err)
@@ -101,7 +106,7 @@ func TestPageLanguageSwitchPreview(t *testing.T) {
 	components.SelectLanguage("zh-Hans")
 	ctrl, _ := newController(t)
 	tt := newPageTester(t, ctrl)
-	waitUI(t, tt, "zh preview", func() bool { return tt.HasText("左键") && tt.HasText("向上滚动") })
+	waitUI(t, tt, "zh preview", func() bool { return hasImage(tt, "左键") && hasImage(tt, "向上滚动") })
 	components.SelectLanguage("en")
-	waitUI(t, tt, "en preview", func() bool { return tt.HasText("Left") && tt.HasText("Scroll up") })
+	waitUI(t, tt, "en preview", func() bool { return hasImage(tt, "Left") && hasImage(tt, "Scroll up") })
 }

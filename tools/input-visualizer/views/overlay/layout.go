@@ -1,8 +1,6 @@
 package overlay
 
 import (
-	"time"
-
 	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
@@ -10,25 +8,18 @@ import (
 
 const (
 	overlayMaxWidth = 720
-	keyHeight       = 36
+	keyHeight       = inputvisual.KeycapHeight
 	keyGap          = 6
 	overlayPadH     = 12
 	overlayPadV     = 10
 	groupGap        = 6
-	effectSize      = 84
-	scrollItemWidth = 96
+	mouseIconHeight = 84
+	mouseIconWidth  = 56
 	surfacePad      = 8
 	overlayMargin   = 24
 )
 
 type presentationAxis = presentation.Axis
-
-type effectKind int
-
-const (
-	effectClick effectKind = iota
-	effectScroll
-)
 
 type keyItem struct {
 	Label   input.KeyLabel
@@ -45,21 +36,11 @@ type keyGroup struct {
 	Pressed bool
 }
 
-type mouseItem struct {
-	Kind      effectKind
-	Button    input.Button
-	Pressed   bool
-	Progress  float64
-	Axis      presentationAxis
-	Direction int
-	Width     int
-}
-
 type overlayView struct {
-	Groups    []keyGroup
-	MouseRows [][]mouseItem
-	Width     int
-	Height    int
+	Groups []keyGroup
+	Mouse  *inputvisual.MouseIconState
+	Width  int
+	Height int
 }
 
 func measureKey(itemKey input.KeyLabel, pressed bool) keyItem {
@@ -73,16 +54,16 @@ func measureKey(itemKey input.KeyLabel, pressed bool) keyItem {
 	return keyItem{Label: itemKey, Width: width, Pressed: pressed}
 }
 
-func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool, now time.Time) overlayView {
+func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool) overlayView {
 	var groups []keyGroup
-	var mouseRows [][]mouseItem
 	if showKeyboard {
 		groups = buildKeyboardGroups(snap.Keyboard)
 	}
+	var mouse *inputvisual.MouseIconState
 	if showMouse {
-		mouseRows = buildMouseRows(snap, now)
+		mouse = buildMouseState(snap)
 	}
-	if len(groups) == 0 && len(mouseRows) == 0 {
+	if len(groups) == 0 && mouse == nil {
 		return overlayView{}
 	}
 	contentWidth := 0
@@ -112,29 +93,48 @@ func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool, now 
 		contentHeight += height
 		children++
 	}
-	for _, row := range mouseRows {
-		width := 0
-		for i, item := range row {
-			if i > 0 {
-				width += keyGap
-			}
-			width += item.Width
-		}
-		if width > contentWidth {
-			contentWidth = width
+	if mouse != nil {
+		if mouseIconWidth > contentWidth {
+			contentWidth = mouseIconWidth
 		}
 		if children > 0 {
 			contentHeight += groupGap
 		}
-		contentHeight += effectSize
+		contentHeight += mouseIconHeight
 		children++
 	}
 	return overlayView{
-		Groups:    groups,
-		MouseRows: mouseRows,
-		Width:     contentWidth + overlayPadH*2 + surfacePad*2,
-		Height:    contentHeight + overlayPadV*2 + surfacePad*2,
+		Groups: groups,
+		Mouse:  mouse,
+		Width:  contentWidth + overlayPadH*2 + surfacePad*2,
+		Height: contentHeight + overlayPadV*2 + surfacePad*2,
 	}
+}
+
+func buildMouseState(snap presentation.Snapshot) *inputvisual.MouseIconState {
+	var state inputvisual.MouseIconState
+	active := false
+	if len(snap.Effects) > 0 {
+		latest := snap.Effects[len(snap.Effects)-1]
+		switch latest.Button {
+		case input.ButtonLeft:
+			state.Left = true
+		case input.ButtonRight:
+			state.Right = true
+		case input.ButtonMiddle:
+			state.Middle = true
+		}
+		active = true
+	}
+	if snap.Scroll != nil {
+		state.Scrolling = true
+		state.Scroll = scrollDirection(snap.Scroll.Axis, snap.Scroll.Direction)
+		active = true
+	}
+	if !active {
+		return nil
+	}
+	return &state
 }
 
 func buildKeyboardGroups(snap presentation.KeyboardView) []keyGroup {
@@ -176,46 +176,4 @@ func buildKeyboardGroups(snap presentation.KeyboardView) []keyGroup {
 		out = append(out, group)
 	}
 	return out
-}
-
-func buildMouseRows(snap presentation.Snapshot, now time.Time) [][]mouseItem {
-	var items []mouseItem
-	for _, effect := range snap.Effects {
-		items = append(items, mouseItem{
-			Kind:     effectClick,
-			Button:   effect.Button,
-			Pressed:  effect.Pressed,
-			Progress: effect.Progress(now),
-			Width:    effectSize,
-		})
-	}
-	if snap.Scroll != nil {
-		items = append(items, mouseItem{
-			Kind:      effectScroll,
-			Axis:      snap.Scroll.Axis,
-			Direction: snap.Scroll.Direction,
-			Width:     scrollItemWidth,
-		})
-	}
-	var rows [][]mouseItem
-	var row []mouseItem
-	rowWidth := 0
-	for _, item := range items {
-		add := item.Width
-		if len(row) > 0 {
-			add += keyGap
-		}
-		if len(row) > 0 && rowWidth+add > overlayMaxWidth {
-			rows = append(rows, row)
-			row = nil
-			rowWidth = 0
-			add = item.Width
-		}
-		row = append(row, item)
-		rowWidth += add
-	}
-	if len(row) > 0 {
-		rows = append(rows, row)
-	}
-	return rows
 }

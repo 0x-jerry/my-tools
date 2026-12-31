@@ -50,6 +50,7 @@
   "ivMouseLeft": "Left",
   "ivMouseRight": "Right",
   "ivMouseMiddle": "Middle",
+  "ivMouseIdle": "Mouse",
   "ivScrollUp": "Scroll up",
   "ivScrollDown": "Scroll down",
   "ivScrollLeft": "Scroll left",
@@ -74,7 +75,7 @@
   "ivContentPrivacyBody": "When on, physical keys from all ordinary windows are shown, including password fields. Input methods only show physical keys, not candidates or final text. Nothing is recorded, saved or uploaded; elevated windows and the lock screen may not be visible.",
   "ivContentUnsupported": "The input visualizer is only supported on Windows.",
   "ivContentPreviewHeading": "Preview",
-  "ivContentPreviewDescription": "Fixed samples show keycaps, click rings and scroll hints together in one panel; no system input is read.",
+  "ivContentPreviewDescription": "Fixed samples show keycaps and the mouse icon (highlighting clicked buttons and wheel direction) in one panel; no system input is read.",
   "ivContentSaveError": "Save failed: {message}",
   "@ivContentSaveError": {
     "placeholders": {

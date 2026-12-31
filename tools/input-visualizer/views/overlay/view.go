@@ -5,7 +5,6 @@ import (
 
 	"my-tools/internal/components"
 	"my-tools/internal/components/inputvisual"
-	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/locales"
 )
 
@@ -31,40 +30,18 @@ func OverlayView(state *overlayState) {
 							}
 						})
 					}
-					for _, row := range view.MouseRows {
-						components.Row(components.Layout{GapPX: keyGap}, func() {
-							for _, item := range row {
-								renderMouseItem(m, item)
-							}
+					if view.Mouse != nil {
+						mouse := *view.Mouse
+						inputvisual.MouseIcon(inputvisual.MouseIconProps{
+							State: mouse,
+							Size:  mouseIconHeight,
+							Label: mouseLabel(m, mouse),
 						})
 					}
 				})
 			})
 		})
 	})
-}
-
-func renderMouseItem(m locales.Messages, item mouseItem) {
-	if item.Kind == effectScroll {
-		inputvisual.ScrollHint(scrollText(m, item.Axis, item.Direction), scrollDirection(item.Axis, item.Direction))
-		return
-	}
-	inputvisual.ClickRing(inputvisual.ClickRingProps{
-		Label:    buttonText(m, item.Button),
-		Shape:    ringShape(item.Button),
-		Pressed:  item.Pressed,
-		Progress: item.Progress,
-	})
-}
-
-func ringShape(button input.Button) inputvisual.RingShape {
-	switch button {
-	case input.ButtonLeft:
-		return inputvisual.RingCircle
-	case input.ButtonRight:
-		return inputvisual.RingOutline
-	}
-	return inputvisual.RingSquare
 }
 
 func scrollDirection(axis presentationAxis, direction int) inputvisual.ScrollDirection {
