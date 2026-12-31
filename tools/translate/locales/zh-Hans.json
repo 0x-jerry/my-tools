@@ -1,0 +1,104 @@
+{
+  "translateTitle": "翻译",
+  "translateSummary": "在本机把文字翻译成另一种语言，模型按需下载。",
+  "translateTagLocal": "本地",
+  "translateEngineLabel": "翻译后端",
+  "translateFromLabel": "源语言",
+  "translateToLabel": "目标语言",
+  "translateSwapButton": "交换语言",
+  "translateInputLabel": "待翻译文本",
+  "translateInputPlaceholder": "输入要翻译的文字…",
+  "translateResultHeading": "译文",
+  "translateResultEmpty": "还没有译文。",
+  "translateButton": "翻译",
+  "translateClearButton": "清空",
+  "translateModelHeading": "模型下载",
+  "translateModelMissing": "翻译当前语言方向需要下载约 {size} MB 的模型，下载后可离线使用。",
+  "@translateModelMissing": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "translateDownloadButton": "下载模型",
+  "translateCancelButton": "取消下载",
+  "translateDeleteButton": "删除已下载模型",
+  "translateDeleteTitle": "删除已下载模型？",
+  "translateDeleteMessage": "所有语言方向和模型文件都会被删除，之后需要重新下载才能翻译。",
+  "translateDeleteConfirm": "删除",
+  "translateInstalling": "正在下载模型…",
+  "translateTranslating": "正在翻译…",
+  "translateNoEngine": "没有可用的翻译后端。",
+  "translateAttribution": "{name} 按 {license} 分发。引擎和模型需要在此页面下载。",
+  "@translateAttribution": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "translateSourceLink": "查看 {name} 源码",
+  "@translateSourceLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "translateModelLink": "查看模型来源",
+  "translateErrorEmpty": "请输入要翻译的文字。",
+  "translateErrorLong": "文字不能超过 {limit} 个字符。",
+  "@translateErrorLong": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "translateErrorUnsupported": "当前后端不支持这个语言方向。",
+  "translateErrorMissing": "当前语言方向所需的模型还没有下载完整。",
+  "translateErrorBusy": "已有任务正在进行，请稍候。",
+  "translateErrorInstall": "下载模型失败：{message}",
+  "@translateErrorInstall": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "translateErrorTranslate": "翻译失败：{message}",
+  "@translateErrorTranslate": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "translateErrorSave": "保存设置失败：{message}",
+  "@translateErrorSave": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "translateErrorDelete": "删除模型失败：{message}",
+  "@translateErrorDelete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "translateLeaveInstallTitle": "正在下载模型",
+  "translateLeaveInstallMessage": "离开会取消当前下载，已经下载完成的部分会保留。",
+  "translateLeaveTranslateTitle": "正在翻译",
+  "translateLeaveTranslateMessage": "离开会放弃本次翻译，输入的文字不会保留。",
+  "translateLeaveStay": "放弃并离开",
+  "translateEngineDescription": "选择用于翻译的引擎；切换后需要下载对应的语言模型。",
+  "translateModelDescription": "下载当前语言方向所需的模型，下载完成后可以离线翻译。"
+}

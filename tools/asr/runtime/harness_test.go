@@ -13,7 +13,7 @@ import (
 
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/tools/asr/adapter/tinyasr"
-	"my-tools/tools/asr/assets"
+	"my-tools/internal/assets"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/hotkey"
 	"my-tools/tools/asr/platform"

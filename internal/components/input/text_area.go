@@ -8,14 +8,16 @@ import (
 )
 
 type TextAreaProps struct {
-	Value       *ui.Signal[string]
-	Label       string
-	Placeholder string
-	MinLines    int
-	MaxLines    int
-	Disabled    func() bool
-	OnChange    func()
-	OnSubmit    func()
+	Value           *ui.Signal[string]
+	Label           string
+	Placeholder     string
+	PlaceholderFunc func() string
+	MinLines        int
+	MaxLines        int
+	Disabled        func() bool
+	ReadOnly        func() bool
+	OnChange        func()
+	OnSubmit        func()
 }
 
 func TextArea(p TextAreaProps) ui.Element {
@@ -24,12 +26,20 @@ func TextArea(p TextAreaProps) ui.Element {
 	if minLines <= 0 {
 		minLines = 2
 	}
-	el := ui.TextArea(p.Value).Placeholder(p.Placeholder).Lines(minLines, p.MaxLines)
+	el := ui.TextArea(p.Value).Lines(minLines, p.MaxLines)
+	if p.PlaceholderFunc != nil {
+		el = el.Placeholder(p.PlaceholderFunc)
+	} else {
+		el = el.Placeholder(p.Placeholder)
+	}
 	if p.OnSubmit != nil {
 		el = el.OnSubmit(p.OnSubmit)
 	}
 	if p.OnChange != nil {
 		el = el.OnChange(p.OnChange)
+	}
+	if p.ReadOnly != nil {
+		el = el.ReadOnly(p.ReadOnly)
 	}
 	out := el.Element
 	if p.Label != "" {

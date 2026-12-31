@@ -1,0 +1,104 @@
+{
+  "translateTitle": "Translate",
+  "translateSummary": "Translate text on this device. Models are downloaded when needed.",
+  "translateTagLocal": "Local",
+  "translateEngineLabel": "Translation engine",
+  "translateFromLabel": "From",
+  "translateToLabel": "To",
+  "translateSwapButton": "Swap languages",
+  "translateInputLabel": "Text to translate",
+  "translateInputPlaceholder": "Enter text to translate…",
+  "translateResultHeading": "Translation",
+  "translateResultEmpty": "No translation yet.",
+  "translateButton": "Translate",
+  "translateClearButton": "Clear",
+  "translateModelHeading": "Model download",
+  "translateModelMissing": "Translating this language direction needs about {size} MB of models. After downloading, it works offline.",
+  "translateDownloadButton": "Download models",
+  "translateCancelButton": "Cancel download",
+  "translateDeleteButton": "Delete downloaded models",
+  "translateDeleteTitle": "Delete downloaded models?",
+  "translateDeleteMessage": "Models for every language direction will be removed. You must download them again before translating.",
+  "translateDeleteConfirm": "Delete",
+  "translateInstalling": "Downloading models…",
+  "translateTranslating": "Translating…",
+  "translateNoEngine": "No translation engine is available.",
+  "translateAttribution": "{name} is licensed under {license}. The engine and models are downloaded from this page.",
+  "translateSourceLink": "View {name} source",
+  "translateModelLink": "View model source",
+  "translateErrorEmpty": "Enter text to translate.",
+  "translateErrorLong": "Text must not exceed {limit} characters.",
+  "translateErrorUnsupported": "The current engine does not support this language direction.",
+  "translateErrorMissing": "Models for this language direction are not fully downloaded.",
+  "translateErrorBusy": "Another task is running. Please wait.",
+  "translateErrorInstall": "Could not download models: {message}",
+  "translateErrorTranslate": "Translation failed: {message}",
+  "translateErrorSave": "Could not save settings: {message}",
+  "translateErrorDelete": "Could not delete models: {message}",
+  "translateLeaveInstallTitle": "Downloading models",
+  "translateLeaveInstallMessage": "Leaving cancels this download. Already completed parts will be kept.",
+  "translateLeaveTranslateTitle": "Translating",
+  "translateLeaveTranslateMessage": "Leaving discards this translation and the entered text.",
+  "translateLeaveStay": "Leave and discard",
+  "@translateModelMissing": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateAttribution": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateSourceLink": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateErrorLong": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateErrorInstall": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateErrorTranslate": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateErrorSave": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateErrorDelete": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "translateEngineDescription": "Choose the translation engine. Switching may require downloading its language models.",
+  "translateModelDescription": "Download the models needed for the current language direction to translate offline."
+}

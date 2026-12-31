@@ -2,7 +2,7 @@ package tinyasr
 
 import (
 	"my-tools/tools/asr/adapter"
-	"my-tools/tools/asr/assets"
+	"my-tools/internal/assets"
 )
 
 const (

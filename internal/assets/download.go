@@ -3,10 +3,12 @@ package assets
 import (
 	"compress/gzip"
 	"context"
+	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
 	"os"
@@ -16,9 +18,10 @@ import (
 )
 
 type Spec struct {
-	URL    string
-	Size   int64
-	SHA256 string
+	URL     string
+	Size    int64
+	SHA256  string
+	GitSHA1 string
 }
 
 type Downloader struct {
@@ -47,9 +50,12 @@ func (d *Downloader) SetClient(c *http.Client) { d.client = c }
 
 func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progress func(int64)) error {
 	if !strings.HasPrefix(spec.URL, "https://") {
-		return fmt.Errorf("asr: refusing non-HTTPS URL")
+		return fmt.Errorf("assets: refusing non-HTTPS URL")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec.URL, nil)
+	if err == nil {
+		req.Header.Set("User-Agent", "MyTools")
+	}
 	if err != nil {
 		return err
 	}
@@ -59,16 +65,24 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("asr: download %s: HTTP %d", filepath.Base(dest), resp.StatusCode)
+		return fmt.Errorf("assets: download %s: HTTP %d", filepath.Base(dest), resp.StatusCode)
 	}
 	if resp.Request.URL.Scheme != "https" {
-		return fmt.Errorf("asr: redirect left HTTPS")
+		return fmt.Errorf("assets: redirect left HTTPS")
 	}
 	f, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
 		return err
 	}
-	h := sha256.New()
+	var h256 hash.Hash
+	if spec.SHA256 != "" {
+		h256 = sha256.New()
+	}
+	var hgit hash.Hash
+	if spec.GitSHA1 != "" {
+		hgit = sha1.New()
+		hgit.Write([]byte(fmt.Sprintf("blob %d\x00", spec.Size)))
+	}
 	written := int64(0)
 	buf := make([]byte, 128<<10)
 	var copyErr error
@@ -81,14 +95,19 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 		if n > 0 {
 			written += int64(n)
 			if written > spec.Size {
-				copyErr = fmt.Errorf("asr: response exceeds %d bytes", spec.Size)
+				copyErr = fmt.Errorf("assets: response exceeds %d bytes", spec.Size)
 				break
 			}
 			if _, err := f.Write(buf[:n]); err != nil {
 				copyErr = err
 				break
 			}
-			h.Write(buf[:n])
+			if h256 != nil {
+				h256.Write(buf[:n])
+			}
+			if hgit != nil {
+				hgit.Write(buf[:n])
+			}
 			if progress != nil {
 				progress(written)
 			}
@@ -109,11 +128,19 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 		return closeErr
 	}
 	if written != spec.Size {
-		return fmt.Errorf("asr: size %d, want %d", written, spec.Size)
+		return fmt.Errorf("assets: size %d, want %d", written, spec.Size)
 	}
-	sum := hex.EncodeToString(h.Sum(nil))
-	if !strings.EqualFold(sum, spec.SHA256) {
-		return fmt.Errorf("asr: checksum mismatch")
+	if h256 != nil {
+		sum := hex.EncodeToString(h256.Sum(nil))
+		if !strings.EqualFold(sum, spec.SHA256) {
+			return fmt.Errorf("assets: checksum mismatch")
+		}
+	}
+	if hgit != nil {
+		sum := hex.EncodeToString(hgit.Sum(nil))
+		if !strings.EqualFold(sum, spec.GitSHA1) {
+			return fmt.Errorf("assets: checksum mismatch")
+		}
 	}
 	return nil
 }

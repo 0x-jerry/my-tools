@@ -16,7 +16,7 @@ import (
 	"time"
 
 	"my-tools/tools/asr/adapter"
-	"my-tools/tools/asr/assets"
+	"my-tools/internal/assets"
 )
 
 func gzipped(t *testing.T, data []byte) []byte {

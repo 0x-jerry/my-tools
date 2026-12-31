@@ -6,6 +6,7 @@ import (
 	inputvisualizer "my-tools/tools/input-visualizer"
 	"my-tools/tools/llm"
 	selectiontoolbar "my-tools/tools/selection-toolbar"
+	"my-tools/tools/translate"
 	"my-tools/tools/vocab"
 )
 
@@ -18,5 +19,6 @@ func All() []tool.Definition {
 		asr.Tool(),
 		selectiontoolbar.Tool(),
 		inputvisualizer.Tool(),
+		translate.Tool(),
 	}
 }

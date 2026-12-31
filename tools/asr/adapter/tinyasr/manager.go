@@ -10,7 +10,7 @@ import (
 	"sync"
 
 	"my-tools/tools/asr/adapter"
-	"my-tools/tools/asr/assets"
+	"my-tools/internal/assets"
 )
 
 type EnginePaths struct {

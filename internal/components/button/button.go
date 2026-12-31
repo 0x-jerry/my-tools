@@ -121,7 +121,9 @@ func buttonElement(p ButtonProps, extra ...style.Attr) ui.Element {
 			} else {
 				icons.IconElement(p.Icon, 14)
 			}
-			ui.Text(p.Label).Style(style.NoWrap(true))
+			if p.Label != "" {
+				ui.Text(p.Label).Style(style.NoWrap(true))
+			}
 		})
 	} else {
 		el = ui.Button(p.Label).Label(label)

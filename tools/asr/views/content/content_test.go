@@ -19,7 +19,7 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter/tinyasr"
 	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
-	"my-tools/tools/asr/assets"
+	"my-tools/internal/assets"
 	"my-tools/tools/asr/controller"
 )
 

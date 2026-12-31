@@ -49,3 +49,20 @@ func TestAllIncludesInputVisualizer(t *testing.T) {
 		t.Fatal("input-visualizer should not have deep links, tray or toolbar actions")
 	}
 }
+
+func TestAllIncludesTranslate(t *testing.T) {
+	reg, err := tool.NewRegistry(All()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	def, ok := reg.Lookup("translate")
+	if !ok || def.Name() == "" || def.Summary() == "" {
+		t.Fatalf("translate missing: %+v", def)
+	}
+	if def.Icon != "languages" || def.Settings == nil || def.ContentView == nil || def.Open == nil {
+		t.Fatalf("translate wiring missing: %+v", def)
+	}
+	if def.Activate != nil || def.SettingView != nil || def.TrayView != nil || def.DeepLink != nil || def.ToolbarActions != nil {
+		t.Fatal("translate should not have background, settings, tray, deep-link or toolbar wiring")
+	}
+}
