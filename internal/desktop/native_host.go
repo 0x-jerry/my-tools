@@ -36,7 +36,7 @@ func RunNativeMessaging(registry *tool.Registry) int {
 		if err != nil {
 			return err
 		}
-		log.Printf("native messaging: opening %s", link)
+		log.Printf("native messaging: dispatch tool %q", req.Tool)
 		return launchApp(link)
 	})
 	if err != nil {

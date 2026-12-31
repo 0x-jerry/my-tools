@@ -108,5 +108,15 @@
   "translateUnloadOption5": "5 minutes",
   "translateUnloadOption10": "10 minutes",
   "translateUnloadOption30": "30 minutes",
-  "translateSettingsButton": "Settings"
+  "translateSettingsButton": "Settings",
+  "translateToolbarName": "Translate selection",
+  "translateToolbarDescription": "Show the translation of selected text in a floating window",
+  "translateFloatingTitle": "Translate",
+  "translateFloatingOpenMain": "Open translation page",
+  "translateFloatingClose": "Close translation window",
+  "translateFloatingPin": "Pin translation window",
+  "translateFloatingUnpin": "Unpin translation window",
+  "translateFloatingWaiting": "Waiting to translate…",
+  "translateFloatingTranslating": "Translating…",
+  "translateFloatingUnavailable": "The translation window is not ready."
 }

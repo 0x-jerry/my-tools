@@ -11,6 +11,8 @@ import (
 	"my-tools/tools/translate/adapter"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
+	"my-tools/tools/translate/views/issues"
+	"my-tools/tools/translate/views/translation"
 )
 
 func Page(ctrl *controller.Controller, host tool.Host) func() {
@@ -93,11 +95,20 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				}, func() {
 					engineCard(m, ctrl, engine, notice, refresh, &specs)
 					downloadCard(m, ctrl, host, missing, planBytes, installing, downloaded, total, translating, notice)
-					translateCard(m, ctrl, from, to, missing, installing, translating,
-						result, input, notice, refresh, &languages)
+					translation.Card(translation.Props{
+						M: m, From: from, To: to, Input: input, Result: result,
+						Missing: missing, Installing: installing, Translating: translating, Notice: notice, Languages: &languages,
+						Refresh:     refresh,
+						SetFrom:     func() error { return ctrl.SetFrom(from.Peek()) },
+						SetTo:       func() error { return ctrl.SetTo(to.Peek()) },
+						Swap:        ctrl.Swap,
+						InputChange: func() { ctrl.ClearResult() },
+						Clear:       func() { ctrl.ClearResult() },
+						Translate:   func() error { return ctrl.Translate(input.Peek()) },
+					})
 					ui.Show(func() bool { return issue.Get() != "" }, func() {
 						components.Alert(func() string {
-							return issueText(m, issueKind.Get(), issue.Get())
+							return issues.Text(m, issueKind.Get(), issue.Get())
 						}, components.AlertError)
 					})
 					licenseCard(m, engine, &specs, host)
@@ -201,114 +212,6 @@ func downloadCard(m locales.Messages, ctrl *controller.Controller, host tool.Hos
 					components.Alert(func() string { return notice.Get() }, components.AlertError)
 				})
 			},
-		})
-	})
-}
-
-func translateCard(m locales.Messages, ctrl *controller.Controller,
-	from, to *ui.Signal[string], missing, installing, translating *ui.Signal[bool],
-	result, input, notice *ui.Signal[string], refresh func(), languages *[]adapter.Language) {
-	components.Card(func() {
-		components.Row(components.Layout{FillWidth: true, Between: true, AlignTop: true}, func() {
-			components.Text(m.TranslateResultHeading(), components.TextHeading)
-			components.Row(components.Layout{Gap: components.SpaceSmall, AlignTop: true}, func() {
-				components.Select(components.SelectProps{
-					Value:    from,
-					MinWidth: 120,
-					Label:    m.TranslateFromLabel(),
-					OptionsFunc: func() []components.SelectOption {
-						from.Get()
-						to.Get()
-						return languageOptions(*languages)
-					},
-					OnChange: func() {
-						saveOption(m, ctrl, notice, func() error { return ctrl.SetFrom(from.Peek()) })
-						refresh()
-					},
-				})
-				components.Button(components.ButtonProps{
-					AccessibleLabel: m.TranslateSwapButton(),
-					Icon:            components.IconByName("arrow-right-left"),
-					Variant:         components.ButtonGhost,
-					Disabled:        func() bool { return installing.Get() || translating.Get() },
-					OnClick: func() {
-						saveOption(m, ctrl, notice, func() error { return ctrl.Swap() })
-						refresh()
-					},
-				})
-				components.Select(components.SelectProps{
-					Value:    to,
-					MinWidth: 120,
-					Label:    m.TranslateToLabel(),
-					OptionsFunc: func() []components.SelectOption {
-						from.Get()
-						to.Get()
-						return languageOptions(*languages)
-					},
-					OnChange: func() {
-						saveOption(m, ctrl, notice, func() error { return ctrl.SetTo(to.Peek()) })
-						refresh()
-					},
-				})
-			})
-		})
-		components.TextArea(components.TextAreaProps{
-			Value:       input,
-			Label:       m.TranslateInputLabel(),
-			Placeholder: m.TranslateInputPlaceholder(),
-			MinLines:    5,
-			MaxLines:    14,
-			Disabled: func() bool {
-				return installing.Get() || translating.Get() || missing.Get()
-			},
-			OnChange: func() {
-				if translating.Peek() || installing.Peek() {
-					return
-				}
-				ctrl.ClearResult()
-				notice.Set("")
-			},
-		})
-		components.Row(components.Layout{FillWidth: true, AlignTop: true, Gap: components.SpaceSmall}, func() {
-			components.Spacer()
-			components.Button(components.ButtonProps{
-				Label:    m.TranslateClearButton(),
-				Variant:  components.ButtonGhost,
-				Disabled: func() bool { return translating.Get() || input.Get() == "" },
-				OnClick: func() {
-					input.Set("")
-					ctrl.ClearResult()
-					notice.Set("")
-				},
-			})
-			components.Button(components.ButtonProps{
-				Label:   m.TranslateButton(),
-				Variant: components.ButtonPrimary,
-				Disabled: func() bool {
-					return input.Get() == "" || missing.Get() || installing.Get() || translating.Get()
-				},
-				OnClick: func() {
-					err := ctrl.Translate(input.Peek())
-					if err == nil {
-						notice.Set("")
-						return
-					}
-					notice.Set(translateError(m, err))
-				},
-			})
-		})
-		components.TextArea(components.TextAreaProps{
-			Value: result,
-			Label: m.TranslateResultHeading(),
-			PlaceholderFunc: func() string {
-				if translating.Get() {
-					return m.TranslateTranslating()
-				}
-				return m.TranslateResultEmpty()
-			},
-			MinLines: 5,
-			MaxLines: 14,
-			ReadOnly: func() bool { return true },
 		})
 	})
 }

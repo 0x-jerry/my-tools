@@ -645,3 +645,123 @@ func TranslateSettingsButton() string {
 func (msgs Messages) TranslateSettingsButton() string {
 	return Catalog.Format(msgs.locale, "translateSettingsButton", nil)
 }
+
+// TranslateToolbarName says "翻译选中文本"
+// in the language the app shows.
+func TranslateToolbarName() string {
+	return Catalog.Say("translateToolbarName", nil)
+}
+
+// TranslateToolbarName says "翻译选中文本"
+// in the language of msgs.
+func (msgs Messages) TranslateToolbarName() string {
+	return Catalog.Format(msgs.locale, "translateToolbarName", nil)
+}
+
+// TranslateToolbarDescription says "在悬浮窗口中显示选中文本的翻译结果"
+// in the language the app shows.
+func TranslateToolbarDescription() string {
+	return Catalog.Say("translateToolbarDescription", nil)
+}
+
+// TranslateToolbarDescription says "在悬浮窗口中显示选中文本的翻译结果"
+// in the language of msgs.
+func (msgs Messages) TranslateToolbarDescription() string {
+	return Catalog.Format(msgs.locale, "translateToolbarDescription", nil)
+}
+
+// TranslateFloatingTitle says "翻译"
+// in the language the app shows.
+func TranslateFloatingTitle() string {
+	return Catalog.Say("translateFloatingTitle", nil)
+}
+
+// TranslateFloatingTitle says "翻译"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingTitle() string {
+	return Catalog.Format(msgs.locale, "translateFloatingTitle", nil)
+}
+
+// TranslateFloatingOpenMain says "打开翻译主页"
+// in the language the app shows.
+func TranslateFloatingOpenMain() string {
+	return Catalog.Say("translateFloatingOpenMain", nil)
+}
+
+// TranslateFloatingOpenMain says "打开翻译主页"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingOpenMain() string {
+	return Catalog.Format(msgs.locale, "translateFloatingOpenMain", nil)
+}
+
+// TranslateFloatingClose says "关闭翻译悬浮窗"
+// in the language the app shows.
+func TranslateFloatingClose() string {
+	return Catalog.Say("translateFloatingClose", nil)
+}
+
+// TranslateFloatingClose says "关闭翻译悬浮窗"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingClose() string {
+	return Catalog.Format(msgs.locale, "translateFloatingClose", nil)
+}
+
+// TranslateFloatingPin says "置顶悬浮窗"
+// in the language the app shows.
+func TranslateFloatingPin() string {
+	return Catalog.Say("translateFloatingPin", nil)
+}
+
+// TranslateFloatingPin says "置顶悬浮窗"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingPin() string {
+	return Catalog.Format(msgs.locale, "translateFloatingPin", nil)
+}
+
+// TranslateFloatingUnpin says "取消置顶悬浮窗"
+// in the language the app shows.
+func TranslateFloatingUnpin() string {
+	return Catalog.Say("translateFloatingUnpin", nil)
+}
+
+// TranslateFloatingUnpin says "取消置顶悬浮窗"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingUnpin() string {
+	return Catalog.Format(msgs.locale, "translateFloatingUnpin", nil)
+}
+
+// TranslateFloatingWaiting says "等待翻译…"
+// in the language the app shows.
+func TranslateFloatingWaiting() string {
+	return Catalog.Say("translateFloatingWaiting", nil)
+}
+
+// TranslateFloatingWaiting says "等待翻译…"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingWaiting() string {
+	return Catalog.Format(msgs.locale, "translateFloatingWaiting", nil)
+}
+
+// TranslateFloatingTranslating says "正在翻译…"
+// in the language the app shows.
+func TranslateFloatingTranslating() string {
+	return Catalog.Say("translateFloatingTranslating", nil)
+}
+
+// TranslateFloatingTranslating says "正在翻译…"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingTranslating() string {
+	return Catalog.Format(msgs.locale, "translateFloatingTranslating", nil)
+}
+
+// TranslateFloatingUnavailable says "翻译悬浮窗尚未就绪。"
+// in the language the app shows.
+func TranslateFloatingUnavailable() string {
+	return Catalog.Say("translateFloatingUnavailable", nil)
+}
+
+// TranslateFloatingUnavailable says "翻译悬浮窗尚未就绪。"
+// in the language of msgs.
+func (msgs Messages) TranslateFloatingUnavailable() string {
+	return Catalog.Format(msgs.locale, "translateFloatingUnavailable", nil)
+}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	_ "embed"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -175,8 +176,16 @@ type pendingLinks struct {
 	activate bool
 }
 
+func redactedLink(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "invalid"
+	}
+	return u.Scheme + "://" + u.Host + u.Path
+}
+
 func (p *pendingLinks) open(raw string) {
-	log.Printf("deep link: %s", raw)
+	log.Printf("deep link: %s", redactedLink(raw))
 	p.mu.Lock()
 	p.link = raw
 	p.hasLink = true

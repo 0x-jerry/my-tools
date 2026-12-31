@@ -1,7 +1,6 @@
 package content
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/egoist/mygo/ui"
@@ -11,6 +10,7 @@ import (
 	"my-tools/tools/translate/adapter"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
+	"my-tools/tools/translate/views/issues"
 )
 
 func licenseCard(m locales.Messages, engine *ui.Signal[string], specs *[]adapter.Spec, host tool.Host) {
@@ -55,50 +55,12 @@ func licenseCard(m locales.Messages, engine *ui.Signal[string], specs *[]adapter
 	})
 }
 
-func languageOptions(languages []adapter.Language) []components.SelectOption {
-	out := make([]components.SelectOption, 0, len(languages))
-	for _, lang := range languages {
-		out = append(out, components.SelectOption{Value: lang.Code, Label: lang.Name})
-	}
-	return out
-}
-
 func saveOption(m locales.Messages, ctrl *controller.Controller, notice *ui.Signal[string], fn func() error) {
 	if err := fn(); err != nil {
-		notice.Set(translateError(m, err))
+		notice.Set(issues.Error(m, err))
 		return
 	}
 	notice.Set("")
-}
-
-func translateError(m locales.Messages, err error) string {
-	switch {
-	case errors.Is(err, controller.ErrEmpty):
-		return m.TranslateErrorEmpty()
-	case errors.Is(err, controller.ErrTooLong):
-		return m.TranslateErrorLong(fmt.Sprint(controller.MaxInputRunes))
-	case errors.Is(err, adapter.ErrUnsupported):
-		return m.TranslateErrorUnsupported()
-	case errors.Is(err, adapter.ErrIncomplete):
-		return m.TranslateErrorMissing()
-	case errors.Is(err, controller.ErrBusy):
-		return m.TranslateErrorBusy()
-	default:
-		return m.TranslateErrorSave(err.Error())
-	}
-}
-
-func issueText(m locales.Messages, kind, detail string) string {
-	switch kind {
-	case "install":
-		return m.TranslateErrorInstall(detail)
-	case "translate":
-		return m.TranslateErrorTranslate(detail)
-	case "delete":
-		return m.TranslateErrorDelete(detail)
-	default:
-		return detail
-	}
 }
 
 func mb(bytes int64) string { return fmt.Sprintf("%.1f", float64(bytes)/(1<<20)) }

@@ -125,6 +125,7 @@ func BrandMark(size float32) ui.Element            { return chrome.BrandMark(siz
 func Page(children func()) ui.Element              { return chrome.Page(children) }
 func PageScroll(children func()) ui.Element        { return chrome.PageScroll(children) }
 func PageHeader(p PageHeaderProps) ui.Element      { return chrome.PageHeader(p) }
+func WindowSurface(children func()) ui.Element     { return chrome.WindowSurface(children) }
 
 type PageHeaderProps = chrome.PageHeaderProps
 

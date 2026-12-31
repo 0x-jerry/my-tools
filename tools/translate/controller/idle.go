@@ -33,7 +33,7 @@ func (c *Controller) cancelIdleLocked() {
 
 func (c *Controller) scheduleIdleLocked() {
 	c.cancelIdleLocked()
-	if c.idle == nil || c.closed || c.engine == nil || c.state.Translating {
+	if c.idle == nil || c.closed || c.engine == nil || c.activeOwner != taskNone || c.pendingFloat != nil || c.state.Installing {
 		return
 	}
 	delay := time.Duration(c.applied.UnloadMinutes) * time.Minute
@@ -43,7 +43,7 @@ func (c *Controller) scheduleIdleLocked() {
 	gen := c.idle.gen
 	c.idle.timer = c.idle.schedule(delay, func() {
 		c.mu.Lock()
-		if c.closed || c.idle.gen != gen || c.state.Translating || c.engine == nil {
+		if c.closed || c.idle.gen != gen || c.activeOwner != taskNone || c.pendingFloat != nil || c.engine == nil {
 			c.mu.Unlock()
 			return
 		}

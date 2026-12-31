@@ -21,6 +21,7 @@ type Settings struct {
 	From          string `json:"from"`
 	To            string `json:"to"`
 	UnloadMinutes int    `json:"unload_minutes"`
+	PinFloating   bool   `json:"pin_floating"`
 }
 
 func UnloadMinutesOptions() []int { return []int{1, 5, 10, 30} }
@@ -100,6 +101,7 @@ type settingsWire struct {
 	From          *string `json:"from"`
 	To            *string `json:"to"`
 	UnloadMinutes *int    `json:"unload_minutes"`
+	PinFloating   *bool   `json:"pin_floating"`
 }
 
 func ParseSettings(raw json.RawMessage) (Settings, error) {
@@ -121,6 +123,9 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 		}
 		if wire.UnloadMinutes != nil {
 			out.UnloadMinutes = *wire.UnloadMinutes
+		}
+		if wire.PinFloating != nil {
+			out.PinFloating = *wire.PinFloating
 		}
 	}
 	if !validUnloadMinutes(out.UnloadMinutes) {

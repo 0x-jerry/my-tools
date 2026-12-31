@@ -46,6 +46,7 @@ type fakeAdapter struct {
 	installed bool
 	install   func(context.Context, func(adapter.Progress)) error
 	engine    *fakeEngine
+	newEngine func() adapter.Engine
 	deleted   bool
 }
 
@@ -80,6 +81,9 @@ func (a *fakeAdapter) NewEngine(from, to string) (adapter.Engine, error) {
 	defer a.mu.Unlock()
 	if !a.installed {
 		return nil, adapter.ErrIncomplete
+	}
+	if a.newEngine != nil {
+		return a.newEngine(), nil
 	}
 	if a.engine == nil {
 		a.engine = &fakeEngine{}
@@ -248,5 +252,15 @@ func TestSettingsPersistence(t *testing.T) {
 	}
 	if got.From != "fr" || got.To != "zh" {
 		t.Fatalf("saved = %+v", got)
+	}
+	if err := c.SetPinFloating(true); err != nil {
+		t.Fatal(err)
+	}
+	got, err = ParseSettings(settings.ToolSettings(ToolID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.PinFloating || got.From != "fr" {
+		t.Fatalf("saved pin = %+v", got)
 	}
 }

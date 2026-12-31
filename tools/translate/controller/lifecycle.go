@@ -56,9 +56,11 @@ func (c *Controller) Close() error {
 	c.translateCancel = nil
 	job := c.job
 	c.job++
-	translating := c.state.Translating
+	translating := c.activeOwner != taskNone
 	eng := c.engine
 	c.engine = nil
+	c.activeOwner = taskNone
+	c.pendingFloat = nil
 	c.mu.Unlock()
 	if cancelInstall != nil {
 		cancelInstall()
@@ -127,7 +129,7 @@ func isBlank(s string) bool {
 func (c *Controller) ClearResult() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.busyLocked() {
+	if c.state.Installing || c.state.Translating {
 		return
 	}
 	if c.state.Result == "" && c.state.Issue == "" {

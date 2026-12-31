@@ -108,5 +108,15 @@
   "translateUnloadOption5": "5 分钟",
   "translateUnloadOption10": "10 分钟",
   "translateUnloadOption30": "30 分钟",
-  "translateSettingsButton": "设置"
+  "translateSettingsButton": "设置",
+  "translateToolbarName": "翻译选中文本",
+  "translateToolbarDescription": "在悬浮窗口中显示选中文本的翻译结果",
+  "translateFloatingTitle": "翻译",
+  "translateFloatingOpenMain": "打开翻译主页",
+  "translateFloatingClose": "关闭翻译悬浮窗",
+  "translateFloatingPin": "置顶悬浮窗",
+  "translateFloatingUnpin": "取消置顶悬浮窗",
+  "translateFloatingWaiting": "等待翻译…",
+  "translateFloatingTranslating": "正在翻译…",
+  "translateFloatingUnavailable": "翻译悬浮窗尚未就绪。"
 }
