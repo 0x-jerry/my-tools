@@ -6,7 +6,6 @@ import (
 	"errors"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"my-tools/tools/selection-toolbar/selection/placement"
@@ -33,8 +32,6 @@ const (
 	// dedupeWindow drops an immediate repeat of the text just emitted: a drag
 	// reports itself through both the mouse hook and a selection-changed event.
 	dedupeWindow = 800 * time.Millisecond
-	// emitWindow keeps the UI we just showed from summoning the next capture.
-	emitWindow = 600 * time.Millisecond
 )
 
 // The tier names appear in the log, so a machine that reads nothing can be
@@ -48,10 +45,6 @@ const (
 )
 
 const reasonGesture = "gesture"
-
-func admit(req captureRequest, now time.Time) bool {
-	return !suppressed(now)
-}
 
 func missBounds(req captureRequest) (placement.Rect, bool) {
 	if !req.hasPoint {
@@ -78,21 +71,6 @@ func missTarget(req captureRequest) uintptr {
 	}
 	return hwnd
 }
-
-// suppressUntil is a deadline in Unix nanoseconds read by the worker.
-var suppressUntil atomic.Int64
-
-func suppressFor(d time.Duration) {
-	until := time.Now().Add(d).UnixNano()
-	for {
-		cur := suppressUntil.Load()
-		if cur >= until || suppressUntil.CompareAndSwap(cur, until) {
-			return
-		}
-	}
-}
-
-func suppressed(now time.Time) bool { return now.UnixNano() < suppressUntil.Load() }
 
 // normalizeSelection is the text the toolbar receives. UI Automation reports
 // line breaks as "\r" and some providers pad with NULs.

@@ -178,7 +178,7 @@ func (r *Runtime) hide() {
 }
 
 func (r *Runtime) onRelease(ev selection.MouseRelease) {
-	if !r.visible || r.win == nil || !ev.At.After(r.shownAt) {
+	if !r.visible || r.win == nil || !ev.At.After(r.shownAt) || ev.Trigger {
 		return
 	}
 	if !r.win.Contains(ev.X, ev.Y) {

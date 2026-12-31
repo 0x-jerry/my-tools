@@ -53,6 +53,10 @@ func TestRuntimeSelectionAndReleaseLifecycle(t *testing.T) {
 	}
 
 	p.emitSelection("outside click")
+	p.releaseFn(selection.MouseRelease{X: 1, Y: 1, At: time.Now().Add(time.Second), Trigger: true})
+	if !p.win.IsVisible() {
+		t.Fatal("selector click release hid toolbar")
+	}
 	p.releaseFn(selection.MouseRelease{X: 1, Y: 1, At: time.Now().Add(-time.Second)})
 	if !p.win.IsVisible() {
 		t.Fatal("stale release hid toolbar")

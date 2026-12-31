@@ -10,8 +10,9 @@ import (
 )
 
 type MouseRelease struct {
-	X, Y int
-	At   time.Time
+	X, Y    int
+	At      time.Time
+	Trigger bool
 }
 
 func Start(onSelect func(Selection)) {
@@ -43,8 +44,8 @@ func OnRelease(fn func(MouseRelease)) {
 		windows.OnRelease(nil)
 		return
 	}
-	windows.OnRelease(func(x, y int, at time.Time) {
-		fn(MouseRelease{X: x, Y: y, At: at})
+	windows.OnRelease(func(x, y int, at time.Time, trigger bool) {
+		fn(MouseRelease{X: x, Y: y, At: at, Trigger: trigger})
 	})
 }
 

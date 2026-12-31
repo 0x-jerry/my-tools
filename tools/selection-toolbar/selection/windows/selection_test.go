@@ -112,35 +112,6 @@ func TestFirstSelectionWithNoTiers(t *testing.T) {
 	}
 }
 
-func TestSuppressWindow(t *testing.T) {
-	suppressUntil.Store(0)
-	defer suppressUntil.Store(0)
-
-	if suppressed(time.Now()) {
-		t.Fatal("nothing is suppressed to begin with")
-	}
-	suppressFor(50 * time.Millisecond)
-	if !suppressed(time.Now()) {
-		t.Fatal("a fresh suppression should hold")
-	}
-	time.Sleep(60 * time.Millisecond)
-	if suppressed(time.Now()) {
-		t.Fatal("the suppression should have expired")
-	}
-}
-
-// A shorter suppression must not shorten a longer one already in place.
-func TestSuppressKeepsTheLaterDeadline(t *testing.T) {
-	suppressUntil.Store(0)
-	defer suppressUntil.Store(0)
-
-	suppressFor(time.Second)
-	suppressFor(time.Millisecond)
-	if !suppressed(time.Now().Add(500 * time.Millisecond)) {
-		t.Fatal("a shorter suppression overwrote the longer one")
-	}
-}
-
 func TestMissBounds(t *testing.T) {
 	if _, ok := missBounds(captureRequest{}); ok {
 		t.Fatal("request without a point should have no bounds")

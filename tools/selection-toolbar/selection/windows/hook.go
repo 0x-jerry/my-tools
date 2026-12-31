@@ -53,8 +53,9 @@ type windowMessage struct {
 }
 
 type release struct {
-	x, y int
-	at   time.Time
+	x, y    int
+	at      time.Time
+	trigger bool
 }
 
 var (
@@ -69,7 +70,7 @@ var (
 	hookCbOnce    sync.Once
 	hookThreadMu  sync.Mutex
 	hookThread    *hookRun
-	hookOnRelease func(x, y int, at time.Time)
+	hookOnRelease func(x, y int, at time.Time, trigger bool)
 	releaseJobs   chan release
 	captureGate   gate
 
@@ -178,7 +179,7 @@ func requestCapture(req captureRequest) {
 
 // OnRelease reports every left-button release, wherever it happens, so a
 // window shown at the cursor can tell a click on it from a click away.
-func OnRelease(fn func(x, y int, at time.Time)) {
+func OnRelease(fn func(x, y int, at time.Time, trigger bool)) {
 	if fn == nil {
 	}
 	hookMu.Lock()
@@ -197,7 +198,7 @@ func releaseWorker(jobs <-chan release) {
 		hookMu.Unlock()
 		if fn != nil {
 			logVerbosef("release dispatch (%d,%d)", ev.x, ev.y)
-			fn(ev.x, ev.y, ev.at)
+			fn(ev.x, ev.y, ev.at, ev.trigger)
 		}
 	}
 }
@@ -271,7 +272,7 @@ func mouseProc(nCode int32, wParam uintptr, lParam uintptr) uintptr {
 			}
 			if releases != nil {
 				select {
-				case releases <- release{x: p.X, y: p.Y, at: now}:
+				case releases <- release{x: p.X, y: p.Y, at: now, trigger: trigger}:
 					logVerbosef("release queued (%d,%d)", p.X, p.Y)
 				default:
 					log.Printf("selection: release queue full (%d,%d)", p.X, p.Y)
@@ -307,10 +308,6 @@ func worker() {
 	for req := range hookJobs {
 		if !enabled.Load() {
 			logVerbosef("selection: request skipped, disabled (%s)", req.reason)
-			continue
-		}
-		if !admit(req, time.Now()) {
-			logVerbosef("selection: skipped, suppressed (%s)", req.reason)
 			continue
 		}
 		if ownWindowFocused() {
@@ -359,7 +356,6 @@ func worker() {
 			continue
 		}
 
-		suppressFor(emitWindow)
 		logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
 		logSelectionResult(tier, req.reason, result.text)
 		hookMu.Lock()

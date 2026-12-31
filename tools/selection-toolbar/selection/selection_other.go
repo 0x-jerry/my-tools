@@ -8,8 +8,9 @@ import (
 )
 
 type MouseRelease struct {
-	X, Y int
-	At   time.Time
+	X, Y    int
+	At      time.Time
+	Trigger bool
 }
 
 func Start(func(Selection))        {}
