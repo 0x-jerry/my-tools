@@ -21,6 +21,7 @@ type DialogProps struct {
 	Width        float32
 	OnCancel     func()
 	OnConfirm    func()
+	Fixed        func()
 	Children     func()
 }
 
@@ -81,7 +82,11 @@ func Dialog(p DialogProps) {
 		ui.Column().Style(style.Of(
 			style.Width(style.Fill),
 			style.Padding(0, 22, 18, 22),
+			style.Gap(14),
 		)).Children(func() {
+			if p.Fixed != nil {
+				p.Fixed()
+			}
 			ui.ScrollView().Style(style.Of(
 				style.Width(style.Fill),
 				style.MaxHeight(420),

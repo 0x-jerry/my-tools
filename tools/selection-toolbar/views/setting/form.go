@@ -30,5 +30,6 @@ func (st *formState) render(m locales.Messages) {
 				})
 			},
 		})
+		st.whitelistCard(m)
 	})
 }

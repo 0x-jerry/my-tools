@@ -126,6 +126,7 @@ func (s *ConfigStore) Load(ctx context.Context) (Settings, error) {
 		}
 		out.AutoTrigger = quick.AutoTrigger
 		out.ShowToolbarLabel = quick.ShowToolbarLabel
+		out.FallbackWhitelist = append([]string{}, quick.FallbackWhitelist...)
 	}
 	if s.items != nil {
 		items, err := s.items.LoadItems(ctx)

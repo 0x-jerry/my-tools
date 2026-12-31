@@ -14,6 +14,8 @@ type Props struct {
 	Title           string
 	Subtitle        string
 	Icon            *ui.SVG
+	Image           *ui.Bitmap
+	Dense           bool
 	Selected        func() bool
 	OnClick         func()
 	Trailing        func()
@@ -33,10 +35,22 @@ func Item(p Props) ui.Element {
 		hovered = ui.NewSignal(false)
 		row = row.OnHover(hovered.Set)
 	}
+	rowHeight := 46
+	rowPadding := style.Padding(3, 4, 3, 4)
+	mainPadding := style.Padding(5, 6, 5, 4)
+	mainGap := 9
+	boxSize := float32(26)
+	if p.Dense {
+		rowHeight = 34
+		rowPadding = style.Padding(2, 3, 2, 3)
+		mainPadding = style.Padding(3, 5, 3, 3)
+		mainGap = 8
+		boxSize = 24
+	}
 	row = row.Style(style.Of(
 		style.Width(style.Fill),
-		style.MinHeight(46),
-		style.Padding(3, 4, 3, 4),
+		style.MinHeight(rowHeight),
+		rowPadding,
 		style.Gap(4),
 		style.Align(style.Center),
 		style.Radius(t.Radius+1),
@@ -54,8 +68,8 @@ func Item(p Props) ui.Element {
 		main := ui.ButtonBase().Label(p.Title).Style(style.Of(
 			style.Grow(1),
 			style.MinWidth(0),
-			style.Padding(5, 6, 5, 4),
-			style.Gap(9),
+			mainPadding,
+			style.Gap(mainGap),
 			style.Align(style.Center),
 			style.BorderWidth(0),
 			style.Radius(t.Radius),
@@ -68,35 +82,47 @@ func Item(p Props) ui.Element {
 			main = main.OnClick(p.OnClick)
 		}
 		main.Children(func() {
-			if p.Icon != nil {
-				ui.Box().Style(style.Of(
-					style.Width(26),
-					style.Height(26),
+			if p.Image != nil || p.Icon != nil {
+				boxAttrs := []style.Attr{
+					style.Width(boxSize),
+					style.Height(boxSize),
 					style.NoShrink(true),
 					style.Align(style.Center),
 					style.Justify(style.Center),
-					style.Radius(t.Radius),
-					style.BorderWidth(1),
-					style.Background(func() style.Color {
-						if selected() {
-							return style.Palette.Accent.Alpha(0.12)
-						}
-						return theme.SurfaceSubtle()
-					}),
-					style.BorderColor(func() style.Color {
-						if selected() {
-							return theme.AccentBorder()
-						}
-						return theme.BorderSoft()
-					}),
-					style.TextColor(func() style.Color {
-						if selected() {
-							return style.Palette.Accent
-						}
-						return style.Palette.TextMuted
-					}),
-				)).Children(func() {
-					icons.IconElement(p.Icon, 14)
+				}
+				if p.Image == nil {
+					boxAttrs = append(boxAttrs,
+						style.Radius(t.Radius),
+						style.BorderWidth(1),
+						style.Background(func() style.Color {
+							if selected() {
+								return style.Palette.Accent.Alpha(0.12)
+							}
+							return theme.SurfaceSubtle()
+						}),
+						style.BorderColor(func() style.Color {
+							if selected() {
+								return theme.AccentBorder()
+							}
+							return theme.BorderSoft()
+						}),
+						style.TextColor(func() style.Color {
+							if selected() {
+								return style.Palette.Accent
+							}
+							return style.Palette.TextMuted
+						}),
+					)
+				}
+				ui.Box().Style(style.Of(boxAttrs...)).Children(func() {
+					if p.Image != nil {
+						ui.Image(p.Image).Fit(ui.Contain).Style(style.Of(
+							style.Width(16),
+							style.Height(16),
+						))
+					} else {
+						icons.IconElement(p.Icon, 14)
+					}
 				})
 			}
 			ui.Column().Style(style.Of(

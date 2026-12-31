@@ -151,6 +151,47 @@ func TestFallbackStopRestoresCopiedClipboard(t *testing.T) {
 	}
 }
 
+func TestFallbackWhitelistFiltersByTargetProcess(t *testing.T) {
+	r, ctrl, p, _ := newRuntimeTest(t)
+	tasks := manualAfter(r)
+	ctrl.SetFallbackWhitelist([]string{"notepad.exe"})
+	if err := ctrl.Save(); err != nil {
+		t.Fatal(err)
+	}
+	withFallbackCopy(p, "selected")
+
+	p.targetProcessName = "chrome.exe"
+	p.emitMiss(selection.Miss{Target: 42})
+	if p.snapshotCalls != 0 || p.sendCopyCalls != 0 || p.restoreCalls != 0 || r.fallback.phase != fallbackIdle || p.win != nil {
+		t.Fatalf("non-whitelisted app triggered fallback: snapshot=%d copy=%d restore=%d phase=%v", p.snapshotCalls, p.sendCopyCalls, p.restoreCalls, r.fallback.phase)
+	}
+
+	p.targetProcessName = ""
+	p.emitMiss(selection.Miss{Target: 42})
+	if p.snapshotCalls != 0 || p.sendCopyCalls != 0 || r.fallback.phase != fallbackIdle {
+		t.Fatal("unknown process should fail closed when whitelist is non-empty")
+	}
+
+	p.targetProcessName = "Notepad.EXE"
+	p.emitMiss(selection.Miss{Target: 42})
+	drain(tasks)
+	if p.snapshotCalls != 1 || p.sendCopyCalls != 1 || p.restoreCalls != 1 || p.win == nil || !p.win.IsVisible() {
+		t.Fatalf("whitelisted app did not fallback: snapshot=%d copy=%d restore=%d win=%v", p.snapshotCalls, p.sendCopyCalls, p.restoreCalls, p.win)
+	}
+}
+
+func TestFallbackEmptyWhitelistAllowsUnknownProcess(t *testing.T) {
+	r, _, p, _ := newRuntimeTest(t)
+	tasks := manualAfter(r)
+	withFallbackCopy(p, "selected")
+	p.targetProcessName = ""
+	p.emitMiss(selection.Miss{Target: 42})
+	drain(tasks)
+	if p.snapshotCalls != 1 || p.sendCopyCalls != 1 || p.restoreCalls != 1 || p.win == nil {
+		t.Fatalf("empty whitelist blocked fallback: snapshot=%d copy=%d restore=%d", p.snapshotCalls, p.sendCopyCalls, p.restoreCalls)
+	}
+}
+
 func TestFallbackDedupesRepeatedText(t *testing.T) {
 	r, _, p, _ := newRuntimeTest(t)
 	tasks := manualAfter(r)

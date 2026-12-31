@@ -21,5 +21,7 @@ func OnMiss(func(Miss))            {}
 func SendCopy(uintptr) error {
 	return errors.New("selection: copy fallback is only supported on Windows")
 }
-func ModifiersDown() bool       { return false }
-func ClipboardSequence() uint32 { return 0 }
+func ModifiersDown() bool              { return false }
+func ClipboardSequence() uint32        { return 0 }
+func WindowProcessName(uintptr) string { return "" }
+func ListRunningProcesses() []Process  { return nil }

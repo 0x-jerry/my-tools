@@ -24,6 +24,7 @@ type Platform interface {
 	ClipboardSnapshot() (transfer.Data, error)
 	RestoreClipboard(transfer.Data) error
 	ClipboardSequence() uint32
+	TargetProcessName(target uintptr) string
 	SendCopy(target uintptr) error
 	ModifiersDown() bool
 	NewWindow(content func()) Window
@@ -74,6 +75,9 @@ func (mygoPlatform) RestoreClipboard(data transfer.Data) error {
 	return mygo.Clipboard.Write(data)
 }
 func (mygoPlatform) ClipboardSequence() uint32 { return selection.ClipboardSequence() }
+func (mygoPlatform) TargetProcessName(target uintptr) string {
+	return selection.WindowProcessName(target)
+}
 func (mygoPlatform) SendCopy(target uintptr) error {
 	return selection.SendCopy(target)
 }

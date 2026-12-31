@@ -45,6 +45,9 @@ func (r *Runtime) onMiss(miss selection.Miss) {
 	if len(r.displayItems(settings)) == 0 {
 		return
 	}
+	if len(settings.FallbackWhitelist) > 0 && !settings.FallbackAllowed(r.platform.TargetProcessName(miss.Target)) {
+		return
+	}
 	r.fallback = fallbackState{
 		phase:    fallbackWaitModifiers,
 		miss:     miss,

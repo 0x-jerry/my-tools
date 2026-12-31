@@ -17,3 +17,9 @@ type Miss struct {
 	HasBounds bool
 	Target    uintptr
 }
+
+// Process is a running application name with an optional PNG icon.
+type Process struct {
+	Name string
+	Icon []byte
+}

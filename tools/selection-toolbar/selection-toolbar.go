@@ -10,11 +10,21 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
+	"my-tools/tools/selection-toolbar/selection"
 	"my-tools/tools/selection-toolbar/views/content"
 	"my-tools/tools/selection-toolbar/views/runtime"
 	"my-tools/tools/selection-toolbar/views/setting"
 	"my-tools/tools/selection-toolbar/views/tray"
 )
+
+func runningProcesses() []setting.Process {
+	entries := selection.ListRunningProcesses()
+	out := make([]setting.Process, 0, len(entries))
+	for _, entry := range entries {
+		out = append(out, setting.Process{Name: entry.Name, Icon: entry.Icon})
+	}
+	return out
+}
 
 // Tool is the selection-toolbar tool definition registered by tools.
 func Tool() tool.Definition {
@@ -79,7 +89,7 @@ func Tool() tool.Definition {
 			return content.Page(c, catalog), true
 		},
 		SettingView: func(_ *appsettings.Controller) func() {
-			return setting.Setting(func() controller.Store { return store })
+			return setting.Setting(func() controller.Store { return store }, runningProcesses)
 		},
 		TrayView: func(host tool.Host) func() {
 			return tray.View(host)

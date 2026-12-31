@@ -51,3 +51,14 @@ func OnRelease(fn func(MouseRelease)) {
 func SendCopy(target uintptr) error { return windows.SendCopy(target) }
 func ModifiersDown() bool           { return windows.ModifiersDown() }
 func ClipboardSequence() uint32     { return windows.ClipboardSequence() }
+func WindowProcessName(target uintptr) string {
+	return windows.WindowProcessName(target)
+}
+func ListRunningProcesses() []Process {
+	entries := windows.ListRunningProcesses()
+	out := make([]Process, 0, len(entries))
+	for _, entry := range entries {
+		out = append(out, Process{Name: entry.Name, Icon: entry.Icon})
+	}
+	return out
+}

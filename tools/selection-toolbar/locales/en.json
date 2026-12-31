@@ -53,5 +53,17 @@
   "selectionToolbarErrorTemplateEmpty": "Enter an link template",
   "selectionToolbarErrorTemplateLong": "Link template is too long",
   "selectionToolbarErrorActionUnavailable": "This action is unavailable",
-  "selectionToolbarErrorActionFailed": "Action failed: {message}"
+  "selectionToolbarErrorActionFailed": "Action failed: {message}",
+  "selectionToolbarConfigFallbackWhitelist": "Fallback whitelist",
+  "selectionToolbarConfigFallbackWhitelistDescription": "Clipboard fallback applies only to listed apps; leave empty to allow all.",
+  "selectionToolbarConfigFallbackWhitelistEmpty": "No apps added yet. Fallback applies to all apps.",
+  "selectionToolbarConfigAddApplication": "Add app",
+  "selectionToolbarConfigSelectApplicationTitle": "Choose an app",
+  "selectionToolbarConfigClose": "Close",
+  "selectionToolbarConfigProcessSearch": "Search processes",
+  "selectionToolbarConfigProcessSearchPlaceholder": "Search running processes",
+  "selectionToolbarConfigProcessEmpty": "No processes available to add",
+  "selectionToolbarConfigRemoveApplication": "Remove {0}",
+  "selectionToolbarErrorFallbackWhitelistLimit": "The whitelist can contain at most 100 apps",
+  "selectionToolbarErrorFallbackWhitelistEntryLong": "Process name is too long"
 }

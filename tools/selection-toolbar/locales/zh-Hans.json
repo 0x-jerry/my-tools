@@ -53,5 +53,17 @@
   "selectionToolbarErrorTemplateLong": "链接模板过长",
   "selectionToolbarErrorTemplateInvalid": "链接模板必须是合法的绝对地址，且不能使用文件或脚本协议",
   "selectionToolbarErrorActionUnavailable": "动作当前不可用",
-  "selectionToolbarErrorActionFailed": "动作执行失败：{message}"
+  "selectionToolbarErrorActionFailed": "动作执行失败：{message}",
+  "selectionToolbarConfigFallbackWhitelist": "fallback 白名单",
+  "selectionToolbarConfigFallbackWhitelistDescription": "仅对列表中的应用启用复制读取，留空表示不限制。",
+  "selectionToolbarConfigFallbackWhitelistEmpty": "尚未添加应用，当前对所有应用生效。",
+  "selectionToolbarConfigAddApplication": "添加应用",
+  "selectionToolbarConfigSelectApplicationTitle": "选择应用",
+  "selectionToolbarConfigClose": "关闭",
+  "selectionToolbarConfigProcessSearch": "搜索进程",
+  "selectionToolbarConfigProcessSearchPlaceholder": "搜索运行中的进程",
+  "selectionToolbarConfigProcessEmpty": "没有可添加的进程",
+  "selectionToolbarConfigRemoveApplication": "移除 {0}",
+  "selectionToolbarErrorFallbackWhitelistLimit": "白名单不能超过 100 个应用",
+  "selectionToolbarErrorFallbackWhitelistEntryLong": "进程名过长"
 }

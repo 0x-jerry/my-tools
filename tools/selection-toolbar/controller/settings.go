@@ -27,9 +27,10 @@ type Item struct {
 
 // Settings is the saved configuration of the selection toolbar.
 type Settings struct {
-	AutoTrigger      bool   `json:"autoTrigger"`
-	ShowToolbarLabel bool   `json:"showToolbarLabel"`
-	Items            []Item `json:"items"`
+	AutoTrigger       bool     `json:"autoTrigger"`
+	ShowToolbarLabel  bool     `json:"showToolbarLabel"`
+	FallbackWhitelist []string `json:"fallbackWhitelist"`
+	Items             []Item   `json:"items"`
 }
 
 // FieldError describes a validation failure in a stable, localizable form.
@@ -55,9 +56,10 @@ func itemError(index int, field, code string) error {
 }
 
 type settingsWire struct {
-	AutoTrigger      *bool      `json:"autoTrigger"`
-	ShowToolbarLabel *bool      `json:"showToolbarLabel"`
-	Items            []itemWire `json:"items"`
+	AutoTrigger       *bool      `json:"autoTrigger"`
+	ShowToolbarLabel  *bool      `json:"showToolbarLabel"`
+	FallbackWhitelist []string   `json:"fallbackWhitelist"`
+	Items             []itemWire `json:"items"`
 }
 
 type itemWire struct {
@@ -71,9 +73,10 @@ type itemWire struct {
 // Defaults returns the initial configuration.
 func Defaults() Settings {
 	return Settings{
-		AutoTrigger:      true,
-		ShowToolbarLabel: false,
-		Items:            []Item{},
+		AutoTrigger:       true,
+		ShowToolbarLabel:  false,
+		FallbackWhitelist: []string{},
+		Items:             []Item{},
 	}
 }
 
@@ -93,8 +96,9 @@ func (QuickSettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error
 }
 
 type quickWire struct {
-	AutoTrigger      *bool `json:"autoTrigger"`
-	ShowToolbarLabel *bool `json:"showToolbarLabel"`
+	AutoTrigger       *bool    `json:"autoTrigger"`
+	ShowToolbarLabel  *bool    `json:"showToolbarLabel"`
+	FallbackWhitelist []string `json:"fallbackWhitelist"`
 }
 
 // ParseQuickSettings decodes and validates quick settings from app settings.
@@ -104,9 +108,14 @@ func ParseQuickSettings(raw json.RawMessage) (Settings, error) {
 
 // MarshalQuickSettings encodes quick settings without toolbar items.
 func MarshalQuickSettings(settings Settings) json.RawMessage {
+	whitelist := settings.FallbackWhitelist
+	if whitelist == nil {
+		whitelist = []string{}
+	}
 	wire := quickWire{
-		AutoTrigger:      &settings.AutoTrigger,
-		ShowToolbarLabel: &settings.ShowToolbarLabel,
+		AutoTrigger:       &settings.AutoTrigger,
+		ShowToolbarLabel:  &settings.ShowToolbarLabel,
+		FallbackWhitelist: whitelist,
 	}
 	raw, _ := json.Marshal(wire)
 	return raw
@@ -115,8 +124,9 @@ func MarshalQuickSettings(settings Settings) json.RawMessage {
 func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	defaults := Defaults()
 	out := Settings{
-		AutoTrigger:      defaults.AutoTrigger,
-		ShowToolbarLabel: defaults.ShowToolbarLabel,
+		AutoTrigger:       defaults.AutoTrigger,
+		ShowToolbarLabel:  defaults.ShowToolbarLabel,
+		FallbackWhitelist: defaults.FallbackWhitelist,
 	}
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
@@ -132,6 +142,14 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	if wire.ShowToolbarLabel != nil {
 		out.ShowToolbarLabel = *wire.ShowToolbarLabel
 	}
+	if wire.FallbackWhitelist != nil {
+		out.FallbackWhitelist = append([]string{}, wire.FallbackWhitelist...)
+	}
+	normalized, err := NormalizeFallbackWhitelist(out.FallbackWhitelist)
+	if err != nil {
+		return Settings{}, err
+	}
+	out.FallbackWhitelist = normalized
 	return out, nil
 }
 
@@ -161,6 +179,9 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 	if wire.ShowToolbarLabel != nil {
 		out.ShowToolbarLabel = *wire.ShowToolbarLabel
 	}
+	if wire.FallbackWhitelist != nil {
+		out.FallbackWhitelist = append([]string{}, wire.FallbackWhitelist...)
+	}
 	if wire.Items != nil {
 		out.Items = make([]Item, 0, len(wire.Items))
 		for _, item := range wire.Items {
@@ -189,6 +210,11 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 var toolIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 func normalize(settings Settings) (Settings, error) {
+	whitelist, err := NormalizeFallbackWhitelist(settings.FallbackWhitelist)
+	if err != nil {
+		return Settings{}, err
+	}
+	settings.FallbackWhitelist = whitelist
 	if len(settings.Items) > MaxItems {
 		return Settings{}, fieldError("items", "items-limit")
 	}

@@ -693,3 +693,147 @@ func SelectionToolbarErrorActionFailed(message string) string {
 func (msgs Messages) SelectionToolbarErrorActionFailed(message string) string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorActionFailed", map[string]any{"message": message})
 }
+
+// SelectionToolbarConfigFallbackWhitelist says "fallback 白名单"
+// in the language the app shows.
+func SelectionToolbarConfigFallbackWhitelist() string {
+	return Catalog.Say("selectionToolbarConfigFallbackWhitelist", nil)
+}
+
+// SelectionToolbarConfigFallbackWhitelist says "fallback 白名单"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigFallbackWhitelist() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigFallbackWhitelist", nil)
+}
+
+// SelectionToolbarConfigFallbackWhitelistDescription says "仅对列表中的应用启用复制读取，留空表示不限制。"
+// in the language the app shows.
+func SelectionToolbarConfigFallbackWhitelistDescription() string {
+	return Catalog.Say("selectionToolbarConfigFallbackWhitelistDescription", nil)
+}
+
+// SelectionToolbarConfigFallbackWhitelistDescription says "仅对列表中的应用启用复制读取，留空表示不限制。"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigFallbackWhitelistDescription() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigFallbackWhitelistDescription", nil)
+}
+
+// SelectionToolbarConfigFallbackWhitelistEmpty says "尚未添加应用，当前对所有应用生效。"
+// in the language the app shows.
+func SelectionToolbarConfigFallbackWhitelistEmpty() string {
+	return Catalog.Say("selectionToolbarConfigFallbackWhitelistEmpty", nil)
+}
+
+// SelectionToolbarConfigFallbackWhitelistEmpty says "尚未添加应用，当前对所有应用生效。"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigFallbackWhitelistEmpty() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigFallbackWhitelistEmpty", nil)
+}
+
+// SelectionToolbarConfigAddApplication says "添加应用"
+// in the language the app shows.
+func SelectionToolbarConfigAddApplication() string {
+	return Catalog.Say("selectionToolbarConfigAddApplication", nil)
+}
+
+// SelectionToolbarConfigAddApplication says "添加应用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigAddApplication() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigAddApplication", nil)
+}
+
+// SelectionToolbarConfigSelectApplicationTitle says "选择应用"
+// in the language the app shows.
+func SelectionToolbarConfigSelectApplicationTitle() string {
+	return Catalog.Say("selectionToolbarConfigSelectApplicationTitle", nil)
+}
+
+// SelectionToolbarConfigSelectApplicationTitle says "选择应用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigSelectApplicationTitle() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigSelectApplicationTitle", nil)
+}
+
+// SelectionToolbarConfigClose says "关闭"
+// in the language the app shows.
+func SelectionToolbarConfigClose() string {
+	return Catalog.Say("selectionToolbarConfigClose", nil)
+}
+
+// SelectionToolbarConfigClose says "关闭"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigClose() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigClose", nil)
+}
+
+// SelectionToolbarConfigProcessSearch says "搜索进程"
+// in the language the app shows.
+func SelectionToolbarConfigProcessSearch() string {
+	return Catalog.Say("selectionToolbarConfigProcessSearch", nil)
+}
+
+// SelectionToolbarConfigProcessSearch says "搜索进程"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigProcessSearch() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigProcessSearch", nil)
+}
+
+// SelectionToolbarConfigProcessSearchPlaceholder says "搜索运行中的进程"
+// in the language the app shows.
+func SelectionToolbarConfigProcessSearchPlaceholder() string {
+	return Catalog.Say("selectionToolbarConfigProcessSearchPlaceholder", nil)
+}
+
+// SelectionToolbarConfigProcessSearchPlaceholder says "搜索运行中的进程"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigProcessSearchPlaceholder() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigProcessSearchPlaceholder", nil)
+}
+
+// SelectionToolbarConfigProcessEmpty says "没有可添加的进程"
+// in the language the app shows.
+func SelectionToolbarConfigProcessEmpty() string {
+	return Catalog.Say("selectionToolbarConfigProcessEmpty", nil)
+}
+
+// SelectionToolbarConfigProcessEmpty says "没有可添加的进程"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigProcessEmpty() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigProcessEmpty", nil)
+}
+
+// SelectionToolbarConfigRemoveApplication says "移除 {0}"
+// in the language the app shows.
+func SelectionToolbarConfigRemoveApplication(arg0 string) string {
+	return Catalog.Say("selectionToolbarConfigRemoveApplication", map[string]any{"0": arg0})
+}
+
+// SelectionToolbarConfigRemoveApplication says "移除 {0}"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarConfigRemoveApplication(arg0 string) string {
+	return Catalog.Format(msgs.locale, "selectionToolbarConfigRemoveApplication", map[string]any{"0": arg0})
+}
+
+// SelectionToolbarErrorFallbackWhitelistLimit says "白名单不能超过 100 个应用"
+// in the language the app shows.
+func SelectionToolbarErrorFallbackWhitelistLimit() string {
+	return Catalog.Say("selectionToolbarErrorFallbackWhitelistLimit", nil)
+}
+
+// SelectionToolbarErrorFallbackWhitelistLimit says "白名单不能超过 100 个应用"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorFallbackWhitelistLimit() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorFallbackWhitelistLimit", nil)
+}
+
+// SelectionToolbarErrorFallbackWhitelistEntryLong says "进程名过长"
+// in the language the app shows.
+func SelectionToolbarErrorFallbackWhitelistEntryLong() string {
+	return Catalog.Say("selectionToolbarErrorFallbackWhitelistEntryLong", nil)
+}
+
+// SelectionToolbarErrorFallbackWhitelistEntryLong says "进程名过长"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarErrorFallbackWhitelistEntryLong() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarErrorFallbackWhitelistEntryLong", nil)
+}

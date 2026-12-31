@@ -35,6 +35,7 @@ func openTrayController(t *testing.T) *appsettings.Controller {
 func TestTrayTogglesPersistQuickSettingsOnly(t *testing.T) {
 	appStore := openTrayController(t)
 	initial := controller.Defaults()
+	initial.FallbackWhitelist = []string{"notepad.exe"}
 	raw := controller.MarshalQuickSettings(initial)
 	if err := appStore.SetToolSettings(controller.ToolID, raw, controller.QuickSettingsModel{}.Normalize); err != nil {
 		t.Fatal(err)
@@ -58,7 +59,7 @@ func TestTrayTogglesPersistQuickSettingsOnly(t *testing.T) {
 	for range 200 {
 		tt.Frame()
 		settings, err := controller.ParseQuickSettings(appStore.ToolSettings(controller.ToolID))
-		if err == nil && !settings.AutoTrigger {
+		if err == nil && !settings.AutoTrigger && len(settings.FallbackWhitelist) == 1 && settings.FallbackWhitelist[0] == "notepad.exe" {
 			stored := string(appStore.ToolSettings(controller.ToolID))
 			if strings.Contains(stored, "items") {
 				t.Fatalf("quick settings should not store items: %s", stored)

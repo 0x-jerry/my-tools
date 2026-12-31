@@ -95,6 +95,7 @@ type fakePlatform struct {
 	releaseFn            func(selection.MouseRelease)
 	clipboardText        string
 	clipboardSeq         uint32
+	targetProcessName    string
 	snapshotErr          error
 	snapshotCalls        int
 	restoreCalls         int
@@ -152,6 +153,9 @@ func (p *fakePlatform) RestoreClipboard(data transfer.Data) error {
 	return err
 }
 func (p *fakePlatform) ClipboardSequence() uint32 { return p.clipboardSeq }
+func (p *fakePlatform) TargetProcessName(uintptr) string {
+	return p.targetProcessName
+}
 func (p *fakePlatform) SendCopy(target uintptr) error {
 	p.sendCopyCalls++
 	p.sendCopyTarget = target

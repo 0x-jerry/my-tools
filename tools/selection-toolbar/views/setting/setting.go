@@ -11,7 +11,7 @@ import (
 )
 
 // Setting builds the selection-toolbar trigger form for the app settings page.
-func Setting(provider func() controller.Store) func() {
+func Setting(provider func() controller.Store, listProcesses func() []Process) func() {
 	return func() {
 		var store controller.Store
 		if provider != nil {
@@ -25,7 +25,7 @@ func Setting(provider func() controller.Store) func() {
 			})
 			return
 		}
-		st := newState(ctrl)
+		st := newState(ctrl, listProcesses)
 		c := ui.Current()
 		st.attach(func(fn func()) { c.Post(fn) })
 		ui.OnCleanup(func() {

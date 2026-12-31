@@ -119,6 +119,7 @@ func (c *Controller) EnabledItems() []Item {
 
 func copySettings(s Settings) Settings {
 	out := s
+	out.FallbackWhitelist = append([]string{}, s.FallbackWhitelist...)
 	out.Items = make([]Item, len(s.Items))
 	for i, item := range s.Items {
 		out.Items[i] = item
@@ -139,6 +140,13 @@ func (c *Controller) updateDraft(fn func(*Settings)) {
 func (c *Controller) SetAutoTrigger(v bool) { c.updateDraft(func(s *Settings) { s.AutoTrigger = v }) }
 func (c *Controller) SetShowToolbarLabel(v bool) {
 	c.updateDraft(func(s *Settings) { s.ShowToolbarLabel = v })
+}
+
+// SetFallbackWhitelist edits the list of applications allowed to use fallback.
+func (c *Controller) SetFallbackWhitelist(entries []string) {
+	c.updateDraft(func(s *Settings) {
+		s.FallbackWhitelist = append([]string{}, entries...)
+	})
 }
 
 // UpdateItem edits one item in the draft.
@@ -208,6 +216,9 @@ func (c *Controller) Save() error {
 	if draft.ShowToolbarLabel != applied.ShowToolbarLabel {
 		merged.ShowToolbarLabel = normalized.ShowToolbarLabel
 	}
+	if !sameStrings(draft.FallbackWhitelist, applied.FallbackWhitelist) {
+		merged.FallbackWhitelist = append([]string{}, normalized.FallbackWhitelist...)
+	}
 	merged, err = normalize(merged)
 	if err != nil {
 		c.setSaveError(err)
@@ -250,6 +261,18 @@ func sameItemList(a, b []Item) bool {
 
 func triggersChanged(a, b Settings) bool {
 	return a.AutoTrigger != b.AutoTrigger
+}
+
+func sameStrings(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 func (c *Controller) setSaveError(err error) {
