@@ -130,6 +130,9 @@ func (w *Window) SetPosition(x, y int)   { w.win.SetPosition(x, y) }
 func (w *Window) SetContentSize(width, height int) {
 	w.win.SetContentSize(width, height)
 }
+func (w *Window) SetBounds(x, y, width, height int) {
+	w.win.SetBounds(mygo.Rectangle{X: x, Y: y, Width: width, Height: height})
+}
 func (w *Window) SetInputRegion(rects []mygo.Rectangle) { w.win.SetInputRegion(rects) }
 func (w *Window) Bounds() mygo.Rectangle                { return w.win.Bounds() }
 func (w *Window) OnBlur(fn func())                      { w.win.OnBlur(fn) }

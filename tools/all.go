@@ -5,6 +5,7 @@ import (
 	"my-tools/tools/asr"
 	inputvisualizer "my-tools/tools/input-visualizer"
 	"my-tools/tools/llm"
+	screenrecorder "my-tools/tools/screen-recorder"
 	selectiontoolbar "my-tools/tools/selection-toolbar"
 	"my-tools/tools/translate"
 	"my-tools/tools/vocab"
@@ -20,5 +21,6 @@ func All() []tool.Definition {
 		selectiontoolbar.Tool(),
 		inputvisualizer.Tool(),
 		translate.Tool(),
+		screenrecorder.Tool(),
 	}
 }

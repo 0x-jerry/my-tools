@@ -60,6 +60,7 @@ var namedIcons = map[string]*ui.SVG{
 	"text-cursor":         TextCursor,
 	"toolbar":             Toolbar,
 	"trash":               Trash,
+	"video":               Video,
 	"volume":              Volume,
 	"x":                   X,
 }
@@ -77,6 +78,7 @@ var userIconOrder = []string{
 	"toolbar",
 	"calendar",
 	"volume",
+	"video",
 	"mic",
 	"keyboard",
 	"settings",
