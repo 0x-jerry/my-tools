@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"my-tools/internal/components"
-	"my-tools/internal/components/nativewindow"
+	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
@@ -21,16 +21,16 @@ var ErrUnavailable = errors.New("translate: floating window is unavailable")
 type Runtime struct {
 	ctrl   *controller.Controller
 	host   tool.Host
-	window *nativewindow.Manager
+	window *floatingwindow.Manager
 }
 
 func New(ctrl *controller.Controller, host tool.Host) *Runtime {
 	return NewWithPlatform(ctrl, host, nil)
 }
 
-func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform nativewindow.Platform) *Runtime {
+func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform floatingwindow.Platform) *Runtime {
 	r := &Runtime{ctrl: ctrl, host: host}
-	r.window = nativewindow.New(nativewindow.Config{
+	r.window = floatingwindow.New(floatingwindow.Config{
 		Platform: platform,
 		Title: func() string {
 			return locales.In(components.CurrentLocale()).TranslateFloatingTitle()

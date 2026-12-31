@@ -1,6 +1,10 @@
-package nativewindow
+package floatingwindow
 
-import "sync"
+import (
+	"sync"
+
+	"my-tools/internal/components/nativewindow"
+)
 
 type Config struct {
 	Platform      Platform
@@ -17,7 +21,7 @@ type Manager struct {
 	cfg Config
 
 	mu      sync.Mutex
-	win     ManagedWindow
+	win     nativewindow.ManagedWindow
 	stopped bool
 }
 
@@ -168,7 +172,7 @@ func (m *Manager) destroyNow() {
 	}
 }
 
-func Place(cursorX, cursorY int, area Rect, width, height int) (int, int) {
+func Place(cursorX, cursorY int, area nativewindow.Rect, width, height int) (int, int) {
 	offset := 12
 	x := cursorX + offset
 	y := cursorY + offset
@@ -198,24 +202,24 @@ func (m *Manager) post(fn func()) {
 		m.cfg.Platform.Post(fn)
 		return
 	}
-	Post(fn)
+	nativewindow.Post(fn)
 }
 
 func (m *Manager) cursor() (int, int) {
 	if m.cfg.Platform != nil {
 		return m.cfg.Platform.Cursor()
 	}
-	return Cursor()
+	return nativewindow.Cursor()
 }
 
-func (m *Manager) workArea(x, y int) Rect {
+func (m *Manager) workArea(x, y int) nativewindow.Rect {
 	if m.cfg.Platform != nil {
 		return m.cfg.Platform.WorkArea(x, y)
 	}
-	return WorkAreaAt(x, y)
+	return nativewindow.WorkAreaAt(x, y)
 }
 
-func (m *Manager) newWindow() ManagedWindow {
+func (m *Manager) newWindow() nativewindow.ManagedWindow {
 	if m.cfg.Platform != nil {
 		return m.cfg.Platform.NewWindow(m.cfg.Title, m.cfg.Width, m.cfg.Height, m.cfg.Content)
 	}
@@ -223,7 +227,7 @@ func (m *Manager) newWindow() ManagedWindow {
 	if m.cfg.Title != nil {
 		title = m.cfg.Title()
 	}
-	return NewWindow(Options{
+	return nativewindow.NewWindow(nativewindow.Options{
 		Title:           title,
 		Width:           m.cfg.Width,
 		Height:          m.cfg.Height,

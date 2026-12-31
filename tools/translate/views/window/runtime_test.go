@@ -5,6 +5,7 @@ import (
 	"sync"
 	"testing"
 
+	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/components/nativewindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
@@ -180,7 +181,7 @@ func (testFactory) Spec() adapter.Spec                   { return testAdapter{}.
 func (testFactory) Supports(a, b string) bool            { return testAdapter{}.Supports(a, b) }
 func (testFactory) Open(string) (adapter.Adapter, error) { return testAdapter{}, nil }
 
-func newRuntime(t *testing.T, host tool.Host, p nativewindow.Platform) (*Runtime, *controller.Controller) {
+func newRuntime(t *testing.T, host tool.Host, p floatingwindow.Platform) (*Runtime, *controller.Controller) {
 	t.Helper()
 	reg, err := adapter.NewRegistry(testFactory{})
 	if err != nil {

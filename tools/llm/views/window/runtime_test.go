@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/components/nativewindow"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
@@ -167,13 +168,13 @@ func (s *scriptedStreamer) Models(context.Context, string, string) ([]string, er
 
 func (s *scriptedStreamer) CloseIdleConnections() {}
 
-func newTestRuntime(t *testing.T, host tool.Host, platform nativewindow.Platform) (*Runtime, *controller.Controller) {
+func newTestRuntime(t *testing.T, host tool.Host, platform floatingwindow.Platform) (*Runtime, *controller.Controller) {
 	t.Helper()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, host, platform, fakeStreamer{})
 	return rt, ctrl
 }
 
-func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform nativewindow.Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
+func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform floatingwindow.Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {

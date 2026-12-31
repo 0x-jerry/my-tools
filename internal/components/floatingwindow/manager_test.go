@@ -1,31 +1,33 @@
-package nativewindow
+package floatingwindow
 
 import (
 	"sync"
 	"testing"
+
+	"my-tools/internal/components/nativewindow"
 )
 
-var _ ManagedWindow = (*Window)(nil)
-var _ ManagedWindow = (*fakeWindow)(nil)
+var _ nativewindow.ManagedWindow = (*nativewindow.Window)(nil)
+var _ nativewindow.ManagedWindow = (*fakeWindow)(nil)
 
 type fakePlatform struct {
 	mu      sync.Mutex
 	windows []*fakeWindow
 	cursorX int
 	cursorY int
-	area    Rect
+	area    nativewindow.Rect
 }
 
 func (p *fakePlatform) Post(fn func()) { fn() }
-func (p *fakePlatform) NewWindow(_ func() string, _, _ int, content func()) ManagedWindow {
+func (p *fakePlatform) NewWindow(_ func() string, _, _ int, content func()) nativewindow.ManagedWindow {
 	w := &fakeWindow{platform: p, content: content}
 	p.mu.Lock()
 	p.windows = append(p.windows, w)
 	p.mu.Unlock()
 	return w
 }
-func (p *fakePlatform) Cursor() (int, int)     { return p.cursorX, p.cursorY }
-func (p *fakePlatform) WorkArea(int, int) Rect { return p.area }
+func (p *fakePlatform) Cursor() (int, int)                  { return p.cursorX, p.cursorY }
+func (p *fakePlatform) WorkArea(int, int) nativewindow.Rect { return p.area }
 func (p *fakePlatform) count() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -63,7 +65,7 @@ func (w *fakeWindow) blur() {
 }
 
 func TestPlaceClampsToWorkArea(t *testing.T) {
-	area := Rect{X: 0, Y: 0, Width: 1000, Height: 700}
+	area := nativewindow.Rect{X: 0, Y: 0, Width: 1000, Height: 700}
 	x, y := Place(990, 690, area, 400, 500)
 	if x < 0 || y < 0 || x+400 > 1000 || y+500 > 700 {
 		t.Fatalf("place = %d,%d", x, y)
@@ -75,7 +77,7 @@ func TestPlaceClampsToWorkArea(t *testing.T) {
 }
 
 func TestManagerLazyCreateReuseAndStopIdempotent(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	m := New(Config{
 		Platform: p,
 		Title:    func() string { return "title" },
@@ -110,7 +112,7 @@ func TestManagerLazyCreateReuseAndStopIdempotent(t *testing.T) {
 }
 
 func TestManagerDestroyOnBlur(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	pinned := false
 	m := New(Config{
 		Platform:      p,
@@ -138,7 +140,7 @@ func TestManagerDestroyOnBlur(t *testing.T) {
 }
 
 func TestManagerPin(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	pinned := false
 	m := New(Config{
 		Platform: p,
