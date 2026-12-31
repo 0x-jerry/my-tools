@@ -1,22 +1,21 @@
 package setting
 
 import (
-	"encoding/json"
 	"strconv"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
 )
 
-func View(settings *appsettings.Controller, model controller.SettingsModel) func() {
+func View(settings tool.Settings, model controller.SettingsModel) func() {
 	return func() {
-		initial := loadSettings(settings)
+		codec := controller.SettingsCodec(model)
+		initial := codec.Load(settings)
 		unload := ui.NewSignal(strconv.Itoa(initial.UnloadMinutes))
 		saveErr := ui.NewSignal("")
 		var disposed atomic.Bool
@@ -26,7 +25,7 @@ func View(settings *appsettings.Controller, model controller.SettingsModel) func
 			if disposed.Load() {
 				return
 			}
-			components.SetSignal(unload, strconv.Itoa(loadSettings(settings).UnloadMinutes))
+			components.SetSignal(unload, strconv.Itoa(codec.Load(settings).UnloadMinutes))
 		}
 		unwatch := settings.Watch(func() {
 			if disposed.Load() {
@@ -71,7 +70,7 @@ func View(settings *appsettings.Controller, model controller.SettingsModel) func
 							OnChange: func() {
 								minutes, err := strconv.Atoi(unload.Peek())
 								if err == nil {
-									err = saveUnload(settings, model, minutes)
+									err = saveUnload(settings, codec, minutes)
 								}
 								if err != nil {
 									saveErr.Set(err.Error())
@@ -88,20 +87,12 @@ func View(settings *appsettings.Controller, model controller.SettingsModel) func
 	}
 }
 
-func loadSettings(settings *appsettings.Controller) controller.Settings {
-	st, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
-	if err != nil {
-		return controller.Defaults()
-	}
-	return st
+func loadSettings(settings tool.Settings, codec tool.SettingsCodec[controller.Settings]) controller.Settings {
+	return codec.Load(settings)
 }
 
-func saveUnload(settings *appsettings.Controller, model controller.SettingsModel, minutes int) error {
-	st := loadSettings(settings)
-	st.UnloadMinutes = minutes
-	raw, err := json.Marshal(st)
-	if err != nil {
-		return err
-	}
-	return settings.SetToolSettings(controller.ToolID, raw, model.Normalize)
+func saveUnload(settings tool.Settings, codec tool.SettingsCodec[controller.Settings], minutes int) error {
+	return codec.Update(settings, func(st *controller.Settings) {
+		st.UnloadMinutes = minutes
+	})
 }

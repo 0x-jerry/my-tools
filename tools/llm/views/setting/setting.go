@@ -1,41 +1,26 @@
 package setting
 
 import (
-	"encoding/json"
-
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 )
 
-func Setting(ctrl *appsettings.Controller) func() {
+func Setting(ctrl tool.Settings) func() {
 	return func() {
 		saveErr := ui.NewSignal("")
+		codec := controller.SettingsCodec()
 		current := func() controller.Settings {
-			if ctrl == nil {
-				return controller.DefaultSettings()
-			}
-			settings, err := controller.ParseSettings(ctrl.ToolSettings(controller.ToolID))
-			if err != nil {
-				return controller.DefaultSettings()
-			}
-			return settings
+			return codec.Load(ctrl)
 		}
 		initial := current()
 		pin := ui.NewSignal(initial.PinChat)
 		sendMode := ui.NewSignal(initial.SendMode)
 		save := func(settings controller.Settings) error {
-			if ctrl == nil {
-				return nil
-			}
-			raw, err := json.Marshal(settings)
-			if err != nil {
-				return err
-			}
-			return ctrl.SetToolSettings(controller.ToolID, raw, controller.SettingsModel{}.Normalize)
+			return codec.Save(ctrl, settings)
 		}
 		if ctrl != nil {
 			unwatch := ctrl.Watch(func() {

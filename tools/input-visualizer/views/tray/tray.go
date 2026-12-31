@@ -1,45 +1,28 @@
 package tray
 
 import (
-	"encoding/json"
-
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/locales"
 )
 
-func current(store *appsettings.Controller) controller.Settings {
-	if store == nil {
-		return controller.Defaults()
-	}
-	settings, err := controller.ParseSettings(store.ToolSettings(controller.ToolID))
-	if err != nil {
-		return controller.Defaults()
-	}
-	return settings
+func current(store tool.Settings) controller.Settings {
+	return controller.SettingsCodec().Load(store)
 }
 
-func save(store *appsettings.Controller, enabled bool) error {
-	if store == nil {
-		return nil
-	}
+func save(store tool.Settings, enabled bool) error {
 	settings := current(store)
 	settings.Enabled = enabled
-	raw, err := json.Marshal(settings)
-	if err != nil {
-		return err
-	}
-	return store.SetToolSettings(controller.ToolID, raw, controller.SettingsModel{}.Normalize)
+	return controller.SettingsCodec().Save(store, settings)
 }
 
 // View renders the input visualizer toggle in the tray section.
 func View(host tool.Host) func() {
 	return func() {
-		var store *appsettings.Controller
+		var store tool.Settings
 		if host != nil {
 			store = host.Settings()
 		}

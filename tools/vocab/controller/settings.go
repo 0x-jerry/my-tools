@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"my-tools/internal/tool"
 	"my-tools/tools/vocab/locales"
 )
 
 // TargetLanguage selects the preferred language of vocabulary lookups.
 type TargetLanguage string
+
+const ToolID = "vocab"
 
 const (
 	TargetLanguageSystem  TargetLanguage = "system"
@@ -48,6 +51,17 @@ func (SettingsModel) Defaults() json.RawMessage {
 	raw, _ := json.Marshal(DefaultSettings())
 	return raw
 }
+
+func SettingsCodecFor(model SettingsModel) tool.SettingsCodec[Settings] {
+	return tool.SettingsCodec[Settings]{
+		ID:        ToolID,
+		Defaults:  DefaultSettings,
+		Parse:     ParseSettings,
+		Normalize: model.Normalize,
+	}
+}
+
+func SettingsCodec() tool.SettingsCodec[Settings] { return SettingsCodecFor(SettingsModel{}) }
 
 func (SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
 	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {

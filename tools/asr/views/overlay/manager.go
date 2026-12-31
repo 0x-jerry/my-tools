@@ -4,6 +4,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/asr/controller"
 )
 
@@ -11,12 +12,14 @@ const closeDelay = time.Second
 
 // Manager follows controller phases and drives the floating overlay window.
 type Manager struct {
-	ctrl     *controller.Controller
-	platform Platform
-	state    *State
-	after    func(time.Duration, func()) func()
+	ctrl      *controller.Controller
+	post      func(func())
+	newWindow func(func()) nativewindow.Surface
+	workArea  func() nativewindow.Rect
+	state     *State
+	after     func(time.Duration, func()) func()
 
-	win         Window
+	win         nativewindow.Surface
 	active      bool
 	busy        bool
 	done        bool
@@ -27,28 +30,52 @@ type Manager struct {
 	stopped     atomic.Bool
 }
 
-// Activate starts the overlay with the real UI platform.
+// Activate starts the overlay with the real UI dependencies.
 func Activate(ctrl *controller.Controller) func() {
-	_, stop := ActivateWith(ctrl, mygoPlatform{})
+	_, stop := activateWith(ctrl, nativewindow.Post, newOverlayWindow, nativewindow.WorkAreaAtCursor)
 	return stop
 }
 
-// ActivateWith starts the overlay with injected platform dependencies.
-func ActivateWith(ctrl *controller.Controller, platform Platform) (*Manager, func()) {
+func activateWith(ctrl *controller.Controller, post func(func()), newWindow func(func()) nativewindow.Surface, workArea func() nativewindow.Rect) (*Manager, func()) {
 	m := &Manager{
-		ctrl:     ctrl,
-		platform: platform,
-		state:    NewState(),
+		ctrl:      ctrl,
+		post:      post,
+		newWindow: newWindow,
+		workArea:  workArea,
+		state:     NewState(),
 		after: func(d time.Duration, fn func()) func() {
 			t := time.AfterFunc(d, fn)
 			return func() { t.Stop() }
 		},
 	}
 	m.unwatch = ctrl.Subscribe(func() {
-		platform.Post(m.sync)
+		post(m.sync)
 	})
 	m.sync()
 	return m, m.Stop
+}
+
+func newOverlayWindow(content func()) nativewindow.Surface {
+	return nativewindow.NewWindow(nativewindow.Options{
+		Title:             "My Tools Voice Input",
+		Width:             overlayCompactWidth,
+		Height:            64,
+		Hidden:            true,
+		CornerRadius:      14,
+		Panel:             true,
+		Frameless:         true,
+		Transparent:       true,
+		AlwaysOnTop:       true,
+		SkipTaskbar:       true,
+		DisableFocus:      true,
+		IgnoreMouseEvents: true,
+		DisableResize:     true,
+		DisableMinimize:   true,
+		DisableMaximize:   true,
+		DisableClose:      true,
+		DisableFullScreen: true,
+		DisableShadow:     true,
+	}, content)
 }
 
 // Stop removes the overlay and releases its window.
@@ -131,12 +158,12 @@ func (m *Manager) render(view ViewState) {
 
 func (m *Manager) drawWindow(view ViewState) {
 	if m.win == nil {
-		m.win = m.platform.NewWindow(func() { View(m.state) })
+		m.win = m.newWindow(func() { View(m.state) })
 		if m.win == nil {
 			return
 		}
 	}
-	area := m.platform.WorkArea()
+	area := m.workArea()
 	width, height := overlayWindowSize(view, area.Width)
 	m.win.SetContentSize(width, height)
 	x := area.X + (area.Width-width)/2
@@ -162,7 +189,7 @@ func (m *Manager) scheduleClose(gen uint64) {
 		}
 	}
 	m.closeCancel = after(closeDelay, func() {
-		m.platform.Post(func() { m.closeSession(gen) })
+		m.post(func() { m.closeSession(gen) })
 	})
 }
 

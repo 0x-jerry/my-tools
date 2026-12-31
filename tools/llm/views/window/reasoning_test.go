@@ -4,11 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/llm/locales"
 )
 
 func TestStreamingRevealContinuesAfterDone(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	streamer := newScriptedStreamer()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
 	configureTestProvider(t, ctrl)
@@ -44,7 +45,7 @@ func TestStreamingRevealContinuesAfterDone(t *testing.T) {
 }
 
 func TestReasoningAutoCollapsesWhenAnswerStarts(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	streamer := newScriptedStreamer()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
 	configureTestProvider(t, ctrl)
@@ -78,7 +79,7 @@ func TestReasoningAutoCollapsesWhenAnswerStarts(t *testing.T) {
 }
 
 func TestReasoningManualToggleOverridesAutoState(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	streamer := newScriptedStreamer()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
 	configureTestProvider(t, ctrl)
@@ -138,7 +139,7 @@ func TestReasoningManualToggleOverridesAutoState(t *testing.T) {
 }
 
 func TestReasoningRendersAsPlainText(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	streamer := newScriptedStreamer()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
 	configureTestProvider(t, ctrl)
@@ -165,7 +166,7 @@ func TestReasoningRendersAsPlainText(t *testing.T) {
 }
 
 func TestExpandingReasoningDoesNotAutoScrollBottom(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	streamer := newScriptedStreamer()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, &fakeHost{}, p, streamer)
 	configureTestProvider(t, ctrl)

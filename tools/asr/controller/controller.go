@@ -7,8 +7,8 @@ import (
 	"maps"
 	"sync"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/observer"
+	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter"
 )
 
@@ -40,7 +40,7 @@ type State struct {
 // Controller owns settings, downloads and runtime status.
 type Controller struct {
 	ctx      context.Context
-	settings *appsettings.Controller
+	settings tool.Settings
 	registry *adapter.Registry
 	dataDir  string
 	specs    []adapter.Spec
@@ -59,7 +59,7 @@ type Controller struct {
 }
 
 // New creates the tool controller without network or device access.
-func New(ctx context.Context, settingsCtrl *appsettings.Controller, backend adapter.Adapter) *Controller {
+func New(ctx context.Context, settingsCtrl tool.Settings, backend adapter.Adapter) *Controller {
 	var specs []adapter.Spec
 	if backend != nil {
 		specs = []adapter.Spec{backend.Spec()}
@@ -67,7 +67,7 @@ func New(ctx context.Context, settingsCtrl *appsettings.Controller, backend adap
 	return newController(ctx, settingsCtrl, backend, nil, "", specs, loadApplied(settingsCtrl, specs, backend))
 }
 
-func NewWithRegistry(ctx context.Context, settingsCtrl *appsettings.Controller, registry *adapter.Registry, dataDir string) (*Controller, error) {
+func NewWithRegistry(ctx context.Context, settingsCtrl tool.Settings, registry *adapter.Registry, dataDir string) (*Controller, error) {
 	if registry == nil {
 		return nil, errors.New("asr: adapter registry is unavailable")
 	}
@@ -94,11 +94,11 @@ func NewWithRegistry(ctx context.Context, settingsCtrl *appsettings.Controller, 
 	return newController(ctx, settingsCtrl, backend, registry, dataDir, registry.Specs(), loadApplied(settingsCtrl, specs, backend)), nil
 }
 
-func NewWithSpecs(ctx context.Context, settingsCtrl *appsettings.Controller, specs []adapter.Spec) *Controller {
+func NewWithSpecs(ctx context.Context, settingsCtrl tool.Settings, specs []adapter.Spec) *Controller {
 	return newController(ctx, settingsCtrl, nil, nil, "", specs, loadApplied(settingsCtrl, specs, nil))
 }
 
-func loadApplied(settingsCtrl *appsettings.Controller, specs []adapter.Spec, backend adapter.Adapter) Settings {
+func loadApplied(settingsCtrl tool.Settings, specs []adapter.Spec, backend adapter.Adapter) Settings {
 	fallback := Defaults()
 	if backend != nil {
 		fallback.Engine = backend.Spec().ID
@@ -146,7 +146,7 @@ func loadApplied(settingsCtrl *appsettings.Controller, specs []adapter.Spec, bac
 	return parsed
 }
 
-func newController(ctx context.Context, settingsCtrl *appsettings.Controller, backend adapter.Adapter, registry *adapter.Registry, dataDir string, specs []adapter.Spec, applied Settings) *Controller {
+func newController(ctx context.Context, settingsCtrl tool.Settings, backend adapter.Adapter, registry *adapter.Registry, dataDir string, specs []adapter.Spec, applied Settings) *Controller {
 	if ctx == nil {
 		ctx = context.Background()
 	}

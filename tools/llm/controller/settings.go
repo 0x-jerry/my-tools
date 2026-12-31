@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"strings"
+
+	"my-tools/internal/tool"
 )
 
 const ToolID = "llm"
@@ -16,6 +18,15 @@ const (
 type Settings struct {
 	PinChat  bool   `json:"pinChat"`
 	SendMode string `json:"sendMode"`
+}
+
+func SettingsCodec() tool.SettingsCodec[Settings] {
+	return tool.SettingsCodec[Settings]{
+		ID:        ToolID,
+		Defaults:  DefaultSettings,
+		Parse:     ParseSettings,
+		Normalize: SettingsModel{}.Normalize,
+	}
 }
 
 type SettingsModel struct{}

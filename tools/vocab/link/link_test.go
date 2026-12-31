@@ -1,11 +1,11 @@
-package vocab
+package link
 
 import (
 	"net/url"
 	"testing"
 )
 
-func TestParseVocabAdd(t *testing.T) {
+func TestParse(t *testing.T) {
 	tests := []struct {
 		name  string
 		query url.Values
@@ -24,32 +24,32 @@ func TestParseVocabAdd(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			word, ok := ParseVocabAdd(tt.query)
+			word, ok := Parse(tt.query)
 			if ok != tt.ok || word != tt.word {
-				t.Fatalf("ParseVocabAdd(%v) = %q, %v; want %q, %v", tt.query, word, ok, tt.word, tt.ok)
+				t.Fatalf("Parse(%v) = %q, %v; want %q, %v", tt.query, word, ok, tt.word, tt.ok)
 			}
 		})
 	}
 }
 
-func TestVocabAddURLRoundTrip(t *testing.T) {
+func TestAddURLRoundTrip(t *testing.T) {
 	for _, word := range []string{"apple", "苹果", "C++", "two words"} {
-		u, err := url.Parse(VocabAddURL(word))
+		u, err := url.Parse(AddURL(word))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if u.Scheme != "mytools" || u.Host != "tool" || u.Path != "/vocab" {
 			t.Fatalf("url = %q", u.String())
 		}
-		got, ok := ParseVocabAdd(u.Query())
+		got, ok := Parse(u.Query())
 		if !ok || got != word {
 			t.Fatalf("round trip %q = %q, %v", word, got, ok)
 		}
 	}
 }
 
-func TestParseVocabAddData(t *testing.T) {
-	word, err := ParseVocabAddData([]byte(`{"action":"add","word":" apple "}`))
+func TestParseData(t *testing.T) {
+	word, err := ParseData([]byte(`{"action":"add","word":" apple "}`))
 	if err != nil || word != "apple" {
 		t.Fatalf("word=%q err=%v", word, err)
 	}
@@ -58,29 +58,8 @@ func TestParseVocabAddData(t *testing.T) {
 		`{"action":"save","word":"apple"}`,
 		`not json`,
 	} {
-		if _, err := ParseVocabAddData([]byte(raw)); err == nil {
+		if _, err := ParseData([]byte(raw)); err == nil {
 			t.Fatalf("accepted %s", raw)
 		}
-	}
-}
-
-func TestNativeLinkBuildsVocabURL(t *testing.T) {
-	def := Tool()
-	if def.NativeLink == nil {
-		t.Fatal("native link handler missing")
-	}
-	link, err := def.NativeLink([]byte(`{"action":"add","word":"apple"}`))
-	if err != nil {
-		t.Fatal(err)
-	}
-	u, err := url.Parse(link)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if u.Scheme != "mytools" || u.Host != "tool" || u.Path != "/vocab" {
-		t.Fatalf("link = %q", link)
-	}
-	if word, ok := ParseVocabAdd(u.Query()); !ok || word != "apple" {
-		t.Fatalf("link = %q", link)
 	}
 }

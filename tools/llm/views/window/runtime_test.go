@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"my-tools/internal/components/floatingwindow"
+	"my-tools/internal/components/nativewindow"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
@@ -16,7 +17,6 @@ import (
 	"my-tools/tools/llm/store"
 )
 
-type Rect = floatingwindow.Rect
 type Window = floatingwindow.Window
 type Options = floatingwindow.Options
 
@@ -26,7 +26,7 @@ type fakePlatform struct {
 	content func()
 	cursorX int
 	cursorY int
-	area    Rect
+	area    nativewindow.Rect
 	postCnt int
 }
 
@@ -45,7 +45,7 @@ func (p *fakePlatform) NewWindow(_ Options, content func()) Window {
 	return w
 }
 func (p *fakePlatform) Cursor() (int, int) { return p.cursorX, p.cursorY }
-func (p *fakePlatform) WorkArea(int, int) Rect {
+func (p *fakePlatform) WorkArea(int, int) nativewindow.Rect {
 	return p.area
 }
 func (p *fakePlatform) count() int {
@@ -98,7 +98,7 @@ func (h *fakeHost) Audio() tool.AudioPlayer           { return nil }
 func (h *fakeHost) OpenLink(string) bool              { return false }
 func (h *fakeHost) OpenExternal(string) error         { return nil }
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog { return nil }
-func (h *fakeHost) Settings() *appsettings.Controller { return nil }
+func (h *fakeHost) Settings() tool.Settings           { return nil }
 func (h *fakeHost) OpenSettings(string)               {}
 func (h *fakeHost) openedCount() int {
 	h.mu.Lock()
@@ -203,7 +203,7 @@ func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform floatingw
 }
 
 func TestRuntimeLazyWindowReuseAndStopIdempotent(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	rt, _ := newTestRuntime(t, &fakeHost{}, p)
 	if p.count() != 0 {
 		t.Fatal("window created before show")
@@ -228,7 +228,7 @@ func TestRuntimeLazyWindowReuseAndStopIdempotent(t *testing.T) {
 }
 
 func TestRuntimeOpenAgentCloseCleansEmptyChatAndUnknownOpensPrompts(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	host := &fakeHost{}
 	rt, ctrl := newTestRuntime(t, host, p)
 	rt.OpenAgent("missing", "text")
@@ -256,7 +256,7 @@ func TestRuntimeOpenAgentCloseCleansEmptyChatAndUnknownOpensPrompts(t *testing.T
 }
 
 func TestRuntimePinAndOpenMainKeepsSession(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	host := &fakeHost{}
 	rt, ctrl := newTestRuntime(t, host, p)
 	if err := ctrl.SetPinChat(true); err != nil {
@@ -283,7 +283,7 @@ func TestRuntimePinAndOpenMainKeepsSession(t *testing.T) {
 }
 
 func TestPlaceClampsToWorkArea(t *testing.T) {
-	area := Rect{X: 0, Y: 0, Width: 1000, Height: 700}
+	area := nativewindow.Rect{X: 0, Y: 0, Width: 1000, Height: 700}
 	x, y := floatingwindow.Place(990, 690, area, 400, 500)
 	if x < 0 || y < 0 || x+400 > 1000 || y+500 > 700 {
 		t.Fatalf("place = %d,%d", x, y)

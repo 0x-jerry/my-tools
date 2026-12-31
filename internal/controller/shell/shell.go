@@ -87,6 +87,9 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 	if settingsCtrl == nil {
 		settingsCtrl = appsettings.NewController(appsettings.NewStore(""), appsettings.DefaultPreferences())
 	}
+	if env.Settings == nil {
+		env.Settings = settingsCtrl
+	}
 	s := &Shell{
 		core: coreState{
 			registry: registry,
@@ -107,7 +110,6 @@ func New(registry *tool.Registry, env tool.Env, settingsCtrl *appsettings.Contro
 		},
 	}
 	s.core.host = shellHost{shell: s}
-	s.core.env.Host = s.core.host
 	if registry != nil {
 		for _, def := range registry.List() {
 			_ = registry.SetEnabled(def.ID, !settingsCtrl.ToolDisabled(def.ID))

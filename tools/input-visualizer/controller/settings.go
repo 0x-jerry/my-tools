@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"my-tools/internal/tool"
 )
 
 const (
@@ -57,6 +59,15 @@ func Defaults() Settings {
 }
 
 // SettingsModel validates and normalizes saved tool settings.
+func SettingsCodec() tool.SettingsCodec[Settings] {
+	return tool.SettingsCodec[Settings]{
+		ID:        ToolID,
+		Defaults:  Defaults,
+		Parse:     ParseSettings,
+		Normalize: SettingsModel{}.Normalize,
+	}
+}
+
 type SettingsModel struct{}
 
 func (SettingsModel) Defaults() json.RawMessage {

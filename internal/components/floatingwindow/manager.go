@@ -1,6 +1,10 @@
 package floatingwindow
 
-import "sync"
+import (
+	"sync"
+
+	"my-tools/internal/components/nativewindow"
+)
 
 type Config struct {
 	Platform      Platform
@@ -22,9 +26,6 @@ type Manager struct {
 }
 
 func New(cfg Config) *Manager {
-	if cfg.Platform == nil {
-		cfg.Platform = DefaultPlatform()
-	}
 	return &Manager{cfg: cfg}
 }
 
@@ -41,7 +42,7 @@ func (m *Manager) Post(fn func()) {
 	if m == nil || fn == nil {
 		return
 	}
-	m.cfg.Platform.Post(fn)
+	m.post(fn)
 }
 
 func (m *Manager) Show() {
@@ -65,8 +66,8 @@ func (m *Manager) ShowNow() {
 	if win == nil {
 		return
 	}
-	cx, cy := m.cfg.Platform.Cursor()
-	area := m.cfg.Platform.WorkArea(cx, cy)
+	cx, cy := m.cursor()
+	area := m.workArea(cx, cy)
 	x, y := Place(cx, cy, area, m.cfg.Width, m.cfg.Height)
 	win.SetPosition(x, y)
 	if m.cfg.Pinned != nil {
@@ -113,7 +114,7 @@ func (m *Manager) Stop() {
 	win := m.win
 	m.win = nil
 	m.mu.Unlock()
-	m.cfg.Platform.Post(func() {
+	m.post(func() {
 		if win != nil {
 			win.Hide()
 			win.Destroy()
@@ -133,7 +134,7 @@ func (m *Manager) ensureWindow() bool {
 	if m.win != nil {
 		return true
 	}
-	win := m.cfg.Platform.NewWindow(Options{
+	win := m.newWindow(Options{
 		Title:  m.cfg.Title,
 		Width:  m.cfg.Width,
 		Height: m.cfg.Height,
@@ -145,7 +146,7 @@ func (m *Manager) ensureWindow() bool {
 		win.OnClose(m.cfg.OnClose)
 	}
 	win.OnBlur(func() {
-		m.cfg.Platform.Post(m.handleBlur)
+		m.post(m.handleBlur)
 	})
 	if m.cfg.Pinned != nil {
 		win.SetAlwaysOnTop(m.cfg.Pinned())
@@ -175,7 +176,7 @@ func (m *Manager) destroyNow() {
 	}
 }
 
-func Place(cursorX, cursorY int, area Rect, width, height int) (int, int) {
+func Place(cursorX, cursorY int, area nativewindow.Rect, width, height int) (int, int) {
 	offset := 12
 	x := cursorX + offset
 	y := cursorY + offset
@@ -198,4 +199,47 @@ func clamp(v, low, high int) int {
 		return high
 	}
 	return v
+}
+
+func (m *Manager) post(fn func()) {
+	if m.cfg.Platform != nil {
+		m.cfg.Platform.Post(fn)
+		return
+	}
+	nativewindow.Post(fn)
+}
+
+func (m *Manager) cursor() (int, int) {
+	if m.cfg.Platform != nil {
+		return m.cfg.Platform.Cursor()
+	}
+	return nativewindow.Cursor()
+}
+
+func (m *Manager) workArea(x, y int) nativewindow.Rect {
+	if m.cfg.Platform != nil {
+		return m.cfg.Platform.WorkArea(x, y)
+	}
+	return nativewindow.WorkAreaAt(x, y)
+}
+
+func (m *Manager) newWindow(opts Options, content func()) Window {
+	if m.cfg.Platform != nil {
+		return m.cfg.Platform.NewWindow(opts, content)
+	}
+	title := ""
+	if opts.Title != nil {
+		title = opts.Title()
+	}
+	return nativewindow.NewWindow(nativewindow.Options{
+		Title:           title,
+		Width:           opts.Width,
+		Height:          opts.Height,
+		Hidden:          true,
+		Frameless:       true,
+		SkipTaskbar:     true,
+		DisableResize:   true,
+		DisableMinimize: true,
+		DisableMaximize: true,
+	}, content)
 }

@@ -16,7 +16,6 @@ import (
 
 	"my-tools/internal/assets"
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter/tinyasr"
 	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
@@ -48,7 +47,7 @@ func (h *fakeHost) Audio() tool.AudioPlayer                { return nil }
 func (h *fakeHost) OpenLink(string) bool                   { return false }
 func (h *fakeHost) OpenExternal(raw string) error          { h.opened = raw; return nil }
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return h.catalog }
-func (h *fakeHost) Settings() *appsettings.Controller      { return nil }
+func (h *fakeHost) Settings() tool.Settings                { return nil }
 func (h *fakeHost) OpenSettings(string)                    {}
 
 func newPageTester(t *testing.T, ctrl *controller.Controller, host tool.Host) *ui.Tester {

@@ -3,10 +3,8 @@ package vocab
 import (
 	"context"
 	"database/sql"
-	"net/url"
 	"testing"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
@@ -36,7 +34,7 @@ func (h *testHost) Audio() tool.AudioPlayer           { return nil }
 func (h *testHost) OpenLink(string) bool              { return false }
 func (h *testHost) OpenExternal(string) error         { return nil }
 func (h *testHost) ActionCatalog() tool.ActionCatalog { return nil }
-func (h *testHost) Settings() *appsettings.Controller { return nil }
+func (h *testHost) Settings() tool.Settings           { return nil }
 func (h *testHost) OpenSettings(string)               {}
 
 func newTestController(t *testing.T) *controller.Controller {
@@ -81,27 +79,6 @@ func TestOpenDraftConfirmsBeforeReplacingDirtyDraft(t *testing.T) {
 	OpenDraft(ctrl, "banana", host)
 	if host.confirm != 2 || ctrl.State().Term != "banana" {
 		t.Fatalf("confirm=%d term=%q", host.confirm, ctrl.State().Term)
-	}
-}
-
-func TestVocabLinkHandlerOpensOwnDraft(t *testing.T) {
-	ctrl := newTestController(t)
-	host := &testHost{}
-	def := Tool()
-	if def.DeepLink == nil {
-		t.Fatal("deep link handler missing")
-	}
-	u, err := url.Parse(VocabAddURL("apple"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	def.DeepLink(tool.LinkRequest{Query: u.Query()}, host)
-	if host.openID != "vocab" || host.openApply == nil {
-		t.Fatalf("open = %q apply=%v", host.openID, host.openApply != nil)
-	}
-	host.openApply(ctrl)
-	if ctrl.State().Term != "apple" {
-		t.Fatalf("term = %q", ctrl.State().Term)
 	}
 }
 

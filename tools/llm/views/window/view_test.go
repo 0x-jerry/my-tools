@@ -8,12 +8,13 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
 )
 
 func TestViewFillsFloatingWindowWidth(t *testing.T) {
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	rt, ctrl := newTestRuntime(t, &fakeHost{}, p)
 	if _, err := ctrl.OpenAgent("explain", ""); err != nil {
 		t.Fatal(err)
@@ -75,7 +76,7 @@ func frameUntil(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 func TestComposerEnterAndAltEnterSendModes(t *testing.T) {
 	m := locales.In("zh-Hans")
 	t.Run("enter sends", func(t *testing.T) {
-		p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+		p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 		rt, ctrl := newTestRuntime(t, &fakeHost{}, p)
 		configureTestProvider(t, ctrl)
 		if _, err := ctrl.OpenAgent("explain", ""); err != nil {
@@ -100,7 +101,7 @@ func TestComposerEnterAndAltEnterSendModes(t *testing.T) {
 		}
 	})
 	t.Run("alt+enter sends and enter breaks line", func(t *testing.T) {
-		p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+		p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 		rt, ctrl, settingsCtrl := newTestRuntimeWithSettings(t, &fakeHost{}, p, fakeStreamer{})
 		configureTestProvider(t, ctrl)
 		if err := settingsCtrl.SetToolSettings(controller.ToolID, []byte(`{"sendMode":"alt+enter"}`), controller.SettingsModel{}.Normalize); err != nil {
@@ -138,7 +139,7 @@ func TestComposerEnterAndAltEnterSendModes(t *testing.T) {
 
 func TestChatScrollsToBottomTracksStreamingAndPausesOnManualScroll(t *testing.T) {
 	m := locales.In("zh-Hans")
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	rt, ctrl := newTestRuntime(t, &fakeHost{}, p)
 	configureTestProvider(t, ctrl)
 	if _, err := ctrl.OpenAgent("explain", ""); err != nil {

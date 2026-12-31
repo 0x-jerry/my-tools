@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/assets"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/adapter/tinyasr"
-	"my-tools/internal/assets"
 )
 
 func gzipped(t *testing.T, data []byte) []byte {

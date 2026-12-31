@@ -1,13 +1,12 @@
 package setting
 
 import (
-	"encoding/json"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
 	"my-tools/tools/vocab/locales"
 )
@@ -129,24 +128,17 @@ func dictionariesRow(toggles []dictionaryToggle) {
 }
 
 // Setting builds the vocabulary settings view for one controller.
-func Setting(ctrl *appsettings.Controller, model controller.SettingsModel) func() {
+func Setting(ctrl tool.Settings, model controller.SettingsModel) func() {
 	return func() {
+		codec := controller.SettingsCodecFor(model)
 		current := func() controller.Settings {
-			settings, err := controller.ParseSettings(ctrl.ToolSettings("vocab"))
-			if err != nil {
-				return controller.DefaultSettings()
-			}
-			return settings
+			return codec.Load(ctrl)
 		}
 		initial := current()
 		targetLanguage := ui.NewSignal(string(initial.TargetLanguage))
 		dictionaryToggles := newDictionaryToggles(initial.Dictionaries)
 		save := func(settings controller.Settings) {
-			raw, err := json.Marshal(settings)
-			if err != nil {
-				return
-			}
-			_ = ctrl.SetToolSettings("vocab", raw, model.Normalize)
+			_ = codec.Save(ctrl, settings)
 		}
 
 		unwatch := ctrl.Watch(func() {

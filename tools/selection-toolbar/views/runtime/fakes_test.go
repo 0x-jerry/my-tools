@@ -216,8 +216,8 @@ func (h *fakeHost) OpenLink(raw string) bool {
 	h.mu.Unlock()
 	return h.ok
 }
-func (h *fakeHost) Settings() *appsettings.Controller { return nil }
-func (h *fakeHost) OpenSettings(string)               {}
+func (h *fakeHost) Settings() tool.Settings { return nil }
+func (h *fakeHost) OpenSettings(string)     {}
 
 var _ tool.Host = (*fakeHost)(nil)
 

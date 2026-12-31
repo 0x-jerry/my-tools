@@ -18,9 +18,9 @@ type Language struct {
 }
 
 type Attribution struct {
-	License      string
-	SourceURL    string
-	ModelURL     string
+	License   string
+	SourceURL string
+	ModelURL  string
 }
 
 type Asset struct {

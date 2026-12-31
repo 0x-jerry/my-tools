@@ -5,7 +5,6 @@ package asr
 import (
 	"errors"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/adapter/tinyasr"
@@ -55,7 +54,7 @@ func Tool() tool.Definition {
 				runtimeStop()
 			}, nil
 		},
-		SettingView: func(settings *appsettings.Controller) func() {
+		SettingView: func(settings tool.Settings) func() {
 			return setting.Setting(settings, registry.Specs(), ui)
 		},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {

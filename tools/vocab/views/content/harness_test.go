@@ -180,8 +180,13 @@ func (h *fakeHost) Audio() tool.AudioPlayer                { return h.audio }
 func (h *fakeHost) OpenLink(string) bool                   { return false }
 func (h *fakeHost) OpenExternal(string) error              { return nil }
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return nil }
-func (h *fakeHost) Settings() *appsettings.Controller      { return h.settings }
-func (h *fakeHost) OpenSettings(string)                    {}
+func (h *fakeHost) Settings() tool.Settings {
+	if h.settings == nil {
+		return nil
+	}
+	return h.settings
+}
+func (h *fakeHost) OpenSettings(string) {}
 
 type vocabPageHarness struct {
 	tt      *ui.Tester

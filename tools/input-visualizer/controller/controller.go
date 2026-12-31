@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"sync"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/observer"
+	"my-tools/internal/tool"
 )
 
 // Status is what the page shows about the runtime.
@@ -21,7 +21,7 @@ const (
 
 // Controller owns this tool's settings and runtime status.
 type Controller struct {
-	settings *appsettings.Controller
+	settings tool.Settings
 
 	mu          sync.Mutex
 	applied     Settings
@@ -35,7 +35,7 @@ type Controller struct {
 }
 
 // New subscribes to the application settings controller.
-func New(settings *appsettings.Controller) *Controller {
+func New(settings tool.Settings) *Controller {
 	c := &Controller{
 		settings: settings,
 		applied:  Defaults(),

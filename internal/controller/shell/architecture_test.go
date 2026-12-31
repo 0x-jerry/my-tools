@@ -1,9 +1,12 @@
 package shell
 
 import (
+	"bufio"
+	"bytes"
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -40,6 +43,17 @@ func TestArchitectureImports(t *testing.T) {
 				pkgKind = "shell"
 			case isToolUI(rel):
 				pkgKind = "toolview"
+			}
+			if owner, ok := toolOwner(rel); ok {
+				for _, imp := range file.Imports {
+					importPath, err := strconv.Unquote(imp.Path.Value)
+					if err != nil {
+						return err
+					}
+					if other, ok := toolImportOwner(importPath); ok && other != owner {
+						t.Errorf("%s imports another tool package %q", path, importPath)
+					}
+				}
 			}
 			if isTest && pkgKind != "shell" {
 				return nil
@@ -117,4 +131,75 @@ func forbiddenDataImport(importPath string) bool {
 		strings.HasPrefix(importPath, "my-tools/internal/database/") ||
 		importPath == "my-tools/tools/vocab/dictionary" ||
 		strings.HasPrefix(importPath, "my-tools/tools/vocab/dictionary/")
+}
+
+func TestGoFileLength(t *testing.T) {
+	root := filepath.Join("..", "..", "..")
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == ".git" || d.Name() == "build" || d.Name() == ".tmp" {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if isGeneratedGo(data) {
+			return nil
+		}
+		lines := bytes.Count(data, []byte("\n"))
+		if len(data) > 0 && !bytes.HasSuffix(data, []byte("\n")) {
+			lines++
+		}
+		if lines > 400 {
+			rel, _ := filepath.Rel(root, path)
+			t.Errorf("%s has %d lines; maximum is 400", filepath.ToSlash(rel), lines)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func isGeneratedGo(data []byte) bool {
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	for scanner.Scan() {
+		line := scanner.Text()
+		if strings.HasPrefix(line, "package ") {
+			return false
+		}
+		if strings.Contains(line, "Code generated") && strings.Contains(line, "DO NOT EDIT") {
+			return true
+		}
+	}
+	return false
+}
+
+func toolOwner(rel string) (string, bool) {
+	parts := strings.Split(rel, "/")
+	if len(parts) < 2 || parts[0] != "tools" || parts[1] == "" {
+		return "", false
+	}
+	return parts[1], true
+}
+
+func toolImportOwner(importPath string) (string, bool) {
+	rest, ok := strings.CutPrefix(importPath, "my-tools/tools/")
+	if !ok || rest == "" {
+		return "", false
+	}
+	owner, _, _ := strings.Cut(rest, "/")
+	if owner == "" {
+		return "", false
+	}
+	return owner, true
 }

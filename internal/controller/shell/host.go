@@ -4,7 +4,6 @@ import (
 	"net/url"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 )
 
@@ -58,7 +57,7 @@ func (h shellHost) ActionCatalog() tool.ActionCatalog {
 	return actionCatalog{shell: h.shell}
 }
 
-func (h shellHost) Settings() *appsettings.Controller {
+func (h shellHost) Settings() tool.Settings {
 	return h.shell.core.env.Settings
 }
 

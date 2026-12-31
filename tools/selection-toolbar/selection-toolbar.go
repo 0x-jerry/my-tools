@@ -5,7 +5,6 @@ package selectiontoolbar
 import (
 	"errors"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
@@ -88,7 +87,7 @@ func Tool() tool.Definition {
 			}
 			return content.Page(c, catalog, host), true
 		},
-		SettingView: func(_ *appsettings.Controller) func() {
+		SettingView: func(_ tool.Settings) func() {
 			return setting.Setting(func() controller.Store { return store }, runningProcesses)
 		},
 		TrayView: func(host tool.Host) func() {

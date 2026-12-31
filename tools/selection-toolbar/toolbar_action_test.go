@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"testing"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 )
@@ -26,7 +25,7 @@ func (h *actionHost) OpenExternal(raw string) error {
 	return h.err
 }
 func (h *actionHost) ActionCatalog() tool.ActionCatalog { return nil }
-func (h *actionHost) Settings() *appsettings.Controller { return nil }
+func (h *actionHost) Settings() tool.Settings           { return nil }
 func (h *actionHost) OpenSettings(string)               {}
 
 func TestDeepLinkActionExpandsTemplateAndReportsOpenFailure(t *testing.T) {

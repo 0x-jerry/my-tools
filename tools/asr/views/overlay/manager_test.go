@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/asr/controller"
 )
 
@@ -38,19 +39,19 @@ func (w *fakeWindow) SetPosition(x, y int) {
 func (w *fakeWindow) Invalidate() { w.invalidates++ }
 
 type fakePlatform struct {
-	area    Rect
+	area    nativewindow.Rect
 	windows []*fakeWindow
 	content []func()
 }
 
 func (p *fakePlatform) Post(fn func()) { fn() }
-func (p *fakePlatform) NewWindow(content func()) Window {
+func (p *fakePlatform) NewWindow(content func()) nativewindow.Surface {
 	w := &fakeWindow{}
 	p.windows = append(p.windows, w)
 	p.content = append(p.content, content)
 	return w
 }
-func (p *fakePlatform) WorkArea() Rect { return p.area }
+func (p *fakePlatform) WorkArea() nativewindow.Rect { return p.area }
 
 type scheduledCall struct {
 	delay   time.Duration
@@ -78,9 +79,9 @@ func (a *fakeAfter) last() *scheduledCall {
 func newOverlayTest(t *testing.T) (*controller.Controller, *fakePlatform, *fakeAfter, *Manager, func()) {
 	t.Helper()
 	ctrl := controller.New(context.Background(), nil, nil)
-	p := &fakePlatform{area: Rect{X: 0, Y: 0, Width: 1920, Height: 1040}}
+	p := &fakePlatform{area: nativewindow.Rect{X: 0, Y: 0, Width: 1920, Height: 1040}}
 	after := &fakeAfter{}
-	m, stop := ActivateWith(ctrl, p)
+	m, stop := activateWith(ctrl, p.Post, p.NewWindow, p.WorkArea)
 	m.after = after.schedule
 	t.Cleanup(func() {
 		stop()
@@ -252,7 +253,7 @@ func TestOverlayStopClosesWindowAndIgnoresLaterStates(t *testing.T) {
 
 func TestOverlayAdaptsWidthToNarrowWorkArea(t *testing.T) {
 	ctrl, p, _, _, _ := newOverlayTest(t)
-	p.area = Rect{X: 100, Y: 40, Width: 360, Height: 400}
+	p.area = nativewindow.Rect{X: 100, Y: 40, Width: 360, Height: 400}
 	ctrl.SetRuntimeState(controller.PhaseLoading, "", "")
 	win := p.windows[0]
 	if win.width != 312 {

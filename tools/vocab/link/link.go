@@ -1,4 +1,4 @@
-package vocab
+package link
 
 import (
 	"encoding/json"
@@ -10,8 +10,8 @@ import (
 
 const toolID = "vocab"
 
-// ParseVocabAdd parses the vocabulary query for a new draft.
-func ParseVocabAdd(query url.Values) (string, bool) {
+// Parse parses the vocabulary query for a new draft.
+func Parse(query url.Values) (string, bool) {
 	if query.Get("action") != "add" {
 		return "", false
 	}
@@ -22,16 +22,16 @@ func ParseVocabAdd(query url.Values) (string, bool) {
 	return word, true
 }
 
-// VocabAddURL builds the vocabulary deep link for a new draft.
-func VocabAddURL(word string) string {
+// AddURL builds the vocabulary deep link for a new draft.
+func AddURL(word string) string {
 	query := url.Values{}
 	query.Set("action", "add")
 	query.Set("word", word)
 	return "mytools://tool/" + toolID + "?" + query.Encode()
 }
 
-// ParseVocabAddData validates the vocab native-message payload.
-func ParseVocabAddData(data []byte) (string, error) {
+// ParseData validates the vocab native-message payload.
+func ParseData(data []byte) (string, error) {
 	var payload struct {
 		Action string `json:"action"`
 		Word   string `json:"word"`

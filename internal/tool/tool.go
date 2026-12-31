@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"net/url"
-
-	appsettings "my-tools/internal/controller/settings"
 )
 
 // AudioPlayer plays a remote pronunciation without involving the UI.
@@ -36,7 +34,7 @@ type Host interface {
 	OpenExternal(raw string) error
 	OpenSettings(section string)
 	ActionCatalog() ActionCatalog
-	Settings() *appsettings.Controller
+	Settings() Settings
 }
 
 // Closer releases resources owned by an opened controller.
@@ -57,6 +55,13 @@ type LinkRequest struct {
 // LinkHandler handles a deep link routed to its tool.
 type LinkHandler func(LinkRequest, Host)
 
+// Settings is the tool-scoped settings surface exposed by the application.
+type Settings interface {
+	ToolSettings(id string) json.RawMessage
+	SetToolSettings(id string, raw json.RawMessage, normalize func(json.RawMessage) (json.RawMessage, error)) error
+	Watch(fn func()) func()
+}
+
 // SettingsModel validates and normalizes a tool's persisted settings.
 type SettingsModel interface {
 	Defaults() json.RawMessage
@@ -66,11 +71,10 @@ type SettingsModel interface {
 // Env is what a tool receives when it is opened.
 type Env struct {
 	Ctx      context.Context
-	Host     Host
 	DataDir  string
 	DB       func(context.Context) (*sql.DB, error)
 	Audio    AudioPlayer
-	Settings *appsettings.Controller
+	Settings Settings
 }
 
 // Controller is the non-UI handle of an opened tool.
@@ -89,7 +93,7 @@ type Definition struct {
 	// Activate runs once after launch for enabled tools that own background hooks or windows.
 	Activate       func(Controller, Host) (stop func(), err error)
 	ContentView    func(Controller, Host) (func(), bool)
-	SettingView    func(*appsettings.Controller) func()
+	SettingView    func(Settings) func()
 	TrayView       func(Host) func()
 	NativeLink     func(json.RawMessage) (string, error)
 	DeepLink       LinkHandler

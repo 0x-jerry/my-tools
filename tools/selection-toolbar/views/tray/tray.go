@@ -4,37 +4,25 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
 )
 
-func current(store *appsettings.Controller) controller.Settings {
-	if store == nil {
-		return controller.Defaults()
-	}
-	settings, err := controller.ParseQuickSettings(store.ToolSettings(controller.ToolID))
-	if err != nil {
-		return controller.Defaults()
-	}
-	return settings
+func current(store tool.Settings) controller.Settings {
+	return controller.QuickSettingsCodec().Load(store)
 }
 
-func save(store *appsettings.Controller, auto bool) {
-	if store == nil {
-		return
-	}
+func save(store tool.Settings, auto bool) {
 	settings := current(store)
 	settings.AutoTrigger = auto
-	raw := controller.MarshalQuickSettings(settings)
-	_ = store.SetToolSettings(controller.ToolID, raw, controller.QuickSettingsModel{}.Normalize)
+	_ = controller.QuickSettingsCodec().Save(store, settings)
 }
 
 // View renders the quick toolbar toggles in the tray section.
 func View(host tool.Host) func() {
 	return func() {
-		var store *appsettings.Controller
+		var store tool.Settings
 		if host != nil {
 			store = host.Settings()
 		}

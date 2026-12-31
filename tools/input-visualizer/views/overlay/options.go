@@ -1,17 +1,9 @@
 package overlay
 
-import "github.com/egoist/mygo"
+import "my-tools/internal/components/nativewindow"
 
-// WindowKind selects a window's default size.
-type WindowKind int
-
-const (
-	WindowOverlay WindowKind = iota
-)
-
-// windowOptions keeps the overlay click-through and focusless.
-func windowOptions(WindowKind) mygo.WindowOptions {
-	return mygo.WindowOptions{
+func windowOptions() nativewindow.Options {
+	return nativewindow.Options{
 		Title:             "My Tools Input Visualizer",
 		Width:             overlayWidth,
 		Height:            overlayHeight,
@@ -24,7 +16,6 @@ func windowOptions(WindowKind) mygo.WindowOptions {
 		DisableFocus:      true,
 		IgnoreMouseEvents: true,
 		DisableResize:     true,
-		// DisableMove rejects programmatic SetPosition too.
 		DisableMinimize:   true,
 		DisableMaximize:   true,
 		DisableClose:      true,

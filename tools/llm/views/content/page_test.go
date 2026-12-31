@@ -12,7 +12,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/ai"
@@ -45,7 +44,7 @@ func (h *pageHost) Audio() tool.AudioPlayer           { return nil }
 func (h *pageHost) OpenLink(string) bool              { return false }
 func (h *pageHost) OpenExternal(string) error         { return nil }
 func (h *pageHost) ActionCatalog() tool.ActionCatalog { return nil }
-func (h *pageHost) Settings() *appsettings.Controller { return nil }
+func (h *pageHost) Settings() tool.Settings           { return nil }
 func (h *pageHost) OpenSettings(string)               {}
 
 type pageStreamer struct{}

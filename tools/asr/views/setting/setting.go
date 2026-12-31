@@ -9,7 +9,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
@@ -17,7 +16,7 @@ import (
 )
 
 // Setting builds the ASR settings section.
-func Setting(settings *appsettings.Controller, specs []adapter.Spec, uiConfig adapter.UI) func() {
+func Setting(settings tool.Settings, specs []adapter.Spec, uiConfig adapter.UI) func() {
 	return func() {
 		ctrl := controller.NewWithSpecs(context.Background(), settings, specs)
 		view(ctrl, specs, uiConfig)()

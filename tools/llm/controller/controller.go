@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/observer"
+	"my-tools/internal/tool"
 	"my-tools/tools/llm/ai"
 	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/store"
@@ -78,7 +78,7 @@ type Snapshot struct {
 type Controller struct {
 	ctx      context.Context
 	store    *store.Store
-	settings *appsettings.Controller
+	settings tool.Settings
 	streamer Streamer
 
 	mu           sync.Mutex
@@ -122,7 +122,7 @@ type Controller struct {
 	providerErr      string
 }
 
-func New(ctx context.Context, st *store.Store, settings *appsettings.Controller, streamer Streamer) (*Controller, error) {
+func New(ctx context.Context, st *store.Store, settings tool.Settings, streamer Streamer) (*Controller, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}

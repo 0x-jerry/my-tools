@@ -20,7 +20,7 @@ type Runtime struct {
 }
 
 func New(ctrl *controller.Controller, host tool.Host) *Runtime {
-	return NewWithPlatform(ctrl, host, floatingwindow.DefaultPlatform())
+	return NewWithPlatform(ctrl, host, nil)
 }
 
 func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform floatingwindow.Platform) *Runtime {

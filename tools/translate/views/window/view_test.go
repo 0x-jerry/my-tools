@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/translate/controller"
 )
 
@@ -25,7 +26,7 @@ func frameUntil(t *testing.T, tt *ui.Tester, cond func() bool) {
 func TestViewShowsTranslationCardAndOpenMain(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	host := &fakeHost{catalog: &fakeCatalog{}}
 	rt, ctrl := newRuntime(t, host, p)
 	if err := ctrl.TranslateFloating("hello"); err != nil {
@@ -54,7 +55,7 @@ func TestViewShowsTranslationCardAndOpenMain(t *testing.T) {
 func TestViewShowsTooLongError(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")
-	rt, ctrl := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, &fakePlatform{area: Rect{Width: 1200, Height: 800}})
+	rt, ctrl := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}})
 	long := strings.Repeat("a", controller.MaxInputRunes+1)
 	if err := ctrl.TranslateFloating(long); err == nil {
 		t.Fatal("oversize text accepted")
@@ -72,7 +73,7 @@ func TestViewShowsTooLongError(t *testing.T) {
 func TestViewTogglesPin(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")
-	p := &fakePlatform{area: Rect{Width: 1200, Height: 800}}
+	p := &fakePlatform{area: nativewindow.Rect{Width: 1200, Height: 800}}
 	rt, ctrl := newRuntime(t, &fakeHost{catalog: &fakeCatalog{}}, p)
 	if err := rt.Open("hello"); err != nil {
 		t.Fatal(err)

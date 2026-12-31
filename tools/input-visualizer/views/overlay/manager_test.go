@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"my-tools/internal/components/inputvisual"
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
@@ -29,27 +30,29 @@ func (w *fakeWindow) SetPosition(x, y int)        { w.x, w.y = x, y; w.posCalls+
 func (w *fakeWindow) Invalidate()                 { w.invalidate++ }
 
 type fakePlatform struct {
-	displays []Display
+	displays []nativewindow.Display
 	windows  []*fakeWindow
-	kinds    []WindowKind
 }
 
-func (p *fakePlatform) NewWindow(kind WindowKind, content func()) Window {
+func (p *fakePlatform) NewWindow(content func()) nativewindow.Surface {
 	w := &fakeWindow{}
 	p.windows = append(p.windows, w)
-	p.kinds = append(p.kinds, kind)
 	return w
 }
 
-func (p *fakePlatform) Displays() []Display { return p.displays }
+func (p *fakePlatform) Displays() []nativewindow.Display { return p.displays }
 
 func (p *fakePlatform) Now() time.Time { return time.Unix(1000, 0) }
 
+func newTestManager(p *fakePlatform, opts Options) *Manager {
+	return newManager(p.Displays, p.NewWindow, opts)
+}
+
 func newFakePlatform() *fakePlatform {
 	return &fakePlatform{
-		displays: []Display{
-			{ID: 1, Work: Rect{X: 0, Y: 0, Width: 1920, Height: 1080}},
-			{ID: 2, Work: Rect{X: 1920, Y: 0, Width: 1280, Height: 720}},
+		displays: []nativewindow.Display{
+			{ID: 1, Work: nativewindow.Rect{X: 0, Y: 0, Width: 1920, Height: 1080}},
+			{ID: 2, Work: nativewindow.Rect{X: 1920, Y: 0, Width: 1280, Height: 720}},
 		},
 	}
 }
@@ -69,7 +72,7 @@ func sampleSnapshot() presentation.Snapshot {
 }
 
 func TestWindowOptionsAreClickThroughAndFocusless(t *testing.T) {
-	opts := windowOptions(WindowOverlay)
+	opts := windowOptions()
 	if !opts.IgnoreMouseEvents || !opts.DisableFocus || !opts.Transparent || !opts.Panel ||
 		!opts.AlwaysOnTop || !opts.SkipTaskbar || !opts.Hidden {
 		t.Fatalf("window options = %+v", opts)
@@ -84,10 +87,10 @@ func TestWindowOptionsAreClickThroughAndFocusless(t *testing.T) {
 
 func TestSingleWindowCombinedRenderReuseAndEmptyContent(t *testing.T) {
 	p := newFakePlatform()
-	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
+	m := newTestManager(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
 	defer m.Close()
-	if len(p.windows) != 1 || p.kinds[0] != WindowOverlay {
-		t.Fatalf("prewarmed windows = %d kinds=%v", len(p.windows), p.kinds)
+	if len(p.windows) != 1 {
+		t.Fatalf("prewarmed windows = %d", len(p.windows))
 	}
 	snap := sampleSnapshot()
 	m.Render(snap, p.Now())
@@ -127,7 +130,7 @@ func TestSingleWindowCombinedRenderReuseAndEmptyContent(t *testing.T) {
 
 func TestFixedWindowAcrossContentSizeChanges(t *testing.T) {
 	p := newFakePlatform()
-	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
+	m := newTestManager(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
 	defer m.Close()
 	m.Render(sampleSnapshot(), p.Now())
 	win := p.windows[0]
@@ -145,7 +148,7 @@ func TestFixedWindowAcrossContentSizeChanges(t *testing.T) {
 }
 
 func TestPlacementAllPositions(t *testing.T) {
-	work := Rect{X: 0, Y: 0, Width: 1920, Height: 1080}
+	work := nativewindow.Rect{X: 0, Y: 0, Width: 1920, Height: 1080}
 	cases := []struct {
 		position string
 		x, y     int
@@ -169,7 +172,7 @@ func TestPlacementAllPositions(t *testing.T) {
 	if cx != 0 || cy != 1080-100 {
 		t.Fatalf("clamp = %d,%d", cx, cy)
 	}
-	smallX, smallY := placeInWork(Rect{X: 100, Y: 50, Width: 100, Height: 80}, 200, 100, controller.PositionTopLeft)
+	smallX, smallY := placeInWork(nativewindow.Rect{X: 100, Y: 50, Width: 100, Height: 80}, 200, 100, controller.PositionTopLeft)
 	if smallX != 100 || smallY != 50 {
 		t.Fatalf("oversized clamp = %d,%d", smallX, smallY)
 	}
@@ -177,7 +180,7 @@ func TestPlacementAllPositions(t *testing.T) {
 
 func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 	p := newFakePlatform()
-	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionTopRight})
+	m := newTestManager(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionTopRight})
 	defer m.Close()
 	snap := sampleSnapshot()
 	snap.DisplayID = 2
@@ -190,7 +193,7 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 		t.Fatalf("fallback display = %+v %v", fallback, ok)
 	}
 
-	keyboardOnly := New(p, Options{ShowKeyboard: true, ShowMouse: false})
+	keyboardOnly := newTestManager(p, Options{ShowKeyboard: true, ShowMouse: false})
 	defer keyboardOnly.Close()
 	keyboardOnly.Render(presentation.Snapshot{
 		DisplayID: 1,
@@ -201,7 +204,7 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 		t.Fatalf("keyboard-only window = %+v", keyboardWin)
 	}
 
-	mouseOnly := New(p, Options{ShowKeyboard: false, ShowMouse: true})
+	mouseOnly := newTestManager(p, Options{ShowKeyboard: false, ShowMouse: true})
 	defer mouseOnly.Close()
 	mouseOnly.Render(presentation.Snapshot{
 		DisplayID: 1,
@@ -212,7 +215,7 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 		t.Fatalf("mouse-only window = %+v", mouseWin)
 	}
 
-	none := New(p, Options{ShowKeyboard: false, ShowMouse: false})
+	none := newTestManager(p, Options{ShowKeyboard: false, ShowMouse: false})
 	defer none.Close()
 	if len(p.windows) != 3 {
 		t.Fatalf("disabled manager should not prewarm: %d", len(p.windows))

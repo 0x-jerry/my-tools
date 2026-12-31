@@ -25,6 +25,21 @@ type Settings struct {
 	PinFloating   bool   `json:"pin_floating"`
 }
 
+func SettingsCodec(model SettingsModel) tool.SettingsCodec[Settings] {
+	return tool.SettingsCodec[Settings]{
+		ID: ToolID,
+		Defaults: func() Settings {
+			s, err := ParseSettings(model.Defaults())
+			if err != nil {
+				return Defaults()
+			}
+			return s
+		},
+		Parse:     ParseSettings,
+		Normalize: model.Normalize,
+	}
+}
+
 type SettingsModel struct {
 	Registry *adapter.Registry
 }

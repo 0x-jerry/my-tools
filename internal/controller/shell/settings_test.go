@@ -93,7 +93,7 @@ func fakeSettingsTool() tool.Definition {
 			return &fakeController{name: "假"}, nil
 		},
 		ContentView: fakeViewBuilder("假工具页面", nil),
-		SettingView: func(*appsettings.Controller) func() {
+		SettingView: func(tool.Settings) func() {
 			return func() {
 				components.Card(func() {
 					components.Text("假工具设置内容", components.TextBody)

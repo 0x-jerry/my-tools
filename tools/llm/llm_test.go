@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 )
@@ -32,7 +31,7 @@ func (h *testHost) OpenLink(raw string) bool {
 }
 func (h *testHost) OpenExternal(string) error         { return nil }
 func (h *testHost) ActionCatalog() tool.ActionCatalog { return nil }
-func (h *testHost) Settings() *appsettings.Controller { return nil }
+func (h *testHost) Settings() tool.Settings           { return nil }
 func (h *testHost) OpenSettings(string)               {}
 
 func openToolController(t *testing.T, def tool.Definition) (*controller.Controller, *sql.DB) {

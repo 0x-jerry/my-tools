@@ -4,8 +4,7 @@ import (
 	stdruntime "runtime"
 	"time"
 
-	"github.com/egoist/mygo"
-
+	"my-tools/internal/components/nativewindow"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
 	"my-tools/tools/input-visualizer/views/overlay"
@@ -36,7 +35,7 @@ type osPlatform struct{}
 
 func (osPlatform) Supported() bool { return stdruntime.GOOS == "windows" }
 
-func (osPlatform) Post(fn func()) { mygo.RunOnMain(fn) }
+func (osPlatform) Post(fn func()) { nativewindow.Post(fn) }
 
 func (osPlatform) Now() time.Time { return time.Now() }
 
@@ -70,5 +69,5 @@ func (osPlatform) NewSurface(opts overlay.Options) Surface {
 }
 
 func (osPlatform) OnDisplaysChanged(fn func()) func() {
-	return mygo.Screen.OnDisplaysChanged(fn)
+	return nativewindow.OnDisplaysChanged(fn)
 }

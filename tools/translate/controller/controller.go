@@ -6,8 +6,8 @@ import (
 	"sync"
 	"sync/atomic"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/observer"
+	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
 )
 
@@ -35,7 +35,7 @@ type State struct {
 
 type Controller struct {
 	ctx      context.Context
-	settings *appsettings.Controller
+	settings tool.Settings
 	registry *adapter.Registry
 	dataDir  string
 	post     func(func())
@@ -62,7 +62,7 @@ type Controller struct {
 	saving          atomic.Bool
 }
 
-func New(ctx context.Context, settings *appsettings.Controller, registry *adapter.Registry, dataDir string, post func(func())) (*Controller, error) {
+func New(ctx context.Context, settings tool.Settings, registry *adapter.Registry, dataDir string, post func(func())) (*Controller, error) {
 	if registry == nil {
 		return nil, ErrNoEngine
 	}
@@ -107,7 +107,7 @@ func New(ctx context.Context, settings *appsettings.Controller, registry *adapte
 	return c, nil
 }
 
-func effectiveSettings(settings *appsettings.Controller, model SettingsModel) (Settings, error) {
+func effectiveSettings(settings tool.Settings, model SettingsModel) (Settings, error) {
 	if settings == nil {
 		return ParseSettings(model.Defaults())
 	}

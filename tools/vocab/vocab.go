@@ -7,15 +7,17 @@ import (
 	"net/http"
 	"strings"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/controller"
+	"my-tools/tools/vocab/link"
 	"my-tools/tools/vocab/locales"
 	"my-tools/tools/vocab/views/content"
 	"my-tools/tools/vocab/views/setting"
 	"my-tools/tools/vocab/views/tray"
 )
+
+const toolID = controller.ToolID
 
 // OpenDraftFromToolbar opens the vocab page with an unsaved draft.
 func OpenDraftFromToolbar(host tool.Host, word string) {
@@ -43,14 +45,14 @@ func Tool() tool.Definition {
 		},
 		Settings: controller.SettingsModel{},
 		NativeLink: func(data json.RawMessage) (string, error) {
-			word, err := ParseVocabAddData(data)
+			word, err := link.ParseData(data)
 			if err != nil {
 				return "", err
 			}
-			return VocabAddURL(word), nil
+			return link.AddURL(word), nil
 		},
 		DeepLink: func(req tool.LinkRequest, host tool.Host) {
-			word, ok := ParseVocabAdd(req.Query)
+			word, ok := link.Parse(req.Query)
 			if !ok {
 				return
 			}
@@ -77,7 +79,7 @@ func Tool() tool.Definition {
 			}
 			return content.Vocab(c, host), true
 		},
-		SettingView: func(ctrl *appsettings.Controller) func() {
+		SettingView: func(ctrl tool.Settings) func() {
 			return setting.Setting(ctrl, controller.SettingsModel{})
 		},
 		TrayView: func(host tool.Host) func() {

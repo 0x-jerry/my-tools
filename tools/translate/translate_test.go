@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"testing"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 )
 
@@ -33,7 +32,7 @@ func (h *fakeHost) OpenLink(string) bool                        { return false }
 func (h *fakeHost) OpenExternal(string) error                   { return nil }
 func (h *fakeHost) OpenSettings(string)                         {}
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog           { return nil }
-func (h *fakeHost) Settings() *appsettings.Controller           { return nil }
+func (h *fakeHost) Settings() tool.Settings                     { return nil }
 
 func TestToolbarActionOpensFloatingWithoutMainPage(t *testing.T) {
 	state := &runtimeState{}

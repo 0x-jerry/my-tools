@@ -8,7 +8,6 @@ import (
 	"strings"
 	"sync"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
 	"my-tools/tools/translate/adapter/tinytranslate"
@@ -105,7 +104,7 @@ func toolDefinition(state *runtimeState) tool.Definition {
 				rt.Stop()
 			}, nil
 		},
-		SettingView: func(settings *appsettings.Controller) func() {
+		SettingView: func(settings tool.Settings) func() {
 			return setting.View(settings, controller.SettingsModel{Registry: registry})
 		},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {

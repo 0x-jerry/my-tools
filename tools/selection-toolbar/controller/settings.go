@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"my-tools/internal/tool"
 )
 
 const (
@@ -77,6 +79,18 @@ func Defaults() Settings {
 		ShowToolbarLabel:  false,
 		FallbackWhitelist: []string{},
 		Items:             []Item{},
+	}
+}
+
+func QuickSettingsCodec() tool.SettingsCodec[Settings] {
+	return tool.SettingsCodec[Settings]{
+		ID:       ToolID,
+		Defaults: Defaults,
+		Parse:    ParseQuickSettings,
+		Encode: func(settings Settings) (json.RawMessage, error) {
+			return MarshalQuickSettings(settings), nil
+		},
+		Normalize: QuickSettingsModel{}.Normalize,
 	}
 }
 

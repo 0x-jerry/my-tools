@@ -3,6 +3,8 @@ package overlay
 import (
 	"time"
 
+	"my-tools/internal/components/nativewindow"
+
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/presentation"
 )
@@ -16,36 +18,38 @@ type Options struct {
 }
 
 type overlayWindow struct {
-	win       Window
+	win       nativewindow.Surface
 	state     *overlayState
 	shown     bool
 	displayID int64
-	work      Rect
+	work      nativewindow.Rect
 }
 
 // Manager owns the single overlay window and places it from snapshots.
 type Manager struct {
-	platform Platform
-	opts     Options
-	window   *overlayWindow
-	closed   bool
+	displays  func() []nativewindow.Display
+	newWindow func(func()) nativewindow.Surface
+	opts      Options
+	window    *overlayWindow
+	closed    bool
 }
 
-// New creates a manager and prewarms the overlay window when needed.
-func New(platform Platform, opts Options) *Manager {
+func newManager(displays func() []nativewindow.Display, newWindow func(func()) nativewindow.Surface, opts Options) *Manager {
 	if opts.Position == "" {
 		opts.Position = controller.PositionBottom
 	}
-	m := &Manager{platform: platform, opts: opts}
+	m := &Manager{displays: displays, newWindow: newWindow, opts: opts}
 	if opts.ShowKeyboard || opts.ShowMouse {
 		m.ensureWindow()
 	}
 	return m
 }
 
-// NewDefault creates a manager with the real MyGo platform.
+// NewDefault creates a manager backed by real MyGo windows.
 func NewDefault(opts Options) *Manager {
-	return New(mygoPlatform{}, opts)
+	return newManager(nativewindow.Displays, func(content func()) nativewindow.Surface {
+		return nativewindow.NewWindow(windowOptions(), content)
+	}, opts)
 }
 
 func (m *Manager) ensureWindow() *overlayWindow {
@@ -53,7 +57,7 @@ func (m *Manager) ensureWindow() *overlayWindow {
 		return m.window
 	}
 	state := newOverlayState()
-	win := m.platform.NewWindow(WindowOverlay, func() { OverlayView(state) })
+	win := m.newWindow(func() { OverlayView(state) })
 	m.window = &overlayWindow{win: win, state: state}
 	return m.window
 }
@@ -74,7 +78,7 @@ func (m *Manager) Render(snap presentation.Snapshot, _ time.Time) {
 		m.clearContent()
 		return
 	}
-	display, ok := findDisplay(m.platform.Displays(), snapshotDisplayID(snap))
+	display, ok := findDisplay(m.displays(), snapshotDisplayID(snap))
 	if !ok {
 		m.clearContent()
 		return
@@ -163,9 +167,9 @@ func snapshotDisplayID(snap presentation.Snapshot) int64 {
 	return 0
 }
 
-func findDisplay(displays []Display, id int64) (Display, bool) {
+func findDisplay(displays []nativewindow.Display, id int64) (nativewindow.Display, bool) {
 	if len(displays) == 0 {
-		return Display{}, false
+		return nativewindow.Display{}, false
 	}
 	for _, display := range displays {
 		if display.ID == id {
@@ -175,7 +179,7 @@ func findDisplay(displays []Display, id int64) (Display, bool) {
 	return displays[0], true
 }
 
-func placeInWork(work Rect, width, height int, position string) (int, int) {
+func placeInWork(work nativewindow.Rect, width, height int, position string) (int, int) {
 	margin := overlayMargin
 	x := work.X + (work.Width-width)/2
 	y := work.Y + (work.Height-height)/2
@@ -206,7 +210,7 @@ func placeInWork(work Rect, width, height int, position string) (int, int) {
 	return clampPos(work, width, height, x, y)
 }
 
-func clampPos(work Rect, width, height, x, y int) (int, int) {
+func clampPos(work nativewindow.Rect, width, height, x, y int) (int, int) {
 	return clampAxis(work.X, work.Width, width, x), clampAxis(work.Y, work.Height, height, y)
 }
 

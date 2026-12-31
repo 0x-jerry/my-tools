@@ -8,7 +8,6 @@ import (
 	"strings"
 	"sync"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/ai"
@@ -98,7 +97,7 @@ func Tool() tool.Definition {
 				}
 			}), true
 		},
-		SettingView: func(ctrl *appsettings.Controller) func() {
+		SettingView: func(ctrl tool.Settings) func() {
 			return setting.Setting(ctrl)
 		},
 		ToolbarActions: func(ctrl tool.Controller) []tool.ToolbarAction {
