@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -151,4 +152,50 @@ func TestBoundVisualsRenderAndUpdate(t *testing.T) {
 		_, hasLeft := tt.AccessByRole(ui.RoleImage, "Left")
 		return hasLeft && tt.HasText("A")
 	})
+}
+
+func TestKeycapBoundAnimatesCapEdge(t *testing.T) {
+	pressed := ui.NewSignal(false)
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(style.Of(style.Width(style.Fill), style.Height(style.Fill))).Children(func() {
+			components.Install(ui.Current())
+			Surface(style.Center, style.Center, func() {
+				KeycapBound("A", 40, func() bool { return pressed.Get() }, nil)
+			})
+		})
+	}
+	tt := ui.NewTester(view, 300, 300)
+	for range 20 {
+		tt.Frame()
+	}
+	tt.Advance(300 * time.Millisecond)
+	top := func(img *image.RGBA) int {
+		bg := [4]uint8{img.Pix[0], img.Pix[1], img.Pix[2], img.Pix[3]}
+		for y := range img.Bounds().Dy() {
+			for x := 130; x < 170; x++ {
+				i := y*img.Stride + x*4
+				if img.Pix[i] != bg[0] || img.Pix[i+1] != bg[1] || img.Pix[i+2] != bg[2] || img.Pix[i+3] != bg[3] {
+					return y
+				}
+			}
+		}
+		return -1
+	}
+	startY := top(tt.Image())
+	pressed.Set(true)
+	tt.Advance(60 * time.Millisecond)
+	midY := top(tt.Image())
+	tt.Advance(350 * time.Millisecond)
+	endY := top(tt.Image())
+	if startY < 0 || endY != startY+5 || midY <= startY || midY >= endY {
+		t.Fatalf("cap edge did not sink gradually: start=%d mid=%d end=%d", startY, midY, endY)
+	}
+	pressed.Set(false)
+	tt.Advance(60 * time.Millisecond)
+	midUp := top(tt.Image())
+	tt.Advance(350 * time.Millisecond)
+	upY := top(tt.Image())
+	if midUp >= endY || midUp <= startY || upY != startY {
+		t.Fatalf("cap edge did not rise gradually: start=%d mid=%d end=%d", startY, midUp, upY)
+	}
 }

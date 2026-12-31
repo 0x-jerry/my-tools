@@ -19,7 +19,7 @@ func visualTransition() *ui.Transition {
 	}
 }
 
-var pressFade = ui.Animation{Duration: 110 * time.Millisecond, Ease: ui.EaseOut, NonMotion: true}
+var pressFade = ui.Animation{Duration: 140 * time.Millisecond, Ease: ui.EaseOut, NonMotion: true}
 
 var pressSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 220 * time.Millisecond, Bounce: 0.18}}
 
