@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"net/url"
+
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
@@ -41,6 +43,15 @@ func (h shellHost) OpenLink(raw string) bool {
 
 func (h shellHost) OpenExternal(raw string) error {
 	return h.shell.openExternalURL(raw)
+}
+
+func (h shellHost) OpenSettings(section string) {
+	target := "/settings"
+	if section != "" {
+		target += "?section=" + url.QueryEscape(section)
+	}
+	h.shell.showMain()
+	h.shell.core.router.Push(target)
 }
 
 func (h shellHost) ActionCatalog() tool.ActionCatalog {

@@ -107,5 +107,6 @@
   "translateUnloadOption1": "1 分钟",
   "translateUnloadOption5": "5 分钟",
   "translateUnloadOption10": "10 分钟",
-  "translateUnloadOption30": "30 分钟"
+  "translateUnloadOption30": "30 分钟",
+  "translateSettingsButton": "设置"
 }

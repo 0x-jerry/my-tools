@@ -65,5 +65,6 @@
   "selectionToolbarConfigProcessEmpty": "没有可添加的进程",
   "selectionToolbarConfigRemoveApplication": "移除 {0}",
   "selectionToolbarErrorFallbackWhitelistLimit": "白名单不能超过 100 个应用",
-  "selectionToolbarErrorFallbackWhitelistEntryLong": "进程名过长"
+  "selectionToolbarErrorFallbackWhitelistEntryLong": "进程名过长",
+  "selectionToolbarSettingsButton": "设置"
 }

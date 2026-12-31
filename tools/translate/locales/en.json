@@ -107,5 +107,6 @@
   "translateUnloadOption1": "1 minute",
   "translateUnloadOption5": "5 minutes",
   "translateUnloadOption10": "10 minutes",
-  "translateUnloadOption30": "30 minutes"
+  "translateUnloadOption30": "30 minutes",
+  "translateSettingsButton": "Settings"
 }

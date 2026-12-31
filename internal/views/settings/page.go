@@ -24,6 +24,7 @@ type PageProps struct {
 	Startup    *Startup
 	Data       *DataActions
 	Restart    func()
+	Section    func() string
 }
 
 // Page builds the settings page for one controller.
@@ -47,7 +48,16 @@ func Page(p PageProps) func() {
 		dataSuccess := ui.NewSignal("")
 		dataError := ui.NewSignal("")
 		dataBusy := ui.NewSignal(false)
-		section := ui.NewSignal("system")
+		initialSection := "system"
+		if p.Section != nil {
+			initialSection = resolveSection(sections, ui.Untrack(p.Section))
+		}
+		section := ui.NewSignal(initialSection)
+		if p.Section != nil {
+			ui.Watch(p.Section, func(next, _ string) {
+				section.Set(resolveSection(sections, next))
+			})
+		}
 		unwatch := ctrl.Watch(func() {
 			prefs := ctrl.Preferences()
 			if value := string(prefs.Theme); value != theme.Peek() {
@@ -283,6 +293,15 @@ func Page(p PageProps) func() {
 			})
 		})
 	}
+}
+
+func resolveSection(sections []ToolSection, id string) string {
+	for _, section := range sections {
+		if section.ID == id {
+			return id
+		}
+	}
+	return "system"
 }
 
 func themePickerRow(lightTheme, darkTheme *ui.Signal[string]) {

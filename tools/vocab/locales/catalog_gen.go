@@ -981,3 +981,15 @@ func DictHwxnet() string {
 func (msgs Messages) DictHwxnet() string {
 	return Catalog.Format(msgs.locale, "dictHwxnet", nil)
 }
+
+// VocabSettingsButton says "设置"
+// in the language the app shows.
+func VocabSettingsButton() string {
+	return Catalog.Say("vocabSettingsButton", nil)
+}
+
+// VocabSettingsButton says "设置"
+// in the language of msgs.
+func (msgs Messages) VocabSettingsButton() string {
+	return Catalog.Format(msgs.locale, "vocabSettingsButton", nil)
+}

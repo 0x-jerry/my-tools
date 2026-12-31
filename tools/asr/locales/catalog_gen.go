@@ -777,3 +777,15 @@ func AsrEngineSelectLabel() string {
 func (msgs Messages) AsrEngineSelectLabel() string {
 	return Catalog.Format(msgs.locale, "asrEngineSelectLabel", nil)
 }
+
+// AsrSettingsButton says "设置"
+// in the language the app shows.
+func AsrSettingsButton() string {
+	return Catalog.Say("asrSettingsButton", nil)
+}
+
+// AsrSettingsButton says "设置"
+// in the language of msgs.
+func (msgs Messages) AsrSettingsButton() string {
+	return Catalog.Format(msgs.locale, "asrSettingsButton", nil)
+}

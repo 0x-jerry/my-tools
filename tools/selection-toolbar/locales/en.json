@@ -65,5 +65,6 @@
   "selectionToolbarConfigProcessEmpty": "No processes available to add",
   "selectionToolbarConfigRemoveApplication": "Remove {0}",
   "selectionToolbarErrorFallbackWhitelistLimit": "The whitelist can contain at most 100 apps",
-  "selectionToolbarErrorFallbackWhitelistEntryLong": "Process name is too long"
+  "selectionToolbarErrorFallbackWhitelistEntryLong": "Process name is too long",
+  "selectionToolbarSettingsButton": "Settings"
 }

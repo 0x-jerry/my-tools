@@ -34,6 +34,7 @@ type Host interface {
 	Audio() AudioPlayer
 	OpenLink(raw string) bool
 	OpenExternal(raw string) error
+	OpenSettings(section string)
 	ActionCatalog() ActionCatalog
 	Settings() *appsettings.Controller
 }

@@ -114,5 +114,6 @@
   "vocabErrPreviewMissing": "Look up a valid definition first",
   "vocabErrNoChanges": "No changes to save",
   "dictCambridge": "Cambridge Dictionary",
-  "dictHwxnet": "Xinhua Dictionary"
+  "dictHwxnet": "Xinhua Dictionary",
+  "vocabSettingsButton": "Settings"
 }

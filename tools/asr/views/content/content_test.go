@@ -14,12 +14,12 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	"my-tools/internal/assets"
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter/tinyasr"
 	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
-	"my-tools/internal/assets"
 	"my-tools/tools/asr/controller"
 )
 
@@ -49,6 +49,7 @@ func (h *fakeHost) OpenLink(string) bool                   { return false }
 func (h *fakeHost) OpenExternal(raw string) error          { h.opened = raw; return nil }
 func (h *fakeHost) ActionCatalog() tool.ActionCatalog      { return h.catalog }
 func (h *fakeHost) Settings() *appsettings.Controller      { return nil }
+func (h *fakeHost) OpenSettings(string)                    {}
 
 func newPageTester(t *testing.T, ctrl *controller.Controller, host tool.Host) *ui.Tester {
 	t.Helper()

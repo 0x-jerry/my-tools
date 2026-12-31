@@ -114,5 +114,6 @@
   "vocabErrPreviewMissing": "请先查询到有效释义",
   "vocabErrNoChanges": "没有需要保存的修改",
   "dictCambridge": "剑桥词典",
-  "dictHwxnet": "新华词典"
+  "dictHwxnet": "新华词典",
+  "vocabSettingsButton": "设置"
 }

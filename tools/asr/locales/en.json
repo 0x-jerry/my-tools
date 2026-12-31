@@ -133,5 +133,6 @@
   },
   "asrEngineSelectHeading": "Recognition engine",
   "asrEngineSelectDescription": "Choose the engine used for speech recognition. After switching, download its engine and models.",
-  "asrEngineSelectLabel": "Speech recognition engine"
+  "asrEngineSelectLabel": "Speech recognition engine",
+  "asrSettingsButton": "Settings"
 }

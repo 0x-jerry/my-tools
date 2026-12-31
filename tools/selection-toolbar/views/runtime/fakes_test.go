@@ -217,6 +217,7 @@ func (h *fakeHost) OpenLink(raw string) bool {
 	return h.ok
 }
 func (h *fakeHost) Settings() *appsettings.Controller { return nil }
+func (h *fakeHost) OpenSettings(string)               {}
 
 var _ tool.Host = (*fakeHost)(nil)
 

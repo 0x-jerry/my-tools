@@ -265,3 +265,35 @@ func TestToolRestartButtonRelaunchesWhenToolsChanged(t *testing.T) {
 	}
 	waitUI(t, tt, "relaunch called", func() bool { return relaunched == 1 })
 }
+
+func TestOpenSettingsSelectsToolSection(t *testing.T) {
+	store := appsettings.NewStore(t.TempDir())
+	ctrl := appsettings.NewController(store, appsettings.DefaultPreferences())
+	def := fakeSettingsTool()
+	def.ContentView = func(_ tool.Controller, host tool.Host) (func(), bool) {
+		return func() {
+			components.Button(components.ButtonProps{
+				Label:   "打开假工具设置",
+				Variant: components.ButtonSecondary,
+				OnClick: func() { host.OpenSettings("fake") },
+			})
+		}, true
+	}
+	reg, err := tool.NewRegistry(def)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := New(reg, tool.Env{Ctx: context.Background()}, ctrl, nil)
+	s.core.router.Transition = ui.PageNone
+	tt := ui.NewTester(s.View(), 1200, 900)
+	s.core.router.Push("/tools/fake")
+	waitUI(t, tt, "tool page", func() bool { return tt.HasText("打开假工具设置") })
+	if err := tt.Click("打开假工具设置"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "tool settings section", func() bool {
+		_, hasFake := tt.Find("假工具设置内容")
+		_, hasAppearance := tt.Find("外观")
+		return s.core.router.Path() == "/settings" && s.core.router.Location() == "/settings?section=fake" && hasFake && !hasAppearance
+	})
+}

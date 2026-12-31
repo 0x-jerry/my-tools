@@ -22,7 +22,10 @@ func (p *vocabPage) listCard() {
 			PadLeft:   18,
 			GapPX:     10,
 		}, func() {
-			components.Text(m.VocabListHeading(), components.TextHeading)
+			components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
+				components.Text(m.VocabListHeading(), components.TextHeading)
+				components.Text(p.countLabel, components.TextMuted)
+			})
 			components.Row(components.Layout{
 				Wrap:  true,
 				GapPX: 8,

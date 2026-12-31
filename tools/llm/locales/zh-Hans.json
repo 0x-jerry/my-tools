@@ -82,7 +82,11 @@
   "llmProviderModelsLoading": "正在获取模型列表…",
   "llmProviderModelsError": "获取模型列表失败：{error}",
   "@llmProviderModelsError": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "llmProviderModelsEmpty": "没有可用模型",
   "llmProviderListEmpty": "还没有服务商",
@@ -108,7 +112,11 @@
   "llmChatOpenProvider": "打开服务商",
   "llmChatError": "请求失败：{error}",
   "@llmChatError": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "llmWindowTitle": "LLM 聊天",
   "llmWindowPin": "固定浮窗",
@@ -119,7 +127,11 @@
   "llmNoticeInvalidAgent": "链接里的 agent 标识无效。",
   "llmNoticeUnknownAgent": "未找到 agent「{agent}」，请选择已有提示词。",
   "@llmNoticeUnknownAgent": {
-    "placeholders": { "agent": { "type": "String" } }
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
   },
   "llmNoticeMissingProvider": "当前提示词没有可用服务商，请先配置服务商。",
   "llmNoticeMissingKey": "当前服务商缺少 API Key，请先填写。",
@@ -140,6 +152,11 @@
   "llmErrorProviderInvalid": "请填写名称和有效的 http/https Base URL",
   "llmErrorGeneric": "操作失败：{error}",
   "@llmErrorGeneric": {
-    "placeholders": { "error": { "type": "String" } }
-  }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "llmSettingsButton": "设置"
 }

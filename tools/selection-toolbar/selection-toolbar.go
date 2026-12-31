@@ -86,7 +86,7 @@ func Tool() tool.Definition {
 			if host != nil {
 				catalog = host.ActionCatalog()
 			}
-			return content.Page(c, catalog), true
+			return content.Page(c, catalog, host), true
 		},
 		SettingView: func(_ *appsettings.Controller) func() {
 			return setting.Setting(func() controller.Store { return store }, runningProcesses)

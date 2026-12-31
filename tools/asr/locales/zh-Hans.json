@@ -133,5 +133,6 @@
   },
   "asrEngineSelectHeading": "识别引擎",
   "asrEngineSelectDescription": "选择用于语音识别的引擎；切换后需要下载对应的引擎和模型。",
-  "asrEngineSelectLabel": "语音识别引擎"
+  "asrEngineSelectLabel": "语音识别引擎",
+  "asrSettingsButton": "设置"
 }

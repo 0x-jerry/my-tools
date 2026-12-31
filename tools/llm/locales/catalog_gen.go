@@ -1605,3 +1605,15 @@ func LlmErrorGeneric(error string) string {
 func (msgs Messages) LlmErrorGeneric(error string) string {
 	return Catalog.Format(msgs.locale, "llmErrorGeneric", map[string]any{"error": error})
 }
+
+// LlmSettingsButton says "设置"
+// in the language the app shows.
+func LlmSettingsButton() string {
+	return Catalog.Say("llmSettingsButton", nil)
+}
+
+// LlmSettingsButton says "设置"
+// in the language of msgs.
+func (msgs Messages) LlmSettingsButton() string {
+	return Catalog.Format(msgs.locale, "llmSettingsButton", nil)
+}

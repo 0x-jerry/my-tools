@@ -82,7 +82,11 @@
   "llmProviderModelsLoading": "Loading models…",
   "llmProviderModelsError": "Could not load models: {error}",
   "@llmProviderModelsError": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "llmProviderModelsEmpty": "No models available",
   "llmProviderListEmpty": "No providers yet",
@@ -108,7 +112,11 @@
   "llmChatOpenProvider": "Open providers",
   "llmChatError": "Request failed: {error}",
   "@llmChatError": {
-    "placeholders": { "error": { "type": "String" } }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   },
   "llmWindowTitle": "LLM Chat",
   "llmWindowPin": "Pin window",
@@ -119,7 +127,11 @@
   "llmNoticeInvalidAgent": "The link has an invalid agent slug.",
   "llmNoticeUnknownAgent": "No prompt uses agent \"{agent}\". Choose an existing prompt.",
   "@llmNoticeUnknownAgent": {
-    "placeholders": { "agent": { "type": "String" } }
+    "placeholders": {
+      "agent": {
+        "type": "String"
+      }
+    }
   },
   "llmNoticeMissingProvider": "This prompt has no provider. Configure one first.",
   "llmNoticeMissingKey": "The provider has no API key. Add one first.",
@@ -140,6 +152,11 @@
   "llmErrorProviderInvalid": "Enter a name and a valid http/https Base URL",
   "llmErrorGeneric": "Operation failed: {error}",
   "@llmErrorGeneric": {
-    "placeholders": { "error": { "type": "String" } }
-  }
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "llmSettingsButton": "Settings"
 }

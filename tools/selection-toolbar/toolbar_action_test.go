@@ -27,6 +27,7 @@ func (h *actionHost) OpenExternal(raw string) error {
 }
 func (h *actionHost) ActionCatalog() tool.ActionCatalog { return nil }
 func (h *actionHost) Settings() *appsettings.Controller { return nil }
+func (h *actionHost) OpenSettings(string)               {}
 
 func TestDeepLinkActionExpandsTemplateAndReportsOpenFailure(t *testing.T) {
 	def := Tool()

@@ -56,7 +56,7 @@ func configTester(ctrl *controller.Controller, catalog tool.ActionCatalog) *ui.T
 			style.Height(style.Fill),
 		).Children(func() {
 			components.Install(ui.Current())
-			Page(ctrl, catalog)()
+			Page(ctrl, catalog, nil)()
 		})
 	}
 	return ui.NewTester(view, 980, 1800)

@@ -29,6 +29,7 @@ type vocabSignals struct {
 
 type vocabPage struct {
 	ctrl    *controller.Controller
+	host    tool.Host
 	confirm tool.ConfirmHandler
 	audio   tool.AudioPlayer
 	post    func(func())
@@ -71,6 +72,7 @@ func newVocabPage(ctrl *controller.Controller, host tool.Host, initial controlle
 	}
 	p := &vocabPage{
 		ctrl:    ctrl,
+		host:    host,
 		confirm: confirm,
 		audio:   audio,
 		sig:     newVocabSignals(initial),
@@ -167,8 +169,18 @@ func Vocab(ctrl *controller.Controller, host tool.Host) func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.VocabTitle(),
 					Subtitle: m.VocabSummary(),
-					Meta:     p.countLabel,
-					MetaIcon: components.NotebookPenIcon(),
+					Actions: func() {
+						components.Button(components.ButtonProps{
+							Label:   m.VocabSettingsButton(),
+							Icon:    components.SettingsIcon(),
+							Variant: components.ButtonSecondary,
+							OnClick: func() {
+								if p.host != nil {
+									p.host.OpenSettings("vocab")
+								}
+							},
+						})
+					},
 				})
 				components.Row(components.Layout{
 					Fill:    true,

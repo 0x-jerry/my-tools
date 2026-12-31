@@ -37,6 +37,7 @@ func (h *testHost) OpenLink(string) bool              { return false }
 func (h *testHost) OpenExternal(string) error         { return nil }
 func (h *testHost) ActionCatalog() tool.ActionCatalog { return nil }
 func (h *testHost) Settings() *appsettings.Controller { return nil }
+func (h *testHost) OpenSettings(string)               {}
 
 func newTestController(t *testing.T) *controller.Controller {
 	t.Helper()

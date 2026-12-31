@@ -63,8 +63,18 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.AsrTitle(),
 					Subtitle: m.AsrSummary(),
-					MetaIcon: components.IconByName("mic"),
-					Meta:     func() string { return statusLabel(m, phase.Get()) },
+					Actions: func() {
+						components.Button(components.ButtonProps{
+							Label:   m.AsrSettingsButton(),
+							Icon:    components.SettingsIcon(),
+							Variant: components.ButtonSecondary,
+							OnClick: func() {
+								if host != nil {
+									host.OpenSettings(controller.ToolID)
+								}
+							},
+						})
+					},
 				})
 				components.Scroll(components.Layout{
 					FillWidth: true,

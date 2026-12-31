@@ -34,6 +34,7 @@ func page(p Props, r *ui.Route) {
 			Startup:    startup,
 			Data:       data,
 			Restart:    p.Data.Relaunch,
+			Section:    func() string { return r.Query("section") },
 		})()
 	case r.Match("/about"):
 		r.Title(m.NavAbout())

@@ -46,6 +46,7 @@ func (h *pageHost) OpenLink(string) bool              { return false }
 func (h *pageHost) OpenExternal(string) error         { return nil }
 func (h *pageHost) ActionCatalog() tool.ActionCatalog { return nil }
 func (h *pageHost) Settings() *appsettings.Controller { return nil }
+func (h *pageHost) OpenSettings(string)               {}
 
 type pageStreamer struct{}
 

@@ -192,13 +192,25 @@ func (st *state) render() {
 			components.PageHeader(components.PageHeaderProps{
 				Title: m.LlmTitle(), Subtitle: m.LlmSummary(),
 				Actions: func() {
-					components.Segmented(components.SegmentedProps{
-						Value: st.page.tab, Label: m.LlmTitle(),
-						Options: []components.SegmentedOption{
-							{Value: string(controller.PageChats), Label: m.LlmTabChats()},
-							{Value: string(controller.PagePrompts), Label: m.LlmTabPrompts()},
-							{Value: string(controller.PageProviders), Label: m.LlmTabProviders()},
-						},
+					components.Row(components.Layout{Gap: components.SpaceSmall}, func() {
+						components.Button(components.ButtonProps{
+							Label:   m.LlmSettingsButton(),
+							Icon:    components.SettingsIcon(),
+							Variant: components.ButtonSecondary,
+							OnClick: func() {
+								if st.host != nil {
+									st.host.OpenSettings(controller.ToolID)
+								}
+							},
+						})
+						components.Segmented(components.SegmentedProps{
+							Value: st.page.tab, Label: m.LlmTitle(),
+							Options: []components.SegmentedOption{
+								{Value: string(controller.PageChats), Label: m.LlmTabChats()},
+								{Value: string(controller.PagePrompts), Label: m.LlmTabPrompts()},
+								{Value: string(controller.PageProviders), Label: m.LlmTabProviders()},
+							},
+						})
 					})
 				},
 			})

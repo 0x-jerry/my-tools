@@ -633,3 +633,15 @@ func TranslateUnloadOption30() string {
 func (msgs Messages) TranslateUnloadOption30() string {
 	return Catalog.Format(msgs.locale, "translateUnloadOption30", nil)
 }
+
+// TranslateSettingsButton says "设置"
+// in the language the app shows.
+func TranslateSettingsButton() string {
+	return Catalog.Say("translateSettingsButton", nil)
+}
+
+// TranslateSettingsButton says "设置"
+// in the language of msgs.
+func (msgs Messages) TranslateSettingsButton() string {
+	return Catalog.Format(msgs.locale, "translateSettingsButton", nil)
+}

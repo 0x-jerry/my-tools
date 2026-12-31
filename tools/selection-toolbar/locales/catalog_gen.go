@@ -837,3 +837,15 @@ func SelectionToolbarErrorFallbackWhitelistEntryLong() string {
 func (msgs Messages) SelectionToolbarErrorFallbackWhitelistEntryLong() string {
 	return Catalog.Format(msgs.locale, "selectionToolbarErrorFallbackWhitelistEntryLong", nil)
 }
+
+// SelectionToolbarSettingsButton says "设置"
+// in the language the app shows.
+func SelectionToolbarSettingsButton() string {
+	return Catalog.Say("selectionToolbarSettingsButton", nil)
+}
+
+// SelectionToolbarSettingsButton says "设置"
+// in the language of msgs.
+func (msgs Messages) SelectionToolbarSettingsButton() string {
+	return Catalog.Format(msgs.locale, "selectionToolbarSettingsButton", nil)
+}

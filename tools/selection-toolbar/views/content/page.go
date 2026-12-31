@@ -10,7 +10,7 @@ import (
 )
 
 // Page builds the tool's own configuration page.
-func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
+func Page(ctrl *controller.Controller, catalog tool.ActionCatalog, host tool.Host) func() {
 	return func() {
 		mountForm(ctrl, catalog, func(st *formState, m locales.Messages) {
 			components.Page(func() {
@@ -18,7 +18,16 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 					Title:    m.SelectionToolbarTitle(),
 					Subtitle: m.SelectionToolbarSummary(),
 					Actions: func() {
-						renderAddButton(st, m)
+						components.Button(components.ButtonProps{
+							Label:   m.SelectionToolbarSettingsButton(),
+							Icon:    components.SettingsIcon(),
+							Variant: components.ButtonSecondary,
+							OnClick: func() {
+								if host != nil {
+									host.OpenSettings(controller.ToolID)
+								}
+							},
+						})
 					},
 				})
 				ui.DynamicOn(st.itemsVersion.Get, func(int) {
@@ -50,6 +59,13 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog) func() {
 							renderItems(st, m)
 						})
 					})
+				})
+				components.Row(components.Layout{
+					FillWidth: true,
+					PadTop:    12,
+				}, func() {
+					renderAddButton(st, m)
+					components.Spacer()
 				})
 				components.Column(components.Layout{
 					FillWidth: true,

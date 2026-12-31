@@ -72,15 +72,17 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				components.PageHeader(components.PageHeaderProps{
 					Title:    m.TranslateTitle(),
 					Subtitle: m.TranslateSummary(),
-					MetaIcon: components.IconByName("languages"),
-					Meta: func() string {
-						if translating.Get() {
-							return m.TranslateTranslating()
-						}
-						if installing.Get() {
-							return m.TranslateInstalling()
-						}
-						return m.TranslateTagLocal()
+					Actions: func() {
+						components.Button(components.ButtonProps{
+							Label:   m.TranslateSettingsButton(),
+							Icon:    components.SettingsIcon(),
+							Variant: components.ButtonSecondary,
+							OnClick: func() {
+								if host != nil {
+									host.OpenSettings(controller.ToolID)
+								}
+							},
+						})
 					},
 				})
 				components.Scroll(components.Layout{
