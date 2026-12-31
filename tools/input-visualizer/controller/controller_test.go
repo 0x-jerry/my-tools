@@ -18,7 +18,8 @@ func TestDefaultsAndNormalize(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != Defaults() || got.Enabled || !got.ShowKeyboard || !got.ShowMouse || got.Position != PositionBottom {
+	if got != Defaults() || got.Enabled || !got.ShowKeyboard || !got.ShowMouse || got.Position != PositionBottom ||
+		got.HighlightColor != DefaultHighlightColor {
 		t.Fatalf("defaults = %+v", got)
 	}
 	got, err = ParseSettings(json.RawMessage(`{"showMouse":false,"position":"TOP-RIGHT"}`))
@@ -48,6 +49,27 @@ func TestDefaultsAndNormalize(t *testing.T) {
 	}
 	if got.Position != PositionBottom {
 		t.Fatalf("fallback position = %q", got.Position)
+	}
+	got, err = ParseSettings(json.RawMessage(`{"highlightColor":"#F00"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.HighlightColor != "#ff0000" {
+		t.Fatalf("color = %+v", got)
+	}
+	got, err = ParseSettings(json.RawMessage(`{"keyHighlightColor":"#3B82F6"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.HighlightColor != "#3b82f6" {
+		t.Fatalf("legacy key color = %+v", got)
+	}
+	got, err = ParseSettings(json.RawMessage(`{"highlightColor":"red","mouseHighlightColor":"#12345"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.HighlightColor != DefaultHighlightColor {
+		t.Fatalf("invalid color fallback = %+v", got)
 	}
 	if _, err := ParseSettings(json.RawMessage(`{"enabled":"yes"}`)); err == nil {
 		t.Fatal("expected invalid json type error")
@@ -84,11 +106,15 @@ func TestSettersPersistNotifyAndRetry(t *testing.T) {
 	if err := ctrl.SetPosition("top-right"); err != nil {
 		t.Fatal(err)
 	}
+	if err := ctrl.SetHighlightColor("#ef4444"); err != nil {
+		t.Fatal(err)
+	}
 	got, err := ParseSettings(settings.ToolSettings(ToolID))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.Enabled || got.ShowKeyboard || got.ShowMouse || got.Position != PositionTopRight {
+	if !got.Enabled || got.ShowKeyboard || got.ShowMouse || got.Position != PositionTopRight ||
+		got.HighlightColor != "#ef4444" {
 		t.Fatalf("persisted = %+v", got)
 	}
 	before := changes

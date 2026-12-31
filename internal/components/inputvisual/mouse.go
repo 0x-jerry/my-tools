@@ -2,7 +2,6 @@ package inputvisual
 
 import (
 	"strings"
-	"sync"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -29,16 +28,18 @@ type MouseIconState struct {
 
 // MouseIconProps configures one mouse icon.
 type MouseIconProps struct {
-	State MouseIconState
-	Size  float32
-	Label string
+	State     MouseIconState
+	Size      float32
+	Label     string
+	Highlight func() string
 }
 
 // MouseIconLiveProps configures a mouse icon following a reactive state.
 type MouseIconLiveProps struct {
-	State func() MouseIconState
-	Label func(MouseIconState) string
-	Size  float32
+	State     func() MouseIconState
+	Label     func(MouseIconState) string
+	Size      float32
+	Highlight func() string
 }
 
 const mouseShellPath = `M32 4 C19.5 4 7 14.5 7 29 V61 C7 78.5 18 92 32 92 C46 92 57 78.5 57 61 V29 C57 14.5 44.5 4 32 4 Z`
@@ -49,9 +50,24 @@ type mouseButtons struct {
 	Middle bool
 }
 
-var mouseIconCache sync.Map
+type mouseBodyRender struct {
+	buttons   mouseButtons
+	highlight string
+}
 
-var mouseBodyCache sync.Map
+type mouseKey struct {
+	state     MouseIconState
+	highlight string
+}
+
+type mouseBodyKey struct {
+	buttons   mouseButtons
+	highlight string
+}
+
+var mouseIconCache svgCache[mouseKey]
+
+var mouseBodyCache svgCache[mouseBodyKey]
 
 // MouseIcon renders a mouse outline with highlighted buttons or wheel.
 func MouseIcon(p MouseIconProps) ui.Element {
@@ -60,7 +76,7 @@ func MouseIcon(p MouseIconProps) ui.Element {
 		size = 84
 	}
 	width := size * 64 / 96
-	el := ui.Image(mouseSVG(p.State)).Fit(ui.Contain).Style(style.Of(
+	el := ui.Image(func() ui.ImageSource { return mouseSVG(p.State, highlightColor(p.Highlight)) }).Fit(ui.Contain).Style(style.Of(
 		style.Width(width),
 		style.Height(size),
 		style.TextColor(style.Palette.Text),
@@ -115,11 +131,14 @@ func MouseIconLive(p MouseIconLiveProps) ui.Element {
 		appearExit(),
 	}
 	return ui.Box().Style(style.Of(attrs...)).Children(func() {
-		ui.DynamicOn(func() mouseButtons {
+		ui.DynamicOn(func() mouseBodyRender {
 			state := p.State()
-			return mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle}
-		}, func(buttons mouseButtons) {
-			el := ui.Image(mouseBodySVG(buttons)).Fit(ui.Contain).Style(style.Of(
+			return mouseBodyRender{
+				buttons:   mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle},
+				highlight: highlightColor(p.Highlight),
+			}
+		}, func(render mouseBodyRender) {
+			el := ui.Image(mouseBodySVG(render.buttons, render.highlight)).Fit(ui.Contain).Style(style.Of(
 				style.Width(width),
 				style.Height(size),
 				style.TextColor(style.Palette.Text),
@@ -131,56 +150,63 @@ func MouseIconLive(p MouseIconLiveProps) ui.Element {
 		})
 		mouseRibLayer(size, func() ribMode {
 			return ribModeFor(p.State())
-		}, offset)
+		}, offset, p.Highlight)
 	})
 }
 
-const mouseStyle = `<style>` +
+const mouseStyleHead = `<style>` +
 	`.body{fill:url(#bodyL)}.wheel{fill:url(#wheelL)}.recess{fill:#BFC9D8}` +
-	`.rib{fill:#8B97A9}.ribHot{fill:#15803D}.ribPress{fill:#FFFFFF}` +
-	`@media (prefers-color-scheme: dark){` +
-	`.body{fill:url(#bodyD)}.wheel{fill:url(#wheelD)}.recess{fill:#262B34}` +
-	`.rib{fill:#222831}.ribHot{fill:#4ADE80}.ribPress{fill:#FFFFFF}` +
-	`}</style>`
+	`.rib{fill:#8B97A9}.ribPress{fill:#FFFFFF}`
 
-const mouseDefs = `<linearGradient id="bodyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F7"/><stop offset="1" stop-color="#CBD3E0"/></linearGradient>` +
+const mouseBaseDefs = `<linearGradient id="bodyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F7"/><stop offset="1" stop-color="#CBD3E0"/></linearGradient>` +
 	`<linearGradient id="bodyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A404B"/><stop offset="1" stop-color="#2A2F38"/></linearGradient>` +
 	`<linearGradient id="wheelL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDD5E1"/><stop offset="1" stop-color="#A9B4C6"/></linearGradient>` +
-	`<linearGradient id="wheelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B5565"/><stop offset="1" stop-color="#333A46"/></linearGradient>` +
-	`<linearGradient id="press" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6EE7B7"/><stop offset="0.5" stop-color="#22C55E"/><stop offset="1" stop-color="#15803D"/></linearGradient>`
+	`<linearGradient id="wheelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B5565"/><stop offset="1" stop-color="#333A46"/></linearGradient>`
 
-func mouseSVG(state MouseIconState) *ui.SVG {
-	if cached, ok := mouseIconCache.Load(state); ok {
-		return cached.(*ui.SVG)
-	}
-	buttons := mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle}
-	var b strings.Builder
-	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
-	writeMouseBody(&b, buttons)
-	writeMouseRibs(&b, ribModeFor(state))
-	b.WriteString(`</svg>`)
-	svg := ui.MustParseSVG([]byte(b.String()))
-	mouseIconCache.Store(state, svg)
-	return svg
+func mouseStyle(p highlightPalette) string {
+	return mouseStyleHead +
+		`.ribHot{fill:` + p.ribLight + `}.press{fill:url(#pressL)}` +
+		`@media (prefers-color-scheme: dark){` +
+		`.body{fill:url(#bodyD)}.wheel{fill:url(#wheelD)}.recess{fill:#262B34}` +
+		`.rib{fill:#222831}.ribPress{fill:#FFFFFF}.ribHot{fill:` + p.ribDark + `}.press{fill:url(#pressD)}` +
+		`}</style>`
 }
 
-func mouseBodySVG(buttons mouseButtons) *ui.SVG {
-	if cached, ok := mouseBodyCache.Load(buttons); ok {
-		return cached.(*ui.SVG)
+func mouseSVG(state MouseIconState, highlight string) *ui.SVG {
+	if !state.Left && !state.Right && !state.Middle && !state.Scrolling {
+		highlight = ""
 	}
-	var b strings.Builder
-	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
-	writeMouseBody(&b, buttons)
-	b.WriteString(`</svg>`)
-	svg := ui.MustParseSVG([]byte(b.String()))
-	mouseBodyCache.Store(buttons, svg)
-	return svg
+	key := mouseKey{state: state, highlight: highlight}
+	return mouseIconCache.get(key, func() *ui.SVG {
+		buttons := mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle}
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
+		writeMouseBody(&b, buttons, newHighlightPalette(highlight))
+		writeMouseRibs(&b, ribModeFor(state))
+		b.WriteString(`</svg>`)
+		return ui.MustParseSVG([]byte(b.String()))
+	})
 }
 
-func writeMouseBody(b *strings.Builder, buttons mouseButtons) {
-	b.WriteString(mouseStyle)
+func mouseBodySVG(buttons mouseButtons, highlight string) *ui.SVG {
+	if !buttons.Left && !buttons.Right && !buttons.Middle {
+		highlight = ""
+	}
+	key := mouseBodyKey{buttons: buttons, highlight: highlight}
+	return mouseBodyCache.get(key, func() *ui.SVG {
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
+		writeMouseBody(&b, buttons, newHighlightPalette(highlight))
+		b.WriteString(`</svg>`)
+		return ui.MustParseSVG([]byte(b.String()))
+	})
+}
+
+func writeMouseBody(b *strings.Builder, buttons mouseButtons, p highlightPalette) {
+	b.WriteString(mouseStyle(p))
 	b.WriteString(`<defs>`)
-	b.WriteString(mouseDefs)
+	b.WriteString(mouseBaseDefs)
+	b.WriteString(p.pressGradients())
 	b.WriteString(`<clipPath id="shell"><path d="`)
 	b.WriteString(mouseShellPath)
 	b.WriteString(`"/></clipPath></defs>`)
@@ -189,10 +215,10 @@ func writeMouseBody(b *strings.Builder, buttons mouseButtons) {
 	b.WriteString(mouseShellPath)
 	b.WriteString(`" class="body"/>`)
 	if buttons.Left {
-		b.WriteString(`<path d="M32 4 C19.5 4 7 14.5 7 29 V44 C15 43 23 45 32 45.5 Z" fill="url(#press)"/>`)
+		b.WriteString(`<path d="M32 4 C19.5 4 7 14.5 7 29 V44 C15 43 23 45 32 45.5 Z" class="press"/>`)
 	}
 	if buttons.Right {
-		b.WriteString(`<path d="M32 4 C44.5 4 57 14.5 57 29 V44 C49 43 41 45 32 45.5 Z" fill="url(#press)"/>`)
+		b.WriteString(`<path d="M32 4 C44.5 4 57 14.5 57 29 V44 C49 43 41 45 32 45.5 Z" class="press"/>`)
 	}
 	b.WriteString(`</g>`)
 	b.WriteString(`<path d="`)
@@ -201,7 +227,7 @@ func writeMouseBody(b *strings.Builder, buttons mouseButtons) {
 	b.WriteString(`<path d="M32 6 V17 M7 44 C15 43 23 45 32 45.5 C41 45 49 43 57 44" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)
 	b.WriteString(`<rect x="26" y="17" width="12" height="27" rx="6" class="recess"/>`)
 	if buttons.Middle {
-		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" fill="url(#press)" stroke="currentColor" stroke-width="2.2"/>`)
+		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" class="press" stroke="currentColor" stroke-width="2.2"/>`)
 	} else {
 		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" class="wheel" stroke="currentColor" stroke-width="2.2"/>`)
 	}

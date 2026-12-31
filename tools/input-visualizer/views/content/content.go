@@ -7,7 +7,6 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/internal/components/inputvisual"
 	"my-tools/internal/tool"
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/locales"
@@ -21,6 +20,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 		showKeyboard := ui.NewSignal(initial.ShowKeyboard)
 		showMouse := ui.NewSignal(initial.ShowMouse)
 		position := ui.NewSignal(initial.Position)
+		highlightColor := ui.NewSignal(initial.HighlightColor)
 		status := ui.NewSignal(controller.StatusOff)
 		statusErr := ui.NewSignal("")
 		saveErr := ui.NewSignal("")
@@ -36,6 +36,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			setBool(showKeyboard, s.ShowKeyboard)
 			setBool(showMouse, s.ShowMouse)
 			setString(position, s.Position)
+			setString(highlightColor, s.HighlightColor)
 			st, errMsg := ctrl.Status()
 			setStatus(status, st)
 			setString(statusErr, errMsg)
@@ -57,6 +58,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			unwatchStatus()
 			unwatchSettings()
 		})
+		watchHighlightColor(ctrl, highlightColor, saveErr)
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := locales.In(components.CurrentLocale())
@@ -76,7 +78,8 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					controlCard(m, ctrl, enabled, status, statusErr, saveErr)
 					displayTypeCard(m, ctrl, showKeyboard, showMouse, saveErr, refresh)
 					positionCard(m, ctrl, position, saveErr, refresh)
-					previewCard(m)
+					colorCard(m, highlightColor)
+					previewCard(m, highlightColor)
 					privacyCard(m)
 				})
 			})
@@ -211,45 +214,6 @@ func privacyCard(m locales.Messages) {
 	components.Card(func() {
 		components.Text(m.IvContentPrivacyHeading(), components.TextHeading)
 		components.Text(m.IvContentPrivacyBody(), components.TextMuted)
-	})
-}
-
-func previewCard(m locales.Messages) {
-	components.Card(func() {
-		components.Text(m.IvContentPreviewHeading(), components.TextHeading)
-		components.Text(m.IvContentPreviewDescription(), components.TextMuted)
-		components.Column(components.Layout{GapPX: 10, AlignTop: true}, func() {
-			components.Text(m.IvContentPreviewCompleted(), components.TextCaption)
-			components.Column(components.Layout{GapPX: 6, AlignTop: true}, func() {
-				components.Row(components.Layout{GapPX: 6, Wrap: true}, func() {
-					inputvisual.Keycap("Ctrl", true)
-					inputvisual.Keycap("Shift", true)
-					inputvisual.Keycap("A", true)
-				})
-				components.Row(components.Layout{GapPX: 6, Wrap: true}, func() {
-					inputvisual.Keycap("E", false)
-					inputvisual.Keycap("N", false)
-					inputvisual.Keycap("T", false)
-				})
-				components.Row(components.Layout{GapPX: 8, Wrap: true}, func() {
-					inputvisual.MouseIcon(inputvisual.MouseIconProps{
-						Size: 72, Label: m.IvMouseIdle(),
-					})
-					inputvisual.MouseIcon(inputvisual.MouseIconProps{
-						State: inputvisual.MouseIconState{Scrolling: true, Scroll: inputvisual.ScrollUp},
-						Size:  72, Label: m.IvScrollUp(),
-					})
-					inputvisual.MouseIcon(inputvisual.MouseIconProps{
-						State: inputvisual.MouseIconState{Middle: true},
-						Size:  72, Label: m.IvMouseMiddle(),
-					})
-					inputvisual.MouseIcon(inputvisual.MouseIconProps{
-						State: inputvisual.MouseIconState{Left: true},
-						Size:  72, Label: m.IvMouseLeft(),
-					})
-				})
-			})
-		})
 	})
 }
 

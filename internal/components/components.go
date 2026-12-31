@@ -14,6 +14,7 @@ import (
 	"my-tools/internal/components/card"
 	chatbubble "my-tools/internal/components/chat_bubble"
 	"my-tools/internal/components/chrome"
+	color_picker "my-tools/internal/components/color_picker"
 	"my-tools/internal/components/confirm"
 	"my-tools/internal/components/datepicker"
 	"my-tools/internal/components/disclosure"
@@ -87,6 +88,10 @@ func ThemePicker(p ThemePickerProps) ui.Element { return theme_picker.Picker(p) 
 type AccentPickerProps = accent_picker.Props
 
 func AccentPicker(p AccentPickerProps) ui.Element { return accent_picker.Picker(p) }
+
+type ColorPickerProps = color_picker.Props
+
+func ColorPicker(p ColorPickerProps) ui.Element { return color_picker.Picker(p) }
 
 // Layout
 

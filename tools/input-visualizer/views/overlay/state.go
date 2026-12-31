@@ -15,21 +15,23 @@ type mouseVisual struct {
 }
 
 type overlayState struct {
-	mu       sync.Mutex
-	view     overlayView
-	keys     *ui.Store[[]keyItem]
-	mouse    *ui.Signal[mouseVisual]
-	position *ui.Signal[string]
-	leaveSeq *ui.Signal[uint64]
-	nextID   int
+	mu        sync.Mutex
+	view      overlayView
+	keys      *ui.Store[[]keyItem]
+	mouse     *ui.Signal[mouseVisual]
+	position  *ui.Signal[string]
+	highlight *ui.Signal[string]
+	leaveSeq  *ui.Signal[uint64]
+	nextID    int
 }
 
 func newOverlayState() *overlayState {
 	return &overlayState{
-		keys:     ui.NewStore([]keyItem(nil)),
-		mouse:    ui.NewSignal(mouseVisual{}),
-		position: ui.NewSignal(""),
-		leaveSeq: ui.NewSignal(uint64(0)),
+		keys:      ui.NewStore([]keyItem(nil)),
+		mouse:     ui.NewSignal(mouseVisual{}),
+		position:  ui.NewSignal(""),
+		highlight: ui.NewSignal(""),
+		leaveSeq:  ui.NewSignal(uint64(0)),
 	}
 }
 
@@ -81,6 +83,13 @@ func (s *overlayState) Set(view overlayView) {
 	}
 	if view.Position != "" && s.position.Peek() != view.Position {
 		s.position.Set(view.Position)
+	}
+	s.SetColor(view.HighlightColor)
+}
+
+func (s *overlayState) SetColor(color string) {
+	if s.highlight.Peek() != color {
+		s.highlight.Set(color)
 	}
 }
 

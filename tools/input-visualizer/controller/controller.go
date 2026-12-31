@@ -152,6 +152,10 @@ func (c *Controller) SetPosition(position string) error {
 	return c.update(func(s *Settings) { s.Position = position })
 }
 
+func (c *Controller) SetHighlightColor(color string) error {
+	return c.update(func(s *Settings) { s.HighlightColor = color })
+}
+
 // Status reports the runtime state shown by the page.
 func (c *Controller) Status() (Status, string) {
 	c.mu.Lock()

@@ -778,6 +778,30 @@ func (msgs Messages) IvContentUnsupported() string {
 	return Catalog.Format(msgs.locale, "ivContentUnsupported", nil)
 }
 
+// IvSettingsColorHeading says "高亮颜色"
+// in the language the app shows.
+func IvSettingsColorHeading() string {
+	return Catalog.Say("ivSettingsColorHeading", nil)
+}
+
+// IvSettingsColorHeading says "高亮颜色"
+// in the language of msgs.
+func (msgs Messages) IvSettingsColorHeading() string {
+	return Catalog.Format(msgs.locale, "ivSettingsColorHeading", nil)
+}
+
+// IvSettingsColorDescription says "按键按下、鼠标按下或滚动时统一使用的高亮颜色。"
+// in the language the app shows.
+func IvSettingsColorDescription() string {
+	return Catalog.Say("ivSettingsColorDescription", nil)
+}
+
+// IvSettingsColorDescription says "按键按下、鼠标按下或滚动时统一使用的高亮颜色。"
+// in the language of msgs.
+func (msgs Messages) IvSettingsColorDescription() string {
+	return Catalog.Format(msgs.locale, "ivSettingsColorDescription", nil)
+}
+
 // IvContentPreviewHeading says "预览"
 // in the language the app shows.
 func IvContentPreviewHeading() string {

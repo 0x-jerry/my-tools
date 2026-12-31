@@ -30,11 +30,12 @@ type keyItem struct {
 }
 
 type overlayView struct {
-	Keys     []keyItem
-	Mouse    *inputvisual.MouseIconState
-	Position string
-	Width    int
-	Height   int
+	Keys           []keyItem
+	Mouse          *inputvisual.MouseIconState
+	Position       string
+	Width          int
+	Height         int
+	HighlightColor string
 }
 
 func (v overlayView) Empty() bool { return len(v.Keys) == 0 && v.Mouse == nil }

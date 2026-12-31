@@ -7,11 +7,12 @@ import (
 	"my-tools/tools/input-visualizer/presentation"
 )
 
-// Options selects overlay visibility and placement.
+// Options selects overlay visibility, placement and highlight color.
 type Options struct {
-	ShowKeyboard bool
-	ShowMouse    bool
-	Position     string
+	ShowKeyboard   bool
+	ShowMouse      bool
+	Position       string
+	HighlightColor string
 }
 
 type overlayWindow struct {
@@ -68,6 +69,7 @@ func (m *Manager) Render(snap presentation.Snapshot, _ time.Time) {
 	}
 	view := buildOverlay(snap, m.opts.ShowKeyboard, m.opts.ShowMouse)
 	view.Position = m.opts.Position
+	view.HighlightColor = m.opts.HighlightColor
 	if view.Empty() {
 		m.clearContent()
 		return
@@ -96,6 +98,21 @@ func (m *Manager) Render(snap presentation.Snapshot, _ time.Time) {
 	win.win.Invalidate()
 }
 
+// SetHighlightColor updates the highlight color without recreating the window.
+func (m *Manager) SetHighlightColor(color string) {
+	if m.closed {
+		return
+	}
+	m.opts.HighlightColor = color
+	if m.window == nil {
+		return
+	}
+	m.window.state.SetColor(color)
+	if m.window.shown {
+		m.window.win.Invalidate()
+	}
+}
+
 // Clear removes the overlay content without hiding the window.
 func (m *Manager) Clear() {
 	if m.closed {
@@ -109,9 +126,10 @@ func (m *Manager) clearContent() {
 		return
 	}
 	m.window.state.Set(overlayView{
-		Position: m.opts.Position,
-		Width:    overlayWidth,
-		Height:   overlayHeight,
+		Position:       m.opts.Position,
+		Width:          overlayWidth,
+		Height:         overlayHeight,
+		HighlightColor: m.opts.HighlightColor,
 	})
 	if m.window.shown {
 		m.window.win.Invalidate()

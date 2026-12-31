@@ -10,10 +10,15 @@ import (
 )
 
 type config struct {
-	showKeyboard bool
-	showMouse    bool
-	position     string
-	retry        int
+	showKeyboard   bool
+	showMouse      bool
+	position       string
+	highlightColor string
+	retry          int
+}
+
+func (c config) sameSession(o config) bool {
+	return c.showKeyboard == o.showKeyboard && c.showMouse == o.showMouse && c.position == o.position && c.retry == o.retry
 }
 
 // Runtime turns settings and input events into overlay updates.
@@ -94,12 +99,20 @@ func (r *Runtime) reconcile() {
 		return
 	}
 	next := config{
-		showKeyboard: settings.ShowKeyboard,
-		showMouse:    settings.ShowMouse,
-		position:     settings.Position,
-		retry:        r.ctrl.RetryToken(),
+		showKeyboard:   settings.ShowKeyboard,
+		showMouse:      settings.ShowMouse,
+		position:       settings.Position,
+		highlightColor: settings.HighlightColor,
+		retry:          r.ctrl.RetryToken(),
 	}
 	if r.active && next == r.activeCfg {
+		return
+	}
+	if r.active && next.sameSession(r.activeCfg) {
+		r.activeCfg = next
+		if r.surface != nil {
+			r.surface.SetHighlightColor(next.highlightColor)
+		}
 		return
 	}
 	r.stopSession()
@@ -110,7 +123,12 @@ func (r *Runtime) startSession(cfg config) {
 	r.generation++
 	gen := r.generation
 	r.machine.Clear()
-	opts := overlay.Options{ShowKeyboard: cfg.showKeyboard, ShowMouse: cfg.showMouse, Position: cfg.position}
+	opts := overlay.Options{
+		ShowKeyboard:   cfg.showKeyboard,
+		ShowMouse:      cfg.showMouse,
+		Position:       cfg.position,
+		HighlightColor: cfg.highlightColor,
+	}
 	surface := r.platform.NewSurface(opts)
 	r.surface = surface
 	mask := input.Mask(0)

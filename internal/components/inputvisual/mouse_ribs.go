@@ -3,7 +3,6 @@ package inputvisual
 import (
 	"math"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/egoist/mygo/style"
@@ -30,7 +29,12 @@ type mouseScrollWatch struct {
 	Direction ScrollDirection
 }
 
-var ribStripCache sync.Map
+type ribStripKey struct {
+	mode      ribMode
+	highlight string
+}
+
+var ribStripCache svgCache[ribStripKey]
 
 func ribModeFor(state MouseIconState) ribMode {
 	if state.Middle {
@@ -64,30 +68,32 @@ func writeMouseRibs(b *strings.Builder, mode ribMode) {
 	}
 }
 
-func ribStripSVG(mode ribMode) *ui.SVG {
-	if cached, ok := ribStripCache.Load(mode); ok {
-		return cached.(*ui.SVG)
+func ribStripSVG(mode ribMode, highlight string) *ui.SVG {
+	if mode != ribHot {
+		highlight = ""
 	}
-	var b strings.Builder
-	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 30" fill="none">`)
-	b.WriteString(ribStripStyle(mode))
-	for _, y := range []string{"1.8", "6.8", "11.8", "16.8", "21.8", "26.8"} {
-		b.WriteString(`<rect x="2" y="`)
-		b.WriteString(y)
-		b.WriteString(`" width="6" height="1.4" rx="0.7" class="rib"/>`)
-	}
-	b.WriteString(`</svg>`)
-	svg := ui.MustParseSVG([]byte(b.String()))
-	ribStripCache.Store(mode, svg)
-	return svg
+	key := ribStripKey{mode: mode, highlight: highlight}
+	return ribStripCache.get(key, func() *ui.SVG {
+		var b strings.Builder
+		b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 30" fill="none">`)
+		b.WriteString(ribStripStyle(mode, highlight))
+		for _, y := range []string{"1.8", "6.8", "11.8", "16.8", "21.8", "26.8"} {
+			b.WriteString(`<rect x="2" y="`)
+			b.WriteString(y)
+			b.WriteString(`" width="6" height="1.4" rx="0.7" class="rib"/>`)
+		}
+		b.WriteString(`</svg>`)
+		return ui.MustParseSVG([]byte(b.String()))
+	})
 }
 
-func ribStripStyle(mode ribMode) string {
+func ribStripStyle(mode ribMode, highlight string) string {
 	switch mode {
 	case ribPress:
 		return `<style>.rib{fill:#FFFFFF}</style>`
 	case ribHot:
-		return `<style>.rib{fill:#15803D}@media (prefers-color-scheme: dark){.rib{fill:#4ADE80}}</style>`
+		p := newHighlightPalette(highlight)
+		return `<style>.rib{fill:` + p.ribLight + `}@media (prefers-color-scheme: dark){.rib{fill:` + p.ribDark + `}}</style>`
 	default:
 		return `<style>.rib{fill:#8B97A9}@media (prefers-color-scheme: dark){.rib{fill:#222831}}</style>`
 	}
@@ -116,7 +122,7 @@ func scrollRibOffset(current float32, dir ScrollDirection, delta time.Duration, 
 	return next
 }
 
-func mouseRibLayer(size float32, mode func() ribMode, offset *ui.Animated) ui.Element {
+func mouseRibLayer(size float32, mode func() ribMode, offset *ui.Animated, highlightFn func() string) ui.Element {
 	scale := size / 96
 	return ui.Box().Style(style.Of(
 		style.Position(style.Absolute),
@@ -126,8 +132,15 @@ func mouseRibLayer(size float32, mode func() ribMode, offset *ui.Animated) ui.El
 		style.Height(20*scale),
 		style.Overflow(style.Clip),
 	)).Children(func() {
-		ui.DynamicOn(mode, func(mode ribMode) {
-			ui.Image(ribStripSVG(mode)).Fit(ui.Contain).Style(style.Of(
+		ui.DynamicOn(func() ribStripKey {
+			mode := mode()
+			highlight := ""
+			if mode == ribHot {
+				highlight = highlightColor(highlightFn)
+			}
+			return ribStripKey{mode: mode, highlight: highlight}
+		}, func(render ribStripKey) {
+			ui.Image(ribStripSVG(render.mode, render.highlight)).Fit(ui.Contain).Style(style.Of(
 				style.Position(style.Absolute),
 				style.Left(0),
 				style.Top(-mouseRibOverhang*scale),

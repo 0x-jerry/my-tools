@@ -27,9 +27,10 @@ func OverlayView(state *overlayState) {
 					inputvisual.Slot(horizontal, mouseIconHeight, func() {
 						ui.Show(func() bool { return state.mouse.Get().Active }, func() {
 							inputvisual.MouseIconLive(inputvisual.MouseIconLiveProps{
-								State: func() inputvisual.MouseIconState { return state.mouse.Get().State },
-								Label: func(mouse inputvisual.MouseIconState) string { return mouseLabel(m, mouse) },
-								Size:  mouseIconHeight,
+								State:     func() inputvisual.MouseIconState { return state.mouse.Get().State },
+								Label:     func(mouse inputvisual.MouseIconState) string { return mouseLabel(m, mouse) },
+								Size:      mouseIconHeight,
+								Highlight: state.highlight.Get,
 							})
 						})
 					})
@@ -43,7 +44,7 @@ func OverlayView(state *overlayState) {
 									return pressed.Get()
 								}, func() bool {
 									return leaving.Get()
-								})
+								}, state.highlight.Get)
 							})
 						})
 					})

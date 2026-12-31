@@ -76,6 +76,8 @@
   "ivContentPrivacyHeading": "Privacy",
   "ivContentPrivacyBody": "When on, physical keys from all ordinary windows are shown, including password fields. Input methods only show physical keys, not candidates or final text. Nothing is recorded, saved or uploaded; elevated windows and the lock screen may not be visible.",
   "ivContentUnsupported": "The input visualizer is only supported on Windows.",
+  "ivSettingsColorHeading": "Highlight color",
+  "ivSettingsColorDescription": "Color shared by pressed keys, mouse buttons and wheel scrolling.",
   "ivContentPreviewHeading": "Preview",
   "ivContentPreviewDescription": "Fixed samples show keycaps and the mouse icon (highlighting clicked buttons and wheel direction) in one panel; no system input is read.",
   "ivContentSaveError": "Save failed: {message}",

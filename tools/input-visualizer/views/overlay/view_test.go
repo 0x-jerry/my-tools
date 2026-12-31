@@ -133,6 +133,42 @@ func regionDiff(a, b *image.RGBA, x0, y0, x1, y1 int) int {
 	return n
 }
 
+func countPixels(img *image.RGBA, y0, y1 int, match func(r, g, b uint8) bool) int {
+	n := 0
+	for y := y0; y < y1; y++ {
+		for x := range img.Bounds().Dx() {
+			c := img.RGBAAt(x, y)
+			if match(c.R, c.G, c.B) {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func TestOverlayViewColorsUpdateLive(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	state := newOverlayState()
+	state.Set(overlayView{
+		Keys:           []keyItem{{ID: 1, Label: input.KeyLabel{Text: "A"}, Width: 40, Pressed: true}},
+		Mouse:          &inputvisual.MouseIconState{Left: true},
+		Position:       controller.PositionBottom,
+		HighlightColor: "#22c55e",
+	})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "colored visuals", func() bool {
+		return tt.HasText("A") && hasImage(tt, "左键")
+	})
+	tt.Advance(400 * time.Millisecond)
+	state.SetColor("#ef4444")
+	red := func(r, g, b uint8) bool { return r > g+40 && r > b+40 }
+	waitOverlay(t, tt, "red visuals", func() bool {
+		img := tt.Image()
+		return countPixels(img, 0, 84, red) > 0 && countPixels(img, 84, 130, red) > 0
+	})
+}
+
 func TestOverlayViewKeycapExitDoesNotAffectOthers(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")

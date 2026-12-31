@@ -18,6 +18,8 @@ const (
 	PositionBottomLeft  = "bottom-left"
 	PositionLeft        = "left"
 	PositionTopLeft     = "top-left"
+
+	DefaultHighlightColor = "#22c55e"
 )
 
 // Positions lists the selectable overlay anchors in display order.
@@ -36,19 +38,21 @@ func Positions() []string {
 
 // Settings are persisted under toolSettings["input-visualizer"].
 type Settings struct {
-	Enabled      bool   `json:"enabled"`
-	ShowKeyboard bool   `json:"showKeyboard"`
-	ShowMouse    bool   `json:"showMouse"`
-	Position     string `json:"position"`
+	Enabled        bool   `json:"enabled"`
+	ShowKeyboard   bool   `json:"showKeyboard"`
+	ShowMouse      bool   `json:"showMouse"`
+	Position       string `json:"position"`
+	HighlightColor string `json:"highlightColor"`
 }
 
 // Defaults returns the initial configuration: off for privacy.
 func Defaults() Settings {
 	return Settings{
-		Enabled:      false,
-		ShowKeyboard: true,
-		ShowMouse:    true,
-		Position:     PositionBottom,
+		Enabled:        false,
+		ShowKeyboard:   true,
+		ShowMouse:      true,
+		Position:       PositionBottom,
+		HighlightColor: DefaultHighlightColor,
 	}
 }
 
@@ -69,11 +73,14 @@ func (SettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error) {
 }
 
 type settingsWire struct {
-	Enabled        *bool   `json:"enabled"`
-	ShowKeyboard   *bool   `json:"showKeyboard"`
-	ShowMouse      *bool   `json:"showMouse"`
-	Position       *string `json:"position"`
-	KeyboardAnchor *string `json:"keyboardAnchor"`
+	Enabled             *bool   `json:"enabled"`
+	ShowKeyboard        *bool   `json:"showKeyboard"`
+	ShowMouse           *bool   `json:"showMouse"`
+	Position            *string `json:"position"`
+	KeyboardAnchor      *string `json:"keyboardAnchor"`
+	HighlightColor      *string `json:"highlightColor"`
+	KeyHighlightColor   *string `json:"keyHighlightColor"`
+	MouseHighlightColor *string `json:"mouseHighlightColor"`
 }
 
 // ParseSettings decodes partial settings, fills defaults and normalizes the position.
@@ -99,9 +106,34 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 		} else if wire.KeyboardAnchor != nil {
 			out.Position = *wire.KeyboardAnchor
 		}
+		if wire.HighlightColor != nil {
+			out.HighlightColor = *wire.HighlightColor
+		} else if wire.KeyHighlightColor != nil {
+			out.HighlightColor = *wire.KeyHighlightColor
+		} else if wire.MouseHighlightColor != nil {
+			out.HighlightColor = *wire.MouseHighlightColor
+		}
 	}
 	out.Position = normalizePosition(out.Position)
+	out.HighlightColor = normalizeColor(out.HighlightColor, DefaultHighlightColor)
 	return out, nil
+}
+
+func normalizeColor(value, fallback string) string {
+	raw := strings.TrimPrefix(strings.TrimSpace(value), "#")
+	if len(raw) == 3 {
+		raw = string([]byte{raw[0], raw[0], raw[1], raw[1], raw[2], raw[2]})
+	}
+	if len(raw) != 6 {
+		return fallback
+	}
+	for i := range len(raw) {
+		c := raw[i]
+		if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F') {
+			return fallback
+		}
+	}
+	return "#" + strings.ToLower(raw)
 }
 
 func normalizePosition(position string) string {

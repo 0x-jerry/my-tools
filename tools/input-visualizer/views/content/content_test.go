@@ -11,6 +11,7 @@ import (
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/tools/input-visualizer/controller"
+	"my-tools/tools/input-visualizer/locales"
 )
 
 func newPageTester(t *testing.T, ctrl *controller.Controller) *ui.Tester {
@@ -143,6 +144,82 @@ func TestPageOptionsPersist(t *testing.T) {
 	waitUI(t, tt, "position saved", func() bool {
 		got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
 		return err == nil && got.Position == controller.PositionTopRight && !got.Enabled
+	})
+}
+
+func TestPageColorPickerPersistsAndPreviewUpdates(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	ctrl, settings := newController(t)
+	tt := newPageTester(t, ctrl)
+	waitUI(t, tt, "color controls", func() bool {
+		_, ok := tt.AccessByRole(ui.RoleColorWell, "高亮颜色")
+		return ok && hasImage(tt, "左键")
+	})
+	if err := tt.Click("高亮颜色"); err != nil {
+		t.Fatal(err)
+	}
+	var hexName string
+	waitUI(t, tt, "color picker", func() bool {
+		for _, info := range tt.AccessAll() {
+			if info.Role == ui.RoleTextField {
+				hexName = info.Name
+				return true
+			}
+		}
+		return false
+	})
+	if err := tt.Click(hexName); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(ui.Cmd, ui.KeyA)
+	tt.Type("#ef4444")
+	waitUI(t, tt, "color saved", func() bool {
+		got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
+		return err == nil && got.HighlightColor == "#ef4444"
+	})
+	if err := ctrl.SetHighlightColor("#3b82f6"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "color shown", func() bool {
+		info, ok := tt.AccessByRole(ui.RoleColorWell, "高亮颜色")
+		return ok && info.Value == "#3b82f6"
+	})
+}
+
+func TestPreviewCardFollowsHighlightColors(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	highlight := ui.NewSignal("#22c55e")
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			components.Install(ui.Current())
+			previewCard(locales.In("zh-Hans"), highlight)
+		})
+	}
+	tt := ui.NewTester(view, 700, 500)
+	waitUI(t, tt, "preview", func() bool { return hasImage(tt, "左键") && hasImage(tt, "向上滚动") })
+	count := func(match func(r, g, b uint8) bool) int {
+		img := tt.Image()
+		n := 0
+		for y := range img.Bounds().Dy() {
+			for x := range img.Bounds().Dx() {
+				c := img.RGBAAt(x, y)
+				if match(c.R, c.G, c.B) {
+					n++
+				}
+			}
+		}
+		return n
+	}
+	highlight.Set("#ef4444")
+	waitUI(t, tt, "red preview", func() bool {
+		return count(func(r, g, b uint8) bool { return r > g+40 && r > b+40 }) > 0
+	})
+	highlight.Set("#3b82f6")
+	waitUI(t, tt, "blue preview", func() bool {
+		return count(func(r, g, b uint8) bool { return b > r+40 && b > g+40 }) > count(
+			func(r, g, b uint8) bool { return r > g+40 && r > b+40 })
 	})
 }
 

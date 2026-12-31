@@ -14,6 +14,7 @@ import (
 // Surface is the overlay window manager used by the runtime.
 type Surface interface {
 	Render(snapshot presentation.Snapshot, now time.Time)
+	SetHighlightColor(color string)
 	Clear()
 	Close()
 }

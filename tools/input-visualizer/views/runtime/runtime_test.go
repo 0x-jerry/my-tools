@@ -27,15 +27,19 @@ func (c *fakeCapture) Stop() {
 }
 
 type fakeSurface struct {
-	platform *fakePlatform
-	opts     overlay.Options
-	renders  []presentation.Snapshot
-	cleared  int
-	closed   int
+	platform     *fakePlatform
+	opts         overlay.Options
+	renders      []presentation.Snapshot
+	colorUpdates []string
+	cleared      int
+	closed       int
 }
 
 func (s *fakeSurface) Render(snap presentation.Snapshot, now time.Time) {
 	s.renders = append(s.renders, snap)
+}
+func (s *fakeSurface) SetHighlightColor(color string) {
+	s.colorUpdates = append(s.colorUpdates, color)
 }
 func (s *fakeSurface) Clear() {
 	s.cleared++
@@ -236,6 +240,30 @@ func TestEnableRestartAndNoContent(t *testing.T) {
 	}
 	if st, _ := ctrl.Status(); st != controller.StatusOff {
 		t.Fatalf("status = %q", st)
+	}
+}
+
+func TestColorChangeUpdatesColorLive(t *testing.T) {
+	_, ctrl, p, cleanup := newRuntime(t, true)
+	defer cleanup()
+	if err := ctrl.SetEnabled(true); err != nil {
+		t.Fatal(err)
+	}
+	surface := p.surfaces[0]
+	if surface.opts.HighlightColor != controller.DefaultHighlightColor {
+		t.Fatalf("default color in options = %+v", surface.opts)
+	}
+	if err := ctrl.SetHighlightColor("#ef4444"); err != nil {
+		t.Fatal(err)
+	}
+	if err := ctrl.SetHighlightColor("#3b82f6"); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.captures) != 1 || len(p.surfaces) != 1 {
+		t.Fatalf("color change restarted session: captures=%d surfaces=%d", len(p.captures), len(p.surfaces))
+	}
+	if len(surface.colorUpdates) != 2 || surface.colorUpdates[0] != "#ef4444" || surface.colorUpdates[1] != "#3b82f6" {
+		t.Fatalf("color updates = %v", surface.colorUpdates)
 	}
 }
 
