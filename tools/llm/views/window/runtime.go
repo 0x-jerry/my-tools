@@ -2,7 +2,7 @@ package window
 
 import (
 	"my-tools/internal/components"
-	"my-tools/internal/components/floatingwindow"
+	"my-tools/internal/components/nativewindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/locales"
@@ -16,16 +16,16 @@ const (
 type Runtime struct {
 	ctrl   *controller.Controller
 	host   tool.Host
-	window *floatingwindow.Manager
+	window *nativewindow.Manager
 }
 
 func New(ctrl *controller.Controller, host tool.Host) *Runtime {
 	return NewWithPlatform(ctrl, host, nil)
 }
 
-func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform floatingwindow.Platform) *Runtime {
+func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform nativewindow.Platform) *Runtime {
 	r := &Runtime{ctrl: ctrl, host: host}
-	r.window = floatingwindow.New(floatingwindow.Config{
+	r.window = nativewindow.New(nativewindow.Config{
 		Platform: platform,
 		Title: func() string {
 			return locales.In(components.CurrentLocale()).LlmWindowTitle()

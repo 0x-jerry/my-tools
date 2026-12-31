@@ -1,10 +1,6 @@
-package floatingwindow
+package nativewindow
 
-import (
-	"sync"
-
-	"my-tools/internal/components/nativewindow"
-)
+import "sync"
 
 type Config struct {
 	Platform      Platform
@@ -21,7 +17,7 @@ type Manager struct {
 	cfg Config
 
 	mu      sync.Mutex
-	win     Window
+	win     ManagedWindow
 	stopped bool
 }
 
@@ -134,11 +130,7 @@ func (m *Manager) ensureWindow() bool {
 	if m.win != nil {
 		return true
 	}
-	win := m.newWindow(Options{
-		Title:  m.cfg.Title,
-		Width:  m.cfg.Width,
-		Height: m.cfg.Height,
-	}, m.cfg.Content)
+	win := m.newWindow()
 	if win == nil {
 		return false
 	}
@@ -176,7 +168,7 @@ func (m *Manager) destroyNow() {
 	}
 }
 
-func Place(cursorX, cursorY int, area nativewindow.Rect, width, height int) (int, int) {
+func Place(cursorX, cursorY int, area Rect, width, height int) (int, int) {
 	offset := 12
 	x := cursorX + offset
 	y := cursorY + offset
@@ -206,40 +198,40 @@ func (m *Manager) post(fn func()) {
 		m.cfg.Platform.Post(fn)
 		return
 	}
-	nativewindow.Post(fn)
+	Post(fn)
 }
 
 func (m *Manager) cursor() (int, int) {
 	if m.cfg.Platform != nil {
 		return m.cfg.Platform.Cursor()
 	}
-	return nativewindow.Cursor()
+	return Cursor()
 }
 
-func (m *Manager) workArea(x, y int) nativewindow.Rect {
+func (m *Manager) workArea(x, y int) Rect {
 	if m.cfg.Platform != nil {
 		return m.cfg.Platform.WorkArea(x, y)
 	}
-	return nativewindow.WorkAreaAt(x, y)
+	return WorkAreaAt(x, y)
 }
 
-func (m *Manager) newWindow(opts Options, content func()) Window {
+func (m *Manager) newWindow() ManagedWindow {
 	if m.cfg.Platform != nil {
-		return m.cfg.Platform.NewWindow(opts, content)
+		return m.cfg.Platform.NewWindow(m.cfg.Title, m.cfg.Width, m.cfg.Height, m.cfg.Content)
 	}
 	title := ""
-	if opts.Title != nil {
-		title = opts.Title()
+	if m.cfg.Title != nil {
+		title = m.cfg.Title()
 	}
-	return nativewindow.NewWindow(nativewindow.Options{
+	return NewWindow(Options{
 		Title:           title,
-		Width:           opts.Width,
-		Height:          opts.Height,
+		Width:           m.cfg.Width,
+		Height:          m.cfg.Height,
 		Hidden:          true,
 		Frameless:       true,
 		SkipTaskbar:     true,
 		DisableResize:   true,
 		DisableMinimize: true,
 		DisableMaximize: true,
-	}, content)
+	}, m.cfg.Content)
 }

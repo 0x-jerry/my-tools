@@ -5,15 +5,13 @@ import (
 	"sync"
 	"testing"
 
-	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/components/nativewindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
 	"my-tools/tools/translate/controller"
 )
 
-type Window = floatingwindow.Window
-type Options = floatingwindow.Options
+type Window = nativewindow.ManagedWindow
 
 type fakePlatform struct {
 	mu      sync.Mutex
@@ -24,7 +22,7 @@ type fakePlatform struct {
 }
 
 func (p *fakePlatform) Post(fn func()) { fn() }
-func (p *fakePlatform) NewWindow(_ Options, content func()) Window {
+func (p *fakePlatform) NewWindow(_ func() string, _, _ int, content func()) Window {
 	w := &fakeWindow{}
 	p.mu.Lock()
 	p.windows = append(p.windows, w)
@@ -179,7 +177,7 @@ func (testFactory) Spec() adapter.Spec                   { return testAdapter{}.
 func (testFactory) Supports(a, b string) bool            { return testAdapter{}.Supports(a, b) }
 func (testFactory) Open(string) (adapter.Adapter, error) { return testAdapter{}, nil }
 
-func newRuntime(t *testing.T, host tool.Host, p floatingwindow.Platform) (*Runtime, *controller.Controller) {
+func newRuntime(t *testing.T, host tool.Host, p nativewindow.Platform) (*Runtime, *controller.Controller) {
 	t.Helper()
 	reg, err := adapter.NewRegistry(testFactory{})
 	if err != nil {
@@ -239,11 +237,11 @@ func TestRuntimeLazyReuseCloseAndStop(t *testing.T) {
 
 func TestPlaceClampsToWorkAreaAndDisplays(t *testing.T) {
 	area := nativewindow.Rect{X: 100, Y: 50, Width: 1000, Height: 700}
-	x, y := floatingwindow.Place(900, 600, area, WindowWidth, WindowHeight)
+	x, y := nativewindow.Place(900, 600, area, WindowWidth, WindowHeight)
 	if x+WindowWidth > 1100 || y+WindowHeight > 750 || x < 100 || y < 50 {
 		t.Fatalf("place = %d,%d", x, y)
 	}
-	x, y = floatingwindow.Place(20, 10, area, WindowWidth, WindowHeight)
+	x, y = nativewindow.Place(20, 10, area, WindowWidth, WindowHeight)
 	if x != 100 || y != 50 {
 		t.Fatalf("clamp = %d,%d", x, y)
 	}

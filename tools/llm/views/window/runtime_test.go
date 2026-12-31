@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/components/nativewindow"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
@@ -17,8 +16,7 @@ import (
 	"my-tools/tools/llm/store"
 )
 
-type Window = floatingwindow.Window
-type Options = floatingwindow.Options
+type Window = nativewindow.ManagedWindow
 
 type fakePlatform struct {
 	mu      sync.Mutex
@@ -36,7 +34,7 @@ func (p *fakePlatform) Post(fn func()) {
 	p.mu.Unlock()
 	fn()
 }
-func (p *fakePlatform) NewWindow(_ Options, content func()) Window {
+func (p *fakePlatform) NewWindow(_ func() string, _, _ int, content func()) Window {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	w := &fakeWindow{platform: p}
@@ -166,13 +164,13 @@ func (s *scriptedStreamer) Models(context.Context, string, string) ([]string, er
 
 func (s *scriptedStreamer) CloseIdleConnections() {}
 
-func newTestRuntime(t *testing.T, host tool.Host, platform floatingwindow.Platform) (*Runtime, *controller.Controller) {
+func newTestRuntime(t *testing.T, host tool.Host, platform nativewindow.Platform) (*Runtime, *controller.Controller) {
 	t.Helper()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, host, platform, fakeStreamer{})
 	return rt, ctrl
 }
 
-func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform floatingwindow.Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
+func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform nativewindow.Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -284,11 +282,11 @@ func TestRuntimePinAndOpenMainKeepsSession(t *testing.T) {
 
 func TestPlaceClampsToWorkArea(t *testing.T) {
 	area := nativewindow.Rect{X: 0, Y: 0, Width: 1000, Height: 700}
-	x, y := floatingwindow.Place(990, 690, area, 400, 500)
+	x, y := nativewindow.Place(990, 690, area, 400, 500)
 	if x < 0 || y < 0 || x+400 > 1000 || y+500 > 700 {
 		t.Fatalf("place = %d,%d", x, y)
 	}
-	x, y = floatingwindow.Place(-50, -50, area, 400, 500)
+	x, y = nativewindow.Place(-50, -50, area, 400, 500)
 	if x != 0 || y != 0 {
 		t.Fatalf("negative clamp = %d,%d", x, y)
 	}
