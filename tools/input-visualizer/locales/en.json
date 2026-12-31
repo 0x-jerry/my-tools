@@ -1,0 +1,103 @@
+{
+  "ivTitle": "Input visualizer",
+  "ivSummary": "Show pressed keys and mouse actions on screen.",
+  "ivTagOverlay": "Overlay",
+  "ivTagKeyboard": "Keyboard",
+  "ivKeyCtrl": "Ctrl",
+  "ivKeyAlt": "Alt",
+  "ivKeyShift": "Shift",
+  "ivKeyWin": "Win",
+  "ivKeyEsc": "Esc",
+  "ivKeyTab": "Tab",
+  "ivKeyEnter": "Enter",
+  "ivKeyBackspace": "Backspace",
+  "ivKeySpace": "Space",
+  "ivKeyCapsLock": "CapsLock",
+  "ivKeyUp": "↑",
+  "ivKeyDown": "↓",
+  "ivKeyLeft": "←",
+  "ivKeyRight": "→",
+  "ivKeyInsert": "Insert",
+  "ivKeyDelete": "Delete",
+  "ivKeyHome": "Home",
+  "ivKeyEnd": "End",
+  "ivKeyPageUp": "PageUp",
+  "ivKeyPageDown": "PageDown",
+  "ivKeyPrintScreen": "PrintScreen",
+  "ivKeyPause": "Pause",
+  "ivKeyMenu": "Menu",
+  "ivKeyNumLock": "NumLock",
+  "ivKeyScrollLock": "ScrollLock",
+  "ivKeyNumpad": "Num {n}",
+  "@ivKeyNumpad": {
+    "placeholders": {
+      "n": { "type": "String" }
+    }
+  },
+  "ivKeyNumpadMultiply": "Num *",
+  "ivKeyNumpadPlus": "Num +",
+  "ivKeyNumpadMinus": "Num -",
+  "ivKeyNumpadDot": "Num .",
+  "ivKeyNumpadDivide": "Num /",
+  "ivKeyNumpadEnter": "Num Enter",
+  "ivKeyF": "F{n}",
+  "@ivKeyF": {
+    "placeholders": {
+      "n": { "type": "String" }
+    }
+  },
+  "ivKeyUnknown": "Key",
+  "ivMouseLeft": "Left",
+  "ivMouseRight": "Right",
+  "ivMouseMiddle": "Middle",
+  "ivScrollUp": "Scroll up",
+  "ivScrollDown": "Scroll down",
+  "ivScrollLeft": "Scroll left",
+  "ivScrollRight": "Scroll right",
+  "ivContentEnableLabel": "Show keys and mouse actions",
+  "ivContentEnableDescription": "Shows physical keys, mouse clicks and scrolling in one overlay panel; off by default.",
+  "ivContentStatusHeading": "Status",
+  "ivContentStatusOff": "Off",
+  "ivContentStatusNoContent": "Nothing to show",
+  "ivContentStatusRunning": "Showing",
+  "ivContentStatusFailed": "Failed to start",
+  "ivContentStatusUnsupported": "Windows only",
+  "ivContentErrorDetail": "Error: {message}",
+  "@ivContentErrorDetail": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ivRetryButton": "Retry",
+  "ivContentNoContentNotice": "Neither keyboard nor mouse display is enabled, so no input is captured.",
+  "ivContentPrivacyHeading": "Privacy",
+  "ivContentPrivacyBody": "When on, physical keys from all ordinary windows are shown, including password fields. Input methods only show physical keys, not candidates or final text. Nothing is recorded, saved or uploaded; elevated windows and the lock screen may not be visible.",
+  "ivContentUnsupported": "The input visualizer is only supported on Windows.",
+  "ivContentPreviewHeading": "Preview",
+  "ivContentPreviewDescription": "Fixed samples show keycaps, click rings and scroll hints together in one panel; no system input is read.",
+  "ivContentSaveError": "Save failed: {message}",
+  "@ivContentSaveError": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ivContentPreviewCompleted": "Recent input",
+  "ivSettingsKeyboardHeading": "Show keyboard",
+  "ivSettingsKeyboardDescription": "Show pressed key combinations and recent input.",
+  "ivSettingsKeyboardLabel": "Show keyboard keys",
+  "ivSettingsMouseHeading": "Show mouse",
+  "ivSettingsMouseDescription": "Show left, right and middle clicks and scroll direction.",
+  "ivSettingsMouseLabel": "Show mouse actions",
+  "ivSettingsPositionHeading": "Overlay position",
+  "ivSettingsPositionDescription": "Keyboard and mouse hints share one panel anchored at the selected spot on the display work area.",
+  "ivSettingsPositionLabel": "Overlay position",
+  "ivPositionTop": "Top center",
+  "ivPositionTopRight": "Top right",
+  "ivPositionRight": "Right center",
+  "ivPositionBottomRight": "Bottom right",
+  "ivPositionBottom": "Bottom center",
+  "ivPositionBottomLeft": "Bottom left",
+  "ivPositionLeft": "Left center",
+  "ivPositionTopLeft": "Top left",
+  "ivSettingsNote": "Takes effect when the main switch is on on the Input visualizer page; changes save immediately."
+}

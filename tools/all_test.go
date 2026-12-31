@@ -32,3 +32,20 @@ func TestAllIncludesBuiltInTools(t *testing.T) {
 		t.Fatal("selection-toolbar must not handle deep links")
 	}
 }
+
+func TestAllIncludesInputVisualizer(t *testing.T) {
+	reg, err := tool.NewRegistry(All()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	def, ok := reg.Lookup("input-visualizer")
+	if !ok || def.Name() == "" || def.Summary() == "" {
+		t.Fatalf("input-visualizer missing: %+v", def)
+	}
+	if def.Icon != "keyboard" || def.Settings == nil || def.ContentView == nil || def.SettingView == nil || def.Activate == nil || def.Open == nil {
+		t.Fatalf("input-visualizer wiring missing: %+v", def)
+	}
+	if def.DeepLink != nil || def.TrayView != nil || def.ToolbarActions != nil {
+		t.Fatal("input-visualizer should not have deep links, tray or toolbar actions")
+	}
+}

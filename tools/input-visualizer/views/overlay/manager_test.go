@@ -1,0 +1,191 @@
+package overlay
+
+import (
+	"testing"
+	"time"
+
+	"my-tools/tools/input-visualizer/controller"
+	"my-tools/tools/input-visualizer/input"
+	"my-tools/tools/input-visualizer/presentation"
+)
+
+type fakeWindow struct {
+	shown      bool
+	showCalls  int
+	hideCalls  int
+	destroyed  bool
+	invalidate int
+	x, y       int
+	width      int
+	height     int
+}
+
+func (w *fakeWindow) ShowInactive()               { w.shown = true; w.showCalls++ }
+func (w *fakeWindow) Hide()                       { w.shown = false; w.hideCalls++ }
+func (w *fakeWindow) Destroy()                    { w.destroyed = true; w.shown = false }
+func (w *fakeWindow) SetContentSize(width, h int) { w.width, w.height = width, h }
+func (w *fakeWindow) SetPosition(x, y int)        { w.x, w.y = x, y }
+func (w *fakeWindow) Invalidate()                 { w.invalidate++ }
+
+type fakePlatform struct {
+	displays []Display
+	windows  []*fakeWindow
+	kinds    []WindowKind
+}
+
+func (p *fakePlatform) NewWindow(kind WindowKind, content func()) Window {
+	w := &fakeWindow{}
+	p.windows = append(p.windows, w)
+	p.kinds = append(p.kinds, kind)
+	return w
+}
+
+func (p *fakePlatform) Displays() []Display { return p.displays }
+
+func (p *fakePlatform) Now() time.Time { return time.Unix(1000, 0) }
+
+func newFakePlatform() *fakePlatform {
+	return &fakePlatform{
+		displays: []Display{
+			{ID: 1, Work: Rect{X: 0, Y: 0, Width: 1920, Height: 1080}},
+			{ID: 2, Work: Rect{X: 1920, Y: 0, Width: 1280, Height: 720}},
+		},
+	}
+}
+
+func sampleSnapshot() presentation.Snapshot {
+	return presentation.Snapshot{
+		DisplayID: 1,
+		Keyboard: presentation.KeyboardView{
+			DisplayID: 1,
+			Current:   []input.KeyLabel{{Special: input.SpecialCtrlLeft}, {Text: "A"}},
+		},
+		Effects: []presentation.MouseEffect{{
+			ID: 1, DisplayID: 1, Button: input.ButtonLeft, Pressed: true,
+		}},
+		Scroll: &presentation.ScrollHint{DisplayID: 1, Axis: presentation.AxisVertical, Direction: 1},
+	}
+}
+
+func TestWindowOptionsAreClickThroughAndFocusless(t *testing.T) {
+	opts := windowOptions(WindowOverlay)
+	if !opts.IgnoreMouseEvents || !opts.DisableFocus || !opts.Transparent || !opts.Panel ||
+		!opts.AlwaysOnTop || !opts.SkipTaskbar || !opts.Hidden {
+		t.Fatalf("window options = %+v", opts)
+	}
+	if opts.DisableMove {
+		t.Fatal("DisableMove must stay false so SetPosition works")
+	}
+}
+
+func TestSingleWindowCombinedRenderAndReuse(t *testing.T) {
+	p := newFakePlatform()
+	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
+	defer m.Close()
+	if len(p.windows) != 1 || p.kinds[0] != WindowOverlay {
+		t.Fatalf("prewarmed windows = %d kinds=%v", len(p.windows), p.kinds)
+	}
+	snap := sampleSnapshot()
+	m.Render(snap, p.Now())
+	win := p.windows[0]
+	if !win.shown || win.width <= 0 || win.height <= 0 {
+		t.Fatalf("overlay window = %+v", win)
+	}
+	if win.x != (1920-win.width)/2 || win.y != 1080-win.height-overlayMargin {
+		t.Fatalf("bottom position = %d,%d size=%dx%d", win.x, win.y, win.width, win.height)
+	}
+	m.Render(snap, p.Now())
+	if len(p.windows) != 1 {
+		t.Fatal("render created extra windows")
+	}
+	m.Render(presentation.Snapshot{}, p.Now())
+	if win.shown {
+		t.Fatal("empty snapshot should hide overlay")
+	}
+	m.Close()
+	if !win.destroyed {
+		t.Fatal("Close did not destroy window")
+	}
+}
+
+func TestPlacementAllPositions(t *testing.T) {
+	work := Rect{X: 0, Y: 0, Width: 1920, Height: 1080}
+	cases := []struct {
+		position string
+		x, y     int
+	}{
+		{controller.PositionTop, 860, 24},
+		{controller.PositionTopRight, 1696, 24},
+		{controller.PositionRight, 1696, 490},
+		{controller.PositionBottomRight, 1696, 956},
+		{controller.PositionBottom, 860, 956},
+		{controller.PositionBottomLeft, 24, 956},
+		{controller.PositionLeft, 24, 490},
+		{controller.PositionTopLeft, 24, 24},
+	}
+	for _, tc := range cases {
+		x, y := placeInWork(work, 200, 100, tc.position)
+		if x != tc.x || y != tc.y {
+			t.Errorf("%s = %d,%d want %d,%d", tc.position, x, y, tc.x, tc.y)
+		}
+	}
+	cx, cy := clampPos(work, 200, 100, -500, 2000)
+	if cx != 0 || cy != 1080-100 {
+		t.Fatalf("clamp = %d,%d", cx, cy)
+	}
+	smallX, smallY := placeInWork(Rect{X: 100, Y: 50, Width: 100, Height: 80}, 200, 100, controller.PositionTopLeft)
+	if smallX != 100 || smallY != 50 {
+		t.Fatalf("oversized clamp = %d,%d", smallX, smallY)
+	}
+}
+
+func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
+	p := newFakePlatform()
+	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionTopRight})
+	defer m.Close()
+	snap := sampleSnapshot()
+	snap.DisplayID = 2
+	m.Render(snap, p.Now())
+	win := p.windows[0]
+	if win.x != 1920+1280-win.width-overlayMargin || win.y != overlayMargin {
+		t.Fatalf("top-right on display 2 = %d,%d size=%dx%d", win.x, win.y, win.width, win.height)
+	}
+	if fallback, ok := findDisplay(p.displays, 999); !ok || fallback.ID != 1 {
+		t.Fatalf("fallback display = %+v %v", fallback, ok)
+	}
+
+	keyboardOnly := New(p, Options{ShowKeyboard: true, ShowMouse: false})
+	defer keyboardOnly.Close()
+	keyboardOnly.Render(presentation.Snapshot{
+		DisplayID: 1,
+		Keyboard:  presentation.KeyboardView{DisplayID: 1, Current: []input.KeyLabel{{Text: "A"}}},
+	}, p.Now())
+	keyboardWin := p.windows[1]
+	if !keyboardWin.shown || keyboardWin.width <= 0 {
+		t.Fatal("keyboard-only content should still show")
+	}
+
+	mouseOnly := New(p, Options{ShowKeyboard: false, ShowMouse: true})
+	defer mouseOnly.Close()
+	mouseOnly.Render(presentation.Snapshot{
+		DisplayID: 1,
+		Effects:   []presentation.MouseEffect{{ID: 1, DisplayID: 1, Button: input.ButtonLeft, Pressed: true}},
+	}, p.Now())
+	mouseWin := p.windows[2]
+	if !mouseWin.shown || mouseWin.width <= 0 {
+		t.Fatal("mouse-only content should still show")
+	}
+	if win.width <= keyboardWin.width || win.width <= mouseWin.width {
+		t.Fatalf("combined window should be widest: combined=%d keyboard=%d mouse=%d", win.width, keyboardWin.width, mouseWin.width)
+	}
+
+	none := New(p, Options{ShowKeyboard: false, ShowMouse: false})
+	defer none.Close()
+	if len(p.windows) != 3 {
+		t.Fatalf("disabled manager should not prewarm: %d", len(p.windows))
+	}
+	none.Render(snap, p.Now())
+	if len(p.windows) != 3 {
+		t.Fatal("disabled manager created window")
+	}
+}

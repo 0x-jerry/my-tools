@@ -3,6 +3,7 @@ package tools
 import (
 	"my-tools/internal/tool"
 	"my-tools/tools/asr"
+	inputvisualizer "my-tools/tools/input-visualizer"
 	"my-tools/tools/llm"
 	selectiontoolbar "my-tools/tools/selection-toolbar"
 	"my-tools/tools/vocab"
@@ -16,5 +17,6 @@ func All() []tool.Definition {
 		llm.Tool(),
 		asr.Tool(),
 		selectiontoolbar.Tool(),
+		inputvisualizer.Tool(),
 	}
 }

@@ -30,6 +30,7 @@ var namedIcons = map[string]*ui.SVG{
 	"eye-off":             EyeOff,
 	"grid":                Grid,
 	"home":                Home,
+	"keyboard":            Keyboard,
 	"info":                Info,
 	"languages":           Languages,
 	"layout-grid-circles": LayoutGridCircles,
@@ -75,6 +76,7 @@ var userIconOrder = []string{
 	"calendar",
 	"volume",
 	"mic",
+	"keyboard",
 	"settings",
 	"grid",
 }

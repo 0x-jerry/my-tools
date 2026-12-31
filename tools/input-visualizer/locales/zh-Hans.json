@@ -1,0 +1,103 @@
+{
+  "ivTitle": "输入可视化",
+  "ivSummary": "在屏幕上显示当前按下的键盘按键和鼠标操作。",
+  "ivTagOverlay": "屏幕显示",
+  "ivTagKeyboard": "键盘",
+  "ivKeyCtrl": "Ctrl",
+  "ivKeyAlt": "Alt",
+  "ivKeyShift": "Shift",
+  "ivKeyWin": "Win",
+  "ivKeyEsc": "Esc",
+  "ivKeyTab": "Tab",
+  "ivKeyEnter": "Enter",
+  "ivKeyBackspace": "Backspace",
+  "ivKeySpace": "空格",
+  "ivKeyCapsLock": "CapsLock",
+  "ivKeyUp": "↑",
+  "ivKeyDown": "↓",
+  "ivKeyLeft": "←",
+  "ivKeyRight": "→",
+  "ivKeyInsert": "Insert",
+  "ivKeyDelete": "Delete",
+  "ivKeyHome": "Home",
+  "ivKeyEnd": "End",
+  "ivKeyPageUp": "PageUp",
+  "ivKeyPageDown": "PageDown",
+  "ivKeyPrintScreen": "PrintScreen",
+  "ivKeyPause": "Pause",
+  "ivKeyMenu": "菜单",
+  "ivKeyNumLock": "NumLock",
+  "ivKeyScrollLock": "ScrollLock",
+  "ivKeyNumpad": "小键盘 {n}",
+  "@ivKeyNumpad": {
+    "placeholders": {
+      "n": { "type": "String" }
+    }
+  },
+  "ivKeyNumpadMultiply": "小键盘 *",
+  "ivKeyNumpadPlus": "小键盘 +",
+  "ivKeyNumpadMinus": "小键盘 -",
+  "ivKeyNumpadDot": "小键盘 .",
+  "ivKeyNumpadDivide": "小键盘 /",
+  "ivKeyNumpadEnter": "小键盘 Enter",
+  "ivKeyF": "F{n}",
+  "@ivKeyF": {
+    "placeholders": {
+      "n": { "type": "String" }
+    }
+  },
+  "ivKeyUnknown": "按键",
+  "ivMouseLeft": "左键",
+  "ivMouseRight": "右键",
+  "ivMouseMiddle": "中键",
+  "ivScrollUp": "向上滚动",
+  "ivScrollDown": "向下滚动",
+  "ivScrollLeft": "向左滚动",
+  "ivScrollRight": "向右滚动",
+  "ivContentEnableLabel": "显示按键和鼠标操作",
+  "ivContentEnableDescription": "开启后会在同一悬浮面板中显示物理按键和鼠标点击、滚轮；默认关闭。",
+  "ivContentStatusHeading": "当前状态",
+  "ivContentStatusOff": "已关闭",
+  "ivContentStatusNoContent": "没有可显示的内容",
+  "ivContentStatusRunning": "正在显示",
+  "ivContentStatusFailed": "启动失败",
+  "ivContentStatusUnsupported": "仅支持 Windows",
+  "ivContentErrorDetail": "错误：{message}",
+  "@ivContentErrorDetail": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ivRetryButton": "重试",
+  "ivContentNoContentNotice": "没有勾选显示键盘或鼠标，因此不会监听任何输入。",
+  "ivContentPrivacyHeading": "隐私说明",
+  "ivContentPrivacyBody": "开启后能显示所有普通窗口的物理按键，包括密码框；输入法只显示物理键，不显示候选或最终文字。不会记录、保存或上传任何按键和鼠标内容，管理员窗口和锁屏界面可能看不到。",
+  "ivContentUnsupported": "输入可视化当前只支持 Windows。",
+  "ivContentPreviewHeading": "预览",
+  "ivContentPreviewDescription": "以下为固定示例，用于展示同一悬浮面板中的键帽组合、鼠标点击圆环和滚动提示的外观，不读取系统输入。",
+  "ivContentSaveError": "保存失败：{message}",
+  "@ivContentSaveError": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ivContentPreviewCompleted": "最近的输入",
+  "ivSettingsKeyboardHeading": "显示键盘",
+  "ivSettingsKeyboardDescription": "显示按下的键帽组合和最近完成的输入。",
+  "ivSettingsKeyboardLabel": "显示键盘按键",
+  "ivSettingsMouseHeading": "显示鼠标",
+  "ivSettingsMouseDescription": "显示鼠标左键、右键、中键点击和滚轮方向。",
+  "ivSettingsMouseLabel": "显示鼠标操作",
+  "ivSettingsPositionHeading": "悬浮面板位置",
+  "ivSettingsPositionDescription": "键盘和鼠标提示显示在同一个悬浮面板中，固定在显示器工作区的所选位置。",
+  "ivSettingsPositionLabel": "选择悬浮面板位置",
+  "ivPositionTop": "顶部居中",
+  "ivPositionTopRight": "右上角",
+  "ivPositionRight": "右侧居中",
+  "ivPositionBottomRight": "右下角",
+  "ivPositionBottom": "底部居中",
+  "ivPositionBottomLeft": "左下角",
+  "ivPositionLeft": "左侧居中",
+  "ivPositionTopLeft": "左上角",
+  "ivSettingsNote": "设置在「输入可视化」页面开启总开关后生效；修改会立即保存。"
+}
