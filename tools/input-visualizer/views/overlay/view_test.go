@@ -282,6 +282,31 @@ func TestOverlayViewKeycapsGlideWhenRowChanges(t *testing.T) {
 	}
 }
 
+func TestOverlayViewLastKeycapExitPlaysFully(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	item := keyItem{ID: 1, Label: input.KeyLabel{Text: "A"}, Width: 40}
+	state := newOverlayState()
+	state.Set(overlayView{Keys: []keyItem{item}, Position: controller.PositionLeft})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "single keycap", func() bool { return tt.HasText("A") })
+	tt.Advance(400 * time.Millisecond)
+	top := mouseIconHeight + rowGap
+	state.Set(overlayView{Position: controller.PositionLeft})
+	tt.Advance(80 * time.Millisecond)
+	img := tt.Image()
+	if countNonBackground(img, 0, top, 40, top+keyHeight) == 0 {
+		t.Fatal("last keycap disappeared before its exit finished")
+	}
+	if countNonBackground(img, 0, top, 40, top+keyHeight/2) == 0 {
+		t.Fatal("last keycap was clipped during exit")
+	}
+	tt.Advance(400 * time.Millisecond)
+	if countNonBackground(tt.Image(), 0, top, 40, top+keyHeight) != 0 || tt.HasText("A") {
+		t.Fatal("last keycap was not removed after its exit")
+	}
+}
+
 func TestOverlayViewLeavesKeycapInPlaceWithoutReuse(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")

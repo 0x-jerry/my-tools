@@ -39,7 +39,7 @@ func OverlayView(state *overlayState) {
 									return pressed.Get()
 								}, state.highlight.Get)
 							})
-						}).Style(style.Width(style.Fill), style.Justify(horizontal))
+						}).Style(style.Width(style.Fill), style.Height(keyHeight), style.Justify(horizontal))
 					})
 				})
 			})
