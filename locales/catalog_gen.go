@@ -310,18 +310,6 @@ func (msgs Messages) AboutSubtitle() string {
 	return Catalog.Format(msgs.locale, "aboutSubtitle", nil)
 }
 
-// VersionLabel says "版本 {version}"
-// in the language the app shows.
-func VersionLabel(version string) string {
-	return Catalog.Say("versionLabel", map[string]any{"version": version})
-}
-
-// VersionLabel says "版本 {version}"
-// in the language of msgs.
-func (msgs Messages) VersionLabel(version string) string {
-	return Catalog.Format(msgs.locale, "versionLabel", map[string]any{"version": version})
-}
-
 // AboutDescription says "本地桌面工具集，所有数据都保存在这台电脑上，无需账号，也不依赖云同步。"
 // in the language the app shows.
 func AboutDescription() string {

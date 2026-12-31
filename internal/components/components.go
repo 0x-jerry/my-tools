@@ -241,10 +241,11 @@ type ButtonProps = button.ButtonProps
 type IconButtonProps = button.IconButtonProps
 
 const (
-	ButtonPrimary   = button.ButtonPrimary
-	ButtonSecondary = button.ButtonSecondary
-	ButtonDanger    = button.ButtonDanger
-	ButtonGhost     = button.ButtonGhost
+	ButtonPrimary     = button.ButtonPrimary
+	ButtonSecondary   = button.ButtonSecondary
+	ButtonDanger      = button.ButtonDanger
+	ButtonDangerGhost = button.ButtonDangerGhost
+	ButtonGhost       = button.ButtonGhost
 )
 
 func Button(p ButtonProps) ui.Element         { return button.Button(p) }

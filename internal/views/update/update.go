@@ -31,13 +31,23 @@ func downloadLabel(s updatecontroller.Snapshot) string {
 	return formatMB(s.Downloaded)
 }
 
-func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller, compact bool) components.ButtonProps {
-	m := components.Messages()
-	variant := components.ButtonPrimary
-	if compact {
-		variant = components.ButtonGhost
+func versionLabel(version string) string {
+	if version == "" {
+		return components.Messages().DevVersion()
 	}
-	props := components.ButtonProps{Variant: variant}
+	return "v" + version
+}
+
+func buttonVariant(compact bool) components.ButtonVariant {
+	if compact {
+		return components.ButtonGhost
+	}
+	return components.ButtonSecondary
+}
+
+func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller, version string, compact bool) components.ButtonProps {
+	m := components.Messages()
+	props := components.ButtonProps{Variant: buttonVariant(compact)}
 	switch s.State {
 	case updatecontroller.StateChecking:
 		props.Label = m.CheckingUpdates()
@@ -58,7 +68,8 @@ func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller,
 		props.Icon = components.PowerIcon()
 		props.OnClick = ctrl.Relaunch
 	default:
-		props.Label = m.CheckUpdates()
+		props.Label = versionLabel(version)
+		props.AccessibleLabel = m.CheckUpdates()
 		props.Icon = components.RotateIcon()
 		props.OnClick = ctrl.StartCheck
 	}
@@ -66,18 +77,15 @@ func buttonProps(s updatecontroller.Snapshot, ctrl *updatecontroller.Controller,
 }
 
 // Control renders the update button bound to ctrl. compact fits the tray footer.
-func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
+func Control(ctrl *updatecontroller.Controller, version string, compact bool) ui.Element {
 	m := components.Messages()
 	if ctrl == nil {
-		variant := components.ButtonPrimary
-		if compact {
-			variant = components.ButtonGhost
-		}
 		return components.Button(components.ButtonProps{
-			Label:    m.CheckUpdates(),
-			Variant:  variant,
-			Icon:     components.RotateIcon(),
-			Disabled: func() bool { return true },
+			Label:           versionLabel(version),
+			AccessibleLabel: m.CheckUpdates(),
+			Variant:         buttonVariant(compact),
+			Icon:            components.RotateIcon(),
+			Disabled:        func() bool { return true },
 		})
 	}
 	revision := ui.NewSignal(0)
@@ -95,9 +103,15 @@ func Control(ctrl *updatecontroller.Controller, compact bool) ui.Element {
 			}
 		}, func(key buttonKey) {
 			if key.unsupported {
+				components.Button(components.ButtonProps{
+					Label:    versionLabel(version),
+					Variant:  buttonVariant(compact),
+					Icon:     components.RotateIcon(),
+					Disabled: func() bool { return true },
+				})
 				return
 			}
-			props := buttonProps(ctrl.Snapshot(), ctrl, compact)
+			props := buttonProps(ctrl.Snapshot(), ctrl, version, compact)
 			if key.state == updatecontroller.StateDownloading {
 				props.Label = ""
 				props.LabelFunc = func() string {
@@ -129,7 +143,7 @@ func Status(ctrl *updatecontroller.Controller, onViewError ...func()) ui.Element
 			if s.Err != nil {
 				components.Button(components.ButtonProps{
 					Label:   components.Messages().ViewErrorDetails(),
-					Variant: components.ButtonGhost,
+					Variant: components.ButtonDangerGhost,
 					OnClick: viewError,
 				})
 				return

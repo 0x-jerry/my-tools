@@ -18,10 +18,6 @@ type PageProps struct {
 // Page renders the about page.
 func Page(p PageProps) {
 	m := components.Messages()
-	version := p.Version
-	if version == "" {
-		version = m.DevVersion()
-	}
 	components.Page(func() {
 		errorDetailsOpen := ui.NewSignal(p.Update != nil && p.Update.ErrorDetailsOpen())
 		if p.Update != nil {
@@ -53,11 +49,10 @@ func Page(p PageProps) {
 						Grow:  true,
 					}, func() {
 						components.Text("My Tools", components.TextTitle)
-						components.Badge(m.VersionLabel(version), components.BadgeNeutral)
 					})
 					components.Row(components.Layout{GapPX: 10}, func() {
 						updateview.Status(p.Update)
-						updateview.Control(p.Update, false)
+						updateview.Control(p.Update, p.Version, false)
 					})
 				})
 				components.Divider()

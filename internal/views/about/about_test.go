@@ -117,7 +117,7 @@ func TestAboutPageActionsAndUpdateFlow(t *testing.T) {
 	tt, _ := newTester(t, ctrl, 1200)
 
 	pump(tt, d, "about page", func() bool {
-		return tt.HasText("版本 9.9.9") && tt.HasText("检查更新") && tt.HasText("日志")
+		return tt.HasText("v9.9.9") && tt.HasText("检查更新") && tt.HasText("日志")
 	})
 	if tt.HasText("软件更新") {
 		t.Fatalf("standalone updates card still visible: %v", tt.Texts())

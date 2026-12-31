@@ -38,7 +38,7 @@ func TestTrayWindowActions(t *testing.T) {
 		})
 	}
 	tt := ui.NewTester(view, 320, 220)
-	if !tt.HasText("My Tools") || !tt.HasText("假工具面板") || !tt.HasText("版本 9.9.9") {
+	if !tt.HasText("My Tools") || !tt.HasText("假工具面板") || !tt.HasText("v9.9.9") {
 		t.Fatalf("tray text missing: %v", tt.Texts())
 	}
 	if err := tt.Click("打开应用"); err != nil {

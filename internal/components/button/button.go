@@ -14,6 +14,7 @@ const (
 	ButtonPrimary ButtonVariant = iota
 	ButtonSecondary
 	ButtonDanger
+	ButtonDangerGhost
 	ButtonGhost
 )
 
@@ -63,6 +64,14 @@ func buttonStyle(t *ui.Theme, variant ButtonVariant) style.Attr {
 			style.BorderColor(style.Palette.Danger.Alpha(0.20)),
 			style.Hover(style.Background(style.Palette.Danger.Alpha(0.14)), style.BorderColor(style.Palette.Danger.Alpha(0.32))),
 			style.Pressed(style.Background(style.Palette.Danger.Alpha(0.20)), style.BorderColor(style.Palette.Danger.Alpha(0.4))),
+		}
+	case ButtonDangerGhost:
+		colors = []style.Attr{
+			style.Background(style.Transparent),
+			style.TextColor(style.Palette.Danger),
+			style.BorderColor(style.Transparent),
+			style.Hover(style.Background(style.Palette.Danger.Alpha(0.08)), style.TextColor(style.Palette.Danger)),
+			style.Pressed(style.Background(style.Palette.Danger.Alpha(0.14)), style.TextColor(style.Palette.Danger)),
 		}
 	case ButtonGhost:
 		colors = []style.Attr{

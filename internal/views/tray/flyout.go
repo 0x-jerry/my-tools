@@ -29,12 +29,6 @@ type Actions struct {
 func View(p Actions) func() {
 	return func() {
 		m := components.Messages()
-		version := mygo.App.Version()
-		if version == "" {
-			version = m.DevVersion()
-		} else {
-			version = m.VersionLabel(version)
-		}
 		components.Install(ui.Current())
 		components.FlyoutSurface(func() {
 			components.Row(components.Layout{
@@ -58,11 +52,8 @@ func View(p Actions) func() {
 				FillWidth: true,
 				GapPX:     4,
 			}, func() {
-				components.Text(version, components.TextMuted)
-				components.Row(components.Layout{GapPX: 8}, func() {
-					updateview.Status(p.Update, p.OnViewUpdateError)
-					updateview.Control(p.Update, true)
-				})
+				updateview.Control(p.Update, mygo.App.Version(), true)
+				updateview.Status(p.Update, p.OnViewUpdateError)
 				components.Spacer()
 				components.Button(components.ButtonProps{
 					Label:   m.TrayQuit(),

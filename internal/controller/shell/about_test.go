@@ -54,7 +54,7 @@ func TestAboutPageOpensFromSidebar(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "about page", func() bool {
-		return tt.HasText("版本 9.9.9") && tt.HasText("检查更新") && tt.HasText("日志")
+		return tt.HasText("v9.9.9") && tt.HasText("检查更新") && tt.HasText("日志")
 	})
 	for _, label := range []string{"检查更新", "查看许可证", "查看组件", "打开日志文件夹"} {
 		if !tt.HasText(label) {

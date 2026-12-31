@@ -30,7 +30,6 @@
   "devVersion": "Development build",
   "aboutTitle": "About",
   "aboutSubtitle": "App information, licenses, and diagnostic logs.",
-  "versionLabel": "Version {version}",
   "aboutDescription": "A local desktop toolkit. All data stays on this computer—no account, no cloud sync.",
   "copyAppIdentifier": "Copy app identifier",
   "checkUpdates": "Check for updates",

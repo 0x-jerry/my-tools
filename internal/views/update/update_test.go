@@ -64,7 +64,7 @@ func tester(t *testing.T, ctrl *updatecontroller.Controller, compact bool) *ui.T
 			style.Width(style.Fill),
 			style.Height(style.Fill),
 		).Children(func() {
-			Control(ctrl, compact)
+			Control(ctrl, "9.9.9", compact)
 			Status(ctrl)
 		})
 	}
