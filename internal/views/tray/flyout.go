@@ -88,18 +88,17 @@ func Sections(defs []tool.Definition, host tool.Host) []Section {
 
 // FlyoutOptions builds the tray flyout window and its content view.
 func FlyoutOptions(t *mygo.Tray, actions Actions) mygo.FlyoutOptions {
-	height := 220
-	if len(actions.Sections) > 1 {
-		height += (len(actions.Sections) - 1) * 100
-	}
 	return mygo.FlyoutOptions{
-		Tray:      t,
-		Placement: mygo.PlacementBottom,
-		Gap:       4,
-		Width:     320,
-		Height:    height,
-		Focusable: true,
-		Shadow:    true,
-		Content:   ui.View(View(actions)),
+		Tray:       t,
+		Placement:  mygo.PlacementBottom,
+		Gap:        4,
+		Width:      320,
+		Height:     220,
+		FitContent: true,
+		MinWidth:   320,
+		MaxWidth:   320,
+		Focusable:  true,
+		Shadow:     true,
+		Content:    ui.View(View(actions)),
 	}
 }
