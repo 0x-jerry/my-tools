@@ -1,35 +1,42 @@
-package window
+package floatingwindow
 
 import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
-	"my-tools/tools/translate/locales"
 )
 
 type Rect struct {
 	X, Y, Width, Height int
 }
 
+type Options struct {
+	Title         func() string
+	Width, Height int
+}
+
 type Window interface {
 	Show()
 	Hide()
-	SetPosition(x, y int)
-	SetAlwaysOnTop(bool)
 	Destroy()
+	IsVisible() bool
+	SetAlwaysOnTop(bool)
+	SetPosition(x, y int)
 	OnClose(fn func())
 	OnBlur(fn func())
 }
 
 type Platform interface {
 	Post(fn func())
-	NewWindow(content func()) Window
+	NewWindow(opts Options, content func()) Window
 	Cursor() (x, y int)
 	WorkArea(x, y int) Rect
 }
 
 type mygoPlatform struct{}
+
+func DefaultPlatform() Platform { return mygoPlatform{} }
 
 func (mygoPlatform) Post(fn func()) {
 	if fn != nil {
@@ -47,11 +54,15 @@ func (mygoPlatform) WorkArea(x, y int) Rect {
 	return Rect{X: area.X, Y: area.Y, Width: area.Width, Height: area.Height}
 }
 
-func (mygoPlatform) NewWindow(content func()) Window {
+func (mygoPlatform) NewWindow(opts Options, content func()) Window {
+	title := ""
+	if opts.Title != nil {
+		title = opts.Title()
+	}
 	win := mygo.NewWindow(mygo.WindowOptions{
-		Title:           locales.In(components.CurrentLocale()).TranslateFloatingTitle(),
-		Width:           WindowWidth,
-		Height:          WindowHeight,
+		Title:           title,
+		Width:           opts.Width,
+		Height:          opts.Height,
 		Hidden:          true,
 		Frameless:       true,
 		SkipTaskbar:     true,
@@ -72,9 +83,10 @@ type mygoWindow struct {
 
 func (w *mygoWindow) Show()                  { w.win.Show() }
 func (w *mygoWindow) Hide()                  { w.win.Hide() }
-func (w *mygoWindow) SetPosition(x, y int)   { w.win.SetPosition(x, y) }
-func (w *mygoWindow) SetAlwaysOnTop(on bool) { w.win.SetAlwaysOnTop(on) }
 func (w *mygoWindow) Destroy()               { w.win.Destroy() }
+func (w *mygoWindow) IsVisible() bool        { return w.win.IsVisible() }
+func (w *mygoWindow) SetAlwaysOnTop(on bool) { w.win.SetAlwaysOnTop(on) }
+func (w *mygoWindow) SetPosition(x, y int)   { w.win.SetPosition(x, y) }
 func (w *mygoWindow) OnBlur(fn func())       { w.win.OnBlur(fn) }
 func (w *mygoWindow) OnClose(fn func()) {
 	w.win.OnClose(func(e *mygo.CloseEvent) {

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/components/floatingwindow"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
 	"my-tools/internal/tool"
@@ -14,6 +15,10 @@ import (
 	"my-tools/tools/llm/controller"
 	"my-tools/tools/llm/store"
 )
+
+type Rect = floatingwindow.Rect
+type Window = floatingwindow.Window
+type Options = floatingwindow.Options
 
 type fakePlatform struct {
 	mu      sync.Mutex
@@ -31,7 +36,7 @@ func (p *fakePlatform) Post(fn func()) {
 	p.mu.Unlock()
 	fn()
 }
-func (p *fakePlatform) NewWindow(content func()) Window {
+func (p *fakePlatform) NewWindow(_ Options, content func()) Window {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	w := &fakeWindow{platform: p}
@@ -67,6 +72,7 @@ func (w *fakeWindow) IsVisible() bool        { return w.visible }
 func (w *fakeWindow) SetAlwaysOnTop(on bool) { w.top = on }
 func (w *fakeWindow) SetPosition(x, y int)   { w.x, w.y = x, y }
 func (w *fakeWindow) OnClose(fn func())      { w.onClose = fn }
+func (w *fakeWindow) OnBlur(func())          {}
 
 type fakeHost struct {
 	mu     sync.Mutex
@@ -160,13 +166,13 @@ func (s *scriptedStreamer) Models(context.Context, string, string) ([]string, er
 
 func (s *scriptedStreamer) CloseIdleConnections() {}
 
-func newTestRuntime(t *testing.T, host tool.Host, platform Platform) (*Runtime, *controller.Controller) {
+func newTestRuntime(t *testing.T, host tool.Host, platform floatingwindow.Platform) (*Runtime, *controller.Controller) {
 	t.Helper()
 	rt, ctrl, _ := newTestRuntimeWithSettings(t, host, platform, fakeStreamer{})
 	return rt, ctrl
 }
 
-func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
+func newTestRuntimeWithSettings(t *testing.T, host tool.Host, platform floatingwindow.Platform, streamer controller.Streamer) (*Runtime, *controller.Controller, *appsettings.Controller) {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {
@@ -278,11 +284,11 @@ func TestRuntimePinAndOpenMainKeepsSession(t *testing.T) {
 
 func TestPlaceClampsToWorkArea(t *testing.T) {
 	area := Rect{X: 0, Y: 0, Width: 1000, Height: 700}
-	x, y := Place(990, 690, area, 400, 500)
+	x, y := floatingwindow.Place(990, 690, area, 400, 500)
 	if x < 0 || y < 0 || x+400 > 1000 || y+500 > 700 {
 		t.Fatalf("place = %d,%d", x, y)
 	}
-	x, y = Place(-50, -50, area, 400, 500)
+	x, y = floatingwindow.Place(-50, -50, area, 400, 500)
 	if x != 0 || y != 0 {
 		t.Fatalf("negative clamp = %d,%d", x, y)
 	}

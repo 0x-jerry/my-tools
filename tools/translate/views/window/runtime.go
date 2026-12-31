@@ -3,10 +3,12 @@ package window
 import (
 	"errors"
 	"strings"
-	"sync"
 
+	"my-tools/internal/components"
+	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/controller"
+	"my-tools/tools/translate/locales"
 )
 
 const (
@@ -17,44 +19,50 @@ const (
 var ErrUnavailable = errors.New("translate: floating window is unavailable")
 
 type Runtime struct {
-	ctrl     *controller.Controller
-	host     tool.Host
-	platform Platform
-
-	mu      sync.Mutex
-	win     Window
-	stopped bool
+	ctrl   *controller.Controller
+	host   tool.Host
+	window *floatingwindow.Manager
 }
 
 func New(ctrl *controller.Controller, host tool.Host) *Runtime {
-	return NewWithPlatform(ctrl, host, mygoPlatform{})
+	return NewWithPlatform(ctrl, host, floatingwindow.DefaultPlatform())
 }
 
-func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform Platform) *Runtime {
-	return &Runtime{ctrl: ctrl, host: host, platform: platform}
+func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform floatingwindow.Platform) *Runtime {
+	r := &Runtime{ctrl: ctrl, host: host}
+	r.window = floatingwindow.New(floatingwindow.Config{
+		Platform: platform,
+		Title: func() string {
+			return locales.In(components.CurrentLocale()).TranslateFloatingTitle()
+		},
+		Width:   WindowWidth,
+		Height:  WindowHeight,
+		Content: func() { View(r) },
+		Pinned:  r.pinned,
+		DestroyOnBlur: func() bool {
+			return !r.pinned()
+		},
+		OnClose: func() { r.Close() },
+	})
+	return r
+}
+
+func (r *Runtime) pinned() bool {
+	return r != nil && r.ctrl != nil && r.ctrl.Snapshot().Settings.PinFloating
 }
 
 func (r *Runtime) Open(text string) error {
-	if r == nil || r.ctrl == nil {
+	if r == nil || r.ctrl == nil || r.window.Stopped() {
 		return ErrUnavailable
 	}
-	r.mu.Lock()
-	stopped := r.stopped
-	r.mu.Unlock()
-	if stopped {
-		return ErrUnavailable
-	}
-	r.platform.Post(func() {
-		r.mu.Lock()
-		stopped := r.stopped
-		r.mu.Unlock()
-		if stopped {
+	r.window.Post(func() {
+		if r.window.Stopped() {
 			return
 		}
 		if strings.TrimSpace(text) != "" {
 			_ = r.ctrl.TranslateFloating(text)
 		}
-		r.showOnUI()
+		r.window.ShowNow()
 	})
 	return nil
 }
@@ -63,24 +71,21 @@ func (r *Runtime) Close() {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() { r.hideOnUI() })
+	r.window.Post(r.window.HideNow)
 }
 
 func (r *Runtime) OpenMain() {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() {
-		r.mu.Lock()
-		stopped := r.stopped
-		r.mu.Unlock()
-		if stopped {
+	r.window.Post(func() {
+		if r.window.Stopped() {
 			return
 		}
 		if r.host != nil {
 			r.host.OpenTool(controller.ToolID, nil)
 		}
-		r.hideOnUI()
+		r.window.HideNow()
 	})
 }
 
@@ -88,116 +93,12 @@ func (r *Runtime) Stop() {
 	if r == nil {
 		return
 	}
-	r.mu.Lock()
-	if r.stopped {
-		r.mu.Unlock()
-		return
-	}
-	r.stopped = true
-	win := r.win
-	r.win = nil
-	r.mu.Unlock()
-	r.platform.Post(func() {
-		if win != nil {
-			win.Hide()
-			win.Destroy()
-		}
-	})
-}
-
-func (r *Runtime) showOnUI() {
-	if !r.ensureWindowOnUI() {
-		return
-	}
-	r.mu.Lock()
-	win := r.win
-	r.mu.Unlock()
-	if win == nil {
-		return
-	}
-	cx, cy := r.platform.Cursor()
-	area := r.platform.WorkArea(cx, cy)
-	x, y := Place(cx, cy, area, WindowWidth, WindowHeight)
-	win.SetPosition(x, y)
-	win.SetAlwaysOnTop(r.ctrl.Snapshot().Settings.PinFloating)
-	win.Show()
-}
-
-func (r *Runtime) ensureWindowOnUI() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.stopped {
-		return false
-	}
-	if r.win != nil {
-		return true
-	}
-	win := r.platform.NewWindow(func() { View(r) })
-	win.OnClose(func() { r.Close() })
-	win.OnBlur(func() { r.platform.Post(r.destroyOnUI) })
-	win.SetAlwaysOnTop(r.ctrl.Snapshot().Settings.PinFloating)
-	r.win = win
-	return true
-}
-
-func (r *Runtime) destroyOnUI() {
-	if r.ctrl != nil && r.ctrl.Snapshot().Settings.PinFloating {
-		return
-	}
-	r.mu.Lock()
-	win := r.win
-	r.win = nil
-	r.mu.Unlock()
-	if win != nil {
-		win.Hide()
-		win.Destroy()
-	}
+	r.window.Stop()
 }
 
 func (r *Runtime) ApplyPin() {
-	if r == nil || r.ctrl == nil {
+	if r == nil {
 		return
 	}
-	pinned := r.ctrl.Snapshot().Settings.PinFloating
-	r.mu.Lock()
-	win := r.win
-	stopped := r.stopped
-	r.mu.Unlock()
-	if win != nil && !stopped {
-		win.SetAlwaysOnTop(pinned)
-	}
-}
-
-func (r *Runtime) hideOnUI() {
-	r.mu.Lock()
-	win := r.win
-	r.mu.Unlock()
-	if win != nil {
-		win.Hide()
-	}
-}
-
-func Place(cursorX, cursorY int, area Rect, width, height int) (int, int) {
-	offset := 12
-	x := cursorX + offset
-	y := cursorY + offset
-	if x+width > area.X+area.Width {
-		x = cursorX - width - offset
-	}
-	if y+height > area.Y+area.Height {
-		y = cursorY - height - offset
-	}
-	x = clamp(x, area.X, area.X+max(area.Width-width, 0))
-	y = clamp(y, area.Y, area.Y+max(area.Height-height, 0))
-	return x, y
-}
-
-func clamp(v, low, high int) int {
-	if v < low {
-		return low
-	}
-	if v > high {
-		return high
-	}
-	return v
+	r.window.ApplyPin()
 }

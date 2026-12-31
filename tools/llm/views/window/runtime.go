@@ -1,10 +1,11 @@
 package window
 
 import (
-	"sync"
-
+	"my-tools/internal/components"
+	"my-tools/internal/components/floatingwindow"
 	"my-tools/internal/tool"
 	"my-tools/tools/llm/controller"
+	"my-tools/tools/llm/locales"
 )
 
 const (
@@ -13,21 +14,38 @@ const (
 )
 
 type Runtime struct {
-	ctrl     *controller.Controller
-	host     tool.Host
-	platform Platform
-
-	mu      sync.Mutex
-	win     Window
-	stopped bool
+	ctrl   *controller.Controller
+	host   tool.Host
+	window *floatingwindow.Manager
 }
 
 func New(ctrl *controller.Controller, host tool.Host) *Runtime {
-	return NewWithPlatform(ctrl, host, mygoPlatform{})
+	return NewWithPlatform(ctrl, host, floatingwindow.DefaultPlatform())
 }
 
-func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform Platform) *Runtime {
-	return &Runtime{ctrl: ctrl, host: host, platform: platform}
+func NewWithPlatform(ctrl *controller.Controller, host tool.Host, platform floatingwindow.Platform) *Runtime {
+	r := &Runtime{ctrl: ctrl, host: host}
+	r.window = floatingwindow.New(floatingwindow.Config{
+		Platform: platform,
+		Title: func() string {
+			return locales.In(components.CurrentLocale()).LlmWindowTitle()
+		},
+		Width:   WindowWidth,
+		Height:  WindowHeight,
+		Content: func() { View(r) },
+		Pinned:  r.pinned,
+		OnClose: func() { r.Close() },
+		OnStop: func() {
+			if r.ctrl != nil {
+				r.ctrl.Stop()
+			}
+		},
+	})
+	return r
+}
+
+func (r *Runtime) pinned() bool {
+	return r != nil && r.ctrl != nil && r.ctrl.Settings().PinChat
 }
 
 func (r *Runtime) HasAgent(agent string) bool {
@@ -39,14 +57,11 @@ func (r *Runtime) HasAgent(agent string) bool {
 }
 
 func (r *Runtime) OpenAgent(agent, text string) {
-	if r == nil {
+	if r == nil || r.ctrl == nil {
 		return
 	}
-	r.platform.Post(func() {
-		r.mu.Lock()
-		stopped := r.stopped
-		r.mu.Unlock()
-		if stopped {
+	r.window.Post(func() {
+		if r.window.Stopped() {
 			return
 		}
 		if _, err := r.ctrl.OpenAgent(agent, text); err != nil {
@@ -55,7 +70,7 @@ func (r *Runtime) OpenAgent(agent, text string) {
 			}
 			return
 		}
-		r.showOnUI()
+		r.window.ShowNow()
 	})
 }
 
@@ -63,28 +78,24 @@ func (r *Runtime) Show() {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() {
-		r.mu.Lock()
-		stopped := r.stopped
-		r.mu.Unlock()
-		if !stopped {
-			r.showOnUI()
-		}
-	})
+	r.window.Show()
 }
 
 func (r *Runtime) Close() {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() { r.hideOnUI(true) })
+	r.window.Post(func() { r.hideOnUI(true) })
 }
 
 func (r *Runtime) OpenMain(chatID int64) {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() {
+	r.window.Post(func() {
+		if r.window.Stopped() {
+			return
+		}
 		if r.host != nil {
 			r.host.OpenTool(controller.ToolID, func(tc tool.Controller) {
 				if c, ok := tc.(*controller.Controller); ok {
@@ -92,7 +103,7 @@ func (r *Runtime) OpenMain(chatID int64) {
 				}
 			})
 		}
-		r.hideOnUI(false)
+		r.window.HideNow()
 	})
 }
 
@@ -100,7 +111,10 @@ func (r *Runtime) OpenMainProviders() {
 	if r == nil {
 		return
 	}
-	r.platform.Post(func() {
+	r.window.Post(func() {
+		if r.window.Stopped() {
+			return
+		}
 		if r.host != nil {
 			r.host.OpenTool(controller.ToolID, func(tc tool.Controller) {
 				if c, ok := tc.(*controller.Controller); ok {
@@ -108,7 +122,7 @@ func (r *Runtime) OpenMainProviders() {
 				}
 			})
 		}
-		r.hideOnUI(false)
+		r.window.HideNow()
 	})
 }
 
@@ -116,78 +130,18 @@ func (r *Runtime) Stop() {
 	if r == nil {
 		return
 	}
-	r.mu.Lock()
-	if r.stopped {
-		r.mu.Unlock()
-		return
-	}
-	r.stopped = true
-	win := r.win
-	r.win = nil
-	r.mu.Unlock()
-	r.platform.Post(func() {
-		if win != nil {
-			win.Hide()
-			win.Destroy()
-		}
-		if r.ctrl != nil {
-			r.ctrl.Stop()
-		}
-	})
+	r.window.Stop()
 }
 
 func (r *Runtime) ApplyPin() {
-	if r == nil || r.ctrl == nil {
+	if r == nil {
 		return
 	}
-	r.mu.Lock()
-	win := r.win
-	r.mu.Unlock()
-	if win != nil {
-		win.SetAlwaysOnTop(r.ctrl.Settings().PinChat)
-	}
-}
-
-func (r *Runtime) showOnUI() {
-	if !r.ensureWindowOnUI() {
-		return
-	}
-	r.mu.Lock()
-	win := r.win
-	r.mu.Unlock()
-	if win == nil {
-		return
-	}
-	win.SetAlwaysOnTop(r.ctrl.Settings().PinChat)
-	cx, cy := r.platform.Cursor()
-	area := r.platform.WorkArea(cx, cy)
-	x, y := Place(cx, cy, area, WindowWidth, WindowHeight)
-	win.SetPosition(x, y)
-	win.Show()
-}
-
-func (r *Runtime) ensureWindowOnUI() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if r.stopped {
-		return false
-	}
-	if r.win != nil {
-		return true
-	}
-	win := r.platform.NewWindow(func() { View(r) })
-	win.OnClose(func() { r.Close() })
-	r.win = win
-	return true
+	r.window.ApplyPin()
 }
 
 func (r *Runtime) hideOnUI(dismiss bool) {
-	r.mu.Lock()
-	win := r.win
-	r.mu.Unlock()
-	if win != nil {
-		win.Hide()
-	}
+	r.window.HideNow()
 	if !dismiss || r.ctrl == nil {
 		return
 	}
@@ -208,29 +162,4 @@ func (r *Runtime) openPrompts(kind, detail string) {
 		return
 	}
 	r.ctrl.RequestPrompts(notice)
-}
-
-func Place(cursorX, cursorY int, area Rect, width, height int) (int, int) {
-	offset := 12
-	x := cursorX + offset
-	y := cursorY + offset
-	if x+width > area.X+area.Width {
-		x = cursorX - width - offset
-	}
-	if y+height > area.Y+area.Height {
-		y = cursorY - height - offset
-	}
-	x = clamp(x, area.X, area.X+max(area.Width-width, 0))
-	y = clamp(y, area.Y, area.Y+max(area.Height-height, 0))
-	return x, y
-}
-
-func clamp(v, low, high int) int {
-	if v < low {
-		return low
-	}
-	if v > high {
-		return high
-	}
-	return v
 }
