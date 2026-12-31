@@ -204,3 +204,94 @@ func TestSnapshotCarriesInstanceAndScrollIDs(t *testing.T) {
 		t.Fatalf("scroll ids did not change: %+v %+v", first, second)
 	}
 }
+
+func TestRepeatedKeysMergeAndRefreshExpiry(t *testing.T) {
+	m := New()
+	t0 := time.Unix(600, 0)
+	press := func(scan uint32, text string, at time.Time) {
+		m.Apply(keyEvent(input.KeyDown, scan, input.SpecialNone, text), at)
+		m.Apply(keyEvent(input.KeyUp, scan, input.SpecialNone, text), at.Add(20*time.Millisecond))
+	}
+	for i := range 4 {
+		press(1, "A", t0.Add(time.Duration(i)*100*time.Millisecond))
+	}
+	snap := m.Snapshot()
+	if len(snap.Keyboard.Completed) != 1 || snap.Keyboard.Completed[0].Count != 4 {
+		t.Fatalf("completed = %+v", snap.Keyboard.Completed)
+	}
+	if len(snap.Keyboard.Completed[0].IDs) != 1 || snap.Keyboard.Completed[0].IDs[0] != 1 {
+		t.Fatalf("repeated group should keep its original key id: %+v", snap.Keyboard.Completed[0].IDs)
+	}
+	m.Advance(t0.Add(3*100*time.Millisecond + 20*time.Millisecond + CompletedDuration - time.Millisecond))
+	if len(m.Snapshot().Keyboard.Completed) != 1 {
+		t.Fatal("repeat did not refresh expiry")
+	}
+	m.Advance(t0.Add(3*100*time.Millisecond + 20*time.Millisecond + CompletedDuration))
+	if len(m.Snapshot().Keyboard.Completed) != 0 {
+		t.Fatal("repeated group did not expire")
+	}
+	press(1, "A", t0.Add(5*time.Second))
+	snap = m.Snapshot()
+	if len(snap.Keyboard.Completed) != 1 || snap.Keyboard.Completed[0].Count != 1 {
+		t.Fatalf("count after expiry = %+v", snap.Keyboard.Completed)
+	}
+}
+
+func TestRepeatedKeysSplitOnDifferentInput(t *testing.T) {
+	m := New()
+	t0 := time.Unix(700, 0)
+	press := func(scan uint32, text string, at time.Time) {
+		m.Apply(keyEvent(input.KeyDown, scan, input.SpecialNone, text), at)
+		m.Apply(keyEvent(input.KeyUp, scan, input.SpecialNone, text), at)
+	}
+	press(1, "A", t0)
+	press(1, "A", t0.Add(time.Millisecond))
+	press(2, "B", t0.Add(2*time.Millisecond))
+	press(1, "A", t0.Add(3*time.Millisecond))
+	snap := m.Snapshot()
+	if len(snap.Keyboard.Completed) != 3 {
+		t.Fatalf("completed = %+v", snap.Keyboard.Completed)
+	}
+	if snap.Keyboard.Completed[0].Count != 2 || snap.Keyboard.Completed[1].Count != 1 ||
+		snap.Keyboard.Completed[2].Count != 1 {
+		t.Fatalf("counts = %+v", snap.Keyboard.Completed)
+	}
+}
+
+func TestRepeatedCombosIgnoreModifierSide(t *testing.T) {
+	m := New()
+	t0 := time.Unix(800, 0)
+	combo := func(ctrl uint32, side input.SpecialKey, at time.Time) {
+		m.Apply(keyEvent(input.KeyDown, ctrl, side, ""), at)
+		m.Apply(keyEvent(input.KeyDown, 9, input.SpecialNone, "C"), at)
+		m.Apply(keyEvent(input.KeyUp, ctrl, side, ""), at)
+		m.Apply(keyEvent(input.KeyUp, 9, input.SpecialNone, "C"), at)
+	}
+	combo(2, input.SpecialCtrlLeft, t0)
+	combo(3, input.SpecialCtrlRight, t0.Add(time.Millisecond))
+	snap := m.Snapshot()
+	if len(snap.Keyboard.Completed) != 1 || snap.Keyboard.Completed[0].Count != 2 ||
+		len(snap.Keyboard.Completed[0].Keys) != 2 {
+		t.Fatalf("completed = %+v", snap.Keyboard.Completed)
+	}
+}
+
+func TestHeldKeyDoesNotCountUntilRelease(t *testing.T) {
+	m := New()
+	t0 := time.Unix(900, 0)
+	m.Apply(keyEvent(input.KeyDown, 1, input.SpecialNone, "A"), t0)
+	m.Apply(keyEvent(input.KeyUp, 1, input.SpecialNone, "A"), t0)
+	m.Apply(keyEvent(input.KeyDown, 1, input.SpecialNone, "A"), t0.Add(100*time.Millisecond))
+	m.Apply(keyEvent(input.KeyDown, 1, input.SpecialNone, "A"), t0.Add(150*time.Millisecond))
+	snap := m.Snapshot()
+	if len(snap.Keyboard.Current) != 1 || len(snap.Keyboard.Completed) != 1 ||
+		snap.Keyboard.Completed[0].Count != 1 {
+		t.Fatalf("held repeat changed count: %+v", snap.Keyboard)
+	}
+	m.Apply(keyEvent(input.KeyUp, 1, input.SpecialNone, "A"), t0.Add(200*time.Millisecond))
+	snap = m.Snapshot()
+	if len(snap.Keyboard.Current) != 0 || len(snap.Keyboard.Completed) != 1 ||
+		snap.Keyboard.Completed[0].Count != 2 {
+		t.Fatalf("release did not merge repeat: %+v", snap.Keyboard)
+	}
+}

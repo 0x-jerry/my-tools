@@ -27,6 +27,7 @@ const (
 type CompletedGroup struct {
 	Keys      []input.KeyLabel
 	IDs       []int
+	Count     int
 	ExpiresAt time.Time
 }
 

@@ -99,16 +99,55 @@ func (m *Machine) keyUp(ev input.Event, now time.Time) {
 	}
 	m.held = append(m.held[:index], m.held[index+1:]...)
 	if len(m.held) == 0 {
-		m.completed = append(m.completed, CompletedGroup{
-			Keys:      orderedKeys(m.group),
-			IDs:       orderedIDs(m.group),
-			ExpiresAt: now.Add(CompletedDuration),
-		})
+		keys := orderedKeys(m.group)
+		expires := now.Add(CompletedDuration)
+		if n := len(m.completed); n > 0 && SameDisplayKeys(m.completed[n-1].Keys, keys) {
+			g := &m.completed[n-1]
+			if g.Count < 1 {
+				g.Count = 1
+			}
+			g.Count++
+			g.ExpiresAt = expires
+		} else {
+			m.completed = append(m.completed, CompletedGroup{
+				Keys:      keys,
+				IDs:       orderedIDs(m.group),
+				Count:     1,
+				ExpiresAt: expires,
+			})
+			if len(m.completed) > MaxCompleted {
+				m.completed = append([]CompletedGroup(nil), m.completed[len(m.completed)-MaxCompleted:]...)
+			}
+		}
 		m.group = nil
-		if len(m.completed) > MaxCompleted {
-			m.completed = append([]CompletedGroup(nil), m.completed[len(m.completed)-MaxCompleted:]...)
+	}
+}
+
+// SameDisplayKeys reports whether two key sequences render the same modifiers and labels.
+func SameDisplayKeys(a, b []input.KeyLabel) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i].Text != b[i].Text || displaySpecial(a[i].Special) != displaySpecial(b[i].Special) {
+			return false
 		}
 	}
+	return true
+}
+
+func displaySpecial(s input.SpecialKey) input.SpecialKey {
+	switch s {
+	case input.SpecialCtrlRight:
+		return input.SpecialCtrlLeft
+	case input.SpecialAltRight:
+		return input.SpecialAltLeft
+	case input.SpecialShiftRight:
+		return input.SpecialShiftLeft
+	case input.SpecialWinRight:
+		return input.SpecialWinLeft
+	}
+	return s
 }
 
 func orderedHeld(held []heldKey) []heldKey {
@@ -269,7 +308,7 @@ func (m *Machine) Snapshot() Snapshot {
 	for _, g := range m.completed {
 		keys := append([]input.KeyLabel(nil), g.Keys...)
 		ids := append([]int(nil), g.IDs...)
-		snap.Keyboard.Completed = append(snap.Keyboard.Completed, CompletedGroup{Keys: keys, IDs: ids, ExpiresAt: g.ExpiresAt})
+		snap.Keyboard.Completed = append(snap.Keyboard.Completed, CompletedGroup{Keys: keys, IDs: ids, Count: g.Count, ExpiresAt: g.ExpiresAt})
 	}
 	snap.Effects = append([]MouseEffect(nil), m.effects...)
 	if m.scroll != nil {

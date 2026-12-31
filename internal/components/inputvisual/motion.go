@@ -36,3 +36,9 @@ func appearExit() style.Attr {
 func keycapExit() style.Attr {
 	return style.Exit(style.Opacity(0), style.Scale(0.82), style.Y(-6))
 }
+
+var countPopFrames = []ui.Keyframe{
+	{At: 0, Value: 1},
+	{At: 90 * time.Millisecond, Value: 1.32, Ease: ui.EaseOut},
+	{At: 280 * time.Millisecond, Value: 1, Ease: ui.EaseIn},
+}

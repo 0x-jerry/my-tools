@@ -109,3 +109,60 @@ func TestKeyboardKeysKeepInstanceIDs(t *testing.T) {
 		t.Fatalf("key ids = %+v", view)
 	}
 }
+
+func TestKeyboardKeysShowCountOncePerGroup(t *testing.T) {
+	completed := []presentation.CompletedGroup{{
+		Keys:  []input.KeyLabel{textKey("A"), textKey("B")},
+		IDs:   []int{11, 12},
+		Count: 3,
+	}}
+	view := buildKeyboardKeys(presentation.KeyboardView{Completed: completed})
+	if len(view) != 2 {
+		t.Fatalf("keys = %d, want 2", len(view))
+	}
+	if view[0].Count != 0 || view[1].Count != 3 {
+		t.Fatalf("counts = %d, %d", view[0].Count, view[1].Count)
+	}
+}
+
+func TestKeyboardKeysDropRepeatedGroupThatDoesNotFit(t *testing.T) {
+	completed := []presentation.CompletedGroup{{
+		Keys:  []input.KeyLabel{textKey("PageDown")},
+		Count: 999999999,
+	}}
+	for range 4 {
+		completed = append(completed, presentation.CompletedGroup{
+			Keys: []input.KeyLabel{textKey("PageDownLongLabel")},
+		})
+	}
+	view := buildKeyboardKeys(presentation.KeyboardView{Completed: completed})
+	if len(view) != 4 {
+		t.Fatalf("keys = %d, want 4", len(view))
+	}
+	for _, item := range view {
+		if item.Label.Text != "PageDownLongLabel" {
+			t.Fatalf("partially kept repeated group: %+v", view)
+		}
+	}
+}
+
+func TestKeyboardKeysMergeHeldRepeatIntoExistingGroup(t *testing.T) {
+	completed := []presentation.CompletedGroup{{
+		Keys:  []input.KeyLabel{textKey("A")},
+		IDs:   []int{11},
+		Count: 1,
+	}}
+	held := buildKeyboardKeys(presentation.KeyboardView{
+		Completed:  completed,
+		Current:    []input.KeyLabel{textKey("A")},
+		CurrentIDs: []int{12},
+	})
+	if len(held) != 1 || held[0].ID != 11 || held[0].Count != 2 || !held[0].Pressed {
+		t.Fatalf("held repeat = %+v", held)
+	}
+	completed[0].Count = 2
+	released := buildKeyboardKeys(presentation.KeyboardView{Completed: completed})
+	if len(released) != 1 || released[0].ID != 11 || released[0].Count != 2 || released[0].Pressed {
+		t.Fatalf("released repeat = %+v", released)
+	}
+}

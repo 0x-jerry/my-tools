@@ -40,7 +40,8 @@ func OverlayView(state *overlayState) {
 								item := store.Peek()
 								pressed := store.Select(func(item *keyItem) bool { return item.Pressed })
 								leaving := store.Select(func(item *keyItem) bool { return item.Leaving })
-								inputvisual.KeycapBound(labelText(m, item.Label), item.Width, func() bool {
+								count := store.Select(func(item *keyItem) int { return item.Count })
+								inputvisual.KeycapCountBound(labelText(m, item.Label), item.Width, func() int { return count.Get() }, func() bool {
 									return pressed.Get()
 								}, func() bool {
 									return leaving.Get()

@@ -25,6 +25,7 @@ type keyItem struct {
 	ID      int
 	Label   input.KeyLabel
 	Width   float32
+	Count   int
 	Pressed bool
 	Leaving bool
 }
@@ -70,46 +71,90 @@ func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool) over
 }
 
 func buildKeyboardKeys(snap presentation.KeyboardView) []keyItem {
-	type weightedKey struct {
-		item   keyItem
-		weight int
+	type keyGroup struct {
+		items  []keyItem
+		units  int
+		width  float32
+		atomic bool
 	}
-	var seq []weightedKey
-	fallbackID := 0
-	keyID := func(ids []int, i int) int {
-		if i < len(ids) && ids[i] != 0 {
-			return ids[i]
+	buildGroup := func(keys []input.KeyLabel, ids []int, pressed bool, count int) keyGroup {
+		if count < 1 {
+			count = 1
 		}
-		fallbackID--
-		return fallbackID
-	}
-	for _, group := range snap.Completed {
-		for ki, label := range group.Keys {
-			id := keyID(group.IDs, ki)
-			seq = append(seq, weightedKey{measureKey(id, label, false), keyWeight(label)})
+		group := keyGroup{atomic: count > 1}
+		for i, label := range keys {
+			id := 0
+			if i < len(ids) && ids[i] != 0 {
+				id = ids[i]
+			}
+			item := measureKey(id, label, pressed)
+			if i == len(keys)-1 && count > 1 {
+				item.Count = count
+			}
+			group.items = append(group.items, item)
+			group.units += keyWeight(label)
+			if i > 0 {
+				group.width += keyGap
+			}
+			group.width += inputvisual.KeycapCountWidth(item.Width, item.Count)
 		}
+		return group
 	}
-	for ki, label := range snap.Current {
-		id := keyID(snap.CurrentIDs, ki)
-		seq = append(seq, weightedKey{measureKey(id, label, true), keyWeight(label)})
+
+	currentMerged := len(snap.Current) > 0 && len(snap.Completed) > 0 &&
+		presentation.SameDisplayKeys(snap.Completed[len(snap.Completed)-1].Keys, snap.Current)
+	groups := make([]keyGroup, 0, len(snap.Completed)+1)
+	for i, group := range snap.Completed {
+		count := group.Count
+		pressed := false
+		if currentMerged && i == len(snap.Completed)-1 {
+			count++
+			pressed = true
+		}
+		groups = append(groups, buildGroup(group.Keys, group.IDs, pressed, count))
 	}
+	if len(snap.Current) > 0 && !currentMerged {
+		groups = append(groups, buildGroup(snap.Current, snap.CurrentIDs, true, 1))
+	}
+
+	var selected []keyItem
 	units := 0
-	start := len(seq)
-	for i, s := range slices.Backward(seq) {
-		if units+s.weight > maxKeyUnits {
-			break
+	width := float32(0)
+	done := false
+	for gi := len(groups) - 1; gi >= 0 && !done; gi-- {
+		group := groups[gi]
+		if group.atomic {
+			gap := float32(0)
+			if len(selected) > 0 {
+				gap = keyGap
+			}
+			if units+group.units > maxKeyUnits || width+gap+group.width > float32(overlayWidth) {
+				break
+			}
+			for _, v := range slices.Backward(group.items) {
+				selected = append(selected, v)
+			}
+			units += group.units
+			width += gap + group.width
+			continue
 		}
-		units += s.weight
-		start = i
+		for _, item := range slices.Backward(group.items) {
+			gap := float32(0)
+			if len(selected) > 0 {
+				gap = keyGap
+			}
+			itemWidth := inputvisual.KeycapCountWidth(item.Width, item.Count)
+			if units+keyWeight(item.Label) > maxKeyUnits || width+gap+itemWidth > float32(overlayWidth) {
+				done = true
+				break
+			}
+			selected = append(selected, item)
+			units += keyWeight(item.Label)
+			width += gap + itemWidth
+		}
 	}
-	if start == len(seq) {
-		return nil
-	}
-	keys := make([]keyItem, 0, len(seq)-start)
-	for _, entry := range seq[start:] {
-		keys = append(keys, entry.item)
-	}
-	return keys
+	slices.Reverse(selected)
+	return selected
 }
 
 func buildMouseState(snap presentation.Snapshot) *inputvisual.MouseIconState {

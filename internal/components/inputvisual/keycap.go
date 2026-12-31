@@ -57,6 +57,29 @@ func KeycapSized(label string, width float32, pressed bool, highlight func() str
 
 // KeycapBound renders one keycap following a reactive pressed state.
 func KeycapBound(label string, width float32, pressed, leaving func() bool, highlight func() string) ui.Element {
+	return keycapBound(label, width, nil, pressed, leaving, highlight)
+}
+
+// KeycapCountBound renders one keycap with a reactive repeated-input count.
+func KeycapCountBound(label string, width float32, count func() int, pressed, leaving func() bool, highlight func() string) ui.Element {
+	return keycapBound(label, width, count, pressed, leaving, highlight)
+}
+
+const keycapCountGap float32 = 6
+
+// KeycapCountWidth returns the keycap and count width for a repeated input.
+func KeycapCountWidth(width float32, count int) float32 {
+	if count <= 1 {
+		return width
+	}
+	return width + keycapCountGap + keycapCountTextWidth(count)
+}
+
+func keycapCountTextWidth(count int) float32 {
+	return float32(14 + len([]rune("× "+strconv.Itoa(count)))*13)
+}
+
+func keycapBound(label string, width float32, count func() int, pressed, leaving func() bool, highlight func() string) ui.Element {
 	if width <= 0 {
 		width = KeycapWidth(label)
 	}
@@ -65,6 +88,23 @@ func KeycapBound(label string, width float32, pressed, leaving func() bool, high
 	}
 	if leaving == nil {
 		leaving = func() bool { return false }
+	}
+	countValue := func() int {
+		if count == nil {
+			return 0
+		}
+		return count()
+	}
+	totalWidth := func() float32 { return KeycapCountWidth(width, countValue()) }
+	var countPop *ui.Animated
+	if count != nil {
+		countPop = ui.NewAnimated(1, ui.Animation{})
+		ui.Watch(countValue, func(v, prev int) {
+			if v > prev && v > 1 {
+				countPop.Jump(1)
+				countPop.Play(countPopFrames)
+			}
+		})
 	}
 	normalOpacity := ui.AnimateTo(func() float32 {
 		if pressed() {
@@ -103,7 +143,7 @@ func KeycapBound(label string, width float32, pressed, leaving func() bool, high
 		return 0
 	}, keycapExitMotion)
 	attrs := []style.Attr{
-		style.Width(width),
+		style.Dynamic(func() style.Attr { return style.Width(totalWidth()) }),
 		style.Height(KeycapHeight),
 		style.Position(style.Relative),
 		style.NoShrink(true),
@@ -113,7 +153,7 @@ func KeycapBound(label string, width float32, pressed, leaving func() bool, high
 	}
 	return ui.Box().Style(style.Of(attrs...)).Children(func() {
 		ui.Box().Style(style.Of(
-			style.Width(width),
+			style.Dynamic(func() style.Attr { return style.Width(totalWidth()) }),
 			style.Height(KeycapHeight),
 			style.Position(style.Relative),
 			ui.LiveOpacity(leaveOpacity),
@@ -126,6 +166,48 @@ func KeycapBound(label string, width float32, pressed, leaving func() bool, high
 				width, style.Position(style.Absolute), style.Left(0), style.Top(0),
 				ui.LiveOpacity(pressedOpacity), ui.LivePose(ui.AnimatedPose{Y: labelY}))
 			keycapLabel(label, width, 2, ui.LivePose(ui.AnimatedPose{Y: labelY}))
+			if count != nil {
+				ui.Show(func() bool { return countValue() > 1 }, func() {
+					label := func() string { return "× " + strconv.Itoa(countValue()) }
+					ui.Box().Style(style.Of(
+						style.Dynamic(func() style.Attr { return style.Width(keycapCountTextWidth(countValue())) }),
+						style.Dynamic(func() style.Attr {
+							return style.Pose(style.Transform{Scale: countPop.Get()})
+						}),
+						style.Height(KeycapHeight),
+						style.Position(style.Absolute),
+						style.Left(width+keycapCountGap),
+						style.Top(0),
+					)).Children(func() {
+						layer := func(dx, dy float32, outline bool) {
+							color := style.Palette.TextMuted
+							if outline {
+								color = style.Palette.Surface
+							}
+							ui.Box().Style(style.Of(
+								style.Dynamic(func() style.Attr { return style.Width(keycapCountTextWidth(countValue())) }),
+								style.Height(KeycapHeight),
+								style.Position(style.Absolute),
+								style.Left(dx),
+								style.Top(dy),
+								style.Align(style.Center),
+								style.Justify(style.Center),
+							)).Children(func() {
+								ui.Text(label).AccessHidden(outline).IgnoreInput(outline).Style(style.Of(
+									style.FontSize(theme.TextSize(22)),
+									style.FontWeight(style.Bold),
+									style.TextColor(color),
+									style.NoWrap(true),
+								))
+							})
+						}
+						for _, offset := range [][2]float32{{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}} {
+							layer(offset[0], offset[1], true)
+						}
+						layer(0, 0, false)
+					})
+				})
+			}
 		})
 	})
 }

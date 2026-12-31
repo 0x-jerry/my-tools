@@ -216,3 +216,21 @@ func TestOverlayViewKeycapExitDoesNotAffectOthers(t *testing.T) {
 		t.Fatal("mouse did not animate on state change")
 	}
 }
+
+func TestOverlayViewUpdatesRepeatCountInPlace(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	item := keyItem{ID: 1, Label: input.KeyLabel{Text: "A"}, Width: 40, Count: 2}
+	state := newOverlayState()
+	state.Set(overlayView{Keys: []keyItem{item}})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "repeat count", func() bool { return tt.HasText("A") && tt.HasText("× 2") })
+	item.Count = 3
+	state.Set(overlayView{Keys: []keyItem{item}})
+	waitOverlay(t, tt, "updated repeat count", func() bool {
+		return tt.HasText("× 3") && !tt.HasText("× 2")
+	})
+	if len(state.keys.Peek()) != 1 {
+		t.Fatalf("count update changed key rows: %+v", state.keys.Peek())
+	}
+}
