@@ -55,6 +55,7 @@
   "ivScrollDown": "Scroll down",
   "ivScrollLeft": "Scroll left",
   "ivScrollRight": "Scroll right",
+  "ivTrayEnableLabel": "Enable input visualizer",
   "ivContentEnableHeading": "Enabled",
   "ivContentEnableDescription": "Shows the selected keyboard and mouse actions in the overlay; off by default.",
   "ivContentEnableLabel": "Show keys and mouse actions",

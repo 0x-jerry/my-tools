@@ -586,6 +586,18 @@ func (msgs Messages) IvScrollRight() string {
 	return Catalog.Format(msgs.locale, "ivScrollRight", nil)
 }
 
+// IvTrayEnableLabel says "开启输入可视化"
+// in the language the app shows.
+func IvTrayEnableLabel() string {
+	return Catalog.Say("ivTrayEnableLabel", nil)
+}
+
+// IvTrayEnableLabel says "开启输入可视化"
+// in the language of msgs.
+func (msgs Messages) IvTrayEnableLabel() string {
+	return Catalog.Format(msgs.locale, "ivTrayEnableLabel", nil)
+}
+
 // IvContentEnableHeading says "是否启用"
 // in the language the app shows.
 func IvContentEnableHeading() string {

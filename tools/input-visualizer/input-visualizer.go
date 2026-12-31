@@ -10,6 +10,7 @@ import (
 	"my-tools/tools/input-visualizer/locales"
 	"my-tools/tools/input-visualizer/views/content"
 	"my-tools/tools/input-visualizer/views/runtime"
+	"my-tools/tools/input-visualizer/views/tray"
 )
 
 // Tool returns the input visualizer tool definition.
@@ -42,6 +43,9 @@ func Tool() tool.Definition {
 				return nil, false
 			}
 			return content.Page(c, host), true
+		},
+		TrayView: func(host tool.Host) func() {
+			return tray.View(host)
 		},
 	}
 }

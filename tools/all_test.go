@@ -42,11 +42,11 @@ func TestAllIncludesInputVisualizer(t *testing.T) {
 	if !ok || def.Name() == "" || def.Summary() == "" {
 		t.Fatalf("input-visualizer missing: %+v", def)
 	}
-	if def.Icon != "keyboard" || def.Settings == nil || def.ContentView == nil || def.SettingView != nil || def.Activate == nil || def.Open == nil {
+	if def.Icon != "keyboard" || def.Settings == nil || def.ContentView == nil || def.TrayView == nil || def.SettingView != nil || def.Activate == nil || def.Open == nil {
 		t.Fatalf("input-visualizer wiring missing: %+v", def)
 	}
-	if def.DeepLink != nil || def.TrayView != nil || def.ToolbarActions != nil {
-		t.Fatal("input-visualizer should not have deep links, tray or toolbar actions")
+	if def.DeepLink != nil || def.ToolbarActions != nil {
+		t.Fatal("input-visualizer should not have deep links or toolbar actions")
 	}
 }
 

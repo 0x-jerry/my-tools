@@ -55,6 +55,7 @@
   "ivScrollDown": "向下滚动",
   "ivScrollLeft": "向左滚动",
   "ivScrollRight": "向右滚动",
+  "ivTrayEnableLabel": "开启输入可视化",
   "ivContentEnableHeading": "是否启用",
   "ivContentEnableDescription": "开启后在悬浮层显示所选的键盘和鼠标操作；默认关闭。",
   "ivContentEnableLabel": "显示按键和鼠标操作",
