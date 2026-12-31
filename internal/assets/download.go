@@ -81,7 +81,7 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 	var hgit hash.Hash
 	if spec.GitSHA1 != "" {
 		hgit = sha1.New()
-		hgit.Write([]byte(fmt.Sprintf("blob %d\x00", spec.Size)))
+		hgit.Write(fmt.Appendf(nil, "blob %d\x00", spec.Size))
 	}
 	written := int64(0)
 	buf := make([]byte, 128<<10)
