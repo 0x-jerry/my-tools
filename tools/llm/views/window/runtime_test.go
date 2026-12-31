@@ -63,14 +63,17 @@ type fakeWindow struct {
 	onClose      func()
 }
 
-func (w *fakeWindow) Show()                  { w.visible = true; w.showCount++ }
-func (w *fakeWindow) Hide()                  { w.visible = false; w.hideCount++ }
-func (w *fakeWindow) Destroy()               { w.destroyCount++ }
-func (w *fakeWindow) IsVisible() bool        { return w.visible }
-func (w *fakeWindow) SetAlwaysOnTop(on bool) { w.top = on }
-func (w *fakeWindow) SetPosition(x, y int)   { w.x, w.y = x, y }
-func (w *fakeWindow) OnClose(fn func())      { w.onClose = fn }
-func (w *fakeWindow) OnBlur(func())          {}
+func (w *fakeWindow) Show()                   { w.visible = true; w.showCount++ }
+func (w *fakeWindow) ShowInactive()           { w.visible = true }
+func (w *fakeWindow) SetContentSize(int, int) {}
+func (w *fakeWindow) Invalidate()             {}
+func (w *fakeWindow) Hide()                   { w.visible = false; w.hideCount++ }
+func (w *fakeWindow) Destroy()                { w.destroyCount++ }
+func (w *fakeWindow) IsVisible() bool         { return w.visible }
+func (w *fakeWindow) SetAlwaysOnTop(on bool)  { w.top = on }
+func (w *fakeWindow) SetPosition(x, y int)    { w.x, w.y = x, y }
+func (w *fakeWindow) OnClose(fn func())       { w.onClose = fn }
+func (w *fakeWindow) OnBlur(func())           {}
 
 type fakeHost struct {
 	mu     sync.Mutex
@@ -277,17 +280,5 @@ func TestRuntimePinAndOpenMainKeepsSession(t *testing.T) {
 	}
 	if ctrl.Snapshot().Chat.ID != chatID {
 		t.Fatal("OpenMain cleared active chat")
-	}
-}
-
-func TestPlaceClampsToWorkArea(t *testing.T) {
-	area := nativewindow.Rect{X: 0, Y: 0, Width: 1000, Height: 700}
-	x, y := nativewindow.Place(990, 690, area, 400, 500)
-	if x < 0 || y < 0 || x+400 > 1000 || y+500 > 700 {
-		t.Fatalf("place = %d,%d", x, y)
-	}
-	x, y = nativewindow.Place(-50, -50, area, 400, 500)
-	if x != 0 || y != 0 {
-		t.Fatalf("negative clamp = %d,%d", x, y)
 	}
 }

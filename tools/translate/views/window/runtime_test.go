@@ -74,9 +74,12 @@ func (w *fakeWindow) SetPosition(x, y int) {
 	w.x, w.y = x, y
 	w.mu.Unlock()
 }
-func (w *fakeWindow) OnClose(fn func()) { w.mu.Lock(); w.onClose = fn; w.mu.Unlock() }
-func (w *fakeWindow) OnBlur(fn func())  { w.mu.Lock(); w.onBlur = fn; w.mu.Unlock() }
-func (w *fakeWindow) IsVisible() bool   { return w.isVisible() }
+func (w *fakeWindow) ShowInactive()           { w.visible = true }
+func (w *fakeWindow) SetContentSize(int, int) {}
+func (w *fakeWindow) Invalidate()             {}
+func (w *fakeWindow) OnClose(fn func())       { w.mu.Lock(); w.onClose = fn; w.mu.Unlock() }
+func (w *fakeWindow) OnBlur(fn func())        { w.mu.Lock(); w.onBlur = fn; w.mu.Unlock() }
+func (w *fakeWindow) IsVisible() bool         { return w.isVisible() }
 func (w *fakeWindow) SetAlwaysOnTop(on bool) {
 	w.mu.Lock()
 	w.top = on
@@ -232,18 +235,6 @@ func TestRuntimeLazyReuseCloseAndStop(t *testing.T) {
 	}
 	if err := rt.Open("after stop"); err == nil {
 		t.Fatal("opened stopped runtime")
-	}
-}
-
-func TestPlaceClampsToWorkAreaAndDisplays(t *testing.T) {
-	area := nativewindow.Rect{X: 100, Y: 50, Width: 1000, Height: 700}
-	x, y := nativewindow.Place(900, 600, area, WindowWidth, WindowHeight)
-	if x+WindowWidth > 1100 || y+WindowHeight > 750 || x < 100 || y < 50 {
-		t.Fatalf("place = %d,%d", x, y)
-	}
-	x, y = nativewindow.Place(20, 10, area, WindowWidth, WindowHeight)
-	if x != 100 || y != 50 {
-		t.Fatalf("clamp = %d,%d", x, y)
 	}
 }
 

@@ -14,12 +14,12 @@ const closeDelay = time.Second
 type Manager struct {
 	ctrl      *controller.Controller
 	post      func(func())
-	newWindow func(func()) nativewindow.Surface
+	newWindow func(func()) nativewindow.ManagedWindow
 	workArea  func() nativewindow.Rect
 	state     *State
 	after     func(time.Duration, func()) func()
 
-	win         nativewindow.Surface
+	win         nativewindow.ManagedWindow
 	active      bool
 	busy        bool
 	done        bool
@@ -36,7 +36,7 @@ func Activate(ctrl *controller.Controller) func() {
 	return stop
 }
 
-func activateWith(ctrl *controller.Controller, post func(func()), newWindow func(func()) nativewindow.Surface, workArea func() nativewindow.Rect) (*Manager, func()) {
+func activateWith(ctrl *controller.Controller, post func(func()), newWindow func(func()) nativewindow.ManagedWindow, workArea func() nativewindow.Rect) (*Manager, func()) {
 	m := &Manager{
 		ctrl:      ctrl,
 		post:      post,
@@ -55,7 +55,7 @@ func activateWith(ctrl *controller.Controller, post func(func()), newWindow func
 	return m, m.Stop
 }
 
-func newOverlayWindow(content func()) nativewindow.Surface {
+func newOverlayWindow(content func()) nativewindow.ManagedWindow {
 	return nativewindow.NewWindow(nativewindow.Options{
 		Title:             "My Tools Voice Input",
 		Width:             overlayCompactWidth,

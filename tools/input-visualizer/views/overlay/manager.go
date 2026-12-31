@@ -18,7 +18,7 @@ type Options struct {
 }
 
 type overlayWindow struct {
-	win       nativewindow.Surface
+	win       nativewindow.ManagedWindow
 	state     *overlayState
 	shown     bool
 	displayID int64
@@ -28,13 +28,13 @@ type overlayWindow struct {
 // Manager owns the single overlay window and places it from snapshots.
 type Manager struct {
 	displays  func() []nativewindow.Display
-	newWindow func(func()) nativewindow.Surface
+	newWindow func(func()) nativewindow.ManagedWindow
 	opts      Options
 	window    *overlayWindow
 	closed    bool
 }
 
-func newManager(displays func() []nativewindow.Display, newWindow func(func()) nativewindow.Surface, opts Options) *Manager {
+func newManager(displays func() []nativewindow.Display, newWindow func(func()) nativewindow.ManagedWindow, opts Options) *Manager {
 	if opts.Position == "" {
 		opts.Position = controller.PositionBottom
 	}
@@ -47,7 +47,7 @@ func newManager(displays func() []nativewindow.Display, newWindow func(func()) n
 
 // NewDefault creates a manager backed by real MyGo windows.
 func NewDefault(opts Options) *Manager {
-	return newManager(nativewindow.Displays, func(content func()) nativewindow.Surface {
+	return newManager(nativewindow.Displays, func(content func()) nativewindow.ManagedWindow {
 		return nativewindow.NewWindow(windowOptions(), content)
 	}, opts)
 }

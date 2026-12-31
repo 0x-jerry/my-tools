@@ -41,13 +41,19 @@ type Options struct {
 	DisableShadow     bool
 }
 
-// Surface is the minimal floating-window operation set used by overlay managers.
-type Surface interface {
+// ManagedWindow is the minimal window operation set used by floating window managers.
+type ManagedWindow interface {
+	Show()
 	ShowInactive()
+	Hide()
 	Destroy()
-	SetContentSize(width, height int)
+	IsVisible() bool
+	SetAlwaysOnTop(bool)
 	SetPosition(x, y int)
+	SetContentSize(width, height int)
 	Invalidate()
+	OnClose(fn func())
+	OnBlur(fn func())
 }
 
 // Window wraps a MyGo window with the operation subset shared by tool surfaces.

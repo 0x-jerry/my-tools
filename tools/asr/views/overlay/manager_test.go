@@ -20,14 +20,18 @@ type fakeWindow struct {
 	y           int
 }
 
+func (w *fakeWindow) Show() { w.visible = true }
 func (w *fakeWindow) ShowInactive() {
 	w.visible = true
 	w.shows++
 }
+func (w *fakeWindow) Hide() { w.visible = false }
 func (w *fakeWindow) Destroy() {
 	w.visible = false
 	w.destroyed = true
 }
+func (w *fakeWindow) IsVisible() bool     { return w.visible }
+func (w *fakeWindow) SetAlwaysOnTop(bool) {}
 func (w *fakeWindow) SetContentSize(width, height int) {
 	w.width = width
 	w.height = height
@@ -36,7 +40,9 @@ func (w *fakeWindow) SetPosition(x, y int) {
 	w.x = x
 	w.y = y
 }
-func (w *fakeWindow) Invalidate() { w.invalidates++ }
+func (w *fakeWindow) Invalidate()    { w.invalidates++ }
+func (w *fakeWindow) OnClose(func()) {}
+func (w *fakeWindow) OnBlur(func())  {}
 
 type fakePlatform struct {
 	area    nativewindow.Rect
@@ -45,7 +51,7 @@ type fakePlatform struct {
 }
 
 func (p *fakePlatform) Post(fn func()) { fn() }
-func (p *fakePlatform) NewWindow(content func()) nativewindow.Surface {
+func (p *fakePlatform) NewWindow(content func()) nativewindow.ManagedWindow {
 	w := &fakeWindow{}
 	p.windows = append(p.windows, w)
 	p.content = append(p.content, content)
