@@ -55,9 +55,11 @@
   "ivScrollDown": "Scroll down",
   "ivScrollLeft": "Scroll left",
   "ivScrollRight": "Scroll right",
+  "ivContentEnableHeading": "Enabled",
+  "ivContentEnableDescription": "Shows the selected keyboard and mouse actions in the overlay; off by default.",
   "ivContentEnableLabel": "Show keys and mouse actions",
-  "ivContentEnableDescription": "Shows physical keys, mouse clicks and scrolling in one overlay panel; off by default.",
-  "ivContentStatusHeading": "Status",
+  "ivContentTypeHeading": "Display type",
+  "ivContentTypeDescription": "Choose what to show; you can enable mouse, keyboard, or both.",
   "ivContentStatusOff": "Off",
   "ivContentStatusNoContent": "Nothing to show",
   "ivContentStatusRunning": "Showing",
@@ -83,12 +85,8 @@
     }
   },
   "ivContentPreviewCompleted": "Recent input",
-  "ivSettingsKeyboardHeading": "Show keyboard",
-  "ivSettingsKeyboardDescription": "Show pressed key combinations and recent input.",
-  "ivSettingsKeyboardLabel": "Show keyboard keys",
-  "ivSettingsMouseHeading": "Show mouse",
-  "ivSettingsMouseDescription": "Show left, right and middle clicks and scroll direction.",
-  "ivSettingsMouseLabel": "Show mouse actions",
+  "ivSettingsKeyboardHeading": "Keyboard",
+  "ivSettingsMouseHeading": "Mouse",
   "ivSettingsPositionHeading": "Overlay position",
   "ivSettingsPositionDescription": "Keyboard and mouse hints share one panel anchored at the selected spot on the display work area.",
   "ivSettingsPositionLabel": "Overlay position",
@@ -99,6 +97,5 @@
   "ivPositionBottom": "Bottom center",
   "ivPositionBottomLeft": "Bottom left",
   "ivPositionLeft": "Left center",
-  "ivPositionTopLeft": "Top left",
-  "ivSettingsNote": "Takes effect when the main switch is on on the Input visualizer page; changes save immediately."
+  "ivPositionTopLeft": "Top left"
 }

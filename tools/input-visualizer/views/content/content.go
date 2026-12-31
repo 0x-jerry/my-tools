@@ -18,6 +18,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 	return func() {
 		initial := ctrl.Settings()
 		enabled := ui.NewSignal(initial.Enabled)
+		showKeyboard := ui.NewSignal(initial.ShowKeyboard)
+		showMouse := ui.NewSignal(initial.ShowMouse)
+		position := ui.NewSignal(initial.Position)
 		status := ui.NewSignal(controller.StatusOff)
 		statusErr := ui.NewSignal("")
 		saveErr := ui.NewSignal("")
@@ -28,7 +31,11 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			if disposed.Load() {
 				return
 			}
-			setBool(enabled, ctrl.Settings().Enabled)
+			s := ctrl.Settings()
+			setBool(enabled, s.Enabled)
+			setBool(showKeyboard, s.ShowKeyboard)
+			setBool(showMouse, s.ShowMouse)
+			setString(position, s.Position)
 			st, errMsg := ctrl.Status()
 			setStatus(status, st)
 			setString(statusErr, errMsg)
@@ -64,10 +71,13 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					FillWidth: true,
 					Grow:      true,
 					Gap:       components.SpaceMedium,
+					PadRight:  14,
 				}, func() {
 					controlCard(m, ctrl, enabled, status, statusErr, saveErr)
-					privacyCard(m)
+					displayTypeCard(m, ctrl, showKeyboard, showMouse, saveErr, refresh)
+					positionCard(m, ctrl, position, saveErr, refresh)
 					previewCard(m)
+					privacyCard(m)
 				})
 			})
 		})
@@ -78,12 +88,13 @@ func controlCard(m locales.Messages, ctrl *controller.Controller, enabled *ui.Si
 	status *ui.Signal[controller.Status], statusErr, saveErr *ui.Signal[string]) {
 	supported := stdruntime.GOOS == "windows"
 	components.SettingRowCard(components.SettingRowCardProps{
-		Title:       m.IvContentEnableLabel(),
+		Title:       m.IvContentEnableHeading(),
 		Description: m.IvContentEnableDescription(),
 		Suffix: func() {
 			components.Switch(components.SwitchProps{
-				Checked: enabled,
-				Label:   m.IvContentEnableLabel(),
+				Checked:  enabled,
+				Label:    m.IvContentEnableLabel(),
+				HideText: true,
 				Disabled: func() bool {
 					return !supported || status.Get() == controller.StatusUnsupported
 				},
@@ -105,12 +116,6 @@ func controlCard(m locales.Messages, ctrl *controller.Controller, enabled *ui.Si
 			ui.Show(func() bool { return saveErr.Get() != "" }, func() {
 				components.Alert(func() string { return m.IvContentSaveError(saveErr.Get()) }, components.AlertError)
 			})
-			components.Row(components.Layout{FillWidth: true, Gap: components.SpaceSmall, Between: true}, func() {
-				components.Text(m.IvContentStatusHeading(), components.TextHeading)
-				ui.DynamicOn(status.Get, func(s controller.Status) {
-					components.Badge(statusLabel(m, s), statusTone(s))
-				})
-			})
 			ui.Show(func() bool {
 				return status.Get() == controller.StatusNoContent
 			}, func() {
@@ -128,6 +133,78 @@ func controlCard(m locales.Messages, ctrl *controller.Controller, enabled *ui.Si
 			})
 		},
 	})
+}
+
+func displayTypeCard(m locales.Messages, ctrl *controller.Controller, showKeyboard, showMouse *ui.Signal[bool],
+	saveErr *ui.Signal[string], refresh func()) {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.IvContentTypeHeading(),
+		Description: m.IvContentTypeDescription(),
+		Suffix: func() {
+			components.Row(components.Layout{Gap: components.SpaceMedium}, func() {
+				components.Checkbox(components.CheckboxProps{
+					Checked: showMouse,
+					Label:   m.IvSettingsMouseHeading(),
+					OnChange: func() {
+						saveOption(saveErr, refresh, func() error {
+							return ctrl.SetShowMouse(showMouse.Peek())
+						})
+					},
+				})
+				components.Checkbox(components.CheckboxProps{
+					Checked: showKeyboard,
+					Label:   m.IvSettingsKeyboardHeading(),
+					OnChange: func() {
+						saveOption(saveErr, refresh, func() error {
+							return ctrl.SetShowKeyboard(showKeyboard.Peek())
+						})
+					},
+				})
+			})
+		},
+	})
+}
+
+func positionCard(m locales.Messages, ctrl *controller.Controller, position *ui.Signal[string],
+	saveErr *ui.Signal[string], refresh func()) {
+	components.SettingRowCard(components.SettingRowCardProps{
+		Title:       m.IvSettingsPositionHeading(),
+		Description: m.IvSettingsPositionDescription(),
+		Suffix: func() {
+			components.Select(components.SelectProps{
+				Value:   position,
+				Label:   m.IvSettingsPositionLabel(),
+				Options: positionOptions(m),
+				OnChange: func() {
+					saveOption(saveErr, refresh, func() error {
+						return ctrl.SetPosition(position.Peek())
+					})
+				},
+			})
+		},
+	})
+}
+
+func saveOption(saveErr *ui.Signal[string], refresh func(), apply func() error) {
+	if err := apply(); err != nil {
+		setString(saveErr, err.Error())
+		refresh()
+		return
+	}
+	setString(saveErr, "")
+}
+
+func positionOptions(m locales.Messages) []components.SelectOption {
+	return []components.SelectOption{
+		{Value: controller.PositionTop, Label: m.IvPositionTop()},
+		{Value: controller.PositionTopRight, Label: m.IvPositionTopRight()},
+		{Value: controller.PositionRight, Label: m.IvPositionRight()},
+		{Value: controller.PositionBottomRight, Label: m.IvPositionBottomRight()},
+		{Value: controller.PositionBottom, Label: m.IvPositionBottom()},
+		{Value: controller.PositionBottomLeft, Label: m.IvPositionBottomLeft()},
+		{Value: controller.PositionLeft, Label: m.IvPositionLeft()},
+		{Value: controller.PositionTopLeft, Label: m.IvPositionTopLeft()},
+	}
 }
 
 func privacyCard(m locales.Messages) {
@@ -188,18 +265,6 @@ func statusLabel(m locales.Messages, s controller.Status) string {
 		return m.IvContentStatusUnsupported()
 	}
 	return m.IvContentStatusOff()
-}
-
-func statusTone(s controller.Status) components.BadgeTone {
-	switch s {
-	case controller.StatusRunning:
-		return components.BadgeSuccess
-	case controller.StatusFailed, controller.StatusUnsupported:
-		return components.BadgeDanger
-	case controller.StatusNoContent:
-		return components.BadgeWarning
-	}
-	return components.BadgeNeutral
 }
 
 func setBool(sig *ui.Signal[bool], v bool) {

@@ -5,13 +5,11 @@ package inputvisualizer
 import (
 	"errors"
 
-	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/locales"
 	"my-tools/tools/input-visualizer/views/content"
 	"my-tools/tools/input-visualizer/views/runtime"
-	"my-tools/tools/input-visualizer/views/setting"
 )
 
 // Tool returns the input visualizer tool definition.
@@ -44,9 +42,6 @@ func Tool() tool.Definition {
 				return nil, false
 			}
 			return content.Page(c, host), true
-		},
-		SettingView: func(settings *appsettings.Controller) func() {
-			return setting.Setting(settings)
 		},
 	}
 }

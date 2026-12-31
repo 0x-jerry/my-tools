@@ -91,7 +91,7 @@ func TestPageSaveFailureRollsBack(t *testing.T) {
 	ctrl := controller.New(settings)
 	defer ctrl.Close()
 	tt := newPageTester(t, ctrl)
-	waitUI(t, tt, "initial page", func() bool { return tt.HasText("显示按键和鼠标操作") })
+	waitUI(t, tt, "initial page", func() bool { return tt.HasText("输入可视化") })
 	if err := tt.Click("显示按键和鼠标操作"); err != nil {
 		t.Fatal(err)
 	}
@@ -109,4 +109,65 @@ func TestPageLanguageSwitchPreview(t *testing.T) {
 	waitUI(t, tt, "zh preview", func() bool { return hasImage(tt, "左键") && hasImage(tt, "向上滚动") })
 	components.SelectLanguage("en")
 	waitUI(t, tt, "en preview", func() bool { return hasImage(tt, "Left") && hasImage(tt, "Scroll up") })
+}
+
+func TestPageOptionsPersist(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	ctrl, settings := newController(t)
+	tt := newPageTester(t, ctrl)
+	waitUI(t, tt, "options page", func() bool {
+		return tt.HasText("是否启用") && tt.HasText("显示类型") && tt.HasText("键盘") && tt.HasText("鼠标") && tt.HasText("悬浮面板位置")
+	})
+	if err := tt.Click("键盘"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "keyboard saved", func() bool {
+		got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
+		return err == nil && !got.ShowKeyboard
+	})
+	if err := tt.Click("鼠标"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "mouse saved", func() bool {
+		got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
+		return err == nil && !got.ShowMouse
+	})
+	if err := tt.Click("选择悬浮面板位置"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "position options", func() bool { return tt.HasText("右上角") })
+	if err := tt.Click("右上角"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "position saved", func() bool {
+		got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
+		return err == nil && got.Position == controller.PositionTopRight && !got.Enabled
+	})
+}
+
+func TestPageOptionSaveFailureRollsBack(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	dir := t.TempDir()
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.WriteFile(blocked, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settings := appsettings.NewController(appsettings.NewStore(blocked), appsettings.DefaultPreferences())
+	ctrl := controller.New(settings)
+	defer ctrl.Close()
+	tt := newPageTester(t, ctrl)
+	waitUI(t, tt, "options page", func() bool { return tt.HasText("显示类型") })
+	if err := tt.Click("键盘"); err != nil {
+		t.Fatal(err)
+	}
+	waitUI(t, tt, "save error", func() bool { return tt.HasText("保存失败：") })
+	got, err := controller.ParseSettings(settings.ToolSettings(controller.ToolID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.ShowKeyboard {
+		t.Fatal("failed save changed show keyboard")
+	}
 }

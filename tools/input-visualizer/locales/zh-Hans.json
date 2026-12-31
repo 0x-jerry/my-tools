@@ -55,9 +55,11 @@
   "ivScrollDown": "向下滚动",
   "ivScrollLeft": "向左滚动",
   "ivScrollRight": "向右滚动",
+  "ivContentEnableHeading": "是否启用",
+  "ivContentEnableDescription": "开启后在悬浮层显示所选的键盘和鼠标操作；默认关闭。",
   "ivContentEnableLabel": "显示按键和鼠标操作",
-  "ivContentEnableDescription": "开启后会在同一悬浮面板中显示物理按键和鼠标点击、滚轮；默认关闭。",
-  "ivContentStatusHeading": "当前状态",
+  "ivContentTypeHeading": "显示类型",
+  "ivContentTypeDescription": "选择要显示的内容，可同时勾选鼠标和键盘，也可以只保留一种。",
   "ivContentStatusOff": "已关闭",
   "ivContentStatusNoContent": "没有可显示的内容",
   "ivContentStatusRunning": "正在显示",
@@ -83,12 +85,8 @@
     }
   },
   "ivContentPreviewCompleted": "最近的输入",
-  "ivSettingsKeyboardHeading": "显示键盘",
-  "ivSettingsKeyboardDescription": "显示按下的键帽组合和最近完成的输入。",
-  "ivSettingsKeyboardLabel": "显示键盘按键",
-  "ivSettingsMouseHeading": "显示鼠标",
-  "ivSettingsMouseDescription": "显示鼠标左键、右键、中键点击和滚轮方向。",
-  "ivSettingsMouseLabel": "显示鼠标操作",
+  "ivSettingsKeyboardHeading": "键盘",
+  "ivSettingsMouseHeading": "鼠标",
   "ivSettingsPositionHeading": "悬浮面板位置",
   "ivSettingsPositionDescription": "键盘和鼠标提示显示在同一个悬浮面板中，固定在显示器工作区的所选位置。",
   "ivSettingsPositionLabel": "选择悬浮面板位置",
@@ -99,6 +97,5 @@
   "ivPositionBottom": "底部居中",
   "ivPositionBottomLeft": "左下角",
   "ivPositionLeft": "左侧居中",
-  "ivPositionTopLeft": "左上角",
-  "ivSettingsNote": "设置在「输入可视化」页面开启总开关后生效；修改会立即保存。"
+  "ivPositionTopLeft": "左上角"
 }

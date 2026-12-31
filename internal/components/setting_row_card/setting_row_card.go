@@ -27,7 +27,9 @@ func SettingRowCard(p SettingRowCardProps) ui.Element {
 				Grow: true,
 				Gap:  layout.SpaceSmall,
 			}, func() {
-				text.Text(p.Title, text.TextHeading)
+				if p.Title != "" {
+					text.Text(p.Title, text.TextHeading)
+				}
 				if p.Description != "" {
 					text.Text(p.Description, text.TextMuted)
 				}

@@ -586,6 +586,30 @@ func (msgs Messages) IvScrollRight() string {
 	return Catalog.Format(msgs.locale, "ivScrollRight", nil)
 }
 
+// IvContentEnableHeading says "是否启用"
+// in the language the app shows.
+func IvContentEnableHeading() string {
+	return Catalog.Say("ivContentEnableHeading", nil)
+}
+
+// IvContentEnableHeading says "是否启用"
+// in the language of msgs.
+func (msgs Messages) IvContentEnableHeading() string {
+	return Catalog.Format(msgs.locale, "ivContentEnableHeading", nil)
+}
+
+// IvContentEnableDescription says "开启后在悬浮层显示所选的键盘和鼠标操作；默认关闭。"
+// in the language the app shows.
+func IvContentEnableDescription() string {
+	return Catalog.Say("ivContentEnableDescription", nil)
+}
+
+// IvContentEnableDescription says "开启后在悬浮层显示所选的键盘和鼠标操作；默认关闭。"
+// in the language of msgs.
+func (msgs Messages) IvContentEnableDescription() string {
+	return Catalog.Format(msgs.locale, "ivContentEnableDescription", nil)
+}
+
 // IvContentEnableLabel says "显示按键和鼠标操作"
 // in the language the app shows.
 func IvContentEnableLabel() string {
@@ -598,28 +622,28 @@ func (msgs Messages) IvContentEnableLabel() string {
 	return Catalog.Format(msgs.locale, "ivContentEnableLabel", nil)
 }
 
-// IvContentEnableDescription says "开启后会在同一悬浮面板中显示物理按键和鼠标点击、滚轮；默认关闭。"
+// IvContentTypeHeading says "显示类型"
 // in the language the app shows.
-func IvContentEnableDescription() string {
-	return Catalog.Say("ivContentEnableDescription", nil)
+func IvContentTypeHeading() string {
+	return Catalog.Say("ivContentTypeHeading", nil)
 }
 
-// IvContentEnableDescription says "开启后会在同一悬浮面板中显示物理按键和鼠标点击、滚轮；默认关闭。"
+// IvContentTypeHeading says "显示类型"
 // in the language of msgs.
-func (msgs Messages) IvContentEnableDescription() string {
-	return Catalog.Format(msgs.locale, "ivContentEnableDescription", nil)
+func (msgs Messages) IvContentTypeHeading() string {
+	return Catalog.Format(msgs.locale, "ivContentTypeHeading", nil)
 }
 
-// IvContentStatusHeading says "当前状态"
+// IvContentTypeDescription says "选择要显示的内容，可同时勾选鼠标和键盘，也可以只保留一种。"
 // in the language the app shows.
-func IvContentStatusHeading() string {
-	return Catalog.Say("ivContentStatusHeading", nil)
+func IvContentTypeDescription() string {
+	return Catalog.Say("ivContentTypeDescription", nil)
 }
 
-// IvContentStatusHeading says "当前状态"
+// IvContentTypeDescription says "选择要显示的内容，可同时勾选鼠标和键盘，也可以只保留一种。"
 // in the language of msgs.
-func (msgs Messages) IvContentStatusHeading() string {
-	return Catalog.Format(msgs.locale, "ivContentStatusHeading", nil)
+func (msgs Messages) IvContentTypeDescription() string {
+	return Catalog.Format(msgs.locale, "ivContentTypeDescription", nil)
 }
 
 // IvContentStatusOff says "已关闭"
@@ -802,76 +826,28 @@ func (msgs Messages) IvContentPreviewCompleted() string {
 	return Catalog.Format(msgs.locale, "ivContentPreviewCompleted", nil)
 }
 
-// IvSettingsKeyboardHeading says "显示键盘"
+// IvSettingsKeyboardHeading says "键盘"
 // in the language the app shows.
 func IvSettingsKeyboardHeading() string {
 	return Catalog.Say("ivSettingsKeyboardHeading", nil)
 }
 
-// IvSettingsKeyboardHeading says "显示键盘"
+// IvSettingsKeyboardHeading says "键盘"
 // in the language of msgs.
 func (msgs Messages) IvSettingsKeyboardHeading() string {
 	return Catalog.Format(msgs.locale, "ivSettingsKeyboardHeading", nil)
 }
 
-// IvSettingsKeyboardDescription says "显示按下的键帽组合和最近完成的输入。"
-// in the language the app shows.
-func IvSettingsKeyboardDescription() string {
-	return Catalog.Say("ivSettingsKeyboardDescription", nil)
-}
-
-// IvSettingsKeyboardDescription says "显示按下的键帽组合和最近完成的输入。"
-// in the language of msgs.
-func (msgs Messages) IvSettingsKeyboardDescription() string {
-	return Catalog.Format(msgs.locale, "ivSettingsKeyboardDescription", nil)
-}
-
-// IvSettingsKeyboardLabel says "显示键盘按键"
-// in the language the app shows.
-func IvSettingsKeyboardLabel() string {
-	return Catalog.Say("ivSettingsKeyboardLabel", nil)
-}
-
-// IvSettingsKeyboardLabel says "显示键盘按键"
-// in the language of msgs.
-func (msgs Messages) IvSettingsKeyboardLabel() string {
-	return Catalog.Format(msgs.locale, "ivSettingsKeyboardLabel", nil)
-}
-
-// IvSettingsMouseHeading says "显示鼠标"
+// IvSettingsMouseHeading says "鼠标"
 // in the language the app shows.
 func IvSettingsMouseHeading() string {
 	return Catalog.Say("ivSettingsMouseHeading", nil)
 }
 
-// IvSettingsMouseHeading says "显示鼠标"
+// IvSettingsMouseHeading says "鼠标"
 // in the language of msgs.
 func (msgs Messages) IvSettingsMouseHeading() string {
 	return Catalog.Format(msgs.locale, "ivSettingsMouseHeading", nil)
-}
-
-// IvSettingsMouseDescription says "显示鼠标左键、右键、中键点击和滚轮方向。"
-// in the language the app shows.
-func IvSettingsMouseDescription() string {
-	return Catalog.Say("ivSettingsMouseDescription", nil)
-}
-
-// IvSettingsMouseDescription says "显示鼠标左键、右键、中键点击和滚轮方向。"
-// in the language of msgs.
-func (msgs Messages) IvSettingsMouseDescription() string {
-	return Catalog.Format(msgs.locale, "ivSettingsMouseDescription", nil)
-}
-
-// IvSettingsMouseLabel says "显示鼠标操作"
-// in the language the app shows.
-func IvSettingsMouseLabel() string {
-	return Catalog.Say("ivSettingsMouseLabel", nil)
-}
-
-// IvSettingsMouseLabel says "显示鼠标操作"
-// in the language of msgs.
-func (msgs Messages) IvSettingsMouseLabel() string {
-	return Catalog.Format(msgs.locale, "ivSettingsMouseLabel", nil)
 }
 
 // IvSettingsPositionHeading says "悬浮面板位置"
@@ -1004,16 +980,4 @@ func IvPositionTopLeft() string {
 // in the language of msgs.
 func (msgs Messages) IvPositionTopLeft() string {
 	return Catalog.Format(msgs.locale, "ivPositionTopLeft", nil)
-}
-
-// IvSettingsNote says "设置在「输入可视化」页面开启总开关后生效；修改会立即保存。"
-// in the language the app shows.
-func IvSettingsNote() string {
-	return Catalog.Say("ivSettingsNote", nil)
-}
-
-// IvSettingsNote says "设置在「输入可视化」页面开启总开关后生效；修改会立即保存。"
-// in the language of msgs.
-func (msgs Messages) IvSettingsNote() string {
-	return Catalog.Format(msgs.locale, "ivSettingsNote", nil)
 }
