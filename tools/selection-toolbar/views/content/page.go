@@ -18,15 +18,20 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog, host tool.Hos
 					Title:    m.SelectionToolbarTitle(),
 					Subtitle: m.SelectionToolbarSummary(),
 					Actions: func() {
-						components.Button(components.ButtonProps{
-							Label:   m.SelectionToolbarSettingsButton(),
-							Icon:    components.SettingsIcon(),
-							Variant: components.ButtonSecondary,
-							OnClick: func() {
-								if host != nil {
-									host.OpenSettings(controller.ToolID)
-								}
-							},
+						components.Row(components.Layout{
+							Gap: components.SpaceSmall,
+						}, func() {
+							components.Button(components.ButtonProps{
+								Label:   m.SelectionToolbarSettingsButton(),
+								Icon:    components.SettingsIcon(),
+								Variant: components.ButtonSecondary,
+								OnClick: func() {
+									if host != nil {
+										host.OpenSettings(controller.ToolID)
+									}
+								},
+							})
+							renderAddButton(st, m)
 						})
 					},
 				})
@@ -59,13 +64,6 @@ func Page(ctrl *controller.Controller, catalog tool.ActionCatalog, host tool.Hos
 							renderItems(st, m)
 						})
 					})
-				})
-				components.Row(components.Layout{
-					FillWidth: true,
-					PadTop:    12,
-				}, func() {
-					renderAddButton(st, m)
-					components.Spacer()
 				})
 				components.Column(components.Layout{
 					FillWidth: true,
