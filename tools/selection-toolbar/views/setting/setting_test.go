@@ -59,14 +59,14 @@ func waitSetting(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 func TestSettingShowsOnlyTriggerConfigAndSaves(t *testing.T) {
 	store, quick, tt := openSetting(t)
 	waitSetting(t, tt, "trigger form", func() bool {
-		return tt.HasText("自动触发") && tt.HasText("监听剪贴板") && tt.HasText("全局快捷键") && tt.HasText("按下组合键，Esc 取消。")
+		return tt.HasText("是否开启") && !tt.HasText("监听剪贴板")
 	})
 	for _, text := range []string{"工具栏项目", "工具栏预览", "加入生词本", "触发方式", "键盘选择", "保存", "放弃更改", "保存后立即生效"} {
 		if tt.HasText(text) {
 			t.Fatalf("settings view should not render %q", text)
 		}
 	}
-	if err := tt.Click("自动触发"); err != nil {
+	if err := tt.Click("是否开启"); err != nil {
 		t.Fatal(err)
 	}
 	waitSetting(t, tt, "trigger saved automatically", func() bool {
@@ -84,16 +84,4 @@ func TestSettingShowsOnlyTriggerConfigAndSaves(t *testing.T) {
 	if !strings.Contains(raw, `"autoTrigger":false`) || strings.Contains(raw, "mouseGesture") || strings.Contains(raw, "items") {
 		t.Fatalf("quick settings = %s", raw)
 	}
-}
-
-func TestSettingShowsSharedShortcutError(t *testing.T) {
-	store, _, tt := openSetting(t)
-	waitSetting(t, tt, "trigger form", func() bool { return tt.HasText("自动触发") && tt.HasText("监听剪贴板") })
-	runtimeCtrl, err := controller.NewController(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer runtimeCtrl.Close()
-	runtimeCtrl.SetShortcutError("已占用")
-	waitSetting(t, tt, "shortcut error", func() bool { return tt.HasText("快捷键注册失败：已占用") })
 }

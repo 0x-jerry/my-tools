@@ -21,13 +21,12 @@ func current(store *appsettings.Controller) controller.Settings {
 	return settings
 }
 
-func save(store *appsettings.Controller, auto, clipboard bool) {
+func save(store *appsettings.Controller, auto bool) {
 	if store == nil {
 		return
 	}
 	settings := current(store)
 	settings.AutoTrigger = auto
-	settings.ListenClipboard = clipboard
 	raw := controller.MarshalQuickSettings(settings)
 	_ = store.SetToolSettings(controller.ToolID, raw, controller.QuickSettingsModel{}.Normalize)
 }
@@ -41,16 +40,12 @@ func View(host tool.Host) func() {
 		}
 		initial := current(store)
 		auto := ui.NewSignal(initial.AutoTrigger)
-		clipboard := ui.NewSignal(initial.ListenClipboard)
 
 		if store != nil {
 			unwatch := store.Watch(func() {
 				latest := current(store)
 				if latest.AutoTrigger != auto.Peek() {
 					auto.Set(latest.AutoTrigger)
-				}
-				if latest.ListenClipboard != clipboard.Peek() {
-					clipboard.Set(latest.ListenClipboard)
 				}
 			})
 			ui.OnCleanup(func() {
@@ -63,23 +58,20 @@ func View(host tool.Host) func() {
 			components.Panel(func() {
 				components.Row(components.Layout{
 					FillWidth: true,
+					Between:   true,
 				}, func() {
-					components.Icon(components.IconByName("toolbar"), 22)
-					components.Text(m.SelectionToolbarTitle(), components.TextHeading)
-				})
-				components.Switch(components.SwitchProps{
-					Checked: auto,
-					Label:   m.SelectionToolbarTrayAutoTrigger(),
-					OnChange: func() {
-						save(store, auto.Peek(), clipboard.Peek())
-					},
-				})
-				components.Switch(components.SwitchProps{
-					Checked: clipboard,
-					Label:   m.SelectionToolbarTrayListenClipboard(),
-					OnChange: func() {
-						save(store, auto.Peek(), clipboard.Peek())
-					},
+					components.Row(components.Layout{GapPX: 8}, func() {
+						components.Icon(components.IconByName("toolbar"), 22)
+						components.Text(m.SelectionToolbarTitle(), components.TextHeading)
+					})
+					components.Switch(components.SwitchProps{
+						Checked:  auto,
+						Label:    m.SelectionToolbarTrayAutoTrigger(),
+						HideText: true,
+						OnChange: func() {
+							save(store, auto.Peek())
+						},
+					})
 				})
 			})
 		})

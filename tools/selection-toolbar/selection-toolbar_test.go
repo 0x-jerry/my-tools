@@ -36,7 +36,6 @@ func TestToolOpenMigratesAndPersistsToSQLite(t *testing.T) {
 		t.Fatal("unexpected controller type")
 	}
 	defer sel.Close()
-	sel.SetListenClipboard(true)
 	if err := sel.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +54,7 @@ func TestToolOpenMigratesAndPersistsToSQLite(t *testing.T) {
 		t.Fatal("quick settings table should not be in the database")
 	}
 	raw := string(quick.ToolSettings(controller.ToolID))
-	if !strings.Contains(raw, `"listenClipboard":true`) || strings.Contains(raw, "items") {
+	if !strings.Contains(raw, `"autoTrigger":true`) || strings.Contains(raw, "items") {
 		t.Fatalf("quick settings = %s", raw)
 	}
 	var migrations int

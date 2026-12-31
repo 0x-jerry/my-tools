@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
@@ -14,21 +15,24 @@ import (
 type Platform interface {
 	Post(fn func())
 	SelectionStart(onSelect func(selection.Selection))
+	SelectionMiss(fn func(selection.Miss))
 	SelectionStop()
 	SetGesture(on bool)
 	SetMouseHook(on bool)
-	ReadSelection(onText func(selection.Selection))
 	OnRelease(fn func(selection.MouseRelease))
-	ClipboardWatch(fn func()) func()
 	ReadClipboard() string
-	RegisterShortcut(acc string, fn func()) error
-	UnregisterShortcut(acc string)
+	ClipboardSnapshot() (transfer.Data, error)
+	RestoreClipboard(transfer.Data) error
+	ClipboardSequence() uint32
+	SendCopy(target uintptr) error
+	ModifiersDown() bool
 	NewWindow(content func()) Window
 }
 
 // Window is the floating toolbar window surface.
 type Window interface {
 	Show()
+	ShowInactive()
 	Hide()
 	Focus()
 	Close()
@@ -51,32 +55,29 @@ func (mygoPlatform) Post(fn func()) {
 func (mygoPlatform) SelectionStart(fn func(selection.Selection)) {
 	selection.Start(fn)
 }
+func (mygoPlatform) SelectionMiss(fn func(selection.Miss)) {
+	selection.OnMiss(fn)
+}
 func (mygoPlatform) SelectionStop() {
 	selection.Stop()
 }
 func (mygoPlatform) SetGesture(on bool)   { selection.SetGesture(on) }
 func (mygoPlatform) SetMouseHook(on bool) { selection.SetMouseHook(on) }
-func (mygoPlatform) ReadSelection(fn func(selection.Selection)) {
-	selection.ReadSelection(fn)
-}
 func (mygoPlatform) OnRelease(fn func(selection.MouseRelease)) {
 	selection.OnRelease(fn)
 }
-func (mygoPlatform) ClipboardWatch(fn func()) func() {
-	off := mygo.Clipboard.OnChanged(fn)
-	return func() {
-		if off != nil {
-			off()
-		}
-	}
-}
 func (mygoPlatform) ReadClipboard() string { return mygo.Clipboard.ReadText() }
-func (mygoPlatform) RegisterShortcut(acc string, fn func()) error {
-	return mygo.GlobalShortcut.Register(acc, fn)
+func (mygoPlatform) ClipboardSnapshot() (transfer.Data, error) {
+	return mygo.Clipboard.Read()
 }
-func (mygoPlatform) UnregisterShortcut(acc string) {
-	mygo.GlobalShortcut.Unregister(acc)
+func (mygoPlatform) RestoreClipboard(data transfer.Data) error {
+	return mygo.Clipboard.Write(data)
 }
+func (mygoPlatform) ClipboardSequence() uint32 { return selection.ClipboardSequence() }
+func (mygoPlatform) SendCopy(target uintptr) error {
+	return selection.SendCopy(target)
+}
+func (mygoPlatform) ModifiersDown() bool { return selection.ModifiersDown() }
 func (mygoPlatform) NewWindow(content func()) Window {
 	win := mygo.NewWindow(mygo.WindowOptions{
 		Title:           "Selection Toolbar",
@@ -113,9 +114,10 @@ type mygoWindow struct {
 	layout WindowLayout
 }
 
-func (w *mygoWindow) Show()  { w.win.Show() }
-func (w *mygoWindow) Hide()  { w.win.Hide() }
-func (w *mygoWindow) Focus() { w.win.Focus() }
+func (w *mygoWindow) Show()         { w.win.Show() }
+func (w *mygoWindow) ShowInactive() { w.win.ShowInactive() }
+func (w *mygoWindow) Hide()         { w.win.Hide() }
+func (w *mygoWindow) Focus()        { w.win.Focus() }
 func (w *mygoWindow) Close() {
 	w.win.Close()
 }

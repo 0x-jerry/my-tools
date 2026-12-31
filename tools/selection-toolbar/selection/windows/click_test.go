@@ -77,3 +77,66 @@ func TestGestureOfDoubleClick(t *testing.T) {
 		t.Fatalf("gesture = %v..%v, want one point", down, up)
 	}
 }
+
+func TestTripleAndQuadClickAreSelections(t *testing.T) {
+	var s clickState
+	now := time.Now()
+	click := func(offset time.Duration) bool {
+		at := now.Add(offset)
+		s.Press(point{50, 60}, at)
+		return s.Release(point{50, 60}, at.Add(40*time.Millisecond))
+	}
+	click(0)
+	if !click(200 * time.Millisecond) {
+		t.Fatal("the second click should count as a selection")
+	}
+	if !click(400 * time.Millisecond) {
+		t.Fatal("the third click should count as a selection")
+	}
+	if !click(600 * time.Millisecond) {
+		t.Fatal("the fourth click should count as a selection")
+	}
+}
+
+func TestSlowChainResetsToSingleClick(t *testing.T) {
+	var s clickState
+	now := time.Now()
+	s.Press(point{10, 10}, now)
+	s.Release(point{10, 10}, now.Add(30*time.Millisecond))
+	s.Press(point{10, 10}, now.Add(200*time.Millisecond))
+	s.Release(point{10, 10}, now.Add(230*time.Millisecond))
+
+	s.Press(point{10, 10}, now.Add(time.Second))
+	if s.Release(point{10, 10}, now.Add(time.Second+30*time.Millisecond)) {
+		t.Fatal("a slow click after a double click started a new chain")
+	}
+}
+
+func TestMovedClickResetsChain(t *testing.T) {
+	var s clickState
+	now := time.Now()
+	s.Press(point{10, 10}, now)
+	s.Release(point{10, 10}, now.Add(30*time.Millisecond))
+	s.Press(point{80, 10}, now.Add(200*time.Millisecond))
+	if s.Release(point{80, 10}, now.Add(230*time.Millisecond)) {
+		t.Fatal("clicks at different points are not a chain")
+	}
+}
+
+func TestDragResetsClickChain(t *testing.T) {
+	var s clickState
+	now := time.Now()
+	s.Press(point{10, 10}, now)
+	s.Release(point{10, 10}, now.Add(30*time.Millisecond))
+	s.Press(point{10, 10}, now.Add(100*time.Millisecond))
+	s.Release(point{10, 10}, now.Add(130*time.Millisecond))
+
+	s.Press(point{10, 10}, now.Add(200*time.Millisecond))
+	if !s.Release(point{90, 10}, now.Add(250*time.Millisecond)) {
+		t.Fatal("a drag should count as a selection")
+	}
+	s.Press(point{90, 10}, now.Add(300*time.Millisecond))
+	if s.Release(point{90, 10}, now.Add(340*time.Millisecond)) {
+		t.Fatal("a click after a drag should start a new chain")
+	}
+}

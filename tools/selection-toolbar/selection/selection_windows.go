@@ -28,13 +28,13 @@ func Stop()                { windows.Stop() }
 func SetGesture(on bool)   { windows.SetGesture(on) }
 func SetMouseHook(on bool) { windows.SetMouseHook(on) }
 
-func ReadSelection(onText func(Selection)) {
-	if onText == nil {
-		windows.ReadSelection(nil)
+func OnMiss(fn func(Miss)) {
+	if fn == nil {
+		windows.OnMiss(nil)
 		return
 	}
-	windows.ReadSelection(func(text string, bounds placement.Rect, hasBounds bool) {
-		onText(Selection{Text: text, Bounds: bounds, HasBounds: hasBounds})
+	windows.OnMiss(func(bounds placement.Rect, hasBounds bool, target uintptr) {
+		fn(Miss{Bounds: bounds, HasBounds: hasBounds, Target: target})
 	})
 }
 
@@ -47,3 +47,7 @@ func OnRelease(fn func(MouseRelease)) {
 		fn(MouseRelease{X: x, Y: y, At: at})
 	})
 }
+
+func SendCopy(target uintptr) error { return windows.SendCopy(target) }
+func ModifiersDown() bool           { return windows.ModifiersDown() }
+func ClipboardSequence() uint32     { return windows.ClipboardSequence() }

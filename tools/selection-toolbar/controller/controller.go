@@ -13,19 +13,17 @@ import (
 
 // Controller owns the saved configuration and the unsaved edit draft.
 type Controller struct {
-	mu              sync.RWMutex
-	ctx             context.Context
-	store           Store
-	applied         Settings
-	draft           Settings
-	dirty           bool
-	saveErr         error
-	shortcut        *shortcutStatus
-	observers       map[int]func()
-	nextObserver    int
-	unwatch         func()
-	unwatchShortcut func()
-	closed          bool
+	mu           sync.RWMutex
+	ctx          context.Context
+	store        Store
+	applied      Settings
+	draft        Settings
+	dirty        bool
+	saveErr      error
+	observers    map[int]func()
+	nextObserver int
+	unwatch      func()
+	closed       bool
 }
 
 // NewController loads the saved configuration and subscribes to updates.
@@ -36,7 +34,6 @@ func NewController(ctx context.Context, store Store) (*Controller, error) {
 	c := &Controller{
 		ctx:       ctx,
 		store:     store,
-		shortcut:  shortcutStatusFor(store),
 		observers: map[int]func(){},
 	}
 	applied, err := c.loadSettings()
@@ -45,7 +42,6 @@ func NewController(ctx context.Context, store Store) (*Controller, error) {
 	}
 	c.applied = applied
 	c.draft = copySettings(applied)
-	c.unwatchShortcut = c.shortcut.subscribe(c.notify)
 	if store != nil {
 		c.unwatch = store.Watch(c.handleExternal)
 	}
@@ -62,14 +58,9 @@ func (c *Controller) Close() error {
 	c.closed = true
 	unwatch := c.unwatch
 	c.unwatch = nil
-	unwatchShortcut := c.unwatchShortcut
-	c.unwatchShortcut = nil
 	c.mu.Unlock()
 	if unwatch != nil {
 		unwatch()
-	}
-	if unwatchShortcut != nil {
-		unwatchShortcut()
 	}
 	return nil
 }
@@ -113,16 +104,6 @@ func (c *Controller) SaveError() error {
 	return c.saveErr
 }
 
-// ShortcutError returns the runtime shortcut registration failure.
-func (c *Controller) ShortcutError() string {
-	return c.shortcut.get()
-}
-
-// SetShortcutError records a runtime shortcut registration failure.
-func (c *Controller) SetShortcutError(message string) {
-	c.shortcut.set(message)
-}
-
 // EnabledItems returns the enabled items of the applied configuration.
 func (c *Controller) EnabledItems() []Item {
 	c.mu.RLock()
@@ -156,13 +137,6 @@ func (c *Controller) updateDraft(fn func(*Settings)) {
 }
 
 func (c *Controller) SetAutoTrigger(v bool) { c.updateDraft(func(s *Settings) { s.AutoTrigger = v }) }
-func (c *Controller) SetListenClipboard(v bool) {
-	c.updateDraft(func(s *Settings) { s.ListenClipboard = v })
-}
-func (c *Controller) SetShortcutEnabled(v bool) {
-	c.updateDraft(func(s *Settings) { s.ShortcutEnabled = v })
-}
-func (c *Controller) SetShortcut(v string) { c.updateDraft(func(s *Settings) { s.Shortcut = v }) }
 func (c *Controller) SetShowToolbarLabel(v bool) {
 	c.updateDraft(func(s *Settings) { s.ShowToolbarLabel = v })
 }
@@ -230,9 +204,6 @@ func (c *Controller) Save() error {
 	}
 	if triggersChanged(draft, applied) {
 		merged.AutoTrigger = normalized.AutoTrigger
-		merged.ListenClipboard = normalized.ListenClipboard
-		merged.ShortcutEnabled = normalized.ShortcutEnabled
-		merged.Shortcut = normalized.Shortcut
 	}
 	if draft.ShowToolbarLabel != applied.ShowToolbarLabel {
 		merged.ShowToolbarLabel = normalized.ShowToolbarLabel
@@ -278,10 +249,7 @@ func sameItemList(a, b []Item) bool {
 }
 
 func triggersChanged(a, b Settings) bool {
-	return a.AutoTrigger != b.AutoTrigger ||
-		a.ListenClipboard != b.ListenClipboard ||
-		a.ShortcutEnabled != b.ShortcutEnabled ||
-		a.Shortcut != b.Shortcut
+	return a.AutoTrigger != b.AutoTrigger
 }
 
 func (c *Controller) setSaveError(err error) {

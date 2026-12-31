@@ -62,6 +62,7 @@ var (
 	enabled       atomic.Bool
 	hookJobs      chan captureRequest
 	hookOnText    func(captureResult)
+	hookOnMiss    func(placement.Rect, bool, uintptr)
 	hookState     clickState
 	hookMu        sync.Mutex
 	hookCb        uintptr
@@ -112,10 +113,17 @@ func Start(onSelect func(string, placement.Rect, bool)) {
 	enabled.Store(true)
 }
 
+func OnMiss(fn func(placement.Rect, bool, uintptr)) {
+	hookMu.Lock()
+	hookOnMiss = fn
+	hookMu.Unlock()
+}
+
 func Stop() {
 	enabled.Store(false)
 	hookMu.Lock()
 	hookOnText = nil
+	hookOnMiss = nil
 	hookOnRelease = nil
 	hookMu.Unlock()
 	SetMouseHook(false)
@@ -151,7 +159,7 @@ func SetMouseHook(on bool) {
 // gesture matters.
 func requestCapture(req captureRequest) {
 	jobs := ensureWorker()
-	logVerbosef("request queued reason=%s explicit=%v", req.reason, req.explicit())
+	logVerbosef("request queued reason=%s", req.reason)
 	select {
 	case jobs <- req:
 	default:
@@ -311,7 +319,7 @@ func worker() {
 		}
 
 		result, tier, err := readSelectionAt(req)
-		if err != nil && req.reason == reasonGesture {
+		if err != nil {
 			// A lazily enabled provider builds its tree asynchronously; the
 			// click that woke it up usually finds nothing yet.
 			logVerbosef("selection: retrying gesture read after 150ms: %v", err)
@@ -326,6 +334,15 @@ func worker() {
 			} else {
 				log.Printf("selection: %v (%s)", err, req.reason)
 			}
+			bounds, hasBounds := missBounds(req)
+			target := missTarget(req)
+			hookMu.Lock()
+			miss := hookOnMiss
+			hookMu.Unlock()
+			if miss != nil {
+				logVerbosef("selection: miss reported (%s)", req.reason)
+				miss(bounds, hasBounds, target)
+			}
 			continue
 		}
 		if !result.hasBounds && req.hasStart {
@@ -337,7 +354,7 @@ func worker() {
 			logVerbosef("selection: skipped, empty text (%s)", req.reason)
 			continue
 		}
-		if !req.explicit() && !captureGate.Allow(result.text, time.Now()) {
+		if !captureGate.Allow(result.text, time.Now()) {
 			logVerbosef("selection: skipped, repeat (%s)", req.reason)
 			continue
 		}
@@ -345,11 +362,6 @@ func worker() {
 		suppressFor(emitWindow)
 		logVerbosef("selection: read in %s (%s)", time.Since(req.at).Round(time.Millisecond), req.reason)
 		logSelectionResult(tier, req.reason, result.text)
-		if req.reply != nil {
-			logVerbosef("selection: replying to explicit request len=%d", len(result.text))
-			req.reply(result)
-			continue
-		}
 		hookMu.Lock()
 		cb := hookOnText
 		hookMu.Unlock()

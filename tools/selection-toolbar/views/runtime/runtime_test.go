@@ -14,13 +14,10 @@ import (
 	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
-func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
+func TestRuntimeSelectionAndReleaseLifecycle(t *testing.T) {
 	r, _, p, _ := newRuntimeTest(t)
 	if p.win != nil || !p.gesture || p.windowCreates != 0 {
 		t.Fatalf("activation created window or disabled triggers: win=%v creates=%d gesture=%v", p.win, p.windowCreates, p.gesture)
-	}
-	if len(p.registered) != 1 || p.registered["Alt+Shift+Space"] == nil {
-		t.Fatalf("shortcut not registered: %v", p.registered)
 	}
 	p.emitSelection("   ")
 	if p.win != nil && p.win.IsVisible() {
@@ -50,25 +47,6 @@ func TestRuntimeSelectionShortcutAndReleaseLifecycle(t *testing.T) {
 	}
 	if got := r.state.Selection(); got != "" {
 		t.Fatalf("hidden toolbar kept selection: %q", got)
-	}
-
-	shortcutBounds := placement.Rect{X: 120, Y: 80, Width: 70, Height: 18}
-	p.readSelection = selection.Selection{Text: "shortcut text", Bounds: shortcutBounds, HasBounds: true}
-	p.hotkey("Alt+Shift+Space")
-	if !p.win.IsVisible() || p.readCalls != 1 {
-		t.Fatalf("shortcut did not open toolbar: visible=%v reads=%d", p.win.IsVisible(), p.readCalls)
-	}
-	if !p.win.hasAnchor || p.win.anchor != shortcutBounds {
-		t.Fatalf("shortcut anchor = %+v, %v; want %+v", p.win.anchor, p.win.hasAnchor, shortcutBounds)
-	}
-	p.hotkey("Alt+Shift+Space")
-	if p.win.IsVisible() || p.readCalls != 1 {
-		t.Fatal("shortcut did not hide visible toolbar")
-	}
-	p.readSelection = selection.Selection{Text: "  "}
-	p.hotkey("Alt+Shift+Space")
-	if p.win.IsVisible() {
-		t.Fatal("empty shortcut selection showed toolbar")
 	}
 
 	p.emitSelection("outside click")
@@ -146,24 +124,12 @@ func TestRuntimeInvokesActionFailureAndItemLimit(t *testing.T) {
 	}
 }
 
-func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
+func TestRuntimeReloadAndErrors(t *testing.T) {
 	r, ctrl, p, _ := newRuntimeTest(t)
-	if p.registerCalls != 1 || len(p.unregistered) != 0 {
-		t.Fatalf("startup shortcut registrations = %d, unregistered = %v", p.registerCalls, p.unregistered)
-	}
-	if p.clipboardWatchCalls != 0 {
-		t.Fatalf("clipboard watched while disabled: %d", p.clipboardWatchCalls)
-	}
 	p.emitSelection("reload me")
 	ctrl.UpdateItem(0, controller.Item{Action: "tool/test/run", Label: "changed", Icon: "link", Config: []byte(`{}`), Enabled: true})
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
-	}
-	if p.registerCalls != 1 || len(p.unregistered) != 0 {
-		t.Fatalf("unrelated save churned shortcut: reg=%d unreg=%v", p.registerCalls, p.unregistered)
-	}
-	if p.clipboardWatchCalls != 0 {
-		t.Fatalf("unrelated save watched clipboard: %d", p.clipboardWatchCalls)
 	}
 	items, _, _, _ := r.state.Snapshot()
 	if len(items) != 1 || items[0].Label != "changed" {
@@ -180,21 +146,9 @@ func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
 		t.Fatalf("auto trigger off: visible=%v gesture=%v hook=%v", p.win.IsVisible(), p.gesture, p.mouseHook)
 	}
 
-	ctrl.SetShortcutEnabled(false)
-	if err := ctrl.Save(); err != nil {
-		t.Fatal(err)
-	}
-	if len(p.registered) != 0 || len(p.unregistered) == 0 {
-		t.Fatalf("shortcut not unregistered: reg=%v unreg=%v", p.registered, p.unregistered)
-	}
-
 	ctrl.SetAutoTrigger(true)
-	ctrl.SetListenClipboard(true)
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
-	}
-	if p.clipboardWatchCalls != 1 || p.clipboardFn == nil {
-		t.Fatalf("clipboard not watched: calls=%d fn=%v", p.clipboardWatchCalls, p.clipboardFn != nil)
 	}
 	if !p.mouseHook || !p.gesture {
 		t.Fatalf("auto trigger restored hook: hook=%v gesture=%v", p.mouseHook, p.gesture)
@@ -203,50 +157,8 @@ func TestRuntimeReloadShortcutClipboardAndErrors(t *testing.T) {
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
 	}
-	if p.clipboardWatchCalls != 1 {
-		t.Fatalf("unrelated save re-subscribed clipboard: %d", p.clipboardWatchCalls)
-	}
-	p.clipboardText = " copied "
-	p.emitClipboard()
-	if !p.win.IsVisible() {
-		t.Fatal("clipboard change did not show toolbar")
-	}
-	p.win.blur()
-	p.emitClipboard()
-	if p.win.IsVisible() {
-		t.Fatal("duplicate clipboard text showed toolbar")
-	}
-	p.clipboardText = "other"
-	p.emitClipboard()
-	if !p.win.IsVisible() {
-		t.Fatal("new clipboard text did not show toolbar")
-	}
-	p.win.blur()
-
-	ctrl.SetShortcutEnabled(true)
-	ctrl.SetShortcut("Alt+F6")
-	p.registerErr = errors.New("taken")
-	if err := ctrl.Save(); err != nil {
-		t.Fatal(err)
-	}
-	if ctrl.ShortcutError() != "taken" || len(p.registered) != 0 {
-		t.Fatalf("shortcut error = %q reg=%v", ctrl.ShortcutError(), p.registered)
-	}
-	attempts := p.registerCalls
-	ctrl.SetShowToolbarLabel(false)
-	if err := ctrl.Save(); err != nil {
-		t.Fatal(err)
-	}
-	if p.registerCalls != attempts {
-		t.Fatalf("failed shortcut retried on unrelated save: %d -> %d", attempts, p.registerCalls)
-	}
-	p.registerErr = nil
-	ctrl.SetShortcut("Alt+F7")
-	if err := ctrl.Save(); err != nil {
-		t.Fatal(err)
-	}
-	if ctrl.ShortcutError() != "" || p.registered["Alt+F7"] == nil {
-		t.Fatalf("shortcut recovery failed: err=%q reg=%v", ctrl.ShortcutError(), p.registered)
+	if !p.mouseHook || !p.gesture {
+		t.Fatalf("unrelated save dropped hook: hook=%v gesture=%v", p.mouseHook, p.gesture)
 	}
 	_ = r
 }
@@ -259,7 +171,6 @@ func TestRuntimeStopIsIdempotent(t *testing.T) {
 	}
 	p := newFakePlatform()
 	ctrl.AddItem(controller.Item{Action: "tool/test/run", Config: []byte(`{}`), Enabled: true})
-	ctrl.SetListenClipboard(true)
 	if err := ctrl.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -273,12 +184,12 @@ func TestRuntimeStopIsIdempotent(t *testing.T) {
 	}
 	stop()
 	stop()
-	if !p.selectionStop || !p.clipboardOff || p.clipboardFn != nil || !p.win.closed || p.win.IsVisible() {
-		t.Fatalf("stop did not release resources: selection=%v clip=%v/%v closed=%v visible=%v",
-			p.selectionStop, p.clipboardOff, p.clipboardFn != nil, p.win.closed, p.win.IsVisible())
+	if !p.selectionStop || !p.win.closed || p.win.IsVisible() {
+		t.Fatalf("stop did not release resources: selection=%v closed=%v visible=%v",
+			p.selectionStop, p.win.closed, p.win.IsVisible())
 	}
-	if p.releaseFn != nil || len(p.registered) != 0 || p.mouseHook {
-		t.Fatalf("stop left callbacks: release=%v reg=%v hook=%v", p.releaseFn != nil, p.registered, p.mouseHook)
+	if p.releaseFn != nil || p.mouseHook {
+		t.Fatalf("stop left callbacks: release=%v hook=%v", p.releaseFn != nil, p.mouseHook)
 	}
 	r.state.Open(0)
 	if p.win.IsVisible() {

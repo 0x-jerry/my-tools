@@ -1,25 +1,21 @@
 package setting
 
 import (
-	"errors"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/internal/components"
 	"my-tools/tools/selection-toolbar/controller"
 	"my-tools/tools/selection-toolbar/locales"
+
+	"my-tools/internal/components"
 )
 
 type formState struct {
 	ctrl *controller.Controller
 
-	auto            *ui.Signal[bool]
-	clipboard       *ui.Signal[bool]
-	shortcutEnabled *ui.Signal[bool]
-	shortcut        *ui.Signal[ui.KeyShortcut]
-	saveErr         *ui.Signal[string]
-	shortcutErr     *ui.Signal[string]
+	auto    *ui.Signal[bool]
+	saveErr *ui.Signal[string]
 
 	post     func(func())
 	unwatch  func()
@@ -28,18 +24,10 @@ type formState struct {
 
 func newState(ctrl *controller.Controller) *formState {
 	draft := ctrl.Draft()
-	shortcut, err := ui.ParseKeyShortcut(draft.Shortcut)
-	if err != nil {
-		shortcut = ui.KeyShortcut{}
-	}
 	return &formState{
-		ctrl:            ctrl,
-		auto:            ui.NewSignal(draft.AutoTrigger),
-		clipboard:       ui.NewSignal(draft.ListenClipboard),
-		shortcutEnabled: ui.NewSignal(draft.ShortcutEnabled),
-		shortcut:        ui.NewSignal(shortcut),
-		saveErr:         ui.NewSignal(localizedSaveError(ctrl.SaveError())),
-		shortcutErr:     ui.NewSignal(localizedShortcutError(ctrl.ShortcutError())),
+		ctrl:    ctrl,
+		auto:    ui.NewSignal(draft.AutoTrigger),
+		saveErr: ui.NewSignal(localizedSaveError(ctrl.SaveError())),
 	}
 }
 
@@ -72,21 +60,7 @@ func (st *formState) refresh() {
 	if st.auto.Peek() != draft.AutoTrigger {
 		st.auto.Set(draft.AutoTrigger)
 	}
-	if st.clipboard.Peek() != draft.ListenClipboard {
-		st.clipboard.Set(draft.ListenClipboard)
-	}
-	if st.shortcutEnabled.Peek() != draft.ShortcutEnabled {
-		st.shortcutEnabled.Set(draft.ShortcutEnabled)
-	}
-	shortcut, err := ui.ParseKeyShortcut(draft.Shortcut)
-	if err != nil {
-		shortcut = ui.KeyShortcut{}
-	}
-	if st.shortcut.Peek() != shortcut {
-		st.shortcut.Set(shortcut)
-	}
 	st.saveErr.Set(localizedSaveError(st.ctrl.SaveError()))
-	st.shortcutErr.Set(localizedShortcutError(st.ctrl.ShortcutError()))
 }
 
 func (st *formState) saveTrigger() {
@@ -98,17 +72,5 @@ func localizedSaveError(err error) string {
 	if err == nil {
 		return ""
 	}
-	m := locales.In(components.CurrentLocale())
-	var fe *controller.FieldError
-	if errors.As(err, &fe) && fe.Code == "shortcut-empty" {
-		return m.SelectionToolbarErrorShortcutEmpty()
-	}
-	return m.SelectionToolbarErrorSave(err.Error())
-}
-
-func localizedShortcutError(raw string) string {
-	if raw == "" {
-		return ""
-	}
-	return locales.In(components.CurrentLocale()).SelectionToolbarErrorShortcutRegister(raw)
+	return locales.In(components.CurrentLocale()).SelectionToolbarErrorSave(err.Error())
 }

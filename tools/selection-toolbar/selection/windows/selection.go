@@ -4,7 +4,6 @@ package windows
 
 import (
 	"errors"
-	"log"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,9 +13,7 @@ import (
 )
 
 // captureRequest is one attempt to read the selection. A mouse gesture knows
-// where it happened; the global shortcut does not, so the readers that need a
-// point are skipped for it. reply answers an explicit request instead of
-// emitting the text as a trigger.
+// where it happened; readers that need a point use it.
 type captureResult struct {
 	text      string
 	bounds    placement.Rect
@@ -30,7 +27,6 @@ type captureRequest struct {
 	hasStart bool
 	reason   string
 	at       time.Time
-	reply    func(captureResult)
 }
 
 const (
@@ -51,38 +47,36 @@ const (
 	tierAccess   = "msaa"
 )
 
-// What asked for the read. The log prints it, and only a gesture retries: it
-// is the one trigger where a lazily enabled provider has just been woken up.
-const (
-	reasonGesture  = "gesture"
-	reasonShortcut = "shortcut"
-)
+const reasonGesture = "gesture"
 
-// explicit reports a request the user asked for with the shortcut, which the
-// guards that keep the automatic triggers quiet must not drop.
-func (r captureRequest) explicit() bool { return r.reason == reasonShortcut }
-
-// admit applies the suppression the automatic triggers need. An explicit
-// request skips it: the user pressed the shortcut and expects an answer.
 func admit(req captureRequest, now time.Time) bool {
-	return req.explicit() || !suppressed(now)
+	return !suppressed(now)
 }
 
-// ReadSelection reads the selection now, for the global shortcut, which
-// arrives with no gesture behind it. The read runs on the worker, which owns
-// the automation object; onText is not called when nothing is selected.
-func ReadSelection(onText func(string, placement.Rect, bool)) {
-	if onText == nil {
-		log.Printf("selection: ReadSelection ignored with nil callback")
-		return
+func missBounds(req captureRequest) (placement.Rect, bool) {
+	if !req.hasPoint {
+		return placement.Rect{}, false
 	}
-	requestCapture(captureRequest{
-		reason: reasonShortcut,
-		at:     time.Now(),
-		reply: func(result captureResult) {
-			onText(result.text, result.bounds, result.hasBounds)
-		},
-	})
+	if req.hasStart {
+		if bounds, ok := gestureBounds(req.start, req.point); ok {
+			return bounds, true
+		}
+	}
+	return placement.Rect{X: req.point.X, Y: req.point.Y}, true
+}
+
+func missTarget(req captureRequest) uintptr {
+	var hwnd uintptr
+	if req.hasPoint {
+		hwnd = rootWindow(windowFromPoint(req.point))
+	}
+	if hwnd == 0 {
+		hwnd = foregroundRoot()
+	}
+	if hwnd == 0 || windowOwnedByUs(hwnd) {
+		return 0
+	}
+	return hwnd
 }
 
 // suppressUntil is a deadline in Unix nanoseconds read by the worker.

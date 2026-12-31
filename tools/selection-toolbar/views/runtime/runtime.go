@@ -3,8 +3,6 @@ package runtime
 import (
 	"encoding/json"
 	"errors"
-	"log"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -24,20 +22,19 @@ type Runtime struct {
 	state    *State
 	win      Window
 
-	stopped            atomic.Bool
-	anchor             placement.Rect
-	hasAnchor          bool
-	reloading          bool
-	visible            bool
-	shownAt            time.Time
-	lastClipboard      clipboardDigest
-	registeredShortcut string
-	shortcutTarget     string
-	locale             string
-	clipboardOff       func()
-	unwatch            func()
-	closeCancel        func()
-	after              func(time.Duration, func()) func()
+	stopped        atomic.Bool
+	anchor         placement.Rect
+	hasAnchor      bool
+	reloading      bool
+	visible        bool
+	shownAt        time.Time
+	fallback       fallbackState
+	lastFallback   clipboardDigest
+	lastFallbackAt time.Time
+	locale         string
+	unwatch        func()
+	closeCancel    func()
+	after          func(time.Duration, func()) func()
 }
 
 // Activate starts the selection toolbar runtime with the OS platform.
@@ -67,6 +64,9 @@ func activate(ctrl *controller.Controller, host tool.Host, platform Platform) (*
 	platform.SelectionStart(func(result selection.Selection) {
 		platform.Post(func() { r.onSelection(result) })
 	})
+	platform.SelectionMiss(func(miss selection.Miss) {
+		platform.Post(func() { r.onMiss(miss) })
+	})
 	platform.OnRelease(func(ev selection.MouseRelease) {
 		platform.Post(func() { r.onRelease(ev) })
 	})
@@ -85,15 +85,7 @@ func (r *Runtime) Stop() {
 		r.unwatch()
 		r.unwatch = nil
 	}
-	if r.clipboardOff != nil {
-		r.clipboardOff()
-		r.clipboardOff = nil
-	}
-	if r.registeredShortcut != "" {
-		r.platform.UnregisterShortcut(r.registeredShortcut)
-		r.registeredShortcut = ""
-	}
-	r.shortcutTarget = ""
+	r.stopFallback()
 	r.platform.OnRelease(nil)
 	r.platform.SelectionStop()
 	r.cancelWindowClose()
@@ -149,8 +141,6 @@ func (r *Runtime) reload() {
 	defer func() { r.reloading = false }()
 
 	settings := r.ctrl.Settings()
-	r.syncShortcut(settings)
-	r.syncClipboard(settings)
 	if r.visible && r.win != nil {
 		items := r.displayItems(settings)
 		if len(items) == 0 {
@@ -162,66 +152,9 @@ func (r *Runtime) reload() {
 	r.syncMouseHook(settings)
 }
 
-func (r *Runtime) syncShortcut(settings controller.Settings) {
-	acc := strings.TrimSpace(settings.Shortcut)
-	if !settings.ShortcutEnabled {
-		acc = ""
-	}
-	if acc == r.shortcutTarget {
-		return
-	}
-	if r.registeredShortcut != "" {
-		r.platform.UnregisterShortcut(r.registeredShortcut)
-		r.registeredShortcut = ""
-	}
-	r.shortcutTarget = acc
-	if acc == "" {
-		r.ctrl.SetShortcutError("")
-		return
-	}
-	if err := r.platform.RegisterShortcut(acc, func() {
-		r.platform.Post(r.toggleShortcut)
-	}); err != nil {
-		log.Printf("selection-toolbar: shortcut register %q failed: %v", acc, err)
-		r.ctrl.SetShortcutError(err.Error())
-		return
-	}
-	r.registeredShortcut = acc
-	r.ctrl.SetShortcutError("")
-}
-
-func (r *Runtime) syncClipboard(settings controller.Settings) {
-	want := settings.AutoTrigger && settings.ListenClipboard
-	if want {
-		if r.clipboardOff == nil {
-			r.clipboardOff = r.platform.ClipboardWatch(func() {
-				r.platform.Post(r.onClipboard)
-			})
-		}
-		return
-	}
-	if r.clipboardOff != nil {
-		r.clipboardOff()
-		r.clipboardOff = nil
-	}
-}
-
 func (r *Runtime) syncMouseHook(settings controller.Settings) {
 	r.platform.SetGesture(settings.AutoTrigger)
 	r.platform.SetMouseHook(settings.AutoTrigger || r.visible)
-}
-
-func (r *Runtime) toggleShortcut() {
-	if r.stopped.Load() {
-		return
-	}
-	if r.visible {
-		r.hide()
-		return
-	}
-	r.platform.ReadSelection(func(result selection.Selection) {
-		r.platform.Post(func() { r.showSelection(result) })
-	})
 }
 
 func (r *Runtime) onSelection(result selection.Selection) {
@@ -229,51 +162,6 @@ func (r *Runtime) onSelection(result selection.Selection) {
 		return
 	}
 	r.showSelection(result)
-}
-
-func (r *Runtime) onClipboard() {
-	if r.stopped.Load() {
-		return
-	}
-	settings := r.ctrl.Settings()
-	if !settings.AutoTrigger || !settings.ListenClipboard {
-		return
-	}
-	text := strings.TrimSpace(r.platform.ReadClipboard())
-	if text == "" || r.lastClipboard.matches(text) {
-		return
-	}
-	r.lastClipboard = digestClipboard(text)
-	r.showText(text)
-}
-
-func (r *Runtime) showText(text string) {
-	r.showSelection(selection.Selection{Text: text})
-}
-
-func (r *Runtime) showSelection(result selection.Selection) {
-	text := strings.TrimSpace(result.Text)
-	if text == "" || r.stopped.Load() {
-		return
-	}
-	settings := r.ctrl.Settings()
-	items := r.displayItems(settings)
-	if len(items) == 0 {
-		return
-	}
-	if !r.ensureWindow() {
-		return
-	}
-	r.cancelWindowClose()
-	r.anchor = result.Bounds
-	r.hasAnchor = result.HasBounds
-	r.visible = true
-	r.syncMouseHook(settings)
-	r.state.Show(items, text, settings.ShowToolbarLabel)
-	r.shownAt = time.Now()
-	r.win.Show()
-	r.win.Focus()
-	r.win.Invalidate()
 }
 
 func (r *Runtime) hide() {

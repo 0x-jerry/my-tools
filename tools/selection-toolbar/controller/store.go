@@ -125,9 +125,6 @@ func (s *ConfigStore) Load(ctx context.Context) (Settings, error) {
 			return Settings{}, err
 		}
 		out.AutoTrigger = quick.AutoTrigger
-		out.ListenClipboard = quick.ListenClipboard
-		out.ShortcutEnabled = quick.ShortcutEnabled
-		out.Shortcut = quick.Shortcut
 		out.ShowToolbarLabel = quick.ShowToolbarLabel
 	}
 	if s.items != nil {

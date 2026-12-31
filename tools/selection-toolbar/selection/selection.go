@@ -9,3 +9,11 @@ type Selection struct {
 	Bounds    placement.Rect
 	HasBounds bool
 }
+
+// Miss reports a trigger whose selection could not be read by any reader, so
+// the runtime can try the clipboard fallback.
+type Miss struct {
+	Bounds    placement.Rect
+	HasBounds bool
+	Target    uintptr
+}

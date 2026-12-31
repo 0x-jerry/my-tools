@@ -3,8 +3,11 @@ package runtime
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"sync"
 	"testing"
+
+	"github.com/egoist/mygo/transfer"
 
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/database"
@@ -15,16 +18,18 @@ import (
 )
 
 type fakeWindow struct {
-	mu           sync.Mutex
-	visible      bool
-	closed       bool
-	invalidated  int
-	blur         func()
-	contains     bool
-	layout       WindowLayout
-	lastW, lastH int
-	anchor       placement.Rect
-	hasAnchor    bool
+	mu            sync.Mutex
+	visible       bool
+	closed        bool
+	invalidated   int
+	blur          func()
+	contains      bool
+	layout        WindowLayout
+	lastW, lastH  int
+	anchor        placement.Rect
+	hasAnchor     bool
+	inactiveShows int
+	focusCalls    int
 }
 
 func (w *fakeWindow) Show() {
@@ -32,12 +37,22 @@ func (w *fakeWindow) Show() {
 	w.visible = true
 	w.mu.Unlock()
 }
+func (w *fakeWindow) ShowInactive() {
+	w.mu.Lock()
+	w.visible = true
+	w.inactiveShows++
+	w.mu.Unlock()
+}
 func (w *fakeWindow) Hide() {
 	w.mu.Lock()
 	w.visible = false
 	w.mu.Unlock()
 }
-func (w *fakeWindow) Focus() {}
+func (w *fakeWindow) Focus() {
+	w.mu.Lock()
+	w.focusCalls++
+	w.mu.Unlock()
+}
 func (w *fakeWindow) Close() {
 	w.Destroy()
 }
@@ -70,71 +85,86 @@ func (w *fakeWindow) Contains(int, int) bool { return w.contains }
 func (w *fakeWindow) OnBlur(fn func())       { w.blur = fn }
 
 type fakePlatform struct {
-	mu                  sync.Mutex
-	win                 *fakeWindow
-	selectionFn         func(selection.Selection)
-	selectionStop       bool
-	gesture             bool
-	mouseHook           bool
-	releaseFn           func(selection.MouseRelease)
-	clipboardFn         func()
-	clipboardOff        bool
-	clipboardWatchCalls int
-	clipboardOffCalls   int
-	clipboardText       string
-	readCalls           int
-	readSelection       selection.Selection
-	registerErr         error
-	registered          map[string]func()
-	unregistered        []string
-	registerCalls       int
-	windowCreates       int
+	mu                   sync.Mutex
+	win                  *fakeWindow
+	selectionFn          func(selection.Selection)
+	missFn               func(selection.Miss)
+	selectionStop        bool
+	gesture              bool
+	mouseHook            bool
+	releaseFn            func(selection.MouseRelease)
+	clipboardText        string
+	clipboardSeq         uint32
+	snapshotErr          error
+	snapshotCalls        int
+	restoreCalls         int
+	restoredText         string
+	restoreErr           error
+	sendCopyCalls        int
+	sendCopyTarget       uintptr
+	sendCopyErr          error
+	copyChangesClipboard bool
+	copyText             string
+	modifiersDown        bool
+	windowCreates        int
 }
 
 func newFakePlatform() *fakePlatform {
-	return &fakePlatform{registered: map[string]func(){}}
+	return &fakePlatform{}
 }
 func (p *fakePlatform) Post(fn func()) { fn() }
 func (p *fakePlatform) SelectionStart(fn func(selection.Selection)) {
 	p.selectionFn = fn
 }
+func (p *fakePlatform) SelectionMiss(fn func(selection.Miss)) {
+	p.missFn = fn
+}
 func (p *fakePlatform) SelectionStop() {
 	p.selectionStop = true
 	p.selectionFn = nil
+	p.missFn = nil
 	p.mouseHook = false
 }
 func (p *fakePlatform) SetGesture(on bool)   { p.gesture = on }
 func (p *fakePlatform) SetMouseHook(on bool) { p.mouseHook = on }
-func (p *fakePlatform) ReadSelection(fn func(selection.Selection)) {
-	p.readCalls++
-	fn(p.readSelection)
-}
 func (p *fakePlatform) OnRelease(fn func(selection.MouseRelease)) {
 	p.releaseFn = fn
 }
-func (p *fakePlatform) ClipboardWatch(fn func()) func() {
-	p.clipboardWatchCalls++
-	p.clipboardFn = fn
-	p.clipboardOff = false
-	return func() {
-		p.clipboardOff = true
-		p.clipboardOffCalls++
-		p.clipboardFn = nil
-	}
-}
 func (p *fakePlatform) ReadClipboard() string { return p.clipboardText }
-func (p *fakePlatform) RegisterShortcut(acc string, fn func()) error {
-	p.registerCalls++
-	if p.registerErr != nil {
-		return p.registerErr
+func (p *fakePlatform) ClipboardSnapshot() (transfer.Data, error) {
+	p.snapshotCalls++
+	if p.snapshotErr != nil {
+		return transfer.Data{}, p.snapshotErr
 	}
-	p.registered[acc] = fn
+	return transfer.TextData(p.clipboardText), nil
+}
+func (p *fakePlatform) RestoreClipboard(data transfer.Data) error {
+	p.restoreCalls++
+	if p.restoreErr != nil {
+		return p.restoreErr
+	}
+	raw, err := data.Read(transfer.Text)
+	p.clipboardText = string(raw)
+	p.restoredText = p.clipboardText
+	if err == nil {
+		p.clipboardSeq++
+	}
+	return err
+}
+func (p *fakePlatform) ClipboardSequence() uint32 { return p.clipboardSeq }
+func (p *fakePlatform) SendCopy(target uintptr) error {
+	p.sendCopyCalls++
+	p.sendCopyTarget = target
+	if p.sendCopyErr != nil {
+		return p.sendCopyErr
+	}
+	if p.copyChangesClipboard {
+		p.clipboardText = p.copyText
+		p.clipboardSeq++
+	}
 	return nil
 }
-func (p *fakePlatform) UnregisterShortcut(acc string) {
-	delete(p.registered, acc)
-	p.unregistered = append(p.unregistered, acc)
-}
+func (p *fakePlatform) ModifiersDown() bool { return p.modifiersDown }
 func (p *fakePlatform) NewWindow(func()) Window {
 	p.windowCreates++
 	p.win = &fakeWindow{}
@@ -148,14 +178,9 @@ func (p *fakePlatform) emitSelectionAt(result selection.Selection) {
 		p.selectionFn(result)
 	}
 }
-func (p *fakePlatform) emitClipboard() {
-	if p.clipboardFn != nil {
-		p.clipboardFn()
-	}
-}
-func (p *fakePlatform) hotkey(acc string) {
-	if fn := p.registered[acc]; fn != nil {
-		fn()
+func (p *fakePlatform) emitMiss(miss selection.Miss) {
+	if p.missFn != nil {
+		p.missFn(miss)
 	}
 }
 
@@ -236,3 +261,5 @@ func newRuntimeTest(t *testing.T) (*Runtime, *controller.Controller, *fakePlatfo
 	})
 	return r, ctrl, platform, host
 }
+
+var errFakeClipboard = errors.New("fake clipboard failure")

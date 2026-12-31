@@ -17,6 +17,7 @@ type clickState struct {
 	downAt    time.Time
 	lastClick time.Time
 	lastPoint point
+	clicks    int
 }
 
 const (
@@ -35,23 +36,28 @@ func (s *clickState) Press(p point, now time.Time) {
 }
 
 // Release reports whether the gesture was a text selection: a drag, or the
-// second click of a double click. The release point is kept either way, so
-// the read can hit-test where the selection was made.
+// second and later clicks of a rapid click chain. The release point is kept
+// either way, so the read can hit-test where the selection was made.
 func (s *clickState) Release(p point, now time.Time) bool {
 	s.up = p
 
 	if distance(s.down, p) >= dragThreshold {
 		s.lastClick = time.Time{}
+		s.clicks = 0
 		return true
 	}
 
-	doubleClick := !s.lastClick.IsZero() &&
+	if !s.lastClick.IsZero() &&
 		now.Sub(s.lastClick) < clickDelay &&
-		distance(s.lastPoint, p) < dragThreshold
+		distance(s.lastPoint, p) < dragThreshold {
+		s.clicks++
+	} else {
+		s.clicks = 1
+	}
 
 	s.lastClick = now
 	s.lastPoint = p
-	return doubleClick
+	return s.clicks >= 2
 }
 
 // Gesture returns the points of the last press and release.

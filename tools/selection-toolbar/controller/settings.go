@@ -28,9 +28,6 @@ type Item struct {
 // Settings is the saved configuration of the selection toolbar.
 type Settings struct {
 	AutoTrigger      bool   `json:"autoTrigger"`
-	ListenClipboard  bool   `json:"listenClipboard"`
-	ShortcutEnabled  bool   `json:"shortcutEnabled"`
-	Shortcut         string `json:"shortcut"`
 	ShowToolbarLabel bool   `json:"showToolbarLabel"`
 	Items            []Item `json:"items"`
 }
@@ -59,9 +56,6 @@ func itemError(index int, field, code string) error {
 
 type settingsWire struct {
 	AutoTrigger      *bool      `json:"autoTrigger"`
-	ListenClipboard  *bool      `json:"listenClipboard"`
-	ShortcutEnabled  *bool      `json:"shortcutEnabled"`
-	Shortcut         *string    `json:"shortcut"`
 	ShowToolbarLabel *bool      `json:"showToolbarLabel"`
 	Items            []itemWire `json:"items"`
 }
@@ -78,9 +72,6 @@ type itemWire struct {
 func Defaults() Settings {
 	return Settings{
 		AutoTrigger:      true,
-		ListenClipboard:  false,
-		ShortcutEnabled:  true,
-		Shortcut:         "Alt+Shift+Space",
 		ShowToolbarLabel: false,
 		Items:            []Item{},
 	}
@@ -102,11 +93,8 @@ func (QuickSettingsModel) Normalize(raw json.RawMessage) (json.RawMessage, error
 }
 
 type quickWire struct {
-	AutoTrigger      *bool   `json:"autoTrigger"`
-	ListenClipboard  *bool   `json:"listenClipboard"`
-	ShortcutEnabled  *bool   `json:"shortcutEnabled"`
-	Shortcut         *string `json:"shortcut"`
-	ShowToolbarLabel *bool   `json:"showToolbarLabel"`
+	AutoTrigger      *bool `json:"autoTrigger"`
+	ShowToolbarLabel *bool `json:"showToolbarLabel"`
 }
 
 // ParseQuickSettings decodes and validates quick settings from app settings.
@@ -118,9 +106,6 @@ func ParseQuickSettings(raw json.RawMessage) (Settings, error) {
 func MarshalQuickSettings(settings Settings) json.RawMessage {
 	wire := quickWire{
 		AutoTrigger:      &settings.AutoTrigger,
-		ListenClipboard:  &settings.ListenClipboard,
-		ShortcutEnabled:  &settings.ShortcutEnabled,
-		Shortcut:         &settings.Shortcut,
 		ShowToolbarLabel: &settings.ShowToolbarLabel,
 	}
 	raw, _ := json.Marshal(wire)
@@ -131,9 +116,6 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	defaults := Defaults()
 	out := Settings{
 		AutoTrigger:      defaults.AutoTrigger,
-		ListenClipboard:  defaults.ListenClipboard,
-		ShortcutEnabled:  defaults.ShortcutEnabled,
-		Shortcut:         defaults.Shortcut,
 		ShowToolbarLabel: defaults.ShowToolbarLabel,
 	}
 	trimmed := bytes.TrimSpace(raw)
@@ -147,21 +129,8 @@ func parseQuickSettings(raw json.RawMessage) (Settings, error) {
 	if wire.AutoTrigger != nil {
 		out.AutoTrigger = *wire.AutoTrigger
 	}
-	if wire.ListenClipboard != nil {
-		out.ListenClipboard = *wire.ListenClipboard
-	}
-	if wire.ShortcutEnabled != nil {
-		out.ShortcutEnabled = *wire.ShortcutEnabled
-	}
-	if wire.Shortcut != nil {
-		out.Shortcut = *wire.Shortcut
-	}
 	if wire.ShowToolbarLabel != nil {
 		out.ShowToolbarLabel = *wire.ShowToolbarLabel
-	}
-	out.Shortcut = strings.TrimSpace(out.Shortcut)
-	if out.ShortcutEnabled && out.Shortcut == "" {
-		return Settings{}, fieldError("shortcut", "shortcut-empty")
 	}
 	return out, nil
 }
@@ -188,15 +157,6 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 	out := defaults
 	if wire.AutoTrigger != nil {
 		out.AutoTrigger = *wire.AutoTrigger
-	}
-	if wire.ListenClipboard != nil {
-		out.ListenClipboard = *wire.ListenClipboard
-	}
-	if wire.ShortcutEnabled != nil {
-		out.ShortcutEnabled = *wire.ShortcutEnabled
-	}
-	if wire.Shortcut != nil {
-		out.Shortcut = *wire.Shortcut
 	}
 	if wire.ShowToolbarLabel != nil {
 		out.ShowToolbarLabel = *wire.ShowToolbarLabel
@@ -229,10 +189,6 @@ func parseSettings(raw json.RawMessage) (Settings, error) {
 var toolIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 func normalize(settings Settings) (Settings, error) {
-	settings.Shortcut = strings.TrimSpace(settings.Shortcut)
-	if settings.ShortcutEnabled && settings.Shortcut == "" {
-		return Settings{}, fieldError("shortcut", "shortcut-empty")
-	}
 	if len(settings.Items) > MaxItems {
 		return Settings{}, fieldError("items", "items-limit")
 	}

@@ -91,16 +91,15 @@ func (s *fakeStore) Watch(fn func()) func() {
 func TestSettingsDefaultsAndExplicitFalse(t *testing.T) {
 	settings := Defaults()
 	defaults := Defaults()
-	if settings.AutoTrigger != defaults.AutoTrigger || settings.ShortcutEnabled != defaults.ShortcutEnabled ||
-		settings.ListenClipboard != defaults.ListenClipboard || settings.Shortcut != defaults.Shortcut {
+	if settings.AutoTrigger != defaults.AutoTrigger {
 		t.Fatalf("defaults mismatch: %+v", settings)
 	}
-	explicit := json.RawMessage(`{"autoTrigger":false,"listenClipboard":true,"shortcutEnabled":false,"shortcut":"","showToolbarLabel":true,"items":[{"action":"tool/vocab/add","label":" X ","icon":"","enabled":false}]}`)
+	explicit := json.RawMessage(`{"autoTrigger":false,"showToolbarLabel":true,"items":[{"action":"tool/vocab/add","label":" X ","icon":"","enabled":false}]}`)
 	settings, err := ParseSettings(explicit)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.AutoTrigger || !settings.ListenClipboard || settings.ShortcutEnabled || settings.Shortcut != "" {
+	if settings.AutoTrigger {
 		t.Fatalf("explicit booleans lost: %+v", settings)
 	}
 	if !settings.ShowToolbarLabel {
@@ -122,7 +121,6 @@ func TestSettingsValidationErrors(t *testing.T) {
 		edit func(*Settings)
 		code string
 	}{
-		{"shortcut empty", func(s *Settings) { s.ShortcutEnabled = true; s.Shortcut = " " }, "shortcut-empty"},
 		{"items limit", func(s *Settings) {
 			s.Items = make([]Item, MaxItems+1)
 			for i := range s.Items {
@@ -172,12 +170,6 @@ func TestSettingsValidationErrors(t *testing.T) {
 				t.Fatalf("err = %v, want code %s", err, tc.code)
 			}
 		})
-	}
-	disabled := copySettings(base)
-	disabled.ShortcutEnabled = false
-	disabled.Shortcut = ""
-	if _, err := normalize(disabled); err != nil {
-		t.Fatalf("disabled shortcut should allow empty: %v", err)
 	}
 	max := copySettings(base)
 	max.Items = make([]Item, MaxItems)
@@ -232,9 +224,7 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 		t.Fatal("fresh controller is dirty")
 	}
 	ctrl.SetAutoTrigger(false)
-	ctrl.SetShortcutEnabled(false)
 	ctrl.SetShowToolbarLabel(true)
-	ctrl.SetShortcut("")
 	ctrl.AddItem(Item{Action: "tool/vocab/add", Label: "翻译", Icon: "link", Config: json.RawMessage(`{}`), Enabled: true})
 	if !ctrl.Dirty() {
 		t.Fatal("edit did not mark dirty")
@@ -245,23 +235,23 @@ func TestControllerDraftSaveDiscardAndExternalRefresh(t *testing.T) {
 	if ctrl.Dirty() || store.saves != 1 {
 		t.Fatalf("save state dirty=%v saves=%d", ctrl.Dirty(), store.saves)
 	}
-	if got := ctrl.Settings(); got.AutoTrigger || got.ShortcutEnabled || !got.ShowToolbarLabel || len(got.Items) != 1 {
+	if got := ctrl.Settings(); got.AutoTrigger || !got.ShowToolbarLabel || len(got.Items) != 1 {
 		t.Fatalf("applied = %+v", got)
 	}
 
-	ctrl.SetShortcut("Alt+F5")
+	ctrl.SetAutoTrigger(true)
 	// External update while dirty must update applied but keep draft.
 	external := Defaults()
-	external.Shortcut = "Ctrl+Shift+K"
+	external.ShowToolbarLabel = false
 	store.setExternal(external)
-	if ctrl.Settings().Shortcut != "Ctrl+Shift+K" {
+	if ctrl.Settings().ShowToolbarLabel {
 		t.Fatalf("applied not refreshed: %+v", ctrl.Settings())
 	}
-	if ctrl.Draft().Shortcut != "Alt+F5" || !ctrl.Dirty() {
+	if !ctrl.Draft().AutoTrigger || !ctrl.Draft().ShowToolbarLabel || !ctrl.Dirty() {
 		t.Fatalf("dirty draft overwritten: %+v", ctrl.Draft())
 	}
 	ctrl.Discard()
-	if ctrl.Dirty() || ctrl.Draft().Shortcut != "Ctrl+Shift+K" {
+	if ctrl.Dirty() || !ctrl.Draft().AutoTrigger || ctrl.Draft().ShowToolbarLabel {
 		t.Fatalf("discard failed: %+v", ctrl.Draft())
 	}
 }
@@ -273,8 +263,7 @@ func TestControllerSaveFailureKeepsDraft(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer ctrl.Close()
-	ctrl.SetShortcutEnabled(true)
-	ctrl.SetShortcut("")
+	ctrl.AddItem(Item{Action: DeepLinkActionID, Label: "x", Config: json.RawMessage(`{"template":" "}`), Enabled: true})
 	if err := ctrl.Save(); err == nil {
 		t.Fatal("invalid save succeeded")
 	}
@@ -282,41 +271,17 @@ func TestControllerSaveFailureKeepsDraft(t *testing.T) {
 		t.Fatalf("failure state dirty=%v err=%v saves=%d", ctrl.Dirty(), ctrl.SaveError(), store.saves)
 	}
 	var fe *FieldError
-	if !errors.As(ctrl.SaveError(), &fe) || fe.Code != "shortcut-empty" {
+	if !errors.As(ctrl.SaveError(), &fe) || fe.Code != "template-empty" {
 		t.Fatalf("save error = %v", ctrl.SaveError())
 	}
 	store.mu.Lock()
 	store.saveErr = errors.New("disk full")
 	store.mu.Unlock()
-	ctrl.SetShortcut("Alt+F5")
+	ctrl.UpdateItem(0, Item{Action: DeepLinkActionID, Label: "x", Config: DeepLinkConfig("https://example.com/?q={selection}"), Enabled: true})
 	if err := ctrl.Save(); err == nil {
 		t.Fatal("store failure succeeded")
 	}
-	if !ctrl.Dirty() || ctrl.Draft().Shortcut != "Alt+F5" {
+	if !ctrl.Dirty() || len(ctrl.Draft().Items) != 1 {
 		t.Fatal("draft lost after store failure")
-	}
-}
-
-func TestShortcutErrorSharedAcrossControllers(t *testing.T) {
-	store := &fakeStore{}
-	first, err := NewController(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer first.Close()
-	second, err := NewController(context.Background(), store)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer second.Close()
-	notified := 0
-	second.Subscribe(func() { notified++ })
-	first.SetShortcutError("taken")
-	if second.ShortcutError() != "taken" || notified != 1 {
-		t.Fatalf("shortcut error=%q notified=%d", second.ShortcutError(), notified)
-	}
-	first.SetShortcutError("")
-	if second.ShortcutError() != "" || notified != 2 {
-		t.Fatalf("cleared error=%q notified=%d", second.ShortcutError(), notified)
 	}
 }

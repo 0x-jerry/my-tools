@@ -6,6 +6,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"my-tools/tools/selection-toolbar/selection/placement"
 )
 
 func TestNormalizeSelection(t *testing.T) {
@@ -139,18 +141,20 @@ func TestSuppressKeepsTheLaterDeadline(t *testing.T) {
 	}
 }
 
-// The shortcut is the user asking, so the window that keeps the automatic
-// triggers quiet must not swallow it.
-func TestAdmitLetsTheShortcutThroughASuppression(t *testing.T) {
-	suppressUntil.Store(0)
-	defer suppressUntil.Store(0)
-	suppressFor(time.Second)
-
-	now := time.Now()
-	if admit(captureRequest{reason: reasonGesture}, now) {
-		t.Fatal("a suppressed gesture request should be dropped")
+func TestMissBounds(t *testing.T) {
+	if _, ok := missBounds(captureRequest{}); ok {
+		t.Fatal("request without a point should have no bounds")
 	}
-	if !admit(captureRequest{reason: reasonShortcut}, now) {
-		t.Fatal("the shortcut should be read even while suppressed")
+	p := point{100, 200}
+	bounds, ok := missBounds(captureRequest{hasPoint: true, point: p})
+	if !ok || bounds != (placement.Rect{X: 100, Y: 200}) {
+		t.Fatalf("click miss bounds = %+v/%v", bounds, ok)
+	}
+	bounds, ok = missBounds(captureRequest{
+		hasPoint: true, point: point{300, 400},
+		hasStart: true, start: point{100, 200},
+	})
+	if !ok || bounds != (placement.Rect{X: 100, Y: 200, Width: 200, Height: 200}) {
+		t.Fatalf("drag miss bounds = %+v/%v", bounds, ok)
 	}
 }

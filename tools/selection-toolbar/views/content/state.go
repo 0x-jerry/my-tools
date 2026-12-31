@@ -271,8 +271,7 @@ func (st *formState) persist() {
 }
 
 const (
-	itemsLimit    = "items-limit"
-	shortcutEmpty = "shortcut-empty"
+	itemsLimit = "items-limit"
 )
 
 func localizedError(err error) string {
@@ -286,8 +285,6 @@ func localizedError(err error) string {
 	}
 	var msg string
 	switch fe.Code {
-	case shortcutEmpty:
-		msg = m.SelectionToolbarErrorShortcutEmpty()
 	case itemsLimit:
 		msg = m.SelectionToolbarErrorItemsLimit()
 	case "action-invalid":

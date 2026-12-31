@@ -58,6 +58,10 @@ func caretWindow() uintptr {
 	return uintptr(info.Focus)
 }
 
+func foregroundRoot() uintptr {
+	return rootWindow(uintptr(windows.GetForegroundWindow()))
+}
+
 func rootWindow(hwnd uintptr) uintptr {
 	if hwnd == 0 {
 		return 0
