@@ -11,7 +11,7 @@ const (
 	MaxEffects        = 4
 	CompletedDuration = 2000 * time.Millisecond
 	ClickDuration     = 500 * time.Millisecond
-	ScrollIdle        = 1000 * time.Millisecond
+	ScrollIdle        = 500 * time.Millisecond
 	FrameInterval     = 16 * time.Millisecond
 )
 
