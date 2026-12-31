@@ -549,3 +549,87 @@ func TranslateModelDescription() string {
 func (msgs Messages) TranslateModelDescription() string {
 	return Catalog.Format(msgs.locale, "translateModelDescription", nil)
 }
+
+// TranslateSettingsUnloadHeading says "空闲后释放"
+// in the language the app shows.
+func TranslateSettingsUnloadHeading() string {
+	return Catalog.Say("translateSettingsUnloadHeading", nil)
+}
+
+// TranslateSettingsUnloadHeading says "空闲后释放"
+// in the language of msgs.
+func (msgs Messages) TranslateSettingsUnloadHeading() string {
+	return Catalog.Format(msgs.locale, "translateSettingsUnloadHeading", nil)
+}
+
+// TranslateSettingsUnloadDescription says "最后一次翻译结束后等待这段时间再释放翻译引擎；期间再次翻译无需重新加载。"
+// in the language the app shows.
+func TranslateSettingsUnloadDescription() string {
+	return Catalog.Say("translateSettingsUnloadDescription", nil)
+}
+
+// TranslateSettingsUnloadDescription says "最后一次翻译结束后等待这段时间再释放翻译引擎；期间再次翻译无需重新加载。"
+// in the language of msgs.
+func (msgs Messages) TranslateSettingsUnloadDescription() string {
+	return Catalog.Format(msgs.locale, "translateSettingsUnloadDescription", nil)
+}
+
+// TranslateSettingsUnloadLabel says "空闲释放延迟"
+// in the language the app shows.
+func TranslateSettingsUnloadLabel() string {
+	return Catalog.Say("translateSettingsUnloadLabel", nil)
+}
+
+// TranslateSettingsUnloadLabel says "空闲释放延迟"
+// in the language of msgs.
+func (msgs Messages) TranslateSettingsUnloadLabel() string {
+	return Catalog.Format(msgs.locale, "translateSettingsUnloadLabel", nil)
+}
+
+// TranslateUnloadOption1 says "1 分钟"
+// in the language the app shows.
+func TranslateUnloadOption1() string {
+	return Catalog.Say("translateUnloadOption1", nil)
+}
+
+// TranslateUnloadOption1 says "1 分钟"
+// in the language of msgs.
+func (msgs Messages) TranslateUnloadOption1() string {
+	return Catalog.Format(msgs.locale, "translateUnloadOption1", nil)
+}
+
+// TranslateUnloadOption5 says "5 分钟"
+// in the language the app shows.
+func TranslateUnloadOption5() string {
+	return Catalog.Say("translateUnloadOption5", nil)
+}
+
+// TranslateUnloadOption5 says "5 分钟"
+// in the language of msgs.
+func (msgs Messages) TranslateUnloadOption5() string {
+	return Catalog.Format(msgs.locale, "translateUnloadOption5", nil)
+}
+
+// TranslateUnloadOption10 says "10 分钟"
+// in the language the app shows.
+func TranslateUnloadOption10() string {
+	return Catalog.Say("translateUnloadOption10", nil)
+}
+
+// TranslateUnloadOption10 says "10 分钟"
+// in the language of msgs.
+func (msgs Messages) TranslateUnloadOption10() string {
+	return Catalog.Format(msgs.locale, "translateUnloadOption10", nil)
+}
+
+// TranslateUnloadOption30 says "30 分钟"
+// in the language the app shows.
+func TranslateUnloadOption30() string {
+	return Catalog.Say("translateUnloadOption30", nil)
+}
+
+// TranslateUnloadOption30 says "30 分钟"
+// in the language of msgs.
+func (msgs Messages) TranslateUnloadOption30() string {
+	return Catalog.Format(msgs.locale, "translateUnloadOption30", nil)
+}

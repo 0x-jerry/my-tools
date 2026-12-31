@@ -14,6 +14,7 @@ func (c *Controller) DeleteModels() error {
 		return ErrBusy
 	}
 	ad := c.adapter
+	c.cancelIdleLocked()
 	eng := c.engine
 	c.engine = nil
 	c.engineFrom, c.engineTo = "", ""
@@ -46,6 +47,7 @@ func (c *Controller) Close() error {
 		return nil
 	}
 	c.closed = true
+	c.cancelIdleLocked()
 	unwatch := c.unwatch
 	c.unwatch = nil
 	cancelInstall := c.installCancel

@@ -93,6 +93,7 @@ func (c *Controller) Translate(text string) error {
 		c.mu.Unlock()
 		return adapter.ErrIncomplete
 	}
+	c.cancelIdleLocked()
 	job := c.job + 1
 	c.job = job
 	from, to := c.applied.From, c.applied.To
@@ -145,6 +146,8 @@ func (c *Controller) Translate(text string) error {
 				}
 				if eng != nil && c.engine != eng {
 					shouldClose = true
+				} else if c.engine != nil {
+					c.scheduleIdleLocked()
 				}
 				c.notifyLocked()
 			} else if eng != nil {

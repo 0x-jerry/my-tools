@@ -3,24 +3,43 @@ package controller
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"my-tools/tools/translate/adapter"
 )
 
-const ToolID = "translate"
+const (
+	ToolID               = "translate"
+	DefaultUnloadMinutes = 5
+)
+
+var ErrInvalidUnloadMinutes = errors.New("translate: invalid unload delay")
 
 type Settings struct {
-	Engine string `json:"engine"`
-	From   string `json:"from"`
-	To     string `json:"to"`
+	Engine        string `json:"engine"`
+	From          string `json:"from"`
+	To            string `json:"to"`
+	UnloadMinutes int    `json:"unload_minutes"`
+}
+
+func UnloadMinutesOptions() []int { return []int{1, 5, 10, 30} }
+
+func validUnloadMinutes(minutes int) bool {
+	switch minutes {
+	case 1, 5, 10, 30:
+		return true
+	}
+	return false
 }
 
 type SettingsModel struct {
 	Registry *adapter.Registry
 }
 
-func Defaults() Settings { return Settings{From: "en", To: "zh"} }
+func Defaults() Settings {
+	return Settings{From: "en", To: "zh", UnloadMinutes: DefaultUnloadMinutes}
+}
 
 func (m SettingsModel) Defaults() json.RawMessage {
 	s := Defaults()
@@ -77,9 +96,10 @@ func defaultPair(f adapter.Factory) (string, string) {
 }
 
 type settingsWire struct {
-	Engine *string `json:"engine"`
-	From   *string `json:"from"`
-	To     *string `json:"to"`
+	Engine        *string `json:"engine"`
+	From          *string `json:"from"`
+	To            *string `json:"to"`
+	UnloadMinutes *int    `json:"unload_minutes"`
 }
 
 func ParseSettings(raw json.RawMessage) (Settings, error) {
@@ -99,6 +119,12 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 		if wire.To != nil {
 			out.To = strings.TrimSpace(*wire.To)
 		}
+		if wire.UnloadMinutes != nil {
+			out.UnloadMinutes = *wire.UnloadMinutes
+		}
+	}
+	if !validUnloadMinutes(out.UnloadMinutes) {
+		return Settings{}, ErrInvalidUnloadMinutes
 	}
 	return out, nil
 }

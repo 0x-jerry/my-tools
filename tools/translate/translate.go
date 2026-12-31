@@ -5,12 +5,14 @@ package translate
 import (
 	"errors"
 
+	appsettings "my-tools/internal/controller/settings"
 	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
 	"my-tools/tools/translate/adapter/tinytranslate"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
 	"my-tools/tools/translate/views/content"
+	"my-tools/tools/translate/views/setting"
 )
 
 func Tool() tool.Definition {
@@ -35,6 +37,9 @@ func Tool() tool.Definition {
 				return nil, errors.New("translate: user data directory is unavailable")
 			}
 			return controller.New(env.Ctx, env.Settings, registry, env.DataDir, nil)
+		},
+		SettingView: func(settings *appsettings.Controller) func() {
+			return setting.View(settings, controller.SettingsModel{Registry: registry})
 		},
 		ContentView: func(ctrl tool.Controller, host tool.Host) (func(), bool) {
 			c, ok := ctrl.(*controller.Controller)

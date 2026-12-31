@@ -59,10 +59,10 @@ func TestAllIncludesTranslate(t *testing.T) {
 	if !ok || def.Name() == "" || def.Summary() == "" {
 		t.Fatalf("translate missing: %+v", def)
 	}
-	if def.Icon != "languages" || def.Settings == nil || def.ContentView == nil || def.Open == nil {
+	if def.Icon != "languages" || def.Settings == nil || def.ContentView == nil || def.SettingView == nil || def.Open == nil {
 		t.Fatalf("translate wiring missing: %+v", def)
 	}
-	if def.Activate != nil || def.SettingView != nil || def.TrayView != nil || def.DeepLink != nil || def.ToolbarActions != nil {
-		t.Fatal("translate should not have background, settings, tray, deep-link or toolbar wiring")
+	if def.Activate != nil || def.TrayView != nil || def.DeepLink != nil || def.ToolbarActions != nil {
+		t.Fatal("translate should not have background, tray, deep-link or toolbar wiring")
 	}
 }

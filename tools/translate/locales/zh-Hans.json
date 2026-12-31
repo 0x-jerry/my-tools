@@ -100,5 +100,12 @@
   "translateLeaveTranslateMessage": "离开会放弃本次翻译，输入的文字不会保留。",
   "translateLeaveStay": "放弃并离开",
   "translateEngineDescription": "选择用于翻译的引擎；切换后需要下载对应的语言模型。",
-  "translateModelDescription": "下载当前语言方向所需的模型，下载完成后可以离线翻译。"
+  "translateModelDescription": "下载当前语言方向所需的模型，下载完成后可以离线翻译。",
+  "translateSettingsUnloadHeading": "空闲后释放",
+  "translateSettingsUnloadDescription": "最后一次翻译结束后等待这段时间再释放翻译引擎；期间再次翻译无需重新加载。",
+  "translateSettingsUnloadLabel": "空闲释放延迟",
+  "translateUnloadOption1": "1 分钟",
+  "translateUnloadOption5": "5 分钟",
+  "translateUnloadOption10": "10 分钟",
+  "translateUnloadOption30": "30 分钟"
 }

@@ -100,5 +100,12 @@
     }
   },
   "translateEngineDescription": "Choose the translation engine. Switching may require downloading its language models.",
-  "translateModelDescription": "Download the models needed for the current language direction to translate offline."
+  "translateModelDescription": "Download the models needed for the current language direction to translate offline.",
+  "translateSettingsUnloadHeading": "Release when idle",
+  "translateSettingsUnloadDescription": "Wait this long after the last translation before releasing the translation engine. Translating again before then does not reload it.",
+  "translateSettingsUnloadLabel": "Idle release delay",
+  "translateUnloadOption1": "1 minute",
+  "translateUnloadOption5": "5 minutes",
+  "translateUnloadOption10": "10 minutes",
+  "translateUnloadOption30": "30 minutes"
 }

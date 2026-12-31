@@ -46,6 +46,7 @@ type Controller struct {
 	engine          adapter.Engine
 	engineFrom      string
 	engineTo        string
+	idle            *idleState
 	state           State
 	installCancel   context.CancelFunc
 	translateCancel context.CancelFunc
@@ -92,6 +93,7 @@ func New(ctx context.Context, settings *appsettings.Controller, registry *adapte
 		post:      post,
 		applied:   s,
 		adapter:   ad,
+		idle:      newIdleState(),
 		observers: map[int]func(){},
 	}
 	c.state.Settings = s
@@ -301,7 +303,7 @@ func (c *Controller) settingsChanged() {
 	}
 	c.post(func() {
 		c.mu.Lock()
-		if c.closed || c.settings == nil || c.busyLocked() {
+		if c.closed || c.settings == nil {
 			c.mu.Unlock()
 			return
 		}
@@ -317,6 +319,10 @@ func (c *Controller) settingsChanged() {
 			c.mu.Unlock()
 			return
 		}
+		if c.busyLocked() && (next.Engine != c.applied.Engine || next.From != c.applied.From || next.To != c.applied.To) {
+			c.mu.Unlock()
+			return
+		}
 		if err := c.applyLocked(next); err != nil {
 			c.mu.Unlock()
 			return
@@ -329,6 +335,7 @@ func (c *Controller) settingsChanged() {
 func (c *Controller) applyLocked(next Settings) error {
 	engineChanged := next.Engine != c.applied.Engine
 	pairChanged := next.From != c.applied.From || next.To != c.applied.To
+	delayChanged := next.UnloadMinutes != c.applied.UnloadMinutes
 	ad := c.adapter
 	if engineChanged {
 		factory, ok := c.registry.Get(next.Engine)
@@ -343,6 +350,7 @@ func (c *Controller) applyLocked(next Settings) error {
 	}
 	var old adapter.Engine
 	if engineChanged || pairChanged {
+		c.cancelIdleLocked()
 		old = c.engine
 		c.engine = nil
 		c.engineFrom, c.engineTo = "", ""
@@ -360,6 +368,9 @@ func (c *Controller) applyLocked(next Settings) error {
 	}
 	if old != nil {
 		go func() { _ = old.Close() }()
+	}
+	if delayChanged && c.engine != nil && !c.state.Translating {
+		c.scheduleIdleLocked()
 	}
 	c.refreshLocked()
 	return nil
