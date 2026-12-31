@@ -15,6 +15,7 @@ type heldKey struct {
 
 type scrollState struct {
 	displayID  int64
+	id         int
 	point      input.Point
 	vertical   int
 	horizontal int
@@ -100,6 +101,7 @@ func (m *Machine) keyUp(ev input.Event, now time.Time) {
 	if len(m.held) == 0 {
 		m.completed = append(m.completed, CompletedGroup{
 			Keys:      orderedKeys(m.group),
+			IDs:       orderedIDs(m.group),
 			ExpiresAt: now.Add(CompletedDuration),
 		})
 		m.group = nil
@@ -109,7 +111,7 @@ func (m *Machine) keyUp(ev input.Event, now time.Time) {
 	}
 }
 
-func orderedKeys(held []heldKey) []input.KeyLabel {
+func orderedHeld(held []heldKey) []heldKey {
 	group := append([]heldKey(nil), held...)
 	sort.SliceStable(group, func(i, j int) bool {
 		ri, rj := modifierRank(group[i].key.Special), modifierRank(group[j].key.Special)
@@ -118,9 +120,23 @@ func orderedKeys(held []heldKey) []input.KeyLabel {
 		}
 		return group[i].seq < group[j].seq
 	})
+	return group
+}
+
+func orderedKeys(held []heldKey) []input.KeyLabel {
+	group := orderedHeld(held)
 	out := make([]input.KeyLabel, 0, len(group))
 	for _, h := range group {
 		out = append(out, h.key)
+	}
+	return out
+}
+
+func orderedIDs(held []heldKey) []int {
+	group := orderedHeld(held)
+	out := make([]int, 0, len(group))
+	for _, h := range group {
+		out = append(out, h.seq)
 	}
 	return out
 }
@@ -173,6 +189,8 @@ func (m *Machine) wheel(ev input.Event, now time.Time) {
 		m.scroll = nil
 		return
 	}
+	m.nextID++
+	m.scroll.id = m.nextID
 	m.scroll.expiresAt = now.Add(ScrollIdle)
 }
 
@@ -246,17 +264,19 @@ func (m *Machine) Snapshot() Snapshot {
 	snap.Keyboard.DisplayID = m.keyboardID
 	if len(m.held) > 0 {
 		snap.Keyboard.Current = orderedKeys(m.held)
+		snap.Keyboard.CurrentIDs = orderedIDs(m.held)
 	}
 	for _, g := range m.completed {
 		keys := append([]input.KeyLabel(nil), g.Keys...)
-		snap.Keyboard.Completed = append(snap.Keyboard.Completed, CompletedGroup{Keys: keys, ExpiresAt: g.ExpiresAt})
+		ids := append([]int(nil), g.IDs...)
+		snap.Keyboard.Completed = append(snap.Keyboard.Completed, CompletedGroup{Keys: keys, IDs: ids, ExpiresAt: g.ExpiresAt})
 	}
 	snap.Effects = append([]MouseEffect(nil), m.effects...)
 	if m.scroll != nil {
 		axis, dir := input.WheelDirection(m.scroll.vertical, m.scroll.horizontal)
 		if dir != 0 {
 			snap.Scroll = &ScrollHint{
-				DisplayID: m.scroll.displayID, Point: m.scroll.point,
+				DisplayID: m.scroll.displayID, ID: m.scroll.id, Point: m.scroll.point,
 				Axis: Axis(axis), Direction: dir, ExpiresAt: m.scroll.expiresAt,
 			}
 		}

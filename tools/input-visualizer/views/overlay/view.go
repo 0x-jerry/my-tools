@@ -1,6 +1,8 @@
 package overlay
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -10,42 +12,67 @@ import (
 	"my-tools/tools/input-visualizer/locales"
 )
 
+const keyLeavePurgeDelay = inputvisual.KeycapExitDuration + 32*time.Millisecond
+
 // OverlayView renders the mouse row above the key row in one fixed transparent region.
 func OverlayView(state *overlayState) {
 	ui.Current().Root().Style(style.Background(style.Transparent))
+	scheduleLeavePurge(state)
 	ui.DynamicOn(components.SelectedLanguage, func(string) {
-		ui.DynamicOn(state.version.Get, func(int) {
-			view := state.Snapshot()
-			if view.Empty() {
-				return
-			}
-			m := locales.In(components.CurrentLocale())
-			horizontal, vertical := overlayAlign(view.Position)
+		m := locales.In(components.CurrentLocale())
+		ui.DynamicOn(state.position.Get, func(position string) {
+			horizontal, vertical := overlayAlign(position)
 			inputvisual.Surface(style.Center, vertical, func() {
 				components.Column(components.Layout{FillWidth: true, GapPX: rowGap}, func() {
 					inputvisual.Slot(horizontal, mouseIconHeight, func() {
-						if view.Mouse != nil {
-							mouse := *view.Mouse
-							inputvisual.MouseIcon(inputvisual.MouseIconProps{
-								State: mouse,
-								Size:  mouseIconHeight,
-								Label: mouseLabel(m, mouse),
+						ui.Show(func() bool { return state.mouse.Get().Active }, func() {
+							inputvisual.MouseIconLive(inputvisual.MouseIconLiveProps{
+								State:    func() inputvisual.MouseIconState { return state.mouse.Get().State },
+								Revision: func() uint64 { return state.mouse.Get().Token },
+								Label:    func(mouse inputvisual.MouseIconState) string { return mouseLabel(m, mouse) },
+								Size:     mouseIconHeight,
 							})
-						}
+						})
 					})
 					inputvisual.Slot(horizontal, keyHeight, func() {
-						if len(view.Keys) == 0 {
-							return
-						}
 						components.Row(components.Layout{GapPX: keyGap}, func() {
-							for _, item := range view.Keys {
-								inputvisual.KeycapSized(labelText(m, item.Label), item.Width, item.Pressed)
-							}
+							ui.ForStore(state.keys, func(item keyItem) int { return item.ID }, func(store *ui.Store[keyItem]) {
+								item := store.Peek()
+								pressed := store.Select(func(item *keyItem) bool { return item.Pressed })
+								leaving := store.Select(func(item *keyItem) bool { return item.Leaving })
+								inputvisual.KeycapBound(labelText(m, item.Label), item.Width, func() bool {
+									return pressed.Get()
+								}, func() bool {
+									return leaving.Get()
+								})
+							})
 						})
 					})
 				})
 			})
 		})
+	})
+}
+
+func scheduleLeavePurge(state *overlayState) {
+	var cancel func()
+	ui.Watch(func() uint64 { return state.leaveSeq.Get() }, func(seq, _ uint64) {
+		if cancel != nil {
+			cancel()
+			cancel = nil
+		}
+		if seq == 0 {
+			return
+		}
+		cancel = ui.Current().After(keyLeavePurgeDelay, func() {
+			cancel = nil
+			state.purgeLeaving()
+		})
+	})
+	ui.OnCleanup(func() {
+		if cancel != nil {
+			cancel()
+		}
 	})
 }
 

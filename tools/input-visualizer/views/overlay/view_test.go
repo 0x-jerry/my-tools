@@ -1,13 +1,16 @@
 package overlay
 
 import (
+	"image"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"my-tools/internal/components"
 	"my-tools/internal/components/inputvisual"
+	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/input"
 )
 
@@ -76,4 +79,79 @@ func TestOverlayViewHiddenWhenEmpty(t *testing.T) {
 		Mouse: &inputvisual.MouseIconState{Left: true},
 	})
 	waitOverlay(t, tt, "left click", func() bool { return hasImage(tt, "左键") })
+}
+
+func countNonBackground(img *image.RGBA, x0, y0, x1, y1 int) int {
+	bg := [4]uint8{img.Pix[0], img.Pix[1], img.Pix[2], img.Pix[3]}
+	n := 0
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			i := y*img.Stride + x*4
+			if img.Pix[i] != bg[0] || img.Pix[i+1] != bg[1] || img.Pix[i+2] != bg[2] || img.Pix[i+3] != bg[3] {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func regionDiff(a, b *image.RGBA, x0, y0, x1, y1 int) int {
+	n := 0
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			i := y*a.Stride + x*4
+			if a.Pix[i] != b.Pix[i] || a.Pix[i+1] != b.Pix[i+1] || a.Pix[i+2] != b.Pix[i+2] || a.Pix[i+3] != b.Pix[i+3] {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func TestOverlayViewKeycapExitDoesNotAffectOthers(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	items := []keyItem{
+		{ID: 1, Label: input.KeyLabel{Text: "A"}, Width: 40},
+		{ID: 2, Label: input.KeyLabel{Text: "B"}, Width: 40},
+	}
+	mouse := &inputvisual.MouseIconState{Left: true}
+	state := newOverlayState()
+	state.Set(overlayView{Keys: items, Mouse: mouse, MouseToken: 1, Position: controller.PositionRight})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "initial keys and mouse", func() bool {
+		return tt.HasText("A") && tt.HasText("B") && hasImage(tt, "左键")
+	})
+	tt.Advance(400 * time.Millisecond)
+	base := tt.Image()
+	state.Set(overlayView{Keys: items[1:], Mouse: mouse, MouseToken: 1, Position: controller.PositionRight})
+	tt.Advance(80 * time.Millisecond)
+	during := tt.Image()
+	if n := regionDiff(base, during, 556, 86, 600, 130); n != 0 {
+		t.Fatalf("remaining keycap changed while sibling left: %d pixels", n)
+	}
+	if n := regionDiff(base, during, 540, 0, 600, 84); n != 0 {
+		t.Fatalf("mouse changed while keycap left: %d pixels", n)
+	}
+	if countNonBackground(during, 505, 84, 556, 130) == 0 {
+		t.Fatal("leaving keycap is not visible during exit")
+	}
+	if n := regionDiff(base, during, 505, 84, 556, 130); n == 0 {
+		t.Fatal("leaving keycap did not animate")
+	}
+	tt.Advance(400 * time.Millisecond)
+	settled := tt.Image()
+	if countNonBackground(settled, 505, 84, 556, 130) != 0 || tt.HasText("A") || !tt.HasText("B") {
+		t.Fatal("leaving keycap was not removed after its exit")
+	}
+	state.Set(overlayView{Keys: items[1:], Mouse: &inputvisual.MouseIconState{Right: true}, MouseToken: 2, Position: controller.PositionRight})
+	waitOverlay(t, tt, "mouse right click", func() bool { return hasImage(tt, "右键") })
+	tt.Advance(60 * time.Millisecond)
+	clicked := tt.Image()
+	if n := regionDiff(settled, clicked, 556, 86, 600, 130); n != 0 {
+		t.Fatalf("keycap changed while mouse clicked: %d pixels", n)
+	}
+	if n := regionDiff(settled, clicked, 540, 0, 600, 84); n == 0 {
+		t.Fatal("mouse did not animate on state change")
+	}
 }

@@ -40,34 +40,120 @@ func KeycapSized(label string, width float32, pressed bool) ui.Element {
 	if pressed {
 		top = 7
 	}
-	return ui.Box().Style(style.Of(
+	attrs := []style.Attr{
 		style.Width(width),
 		style.Height(KeycapHeight),
 		style.Position(style.Relative),
 		style.NoShrink(true),
 		style.TextColor(style.Palette.Text),
-	)).Children(func() {
-		ui.Image(keycapSVG(width, pressed)).Fit(ui.Contain).Style(style.Of(
-			style.Width(width),
-			style.Height(KeycapHeight),
-			style.TextColor(style.Palette.Text),
-		))
+		ui.Animate(visualTransition()),
+		appearEnter(),
+		keycapExit(),
+	}
+	return ui.Box().Style(style.Of(attrs...)).Children(func() {
+		keycapImage(width, pressed)
+		keycapLabel(label, width, top)
+	})
+}
+
+// KeycapBound renders one keycap following a reactive pressed state.
+func KeycapBound(label string, width float32, pressed, leaving func() bool) ui.Element {
+	if width <= 0 {
+		width = KeycapWidth(label)
+	}
+	if pressed == nil {
+		pressed = func() bool { return false }
+	}
+	if leaving == nil {
+		leaving = func() bool { return false }
+	}
+	normalOpacity := ui.AnimateTo(func() float32 {
+		if pressed() {
+			return 0
+		}
+		return 1
+	}, pressFade)
+	pressedOpacity := ui.AnimateTo(func() float32 {
+		if pressed() {
+			return 1
+		}
+		return 0
+	}, pressFade)
+	labelY := ui.AnimateTo(func() float32 {
+		if pressed() {
+			return 5
+		}
+		return 0
+	}, pressSpring)
+	leaveOpacity := ui.AnimateTo(func() float32 {
+		if leaving() {
+			return 0
+		}
+		return 1
+	}, keycapExitMotion)
+	leaveScale := ui.AnimateTo(func() float32 {
+		if leaving() {
+			return 0.82
+		}
+		return 1
+	}, keycapExitMotion)
+	leaveY := ui.AnimateTo(func() float32 {
+		if leaving() {
+			return -6
+		}
+		return 0
+	}, keycapExitMotion)
+	attrs := []style.Attr{
+		style.Width(width),
+		style.Height(KeycapHeight),
+		style.Position(style.Relative),
+		style.NoShrink(true),
+		style.TextColor(style.Palette.Text),
+		ui.Animate(visualTransition()),
+		appearEnter(),
+	}
+	return ui.Box().Style(style.Of(attrs...)).Children(func() {
 		ui.Box().Style(style.Of(
 			style.Width(width),
-			style.Height(keycapBodyHeight),
-			style.Position(style.Absolute),
-			style.Left(0),
-			style.Top(top),
-			style.Align(style.Center),
-			style.Justify(style.Center),
+			style.Height(KeycapHeight),
+			ui.LiveOpacity(leaveOpacity),
+			ui.LivePose(ui.AnimatedPose{Scale: leaveScale, Y: leaveY}),
 		)).Children(func() {
-			ui.Text(label).Style(style.Of(
-				style.FontSize(theme.TextSize(13)),
-				style.FontWeight(style.Semibold),
-				style.TextColor(style.Palette.Text),
-				style.NoWrap(true),
-			))
+			keycapImage(width, false, style.Position(style.Absolute), style.Left(0), style.Top(0), ui.LiveOpacity(normalOpacity))
+			keycapImage(width, true, style.Position(style.Absolute), style.Left(0), style.Top(0), ui.LiveOpacity(pressedOpacity))
+			keycapLabel(label, width, 2, ui.LivePose(ui.AnimatedPose{Y: labelY}))
 		})
+	})
+}
+
+func keycapImage(width float32, pressed bool, extra ...style.Attr) ui.Element {
+	attrs := []style.Attr{
+		style.Width(width),
+		style.Height(KeycapHeight),
+		style.TextColor(style.Palette.Text),
+	}
+	attrs = append(attrs, extra...)
+	return ui.Image(keycapSVG(width, pressed)).Fit(ui.Contain).Style(style.Of(attrs...))
+}
+
+func keycapLabel(label string, width, top float32, extra ...style.Attr) ui.Element {
+	attrs := []style.Attr{
+		style.Width(width),
+		style.Height(keycapBodyHeight),
+		style.Position(style.Absolute),
+		style.Left(0),
+		style.Top(top),
+		style.Align(style.Center),
+		style.Justify(style.Center),
+	}
+	attrs = append(attrs, extra...)
+	return ui.Box().Style(style.Of(attrs...)).Children(func() {
+		ui.Text(label).Style(style.Of(
+			style.FontSize(theme.TextSize(13)),
+			style.FontWeight(style.Semibold),
+			style.TextColor(style.Palette.Text),
+			style.NoWrap(true),
+		))
 	})
 }
 

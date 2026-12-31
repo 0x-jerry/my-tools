@@ -170,3 +170,32 @@ func TestClearAndClearMouse(t *testing.T) {
 		t.Fatal("cleared machine should have no deadline")
 	}
 }
+
+func TestSnapshotCarriesInstanceAndScrollIDs(t *testing.T) {
+	m := New()
+	t0 := time.Unix(700, 0)
+	m.Apply(keyEvent(input.KeyDown, 1, input.SpecialNone, "A"), t0)
+	snap := m.Snapshot()
+	if len(snap.Keyboard.CurrentIDs) != 1 || snap.Keyboard.CurrentIDs[0] == 0 {
+		t.Fatalf("current ids = %v", snap.Keyboard.CurrentIDs)
+	}
+	id := snap.Keyboard.CurrentIDs[0]
+	m.Apply(keyEvent(input.KeyUp, 1, input.SpecialNone, "A"), t0.Add(10*time.Millisecond))
+	snap = m.Snapshot()
+	if len(snap.Keyboard.Completed) != 1 || len(snap.Keyboard.Completed[0].IDs) != 1 ||
+		snap.Keyboard.Completed[0].IDs[0] != id {
+		t.Fatalf("completed ids = %+v", snap.Keyboard.Completed)
+	}
+	wheel := func(at time.Time) *ScrollHint {
+		m.Apply(input.Event{Kind: input.Wheel, WheelY: 120, Point: input.Point{X: 1, Y: 1}, DisplayID: 1}, at)
+		return m.Snapshot().Scroll
+	}
+	first := wheel(t0)
+	if first == nil || first.ID == 0 {
+		t.Fatalf("first scroll = %+v", first)
+	}
+	second := wheel(t0.Add(100 * time.Millisecond))
+	if second == nil || second.ID == first.ID {
+		t.Fatalf("scroll ids did not change: %+v %+v", first, second)
+	}
+}

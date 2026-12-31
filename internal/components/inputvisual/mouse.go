@@ -34,6 +34,19 @@ type MouseIconProps struct {
 	Label string
 }
 
+// MouseIconLiveProps configures a mouse icon following a reactive state.
+type MouseIconLiveProps struct {
+	State    func() MouseIconState
+	Revision func() uint64
+	Label    func(MouseIconState) string
+	Size     float32
+}
+
+type mouseIconWatch struct {
+	state    MouseIconState
+	revision uint64
+}
+
 const mouseShellPath = `M32 4 C19.5 4 7 14.5 7 29 V61 C7 78.5 18 92 32 92 C46 92 57 78.5 57 61 V29 C57 14.5 44.5 4 32 4 Z`
 
 var mouseIconCache sync.Map
@@ -49,11 +62,64 @@ func MouseIcon(p MouseIconProps) ui.Element {
 		style.Width(width),
 		style.Height(size),
 		style.TextColor(style.Palette.Text),
+		ui.Animate(visualTransition()),
+		appearEnter(),
+		appearExit(),
 	))
 	if p.Label != "" {
 		el = el.Label(p.Label)
 	}
 	return el
+}
+
+// MouseIconLive renders a mouse icon that animates state changes and follows a reactive state.
+func MouseIconLive(p MouseIconLiveProps) ui.Element {
+	size := p.Size
+	if size <= 0 {
+		size = 84
+	}
+	if p.State == nil {
+		p.State = func() MouseIconState { return MouseIconState{} }
+	}
+	width := size * 64 / 96
+	pulse := ui.NewAnimated(1, ui.Animation{})
+	first := true
+	ui.Watch(func() mouseIconWatch {
+		var revision uint64
+		if p.Revision != nil {
+			revision = p.Revision()
+		}
+		return mouseIconWatch{state: p.State(), revision: revision}
+	}, func(_, _ mouseIconWatch) {
+		if first {
+			first = false
+			return
+		}
+		pulse.Play(mousePulseFrames())
+	})
+	attrs := []style.Attr{
+		style.Width(width),
+		style.Height(size),
+		style.Position(style.Relative),
+		style.TextColor(style.Palette.Text),
+		ui.Animate(visualTransition()),
+		appearEnter(),
+		appearExit(),
+		ui.LivePose(ui.AnimatedPose{Scale: pulse}),
+	}
+	return ui.Box().Style(style.Of(attrs...)).Children(func() {
+		ui.DynamicOn(p.State, func(state MouseIconState) {
+			el := ui.Image(mouseSVG(state)).Fit(ui.Contain).Style(style.Of(
+				style.Width(width),
+				style.Height(size),
+				style.TextColor(style.Palette.Text),
+			))
+			if p.Label != nil {
+				el = el.Label(p.Label(state))
+			}
+			_ = el
+		})
+	})
 }
 
 const mouseStyle = `<style>` +

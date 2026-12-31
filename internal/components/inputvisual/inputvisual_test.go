@@ -100,3 +100,55 @@ func TestVisualsAreOpaque(t *testing.T) {
 		}
 	}
 }
+
+func TestBoundVisualsRenderAndUpdate(t *testing.T) {
+	pressed := ui.NewSignal(false)
+	state := ui.NewSignal(MouseIconState{})
+	revision := ui.NewSignal(uint64(0))
+	view := func() {
+		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+			components.Install(ui.Current())
+			Surface(style.Center, style.Center, func() {
+				KeycapBound("A", 40, func() bool { return pressed.Get() }, nil)
+				MouseIconLive(MouseIconLiveProps{
+					State:    func() MouseIconState { return state.Get() },
+					Revision: func() uint64 { return revision.Get() },
+					Label: func(s MouseIconState) string {
+						if s.Left {
+							return "Left"
+						}
+						return "Idle"
+					},
+					Size: 84,
+				})
+			})
+		})
+	}
+	tt := ui.NewTester(view, 300, 300)
+	wait := func(what string, cond func() bool) {
+		t.Helper()
+		for range 1000 {
+			tt.Frame()
+			if cond() {
+				return
+			}
+		}
+		t.Fatalf("timed out waiting for %s", what)
+	}
+	wait("initial visuals", func() bool {
+		_, hasLeft := tt.AccessByRole(ui.RoleImage, "Idle")
+		return tt.HasText("A") && hasLeft
+	})
+	state.Set(MouseIconState{Left: true})
+	revision.Set(1)
+	wait("updated mouse state", func() bool {
+		_, hasLeft := tt.AccessByRole(ui.RoleImage, "Left")
+		return hasLeft
+	})
+	pressed.Set(true)
+	revision.Set(2)
+	wait("pressed keycap", func() bool {
+		_, hasLeft := tt.AccessByRole(ui.RoleImage, "Left")
+		return hasLeft && tt.HasText("A")
+	})
+}

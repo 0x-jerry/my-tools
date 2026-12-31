@@ -55,3 +55,18 @@ func TestKeyboardKeysCountWideKeysAsTwo(t *testing.T) {
 		t.Fatalf("mixed oldest = %q, want 3", mixed[0].Label.Text)
 	}
 }
+
+func TestKeyboardKeysKeepInstanceIDs(t *testing.T) {
+	completed := []presentation.CompletedGroup{{
+		Keys: []input.KeyLabel{textKey("A"), textKey("B")},
+		IDs:  []int{11, 12},
+	}}
+	view := buildKeyboardKeys(presentation.KeyboardView{
+		Completed:  completed,
+		Current:    []input.KeyLabel{textKey("C")},
+		CurrentIDs: []int{13},
+	})
+	if len(view) != 3 || view[0].ID != 11 || view[1].ID != 12 || view[2].ID != 13 {
+		t.Fatalf("key ids = %+v", view)
+	}
+}

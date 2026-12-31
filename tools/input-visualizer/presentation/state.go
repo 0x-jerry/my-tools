@@ -26,14 +26,16 @@ const (
 // CompletedGroup is a released key combination that stays visible briefly.
 type CompletedGroup struct {
 	Keys      []input.KeyLabel
+	IDs       []int
 	ExpiresAt time.Time
 }
 
 // KeyboardView is the keyboard part of a snapshot.
 type KeyboardView struct {
-	DisplayID int64
-	Current   []input.KeyLabel
-	Completed []CompletedGroup
+	DisplayID  int64
+	Current    []input.KeyLabel
+	CurrentIDs []int
+	Completed  []CompletedGroup
 }
 
 // MouseEffect is one click ring.
@@ -50,6 +52,7 @@ type MouseEffect struct {
 // ScrollHint is the merged wheel direction hint.
 type ScrollHint struct {
 	DisplayID int64
+	ID        int
 	Point     input.Point
 	Axis      Axis
 	Direction int
