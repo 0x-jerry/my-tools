@@ -87,6 +87,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					FillWidth: true,
 					Grow:      true,
 					Gap:       components.SpaceMedium,
+					PadRight:  14,
 				}, func() {
 					engineCard(m, ctrl, engine, notice, refresh, &specs)
 					downloadCard(m, ctrl, host, missing, planBytes, installing, downloaded, total, translating, notice)

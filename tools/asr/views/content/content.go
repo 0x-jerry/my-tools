@@ -70,6 +70,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					FillWidth: true,
 					Grow:      true,
 					Gap:       components.SpaceMedium,
+					PadRight:  14,
 				}, func() {
 					engineCard(m, ctrl, engines, engine, engineError)
 					statusCard(m, ctrl, phase, notice, lastError, assetState.ready)
