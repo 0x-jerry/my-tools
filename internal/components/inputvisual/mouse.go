@@ -73,7 +73,9 @@ func mouseSVG(state MouseIconState) *ui.SVG {
 	}
 	b.WriteString(`<path d="M32 4 C18 4 8 15 8 30 L8 62 C8 79 18 92 32 92 C46 92 56 79 56 62 L56 30 C56 15 46 4 32 4 Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`)
 	b.WriteString(`<path d="M8 43 C14 41 19 44 23 49 C25 52 27 51 27 45 M56 43 C50 41 45 44 41 49 C39 52 37 51 37 45 M32 5 L32 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`)
-	b.WriteString(`<rect x="27" y="24" width="10" height="22" rx="5" ` + wheelFill + ` stroke="currentColor" stroke-width="2.5"/>`)
+	b.WriteString(`<rect x="27" y="24" width="10" height="22" rx="5" `)
+	b.WriteString(wheelFill)
+	b.WriteString(` stroke="currentColor" stroke-width="2.5"/>`)
 	if state.Scrolling {
 		b.WriteString(scrollChevrons(state.Scroll))
 	}
