@@ -136,6 +136,21 @@ func SidebarIndicator() style.Color { return style.Palette.Accent }
 
 func SurfaceSubtle() style.Color { return style.Palette.Background }
 
+// CardSurface is a card background lighter than the control fill.
+func CardSurface() func() style.Color {
+	return func() style.Color {
+		return cardSurface(ui.Current().Theme())
+	}
+}
+
+func cardSurface(t *ui.Theme) style.Color {
+	base := t.Resolve(style.Palette.Surface)
+	if t.Dark {
+		return base.Mix(t.Resolve(style.Palette.Background), 0.5)
+	}
+	return base.Mix(t.Resolve(style.Palette.Background), 0.3)
+}
+
 // SurfaceTint is a control fill slightly darker than the page background.
 func SurfaceTint() func() style.Color {
 	return func() style.Color {

@@ -46,6 +46,15 @@ func resetSelection(t *testing.T) {
 	})
 }
 
+func TestCardSurfaceDiffersFromSurface(t *testing.T) {
+	for _, def := range All() {
+		th := def.Theme()
+		if cardSurface(th) == th.Resolve(th.Surface) {
+			t.Fatalf("%s card surface equals control surface", def.ID)
+		}
+	}
+}
+
 func TestInstallAnimatesThemeChange(t *testing.T) {
 	resetSelection(t)
 	var ctx *ui.Context

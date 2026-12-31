@@ -29,7 +29,7 @@ func ToolCard(p ToolCardProps) ui.Element {
 		style.Width(style.Fill),
 		style.Padding(16),
 		style.Gap(14),
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius+2),

@@ -20,7 +20,7 @@ func TestThemesShareMetricsAndDifferInPalette(t *testing.T) {
 	if light.Background == dark.Background || light.Text == dark.Text || light.Surface == dark.Surface {
 		t.Fatal("light and dark palettes should differ")
 	}
-	if beige.Background == light.Background || beige.Surface == light.Surface || beige.Text == light.Text {
+	if beige.Background == light.Background || beige.Accent == light.Accent || beige.Text == light.Text {
 		t.Fatal("beige palette should differ from light")
 	}
 	for name, other := range map[string]*ui.Theme{"beige": beige, "dark": dark} {

@@ -31,7 +31,7 @@ func CardSized(maxWidth float32, children func()) ui.Element {
 func cardWith(maxWidth float32, children func()) ui.Element {
 	t := theme.T()
 	attrs := []style.Attr{
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius + 2),
@@ -69,7 +69,7 @@ func CardFill(children func()) ui.Element {
 		style.MinWidth(0),
 		style.Height(style.Fill),
 		style.Grow(1),
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius+2),
@@ -85,7 +85,7 @@ func SideCard(width func() float32, children func()) ui.Element {
 		style.Width(width),
 		style.MinWidth(0),
 		style.Height(style.Fill),
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius+2),
@@ -117,7 +117,7 @@ func CardFooter(children func()) ui.Element {
 		style.Align(style.Center),
 		style.BorderWidth(1, 0, 0, 0),
 		style.BorderColor(theme.BorderSoft()),
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 	))
 	return el.Children(children)
 }
@@ -127,7 +127,7 @@ func Panel(children func()) ui.Element {
 	t := theme.T()
 	return ui.Column().Style(style.Of(
 		style.Width(style.Fill),
-		style.Background(style.Palette.Surface),
+		style.Background(theme.CardSurface()),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
 		style.Radius(t.Radius),
