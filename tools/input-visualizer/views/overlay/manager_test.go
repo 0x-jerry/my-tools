@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/controller"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
@@ -103,8 +104,12 @@ func TestSingleWindowCombinedRenderReuseAndEmptyContent(t *testing.T) {
 			len(p.windows), win.showCalls, win.sizeCalls, win.posCalls)
 	}
 	m.Render(presentation.Snapshot{}, p.Now())
-	if !win.shown || win.showCalls != 1 || !m.window.state.Snapshot().Empty() {
-		t.Fatalf("empty snapshot hid window or kept content: shown=%v showCalls=%d", win.shown, win.showCalls)
+	if !win.shown || win.showCalls != 1 {
+		t.Fatalf("empty snapshot hid window: shown=%v showCalls=%d", win.shown, win.showCalls)
+	}
+	empty := m.window.state.Snapshot()
+	if empty.Mouse == nil || *empty.Mouse != (inputvisual.MouseIconState{}) || len(empty.Keys) != 0 {
+		t.Fatalf("idle snapshot content = %+v", empty)
 	}
 	m.Render(snap, p.Now())
 	if m.window.state.Snapshot().Empty() {

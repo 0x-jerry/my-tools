@@ -30,12 +30,11 @@ type keyItem struct {
 }
 
 type overlayView struct {
-	Keys       []keyItem
-	Mouse      *inputvisual.MouseIconState
-	MouseToken uint64
-	Position   string
-	Width      int
-	Height     int
+	Keys     []keyItem
+	Mouse    *inputvisual.MouseIconState
+	Position string
+	Width    int
+	Height   int
 }
 
 func (v overlayView) Empty() bool { return len(v.Keys) == 0 && v.Mouse == nil }
@@ -64,7 +63,7 @@ func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool) over
 		view.Keys = buildKeyboardKeys(snap.Keyboard)
 	}
 	if showMouse {
-		view.Mouse, view.MouseToken = buildMouseState(snap)
+		view.Mouse = buildMouseState(snap)
 	}
 	return view
 }
@@ -112,14 +111,13 @@ func buildKeyboardKeys(snap presentation.KeyboardView) []keyItem {
 	return keys
 }
 
-func buildMouseState(snap presentation.Snapshot) (*inputvisual.MouseIconState, uint64) {
-	var state inputvisual.MouseIconState
-	active := false
-	var effectID uint64
-	if len(snap.Effects) > 0 {
-		latest := snap.Effects[len(snap.Effects)-1]
-		effectID = uint64(latest.ID)
-		switch latest.Button {
+func buildMouseState(snap presentation.Snapshot) *inputvisual.MouseIconState {
+	state := inputvisual.MouseIconState{}
+	for _, effect := range snap.Effects {
+		if !effect.Pressed {
+			continue
+		}
+		switch effect.Button {
 		case input.ButtonLeft:
 			state.Left = true
 		case input.ButtonRight:
@@ -127,17 +125,10 @@ func buildMouseState(snap presentation.Snapshot) (*inputvisual.MouseIconState, u
 		case input.ButtonMiddle:
 			state.Middle = true
 		}
-		active = true
 	}
-	var scrollID uint64
 	if snap.Scroll != nil {
-		scrollID = uint64(snap.Scroll.ID)
 		state.Scrolling = true
 		state.Scroll = scrollDirection(snap.Scroll.Axis, snap.Scroll.Direction)
-		active = true
 	}
-	if !active {
-		return nil, 0
-	}
-	return &state, effectID<<32 | scrollID
+	return &state
 }

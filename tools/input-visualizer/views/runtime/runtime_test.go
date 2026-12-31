@@ -176,6 +176,20 @@ func TestDefaultOffAndUnsupported(t *testing.T) {
 	}
 }
 
+func TestEnableRendersIdleMouseImmediately(t *testing.T) {
+	_, ctrl, p, cleanup := newRuntime(t, true)
+	defer cleanup()
+	if err := ctrl.SetEnabled(true); err != nil {
+		t.Fatal(err)
+	}
+	if len(p.surfaces) != 1 || len(p.surfaces[0].renders) != 1 {
+		t.Fatalf("initial renders = %+v", p.surfaces)
+	}
+	if !p.surfaces[0].renders[0].Empty() {
+		t.Fatalf("initial snapshot = %+v", p.surfaces[0].renders[0])
+	}
+}
+
 func TestEnableRestartAndNoContent(t *testing.T) {
 	_, ctrl, p, cleanup := newRuntime(t, true)
 	defer cleanup()

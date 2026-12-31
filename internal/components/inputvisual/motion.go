@@ -25,14 +25,6 @@ var pressSpring = ui.Animation{Spring: ui.SpringOptions{Duration: 220 * time.Mil
 
 var keycapExitMotion = ui.Animation{Duration: KeycapExitDuration, Ease: ui.EaseIn, NonMotion: true}
 
-func mousePulseFrames() []ui.Keyframe {
-	return []ui.Keyframe{
-		{At: 0, Value: 1},
-		{At: 90 * time.Millisecond, Value: 1.07, Ease: ui.EaseOut},
-		{At: 220 * time.Millisecond, Value: 1, Ease: ui.EaseInOut},
-	}
-}
-
 func appearEnter() style.Attr {
 	return style.Enter(style.Opacity(0), style.Scale(0.86), style.Y(4))
 }

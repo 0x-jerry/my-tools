@@ -12,7 +12,6 @@ import (
 type mouseVisual struct {
 	Active bool
 	State  inputvisual.MouseIconState
-	Token  uint64
 }
 
 type overlayState struct {
@@ -48,7 +47,6 @@ func (s *overlayState) Set(view overlayView) {
 	if view.Mouse != nil {
 		mouse.Active = true
 		mouse.State = *view.Mouse
-		mouse.Token = view.MouseToken
 	}
 	s.mu.Lock()
 	s.view = view

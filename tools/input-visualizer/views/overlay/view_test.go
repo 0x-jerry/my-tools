@@ -81,6 +81,31 @@ func TestOverlayViewHiddenWhenEmpty(t *testing.T) {
 	waitOverlay(t, tt, "left click", func() bool { return hasImage(tt, "左键") })
 }
 
+func TestOverlayViewKeepsMouseVisibleWhenIdle(t *testing.T) {
+	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
+	components.SelectLanguage("zh-Hans")
+	state := newOverlayState()
+	state.Set(overlayView{
+		Mouse:    &inputvisual.MouseIconState{},
+		Position: controller.PositionRight,
+	})
+	tt := newViewTester(t, func() { OverlayView(state) })
+	waitOverlay(t, tt, "idle mouse", func() bool { return hasImage(tt, "鼠标") })
+	state.Set(overlayView{
+		Mouse:    &inputvisual.MouseIconState{Left: true},
+		Position: controller.PositionRight,
+	})
+	waitOverlay(t, tt, "pressed mouse", func() bool { return hasImage(tt, "左键") })
+	state.Set(overlayView{
+		Mouse:    &inputvisual.MouseIconState{},
+		Position: controller.PositionRight,
+	})
+	waitOverlay(t, tt, "released mouse", func() bool { return hasImage(tt, "鼠标") })
+	if !state.mouse.Peek().Active {
+		t.Fatal("mouse became inactive while idle")
+	}
+}
+
 func countNonBackground(img *image.RGBA, x0, y0, x1, y1 int) int {
 	bg := [4]uint8{img.Pix[0], img.Pix[1], img.Pix[2], img.Pix[3]}
 	n := 0
@@ -117,14 +142,14 @@ func TestOverlayViewKeycapExitDoesNotAffectOthers(t *testing.T) {
 	}
 	mouse := &inputvisual.MouseIconState{Left: true}
 	state := newOverlayState()
-	state.Set(overlayView{Keys: items, Mouse: mouse, MouseToken: 1, Position: controller.PositionRight})
+	state.Set(overlayView{Keys: items, Mouse: mouse, Position: controller.PositionRight})
 	tt := newViewTester(t, func() { OverlayView(state) })
 	waitOverlay(t, tt, "initial keys and mouse", func() bool {
 		return tt.HasText("A") && tt.HasText("B") && hasImage(tt, "左键")
 	})
 	tt.Advance(400 * time.Millisecond)
 	base := tt.Image()
-	state.Set(overlayView{Keys: items[1:], Mouse: mouse, MouseToken: 1, Position: controller.PositionRight})
+	state.Set(overlayView{Keys: items[1:], Mouse: mouse, Position: controller.PositionRight})
 	tt.Advance(80 * time.Millisecond)
 	during := tt.Image()
 	if n := regionDiff(base, during, 556, 86, 600, 130); n != 0 {
@@ -144,7 +169,7 @@ func TestOverlayViewKeycapExitDoesNotAffectOthers(t *testing.T) {
 	if countNonBackground(settled, 505, 84, 556, 130) != 0 || tt.HasText("A") || !tt.HasText("B") {
 		t.Fatal("leaving keycap was not removed after its exit")
 	}
-	state.Set(overlayView{Keys: items[1:], Mouse: &inputvisual.MouseIconState{Right: true}, MouseToken: 2, Position: controller.PositionRight})
+	state.Set(overlayView{Keys: items[1:], Mouse: &inputvisual.MouseIconState{Right: true}, Position: controller.PositionRight})
 	waitOverlay(t, tt, "mouse right click", func() bool { return hasImage(tt, "右键") })
 	tt.Advance(60 * time.Millisecond)
 	clicked := tt.Image()

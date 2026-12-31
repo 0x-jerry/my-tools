@@ -36,20 +36,22 @@ type MouseIconProps struct {
 
 // MouseIconLiveProps configures a mouse icon following a reactive state.
 type MouseIconLiveProps struct {
-	State    func() MouseIconState
-	Revision func() uint64
-	Label    func(MouseIconState) string
-	Size     float32
-}
-
-type mouseIconWatch struct {
-	state    MouseIconState
-	revision uint64
+	State func() MouseIconState
+	Label func(MouseIconState) string
+	Size  float32
 }
 
 const mouseShellPath = `M32 4 C19.5 4 7 14.5 7 29 V61 C7 78.5 18 92 32 92 C46 92 57 78.5 57 61 V29 C57 14.5 44.5 4 32 4 Z`
 
+type mouseButtons struct {
+	Left   bool
+	Right  bool
+	Middle bool
+}
+
 var mouseIconCache sync.Map
+
+var mouseBodyCache sync.Map
 
 // MouseIcon renders a mouse outline with highlighted buttons or wheel.
 func MouseIcon(p MouseIconProps) ui.Element {
@@ -72,7 +74,7 @@ func MouseIcon(p MouseIconProps) ui.Element {
 	return el
 }
 
-// MouseIconLive renders a mouse icon that animates state changes and follows a reactive state.
+// MouseIconLive keeps a mouse icon visible and follows press and scroll state live.
 func MouseIconLive(p MouseIconLiveProps) ui.Element {
 	size := p.Size
 	if size <= 0 {
@@ -82,20 +84,26 @@ func MouseIconLive(p MouseIconLiveProps) ui.Element {
 		p.State = func() MouseIconState { return MouseIconState{} }
 	}
 	width := size * 64 / 96
-	pulse := ui.NewAnimated(1, ui.Animation{})
-	first := true
-	ui.Watch(func() mouseIconWatch {
-		var revision uint64
-		if p.Revision != nil {
-			revision = p.Revision()
+	offset := ui.NewAnimated(0, ui.Animation{})
+	var scrolling bool
+	var direction ScrollDirection
+	loop := ui.OnFrame(func(f ui.Frame) bool {
+		if !scrolling {
+			return false
 		}
-		return mouseIconWatch{state: p.State(), revision: revision}
-	}, func(_, _ mouseIconWatch) {
-		if first {
-			first = false
-			return
+		offset.Jump(scrollRibOffset(offset.Peek(), direction, f.Delta, size))
+		return true
+	})
+	ui.Watch(func() mouseScrollWatch {
+		state := p.State()
+		return mouseScrollWatch{Scrolling: state.Scrolling, Direction: state.Scroll}
+	}, func(cur, _ mouseScrollWatch) {
+		scrolling, direction = cur.Scrolling, cur.Direction
+		if scrolling {
+			loop.Start()
+		} else {
+			loop.Stop()
 		}
-		pulse.Play(mousePulseFrames())
 	})
 	attrs := []style.Attr{
 		style.Width(width),
@@ -105,27 +113,34 @@ func MouseIconLive(p MouseIconLiveProps) ui.Element {
 		ui.Animate(visualTransition()),
 		appearEnter(),
 		appearExit(),
-		ui.LivePose(ui.AnimatedPose{Scale: pulse}),
 	}
 	return ui.Box().Style(style.Of(attrs...)).Children(func() {
-		ui.DynamicOn(p.State, func(state MouseIconState) {
-			el := ui.Image(mouseSVG(state)).Fit(ui.Contain).Style(style.Of(
+		ui.DynamicOn(func() mouseButtons {
+			state := p.State()
+			return mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle}
+		}, func(buttons mouseButtons) {
+			el := ui.Image(mouseBodySVG(buttons)).Fit(ui.Contain).Style(style.Of(
 				style.Width(width),
 				style.Height(size),
 				style.TextColor(style.Palette.Text),
 			))
 			if p.Label != nil {
-				el = el.Label(p.Label(state))
+				el = el.Label(func() string { return p.Label(p.State()) })
 			}
 			_ = el
 		})
+		mouseRibLayer(size, func() ribMode {
+			return ribModeFor(p.State())
+		}, offset)
 	})
 }
 
 const mouseStyle = `<style>` +
-	`.body{fill:url(#bodyL)}.wheel{fill:url(#wheelL)}.recess{fill:#BFC9D8}.rib{stroke:#8B97A9}` +
+	`.body{fill:url(#bodyL)}.wheel{fill:url(#wheelL)}.recess{fill:#BFC9D8}` +
+	`.rib{fill:#8B97A9}.ribHot{fill:#15803D}.ribPress{fill:#FFFFFF}` +
 	`@media (prefers-color-scheme: dark){` +
-	`.body{fill:url(#bodyD)}.wheel{fill:url(#wheelD)}.recess{fill:#262B34}.rib{stroke:#222831}` +
+	`.body{fill:url(#bodyD)}.wheel{fill:url(#wheelD)}.recess{fill:#262B34}` +
+	`.rib{fill:#222831}.ribHot{fill:#4ADE80}.ribPress{fill:#FFFFFF}` +
 	`}</style>`
 
 const mouseDefs = `<linearGradient id="bodyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F7"/><stop offset="1" stop-color="#CBD3E0"/></linearGradient>` +
@@ -138,9 +153,31 @@ func mouseSVG(state MouseIconState) *ui.SVG {
 	if cached, ok := mouseIconCache.Load(state); ok {
 		return cached.(*ui.SVG)
 	}
-	active := state.Middle || state.Scrolling
+	buttons := mouseButtons{Left: state.Left, Right: state.Right, Middle: state.Middle}
 	var b strings.Builder
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
+	writeMouseBody(&b, buttons)
+	writeMouseRibs(&b, ribModeFor(state))
+	b.WriteString(`</svg>`)
+	svg := ui.MustParseSVG([]byte(b.String()))
+	mouseIconCache.Store(state, svg)
+	return svg
+}
+
+func mouseBodySVG(buttons mouseButtons) *ui.SVG {
+	if cached, ok := mouseBodyCache.Load(buttons); ok {
+		return cached.(*ui.SVG)
+	}
+	var b strings.Builder
+	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
+	writeMouseBody(&b, buttons)
+	b.WriteString(`</svg>`)
+	svg := ui.MustParseSVG([]byte(b.String()))
+	mouseBodyCache.Store(buttons, svg)
+	return svg
+}
+
+func writeMouseBody(b *strings.Builder, buttons mouseButtons) {
 	b.WriteString(mouseStyle)
 	b.WriteString(`<defs>`)
 	b.WriteString(mouseDefs)
@@ -151,10 +188,10 @@ func mouseSVG(state MouseIconState) *ui.SVG {
 	b.WriteString(`<path d="`)
 	b.WriteString(mouseShellPath)
 	b.WriteString(`" class="body"/>`)
-	if state.Left {
+	if buttons.Left {
 		b.WriteString(`<path d="M32 4 C19.5 4 7 14.5 7 29 V44 C15 43 23 45 32 45.5 Z" fill="url(#press)"/>`)
 	}
-	if state.Right {
+	if buttons.Right {
 		b.WriteString(`<path d="M32 4 C44.5 4 57 14.5 57 29 V44 C49 43 41 45 32 45.5 Z" fill="url(#press)"/>`)
 	}
 	b.WriteString(`</g>`)
@@ -163,33 +200,9 @@ func mouseSVG(state MouseIconState) *ui.SVG {
 	b.WriteString(`" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)
 	b.WriteString(`<path d="M32 6 V17 M7 44 C15 43 23 45 32 45.5 C41 45 49 43 57 44" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)
 	b.WriteString(`<rect x="26" y="17" width="12" height="27" rx="6" class="recess"/>`)
-	if active {
+	if buttons.Middle {
 		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" fill="url(#press)" stroke="currentColor" stroke-width="2.2"/>`)
 	} else {
 		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" class="wheel" stroke="currentColor" stroke-width="2.2"/>`)
 	}
-	if state.Scrolling {
-		b.WriteString(scrollChevrons(state.Scroll))
-	} else if !active {
-		b.WriteString(`<path d="M30 24 H34 M30 30 H34 M30 36 H34" class="rib" stroke-width="1.3" stroke-linecap="round"/>`)
-	}
-	b.WriteString(`</svg>`)
-	svg := ui.MustParseSVG([]byte(b.String()))
-	mouseIconCache.Store(state, svg)
-	return svg
-}
-
-func scrollChevrons(direction ScrollDirection) string {
-	var d string
-	switch direction {
-	case ScrollDown:
-		d = `M29.5 31 L32 33.5 L34.5 31 M29.5 37 L32 39.5 L34.5 37`
-	case ScrollLeft:
-		d = `M31.2 27.5 L28.8 30 L31.2 32.5 M34.7 27.5 L32.3 30 L34.7 32.5`
-	case ScrollRight:
-		d = `M32.8 27.5 L35.2 30 L32.8 32.5 M29.3 27.5 L31.7 30 L29.3 32.5`
-	default:
-		d = `M29.5 32 L32 29.5 L34.5 32 M29.5 38 L32 35.5 L34.5 38`
-	}
-	return `<path d="` + d + `" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
 }

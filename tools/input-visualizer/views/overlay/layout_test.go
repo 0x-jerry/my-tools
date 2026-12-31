@@ -3,6 +3,7 @@ package overlay
 import (
 	"testing"
 
+	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
 )
@@ -53,6 +54,44 @@ func TestKeyboardKeysCountWideKeysAsTwo(t *testing.T) {
 	}
 	if mixed[0].Label.Text != "3" {
 		t.Fatalf("mixed oldest = %q, want 3", mixed[0].Label.Text)
+	}
+}
+
+func TestMouseStateTracksPressedButtonsAndScroll(t *testing.T) {
+	snap := presentation.Snapshot{Effects: []presentation.MouseEffect{
+		{Button: input.ButtonLeft, Pressed: true},
+		{Button: input.ButtonRight, Pressed: false},
+	}}
+	state := buildMouseState(snap)
+	if state == nil || !state.Left || state.Right || state.Middle || state.Scrolling {
+		t.Fatalf("pressed state = %+v", state)
+	}
+	released := buildMouseState(presentation.Snapshot{Effects: []presentation.MouseEffect{
+		{Button: input.ButtonLeft, Pressed: false},
+	}})
+	if released == nil || released.Left {
+		t.Fatalf("released state = %+v", released)
+	}
+	scrolling := buildMouseState(presentation.Snapshot{
+		Effects: []presentation.MouseEffect{{Button: input.ButtonRight, Pressed: true}},
+		Scroll:  &presentation.ScrollHint{Axis: presentation.AxisVertical, Direction: 1},
+	})
+	if !scrolling.Right || !scrolling.Scrolling || scrolling.Scroll != inputvisual.ScrollUp {
+		t.Fatalf("scrolling state = %+v", scrolling)
+	}
+}
+
+func TestBuildOverlayKeepsMouseWhenIdle(t *testing.T) {
+	withMouse := buildOverlay(presentation.Snapshot{}, false, true)
+	if withMouse.Empty() || withMouse.Mouse == nil {
+		t.Fatalf("mouse overlay empty when idle: %+v", withMouse)
+	}
+	if *withMouse.Mouse != (inputvisual.MouseIconState{}) {
+		t.Fatalf("idle mouse state = %+v", withMouse.Mouse)
+	}
+	keysOnly := buildOverlay(presentation.Snapshot{}, true, false)
+	if !keysOnly.Empty() || keysOnly.Mouse != nil {
+		t.Fatalf("empty keys-only overlay = %+v", keysOnly)
 	}
 }
 

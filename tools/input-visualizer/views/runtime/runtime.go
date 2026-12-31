@@ -139,6 +139,9 @@ func (r *Runtime) startSession(cfg config) {
 	r.activeCfg = cfg
 	r.active = true
 	r.ctrl.SetStatus(controller.StatusRunning, "")
+	now := r.platform.Now()
+	r.render(now)
+	r.schedule(gen, now)
 }
 
 func (r *Runtime) stopSession() {
