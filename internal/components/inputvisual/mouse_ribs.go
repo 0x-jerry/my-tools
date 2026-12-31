@@ -56,7 +56,11 @@ func ribModeClass(mode ribMode) string {
 func writeMouseRibs(b *strings.Builder, mode ribMode) {
 	class := ribModeClass(mode)
 	for _, y := range []string{"21.8", "26.8", "31.8", "36.8"} {
-		b.WriteString(`<rect x="29" y="` + y + `" width="6" height="1.4" rx="0.7" class="` + class + `"/>`)
+		b.WriteString(`<rect x="29" y="`)
+		b.WriteString(y)
+		b.WriteString(`" width="6" height="1.4" rx="0.7" class="`)
+		b.WriteString(class)
+		b.WriteString(`"/>`)
 	}
 }
 
@@ -68,7 +72,9 @@ func ribStripSVG(mode ribMode) *ui.SVG {
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 30" fill="none">`)
 	b.WriteString(ribStripStyle(mode))
 	for _, y := range []string{"1.8", "6.8", "11.8", "16.8", "21.8", "26.8"} {
-		b.WriteString(`<rect x="2" y="` + y + `" width="6" height="1.4" rx="0.7" class="rib"/>`)
+		b.WriteString(`<rect x="2" y="`)
+		b.WriteString(y)
+		b.WriteString(`" width="6" height="1.4" rx="0.7" class="rib"/>`)
 	}
 	b.WriteString(`</svg>`)
 	svg := ui.MustParseSVG([]byte(b.String()))
