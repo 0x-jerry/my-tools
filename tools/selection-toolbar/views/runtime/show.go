@@ -8,14 +8,6 @@ import (
 )
 
 func (r *Runtime) showSelection(result selection.Selection) {
-	r.showSelectionMode(result, true)
-}
-
-func (r *Runtime) showSelectionInactive(result selection.Selection) {
-	r.showSelectionMode(result, false)
-}
-
-func (r *Runtime) showSelectionMode(result selection.Selection, activate bool) {
 	text := strings.TrimSpace(result.Text)
 	if text == "" || r.stopped.Load() {
 		return
@@ -35,11 +27,6 @@ func (r *Runtime) showSelectionMode(result selection.Selection, activate bool) {
 	r.syncMouseHook(settings)
 	r.state.Show(items, text, settings.ShowToolbarLabel)
 	r.shownAt = time.Now()
-	if activate {
-		r.win.Show()
-		r.win.Focus()
-	} else {
-		r.win.ShowInactive()
-	}
+	r.win.ShowInactive()
 	r.win.Invalidate()
 }

@@ -29,12 +29,13 @@ type fakeWindow struct {
 	anchor        placement.Rect
 	hasAnchor     bool
 	inactiveShows int
-	focusCalls    int
+	activeShows   int
 }
 
 func (w *fakeWindow) Show() {
 	w.mu.Lock()
 	w.visible = true
+	w.activeShows++
 	w.mu.Unlock()
 }
 func (w *fakeWindow) ShowInactive() {
@@ -46,11 +47,6 @@ func (w *fakeWindow) ShowInactive() {
 func (w *fakeWindow) Hide() {
 	w.mu.Lock()
 	w.visible = false
-	w.mu.Unlock()
-}
-func (w *fakeWindow) Focus() {
-	w.mu.Lock()
-	w.focusCalls++
 	w.mu.Unlock()
 }
 func (w *fakeWindow) Close() {

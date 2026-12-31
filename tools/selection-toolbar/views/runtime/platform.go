@@ -35,7 +35,6 @@ type Window interface {
 	Show()
 	ShowInactive()
 	Hide()
-	Focus()
 	Close()
 	Destroy()
 	Invalidate()
@@ -121,7 +120,6 @@ type mygoWindow struct {
 func (w *mygoWindow) Show()         { w.win.Show() }
 func (w *mygoWindow) ShowInactive() { w.win.ShowInactive() }
 func (w *mygoWindow) Hide()         { w.win.Hide() }
-func (w *mygoWindow) Focus()        { w.win.Focus() }
 func (w *mygoWindow) Close() {
 	w.win.Close()
 }

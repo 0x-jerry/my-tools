@@ -62,8 +62,8 @@ func TestFallbackCopyShowsSelectionAndRestoresClipboard(t *testing.T) {
 	if p.sendCopyTarget != 4242 {
 		t.Fatalf("SendCopy target = %d, want 4242", p.sendCopyTarget)
 	}
-	if p.win.inactiveShows != 1 || p.win.focusCalls != 0 {
-		t.Fatalf("fallback focus: inactive=%d focus=%d", p.win.inactiveShows, p.win.focusCalls)
+	if p.win.inactiveShows != 1 || p.win.activeShows != 0 {
+		t.Fatalf("fallback show mode: inactive=%d active=%d", p.win.inactiveShows, p.win.activeShows)
 	}
 	if !p.win.hasAnchor || p.win.anchor != bounds {
 		t.Fatalf("anchor = %+v/%v, want %+v", p.win.anchor, p.win.hasAnchor, bounds)

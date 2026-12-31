@@ -158,7 +158,7 @@ func (r *Runtime) pollCopiedClipboard() {
 	}
 	r.lastFallback = digestClipboard(text)
 	r.lastFallbackAt = now
-	r.showSelectionInactive(selection.Selection{Text: text, Bounds: miss.Bounds, HasBounds: miss.HasBounds})
+	r.showSelection(selection.Selection{Text: text, Bounds: miss.Bounds, HasBounds: miss.HasBounds})
 }
 
 func (r *Runtime) clearFallback() {
