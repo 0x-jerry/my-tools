@@ -78,14 +78,35 @@ type keycapKey struct {
 
 var keycapCache sync.Map
 
+const keycapStyle = `<style>` +
+	`.wall{fill:url(#wallL)}.cap{fill:url(#capL)}` +
+	`@media (prefers-color-scheme: dark){` +
+	`.wall{fill:url(#wallD)}.cap{fill:url(#capD)}` +
+	`}</style>`
+
+const keycapPressStyle = `<style>` +
+	`.wall{fill:url(#wallL)}.cap{fill:url(#pressL)}` +
+	`@media (prefers-color-scheme: dark){` +
+	`.wall{fill:url(#wallD)}.cap{fill:url(#pressD)}` +
+	`}</style>`
+
+const keycapDefs = `<linearGradient id="wallL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9D1DD"/><stop offset="1" stop-color="#9FAABC"/></linearGradient>` +
+	`<linearGradient id="wallD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B2028"/><stop offset="1" stop-color="#0D1015"/></linearGradient>` +
+	`<linearGradient id="capL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8FAFC"/><stop offset="0.45" stop-color="#EDF1F6"/><stop offset="1" stop-color="#DDE4EE"/></linearGradient>` +
+	`<linearGradient id="capD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3B4250"/><stop offset="0.45" stop-color="#303743"/><stop offset="1" stop-color="#282E38"/></linearGradient>` +
+	`<linearGradient id="pressL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#86EFAC"/><stop offset="0.55" stop-color="#4ADE80"/><stop offset="1" stop-color="#22C55E"/></linearGradient>` +
+	`<linearGradient id="pressD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#277F58"/><stop offset="0.55" stop-color="#1F6E4A"/><stop offset="1" stop-color="#144A30"/></linearGradient>`
+
 func keycapSVG(width float32, pressed bool) *ui.SVG {
 	key := keycapKey{width: width, pressed: pressed}
 	if cached, ok := keycapCache.Load(key); ok {
 		return cached.(*ui.SVG)
 	}
 	top := "2"
+	style := keycapStyle
 	if pressed {
 		top = "7"
+		style = keycapPressStyle
 	}
 	w := strconv.FormatFloat(float64(width), 'f', -1, 32)
 	innerW := strconv.FormatFloat(float64(width-8), 'f', -1, 32)
@@ -94,14 +115,23 @@ func keycapSVG(width float32, pressed bool) *ui.SVG {
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 `)
 	b.WriteString(w)
 	b.WriteString(` 40" fill="none">`)
-	b.WriteString(`<rect x="2" y="8" width="`)
+	b.WriteString(style)
+	b.WriteString(`<defs>`)
+	b.WriteString(keycapDefs)
+	b.WriteString(`</defs>`)
+	b.WriteString(`<rect x="2" y="9" width="`)
 	b.WriteString(baseW)
-	b.WriteString(`" height="31" rx="9" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.2"/>`)
+	b.WriteString(`" height="30" rx="9" class="wall" stroke="currentColor" stroke-width="1.6"/>`)
 	b.WriteString(`<rect x="4" y="`)
 	b.WriteString(top)
 	b.WriteString(`" width="`)
 	b.WriteString(innerW)
-	b.WriteString(`" height="29" rx="8" fill="currentColor" fill-opacity="0.36" stroke="currentColor" stroke-width="2.2"/>`)
+	b.WriteString(`" height="29" rx="8" class="cap"/>`)
+	b.WriteString(`<rect x="4" y="`)
+	b.WriteString(top)
+	b.WriteString(`" width="`)
+	b.WriteString(innerW)
+	b.WriteString(`" height="29" rx="8" stroke="currentColor" stroke-width="1.9"/>`)
 	b.WriteString(`</svg>`)
 	svg := ui.MustParseSVG([]byte(b.String()))
 	keycapCache.Store(key, svg)

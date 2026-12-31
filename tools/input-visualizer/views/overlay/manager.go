@@ -15,9 +15,11 @@ type Options struct {
 }
 
 type overlayWindow struct {
-	win   Window
-	state *overlayState
-	shown bool
+	win       Window
+	state     *overlayState
+	shown     bool
+	displayID int64
+	work      Rect
 }
 
 // Manager owns the single overlay window and places it from snapshots.
@@ -61,48 +63,58 @@ func (m *Manager) Render(snap presentation.Snapshot, _ time.Time) {
 		return
 	}
 	if !m.opts.ShowKeyboard && !m.opts.ShowMouse {
-		m.hide()
-		return
-	}
-	displays := m.platform.Displays()
-	if len(displays) == 0 {
-		m.hide()
+		m.clearContent()
 		return
 	}
 	view := buildOverlay(snap, m.opts.ShowKeyboard, m.opts.ShowMouse)
-	if view.Width == 0 || view.Height == 0 {
-		m.hide()
+	view.Position = m.opts.Position
+	if view.Empty() {
+		m.clearContent()
 		return
 	}
-	display, ok := findDisplay(displays, snapshotDisplayID(snap))
+	display, ok := findDisplay(m.platform.Displays(), snapshotDisplayID(snap))
 	if !ok {
-		m.hide()
+		m.clearContent()
 		return
 	}
 	win := m.ensureWindow()
 	win.state.Set(view)
-	win.win.SetContentSize(view.Width, view.Height)
-	x, y := placeInWork(display.Work, view.Width, view.Height, m.opts.Position)
-	win.win.SetPosition(x, y)
 	if !win.shown {
+		win.win.SetContentSize(view.Width, view.Height)
+		x, y := placeInWork(display.Work, view.Width, view.Height, m.opts.Position)
+		win.win.SetPosition(x, y)
 		win.win.ShowInactive()
 		win.shown = true
+		win.displayID = display.ID
+		win.work = display.Work
+	} else if win.displayID != display.ID || win.work != display.Work {
+		x, y := placeInWork(display.Work, view.Width, view.Height, m.opts.Position)
+		win.win.SetPosition(x, y)
+		win.displayID = display.ID
+		win.work = display.Work
 	}
 	win.win.Invalidate()
 }
 
-// Clear hides the overlay without destroying its window.
+// Clear removes the overlay content without hiding the window.
 func (m *Manager) Clear() {
 	if m.closed {
 		return
 	}
-	m.hide()
+	m.clearContent()
 }
 
-func (m *Manager) hide() {
-	if m.window != nil && m.window.shown {
-		m.window.win.Hide()
-		m.window.shown = false
+func (m *Manager) clearContent() {
+	if m.window == nil {
+		return
+	}
+	m.window.state.Set(overlayView{
+		Position: m.opts.Position,
+		Width:    overlayWidth,
+		Height:   overlayHeight,
+	})
+	if m.window.shown {
+		m.window.win.Invalidate()
 	}
 }
 
@@ -112,7 +124,6 @@ func (m *Manager) Close() {
 		return
 	}
 	m.closed = true
-	m.hide()
 	if m.window != nil {
 		m.window.win.Destroy()
 	}

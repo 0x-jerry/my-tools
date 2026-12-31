@@ -9,9 +9,9 @@ import (
 const (
 	MaxCompleted      = 3
 	MaxEffects        = 4
-	CompletedDuration = 1200 * time.Millisecond
-	ClickDuration     = 300 * time.Millisecond
-	ScrollIdle        = 700 * time.Millisecond
+	CompletedDuration = 2000 * time.Millisecond
+	ClickDuration     = 500 * time.Millisecond
+	ScrollIdle        = 1000 * time.Millisecond
 	FrameInterval     = 16 * time.Millisecond
 )
 

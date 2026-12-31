@@ -1,6 +1,8 @@
 package inputvisual
 
 import (
+	"image"
+	"image/color"
 	"testing"
 
 	"github.com/egoist/mygo/style"
@@ -50,12 +52,10 @@ func TestMouseIconRendersLabels(t *testing.T) {
 	view := func() {
 		ui.Themed(components.LightTheme()).Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
 			components.Install(ui.Current())
-			Surface(func() {
-				KeyboardPanel(func() {
-					Keycap("Ctrl", true)
-					MouseIcon(MouseIconProps{State: MouseIconState{Left: true}, Label: "Left"})
-					MouseIcon(MouseIconProps{State: MouseIconState{Scrolling: true, Scroll: ScrollDown}, Label: "Scroll down"})
-				})
+			Surface(style.Center, style.Center, func() {
+				Keycap("Ctrl", true)
+				MouseIcon(MouseIconProps{State: MouseIconState{Left: true}, Label: "Left"})
+				MouseIcon(MouseIconProps{State: MouseIconState{Scrolling: true, Scroll: ScrollDown}, Label: "Scroll down"})
 			})
 		})
 	}
@@ -69,4 +69,34 @@ func TestMouseIconRendersLabels(t *testing.T) {
 		}
 	}
 	t.Fatalf("mouse icon labels missing: %v", tt.Texts())
+}
+
+func TestVisualsAreOpaque(t *testing.T) {
+	light := color.NRGBA{29, 36, 48, 255}
+	dark := color.NRGBA{242, 245, 249, 255}
+	for _, pressed := range []bool{false, true} {
+		for _, tc := range []struct {
+			dark bool
+			ink  color.NRGBA
+		}{{false, light}, {true, dark}} {
+			img := keycapSVG(60, pressed).WithDark(tc.dark).Image(60, 40, tc.ink)
+			if a := img.RGBAAt(30, 15).A; a != 255 {
+				t.Fatalf("keycap pressed=%v dark=%v alpha = %d", pressed, tc.dark, a)
+			}
+		}
+	}
+	states := []MouseIconState{{}, {Left: true}, {Middle: true}, {Scrolling: true, Scroll: ScrollUp}}
+	for _, state := range states {
+		for _, tc := range []struct {
+			dark bool
+			ink  color.NRGBA
+		}{{false, light}, {true, dark}} {
+			img := mouseSVG(state).WithDark(tc.dark).Image(64, 96, tc.ink)
+			for _, pt := range []image.Point{{X: 32, Y: 70}, {X: 32, Y: 30}} {
+				if a := img.RGBAAt(pt.X, pt.Y).A; a != 255 {
+					t.Fatalf("mouse state=%+v dark=%v point=%v alpha = %d", state, tc.dark, pt, a)
+				}
+			}
+		}
+	}
 }

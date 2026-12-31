@@ -21,7 +21,6 @@ type Display struct {
 // Window is one floating overlay window.
 type Window interface {
 	ShowInactive()
-	Hide()
 	Destroy()
 	SetContentSize(width, height int)
 	SetPosition(x, y int)
@@ -63,7 +62,6 @@ type mygoWindow struct {
 }
 
 func (w *mygoWindow) ShowInactive()               { w.win.ShowInactive() }
-func (w *mygoWindow) Hide()                       { w.win.Hide() }
 func (w *mygoWindow) Destroy()                    { w.win.Destroy() }
 func (w *mygoWindow) SetContentSize(width, h int) { w.win.SetContentSize(width, h) }
 func (w *mygoWindow) SetPosition(x, y int)        { w.win.SetPosition(x, y) }

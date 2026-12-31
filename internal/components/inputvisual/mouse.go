@@ -34,6 +34,8 @@ type MouseIconProps struct {
 	Label string
 }
 
+const mouseShellPath = `M32 4 C19.5 4 7 14.5 7 29 V61 C7 78.5 18 92 32 92 C46 92 57 78.5 57 61 V29 C57 14.5 44.5 4 32 4 Z`
+
 var mouseIconCache sync.Map
 
 // MouseIcon renders a mouse outline with highlighted buttons or wheel.
@@ -46,7 +48,6 @@ func MouseIcon(p MouseIconProps) ui.Element {
 	el := ui.Image(mouseSVG(p.State)).Fit(ui.Contain).Style(style.Of(
 		style.Width(width),
 		style.Height(size),
-		style.AlignSelf(style.Center),
 		style.TextColor(style.Palette.Text),
 	))
 	if p.Label != "" {
@@ -55,29 +56,56 @@ func MouseIcon(p MouseIconProps) ui.Element {
 	return el
 }
 
+const mouseStyle = `<style>` +
+	`.body{fill:url(#bodyL)}.wheel{fill:url(#wheelL)}.recess{fill:#BFC9D8}.rib{stroke:#8B97A9}` +
+	`@media (prefers-color-scheme: dark){` +
+	`.body{fill:url(#bodyD)}.wheel{fill:url(#wheelD)}.recess{fill:#262B34}.rib{stroke:#222831}` +
+	`}</style>`
+
+const mouseDefs = `<linearGradient id="bodyL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EEF2F7"/><stop offset="1" stop-color="#CBD3E0"/></linearGradient>` +
+	`<linearGradient id="bodyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A404B"/><stop offset="1" stop-color="#2A2F38"/></linearGradient>` +
+	`<linearGradient id="wheelL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDD5E1"/><stop offset="1" stop-color="#A9B4C6"/></linearGradient>` +
+	`<linearGradient id="wheelD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B5565"/><stop offset="1" stop-color="#333A46"/></linearGradient>` +
+	`<linearGradient id="press" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6EE7B7"/><stop offset="0.5" stop-color="#22C55E"/><stop offset="1" stop-color="#15803D"/></linearGradient>`
+
 func mouseSVG(state MouseIconState) *ui.SVG {
 	if cached, ok := mouseIconCache.Load(state); ok {
 		return cached.(*ui.SVG)
 	}
+	active := state.Middle || state.Scrolling
 	var b strings.Builder
 	b.WriteString(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 96" fill="none">`)
+	b.WriteString(mouseStyle)
+	b.WriteString(`<defs>`)
+	b.WriteString(mouseDefs)
+	b.WriteString(`<clipPath id="shell"><path d="`)
+	b.WriteString(mouseShellPath)
+	b.WriteString(`"/></clipPath></defs>`)
+	b.WriteString(`<g clip-path="url(#shell)">`)
+	b.WriteString(`<path d="`)
+	b.WriteString(mouseShellPath)
+	b.WriteString(`" class="body"/>`)
 	if state.Left {
-		b.WriteString(`<path d="M32 4 C18 4 8 15 8 30 L8 43 C14 41 19 44 23 49 C25 52 27 51 27 45 L27 24 L32 24 Z" fill="#22c55e"/>`)
+		b.WriteString(`<path d="M32 4 C19.5 4 7 14.5 7 29 V44 C15 43 23 45 32 45.5 Z" fill="url(#press)"/>`)
 	}
 	if state.Right {
-		b.WriteString(`<path d="M32 4 C46 4 56 15 56 30 L56 43 C50 41 45 44 41 49 C39 52 37 51 37 45 L37 24 L32 24 Z" fill="#22c55e"/>`)
+		b.WriteString(`<path d="M32 4 C44.5 4 57 14.5 57 29 V44 C49 43 41 45 32 45.5 Z" fill="url(#press)"/>`)
 	}
-	wheelFill := `fill="none"`
-	if state.Middle || state.Scrolling {
-		wheelFill = `fill="#22c55e"`
+	b.WriteString(`</g>`)
+	b.WriteString(`<path d="`)
+	b.WriteString(mouseShellPath)
+	b.WriteString(`" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)
+	b.WriteString(`<path d="M32 6 V17 M7 44 C15 43 23 45 32 45.5 C41 45 49 43 57 44" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`)
+	b.WriteString(`<rect x="26" y="17" width="12" height="27" rx="6" class="recess"/>`)
+	if active {
+		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" fill="url(#press)" stroke="currentColor" stroke-width="2.2"/>`)
+	} else {
+		b.WriteString(`<rect x="27" y="18" width="10" height="24" rx="5" class="wheel" stroke="currentColor" stroke-width="2.2"/>`)
 	}
-	b.WriteString(`<path d="M32 4 C18 4 8 15 8 30 L8 62 C8 79 18 92 32 92 C46 92 56 79 56 62 L56 30 C56 15 46 4 32 4 Z" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`)
-	b.WriteString(`<path d="M8 43 C14 41 19 44 23 49 C25 52 27 51 27 45 M56 43 C50 41 45 44 41 49 C39 52 37 51 37 45 M32 5 L32 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`)
-	b.WriteString(`<rect x="27" y="24" width="10" height="22" rx="5" `)
-	b.WriteString(wheelFill)
-	b.WriteString(` stroke="currentColor" stroke-width="2.5"/>`)
 	if state.Scrolling {
 		b.WriteString(scrollChevrons(state.Scroll))
+	} else if !active {
+		b.WriteString(`<path d="M30 24 H34 M30 30 H34 M30 36 H34" class="rib" stroke-width="1.3" stroke-linecap="round"/>`)
 	}
 	b.WriteString(`</svg>`)
 	svg := ui.MustParseSVG([]byte(b.String()))
@@ -89,13 +117,13 @@ func scrollChevrons(direction ScrollDirection) string {
 	var d string
 	switch direction {
 	case ScrollDown:
-		d = `M29.5 32.5 L32 35 L34.5 32.5 M29.5 37.5 L32 40 L34.5 37.5`
+		d = `M29.5 31 L32 33.5 L34.5 31 M29.5 37 L32 39.5 L34.5 37`
 	case ScrollLeft:
-		d = `M34 31 L31.5 33.5 L34 36 M34 37.5 L31.5 40 L34 42.5`
+		d = `M31.2 27.5 L28.8 30 L31.2 32.5 M34.7 27.5 L32.3 30 L34.7 32.5`
 	case ScrollRight:
-		d = `M30 31 L32.5 33.5 L30 36 M30 37.5 L32.5 40 L30 42.5`
+		d = `M32.8 27.5 L35.2 30 L32.8 32.5 M29.3 27.5 L31.7 30 L29.3 32.5`
 	default:
-		d = `M29.5 34.5 L32 32 L34.5 34.5 M29.5 39.5 L32 37 L34.5 39.5`
+		d = `M29.5 32 L32 29.5 L34.5 32 M29.5 38 L32 35.5 L34.5 38`
 	}
 	return `<path d="` + d + `" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
 }

@@ -13,8 +13,8 @@ const (
 func windowOptions(WindowKind) mygo.WindowOptions {
 	return mygo.WindowOptions{
 		Title:             "My Tools Input Visualizer",
-		Width:             240,
-		Height:            120,
+		Width:             overlayWidth,
+		Height:            overlayHeight,
 		Hidden:            true,
 		Panel:             true,
 		Frameless:         true,

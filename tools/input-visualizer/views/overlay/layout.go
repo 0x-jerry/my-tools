@@ -4,19 +4,19 @@ import (
 	"my-tools/internal/components/inputvisual"
 	"my-tools/tools/input-visualizer/input"
 	"my-tools/tools/input-visualizer/presentation"
+	"slices"
 )
 
 const (
-	overlayMaxWidth = 720
+	overlayWidth    = 600
+	rowGap          = 6
 	keyHeight       = inputvisual.KeycapHeight
 	keyGap          = 6
-	overlayPadH     = 12
-	overlayPadV     = 10
-	groupGap        = 6
 	mouseIconHeight = 84
 	mouseIconWidth  = 56
-	surfacePad      = 8
+	overlayHeight   = mouseIconHeight + rowGap + keyHeight
 	overlayMargin   = 24
+	maxKeyUnits     = 10
 )
 
 type presentationAxis = presentation.Axis
@@ -27,21 +27,15 @@ type keyItem struct {
 	Pressed bool
 }
 
-type keyRow struct {
-	Keys []keyItem
-}
-
-type keyGroup struct {
-	Rows    []keyRow
-	Pressed bool
-}
-
 type overlayView struct {
-	Groups []keyGroup
-	Mouse  *inputvisual.MouseIconState
-	Width  int
-	Height int
+	Keys     []keyItem
+	Mouse    *inputvisual.MouseIconState
+	Position string
+	Width    int
+	Height   int
 }
+
+func (v overlayView) Empty() bool { return len(v.Keys) == 0 && v.Mouse == nil }
 
 func measureKey(itemKey input.KeyLabel, pressed bool) keyItem {
 	width := float32(100)
@@ -54,61 +48,55 @@ func measureKey(itemKey input.KeyLabel, pressed bool) keyItem {
 	return keyItem{Label: itemKey, Width: width, Pressed: pressed}
 }
 
+func keyWeight(label input.KeyLabel) int {
+	if label.Text != "" && len([]rune(label.Text)) == 1 {
+		return 1
+	}
+	return 2
+}
+
 func buildOverlay(snap presentation.Snapshot, showKeyboard, showMouse bool) overlayView {
-	var groups []keyGroup
+	view := overlayView{Width: overlayWidth, Height: overlayHeight}
 	if showKeyboard {
-		groups = buildKeyboardGroups(snap.Keyboard)
+		view.Keys = buildKeyboardKeys(snap.Keyboard)
 	}
-	var mouse *inputvisual.MouseIconState
 	if showMouse {
-		mouse = buildMouseState(snap)
+		view.Mouse = buildMouseState(snap)
 	}
-	if len(groups) == 0 && mouse == nil {
-		return overlayView{}
+	return view
+}
+
+func buildKeyboardKeys(snap presentation.KeyboardView) []keyItem {
+	type weightedKey struct {
+		item   keyItem
+		weight int
 	}
-	contentWidth := 0
-	contentHeight := 0
-	children := 0
-	for _, group := range groups {
-		height := 0
-		for ri, row := range group.Rows {
-			if ri > 0 {
-				height += keyGap
-			}
-			height += keyHeight
-			width := 0
-			for ki, item := range row.Keys {
-				if ki > 0 {
-					width += keyGap
-				}
-				width += int(item.Width)
-			}
-			if width > contentWidth {
-				contentWidth = width
-			}
+	var seq []weightedKey
+	for _, group := range snap.Completed {
+		for _, label := range group.Keys {
+			seq = append(seq, weightedKey{measureKey(label, false), keyWeight(label)})
 		}
-		if children > 0 {
-			contentHeight += groupGap
-		}
-		contentHeight += height
-		children++
 	}
-	if mouse != nil {
-		if mouseIconWidth > contentWidth {
-			contentWidth = mouseIconWidth
-		}
-		if children > 0 {
-			contentHeight += groupGap
-		}
-		contentHeight += mouseIconHeight
-		children++
+	for _, label := range snap.Current {
+		seq = append(seq, weightedKey{measureKey(label, true), keyWeight(label)})
 	}
-	return overlayView{
-		Groups: groups,
-		Mouse:  mouse,
-		Width:  contentWidth + overlayPadH*2 + surfacePad*2,
-		Height: contentHeight + overlayPadV*2 + surfacePad*2,
+	units := 0
+	start := len(seq)
+	for i, s := range slices.Backward(seq) {
+		if units+s.weight > maxKeyUnits {
+			break
+		}
+		units += s.weight
+		start = i
 	}
+	if start == len(seq) {
+		return nil
+	}
+	keys := make([]keyItem, 0, len(seq)-start)
+	for _, entry := range seq[start:] {
+		keys = append(keys, entry.item)
+	}
+	return keys
 }
 
 func buildMouseState(snap presentation.Snapshot) *inputvisual.MouseIconState {
@@ -135,45 +123,4 @@ func buildMouseState(snap presentation.Snapshot) *inputvisual.MouseIconState {
 		return nil
 	}
 	return &state
-}
-
-func buildKeyboardGroups(snap presentation.KeyboardView) []keyGroup {
-	var groups [][]input.KeyLabel
-	if len(snap.Current) > 0 {
-		groups = append(groups, snap.Current)
-	}
-	for _, g := range snap.Completed {
-		if len(g.Keys) > 0 {
-			groups = append(groups, g.Keys)
-		}
-	}
-	if len(groups) == 0 {
-		return nil
-	}
-	var out []keyGroup
-	for gi, labels := range groups {
-		group := keyGroup{Pressed: gi == 0 && len(snap.Current) > 0}
-		var row keyRow
-		rowWidth := float32(0)
-		for _, label := range labels {
-			item := measureKey(label, group.Pressed)
-			add := item.Width
-			if len(row.Keys) > 0 {
-				add += keyGap
-			}
-			if len(row.Keys) > 0 && rowWidth+add > overlayMaxWidth {
-				group.Rows = append(group.Rows, row)
-				row = keyRow{}
-				rowWidth = 0
-				add = item.Width
-			}
-			row.Keys = append(row.Keys, item)
-			rowWidth += add
-		}
-		if len(row.Keys) > 0 {
-			group.Rows = append(group.Rows, row)
-		}
-		out = append(out, group)
-	}
-	return out
 }

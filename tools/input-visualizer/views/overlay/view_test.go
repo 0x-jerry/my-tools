@@ -30,7 +30,7 @@ func newViewTester(t *testing.T, render func()) *ui.Tester {
 			render()
 		})
 	}
-	return ui.NewTester(view, 520, 260)
+	return ui.NewTester(view, overlayWidth, overlayHeight)
 }
 
 func hasImage(tt *ui.Tester, label string) bool {
@@ -42,25 +42,22 @@ func TestOverlayViewRendersKeyboardAndMouseTogether(t *testing.T) {
 	t.Cleanup(func() { components.SelectLanguage("zh-Hans") })
 	components.SelectLanguage("zh-Hans")
 	items := []keyItem{
-		{Label: input.KeyLabel{Special: input.SpecialCtrlLeft}, Width: 44, Pressed: true},
-		{Label: input.KeyLabel{Special: input.SpecialSpace}, Width: 56, Pressed: true},
-		{Label: input.KeyLabel{Text: "A"}, Width: 36, Pressed: true},
+		{Label: input.KeyLabel{Special: input.SpecialCtrlLeft}, Width: 100, Pressed: true},
+		{Label: input.KeyLabel{Special: input.SpecialSpace}, Width: 100, Pressed: true},
+		{Label: input.KeyLabel{Text: "A"}, Width: 40, Pressed: true},
 	}
-	group := keyGroup{Pressed: true, Rows: []keyRow{{Keys: items}}}
 	state := newOverlayState()
 	state.Set(overlayView{
-		Groups: []keyGroup{group},
-		Mouse:  &inputvisual.MouseIconState{Right: true},
-		Width:  300, Height: 160,
+		Keys:  items,
+		Mouse: &inputvisual.MouseIconState{Right: true},
 	})
 	tt := newViewTester(t, func() { OverlayView(state) })
 	waitOverlay(t, tt, "combined labels", func() bool {
 		return tt.HasText("Ctrl") && tt.HasText("空格") && tt.HasText("A") && hasImage(tt, "右键")
 	})
 	state.Set(overlayView{
-		Groups: []keyGroup{group},
-		Mouse:  &inputvisual.MouseIconState{Scrolling: true, Scroll: inputvisual.ScrollLeft},
-		Width:  300, Height: 160,
+		Keys:  items,
+		Mouse: &inputvisual.MouseIconState{Scrolling: true, Scroll: inputvisual.ScrollLeft},
 	})
 	waitOverlay(t, tt, "scroll label", func() bool { return hasImage(tt, "向左滚动") })
 	components.SelectLanguage("en")
@@ -77,7 +74,6 @@ func TestOverlayViewHiddenWhenEmpty(t *testing.T) {
 	waitOverlay(t, tt, "empty view", func() bool { return len(tt.Texts()) == 0 })
 	state.Set(overlayView{
 		Mouse: &inputvisual.MouseIconState{Left: true},
-		Width: 100, Height: 50,
 	})
 	waitOverlay(t, tt, "left click", func() bool { return hasImage(tt, "左键") })
 }

@@ -143,7 +143,7 @@ func previewCard(m locales.Messages) {
 		components.Text(m.IvContentPreviewDescription(), components.TextMuted)
 		components.Column(components.Layout{GapPX: 10, AlignTop: true}, func() {
 			components.Text(m.IvContentPreviewCompleted(), components.TextCaption)
-			inputvisual.KeyboardPanel(func() {
+			components.Column(components.Layout{GapPX: 6, AlignTop: true}, func() {
 				components.Row(components.Layout{GapPX: 6, Wrap: true}, func() {
 					inputvisual.Keycap("Ctrl", true)
 					inputvisual.Keycap("Shift", true)

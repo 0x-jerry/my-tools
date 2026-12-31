@@ -12,19 +12,19 @@ import (
 type fakeWindow struct {
 	shown      bool
 	showCalls  int
-	hideCalls  int
 	destroyed  bool
 	invalidate int
+	sizeCalls  int
+	posCalls   int
 	x, y       int
 	width      int
 	height     int
 }
 
 func (w *fakeWindow) ShowInactive()               { w.shown = true; w.showCalls++ }
-func (w *fakeWindow) Hide()                       { w.shown = false; w.hideCalls++ }
 func (w *fakeWindow) Destroy()                    { w.destroyed = true; w.shown = false }
-func (w *fakeWindow) SetContentSize(width, h int) { w.width, w.height = width, h }
-func (w *fakeWindow) SetPosition(x, y int)        { w.x, w.y = x, y }
+func (w *fakeWindow) SetContentSize(width, h int) { w.width, w.height = width, h; w.sizeCalls++ }
+func (w *fakeWindow) SetPosition(x, y int)        { w.x, w.y = x, y; w.posCalls++ }
 func (w *fakeWindow) Invalidate()                 { w.invalidate++ }
 
 type fakePlatform struct {
@@ -73,12 +73,15 @@ func TestWindowOptionsAreClickThroughAndFocusless(t *testing.T) {
 		!opts.AlwaysOnTop || !opts.SkipTaskbar || !opts.Hidden {
 		t.Fatalf("window options = %+v", opts)
 	}
+	if opts.Width != overlayWidth || opts.Height != overlayHeight {
+		t.Fatalf("window size = %dx%d", opts.Width, opts.Height)
+	}
 	if opts.DisableMove {
 		t.Fatal("DisableMove must stay false so SetPosition works")
 	}
 }
 
-func TestSingleWindowCombinedRenderAndReuse(t *testing.T) {
+func TestSingleWindowCombinedRenderReuseAndEmptyContent(t *testing.T) {
 	p := newFakePlatform()
 	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
 	defer m.Close()
@@ -88,23 +91,51 @@ func TestSingleWindowCombinedRenderAndReuse(t *testing.T) {
 	snap := sampleSnapshot()
 	m.Render(snap, p.Now())
 	win := p.windows[0]
-	if !win.shown || win.width <= 0 || win.height <= 0 {
+	if !win.shown || win.width != overlayWidth || win.height != overlayHeight {
 		t.Fatalf("overlay window = %+v", win)
 	}
-	if win.x != (1920-win.width)/2 || win.y != 1080-win.height-overlayMargin {
+	if win.x != (1920-overlayWidth)/2 || win.y != 1080-overlayHeight-overlayMargin {
 		t.Fatalf("bottom position = %d,%d size=%dx%d", win.x, win.y, win.width, win.height)
 	}
 	m.Render(snap, p.Now())
-	if len(p.windows) != 1 {
-		t.Fatal("render created extra windows")
+	if len(p.windows) != 1 || win.showCalls != 1 || win.sizeCalls != 1 || win.posCalls != 1 {
+		t.Fatalf("duplicate render adjusted window: windows=%d show=%d size=%d pos=%d",
+			len(p.windows), win.showCalls, win.sizeCalls, win.posCalls)
 	}
 	m.Render(presentation.Snapshot{}, p.Now())
-	if win.shown {
-		t.Fatal("empty snapshot should hide overlay")
+	if !win.shown || win.showCalls != 1 || !m.window.state.Snapshot().Empty() {
+		t.Fatalf("empty snapshot hid window or kept content: shown=%v showCalls=%d", win.shown, win.showCalls)
+	}
+	m.Render(snap, p.Now())
+	if m.window.state.Snapshot().Empty() {
+		t.Fatal("content did not return after empty render")
+	}
+	m.Clear()
+	if !win.shown || win.showCalls != 1 || !m.window.state.Snapshot().Empty() {
+		t.Fatal("Clear hid the window or kept content")
 	}
 	m.Close()
 	if !win.destroyed {
 		t.Fatal("Close did not destroy window")
+	}
+}
+
+func TestFixedWindowAcrossContentSizeChanges(t *testing.T) {
+	p := newFakePlatform()
+	m := New(p, Options{ShowKeyboard: true, ShowMouse: true, Position: controller.PositionBottom})
+	defer m.Close()
+	m.Render(sampleSnapshot(), p.Now())
+	win := p.windows[0]
+	x, y := win.x, win.y
+	m.Render(presentation.Snapshot{
+		DisplayID: 1,
+		Effects:   []presentation.MouseEffect{{ID: 1, DisplayID: 1, Button: input.ButtonRight, Pressed: true}},
+	}, p.Now())
+	if win.width != overlayWidth || win.height != overlayHeight || win.x != x || win.y != y {
+		t.Fatalf("window moved or resized: %+v", win)
+	}
+	if win.sizeCalls != 1 || win.posCalls != 1 {
+		t.Fatalf("window adjusted again: size=%d pos=%d", win.sizeCalls, win.posCalls)
 	}
 }
 
@@ -147,7 +178,7 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 	snap.DisplayID = 2
 	m.Render(snap, p.Now())
 	win := p.windows[0]
-	if win.x != 1920+1280-win.width-overlayMargin || win.y != overlayMargin {
+	if win.x != 1920+1280-overlayWidth-overlayMargin || win.y != overlayMargin {
 		t.Fatalf("top-right on display 2 = %d,%d size=%dx%d", win.x, win.y, win.width, win.height)
 	}
 	if fallback, ok := findDisplay(p.displays, 999); !ok || fallback.ID != 1 {
@@ -161,8 +192,8 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 		Keyboard:  presentation.KeyboardView{DisplayID: 1, Current: []input.KeyLabel{{Text: "A"}}},
 	}, p.Now())
 	keyboardWin := p.windows[1]
-	if !keyboardWin.shown || keyboardWin.width <= 0 {
-		t.Fatal("keyboard-only content should still show")
+	if !keyboardWin.shown || keyboardWin.width != overlayWidth || keyboardWin.height != overlayHeight {
+		t.Fatalf("keyboard-only window = %+v", keyboardWin)
 	}
 
 	mouseOnly := New(p, Options{ShowKeyboard: false, ShowMouse: true})
@@ -172,14 +203,8 @@ func TestCombinedRenderUsesLatestDisplayAndContentFlags(t *testing.T) {
 		Effects:   []presentation.MouseEffect{{ID: 1, DisplayID: 1, Button: input.ButtonLeft, Pressed: true}},
 	}, p.Now())
 	mouseWin := p.windows[2]
-	if !mouseWin.shown || mouseWin.width <= 0 {
-		t.Fatal("mouse-only content should still show")
-	}
-	if win.height <= keyboardWin.height || win.height <= mouseWin.height {
-		t.Fatalf("combined window should be tallest: combined=%d keyboard=%d mouse=%d", win.height, keyboardWin.height, mouseWin.height)
-	}
-	if win.width < keyboardWin.width || win.width < mouseWin.width {
-		t.Fatalf("combined window narrower than a section: combined=%d keyboard=%d mouse=%d", win.width, keyboardWin.width, mouseWin.width)
+	if !mouseWin.shown || mouseWin.width != overlayWidth || mouseWin.height != overlayHeight {
+		t.Fatalf("mouse-only window = %+v", mouseWin)
 	}
 
 	none := New(p, Options{ShowKeyboard: false, ShowMouse: false})
