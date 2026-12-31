@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/observer"
 )
 
 // Status is what the page shows about the runtime.
@@ -28,20 +29,17 @@ type Controller struct {
 	statusError string
 	retryToken  int
 	closed      bool
-	nextID      int
-	settingsSub map[int]func()
-	statusSub   map[int]func()
+	settingsSub observer.Set
+	statusSub   observer.Set
 	unwatch     func()
 }
 
 // New subscribes to the application settings controller.
 func New(settings *appsettings.Controller) *Controller {
 	c := &Controller{
-		settings:    settings,
-		applied:     Defaults(),
-		status:      StatusOff,
-		settingsSub: map[int]func(){},
-		statusSub:   map[int]func(){},
+		settings: settings,
+		applied:  Defaults(),
+		status:   StatusOff,
 	}
 	if settings != nil {
 		c.applied = c.readSettings()
@@ -197,52 +195,31 @@ func (c *Controller) Retry() {
 
 // WatchSettings observes settings and retry requests.
 func (c *Controller) WatchSettings(fn func()) func() {
-	return c.add(c.settingsSub, fn)
+	return c.add(&c.settingsSub, fn)
 }
 
 // WatchStatus observes runtime status changes.
 func (c *Controller) WatchStatus(fn func()) func() {
-	return c.add(c.statusSub, fn)
+	return c.add(&c.statusSub, fn)
 }
 
-func (c *Controller) add(target map[int]func(), fn func()) func() {
+func (c *Controller) add(target *observer.Set, fn func()) func() {
 	if fn == nil {
 		return func() {}
 	}
-	var remove func()
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
 		return func() {}
 	}
-	c.nextID++
-	id := c.nextID
-	target[id] = fn
-	remove = func() {
-		c.mu.Lock()
-		delete(target, id)
-		c.mu.Unlock()
-	}
+	off := target.Add(fn)
 	c.mu.Unlock()
-	var once sync.Once
-	return func() { once.Do(remove) }
+	return off
 }
 
-func (c *Controller) notifySettings() { c.notify(c.settingsSub) }
+func (c *Controller) notifySettings() { c.settingsSub.Notify() }
 
-func (c *Controller) notifyStatus() { c.notify(c.statusSub) }
-
-func (c *Controller) notify(target map[int]func()) {
-	c.mu.Lock()
-	fns := make([]func(), 0, len(target))
-	for _, fn := range target {
-		fns = append(fns, fn)
-	}
-	c.mu.Unlock()
-	for _, fn := range fns {
-		fn()
-	}
-}
+func (c *Controller) notifyStatus() { c.statusSub.Notify() }
 
 // Close releases the application settings subscription.
 func (c *Controller) Close() error {
@@ -254,8 +231,8 @@ func (c *Controller) Close() error {
 	c.closed = true
 	unwatch := c.unwatch
 	c.unwatch = nil
-	c.settingsSub = map[int]func(){}
-	c.statusSub = map[int]func(){}
+	c.settingsSub.Clear()
+	c.statusSub.Clear()
 	c.mu.Unlock()
 	if unwatch != nil {
 		unwatch()

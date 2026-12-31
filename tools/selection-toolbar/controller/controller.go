@@ -7,23 +7,23 @@ import (
 	"log"
 	"sync"
 
+	"my-tools/internal/observer"
 	"my-tools/internal/tool"
 	"my-tools/tools/selection-toolbar/locales"
 )
 
 // Controller owns the saved configuration and the unsaved edit draft.
 type Controller struct {
-	mu           sync.RWMutex
-	ctx          context.Context
-	store        Store
-	applied      Settings
-	draft        Settings
-	dirty        bool
-	saveErr      error
-	observers    map[int]func()
-	nextObserver int
-	unwatch      func()
-	closed       bool
+	mu        sync.RWMutex
+	ctx       context.Context
+	store     Store
+	applied   Settings
+	draft     Settings
+	dirty     bool
+	saveErr   error
+	observers observer.Set
+	unwatch   func()
+	closed    bool
 }
 
 // NewController loads the saved configuration and subscribes to updates.
@@ -32,9 +32,8 @@ func NewController(ctx context.Context, store Store) (*Controller, error) {
 		ctx = context.Background()
 	}
 	c := &Controller{
-		ctx:       ctx,
-		store:     store,
-		observers: map[int]func(){},
+		ctx:   ctx,
+		store: store,
 	}
 	applied, err := c.loadSettings()
 	if err != nil {
@@ -314,34 +313,11 @@ func (c *Controller) handleExternal() {
 
 // Subscribe observes applied and draft changes.
 func (c *Controller) Subscribe(fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	c.nextObserver++
-	id := c.nextObserver
-	c.observers[id] = fn
-	c.mu.Unlock()
-	once := sync.Once{}
-	return func() {
-		once.Do(func() {
-			c.mu.Lock()
-			delete(c.observers, id)
-			c.mu.Unlock()
-		})
-	}
+	return c.observers.Add(fn)
 }
 
 func (c *Controller) notify() {
-	c.mu.RLock()
-	fns := make([]func(), 0, len(c.observers))
-	for _, fn := range c.observers {
-		fns = append(fns, fn)
-	}
-	c.mu.RUnlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.observers.Notify()
 }
 
 // LeaveConfirm supplies the tool-specific unsaved-changes prompt.

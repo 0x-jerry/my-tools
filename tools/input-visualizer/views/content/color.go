@@ -28,10 +28,10 @@ func watchHighlightColor(ctrl *controller.Controller, highlight, saveErr *ui.Sig
 			return
 		}
 		if err := ctrl.SetHighlightColor(value); err != nil {
-			setString(saveErr, err.Error())
-			setString(highlight, current)
+			components.SetSignal(saveErr, err.Error())
+			components.SetSignal(highlight, current)
 			return
 		}
-		setString(saveErr, "")
+		components.SetSignal(saveErr, "")
 	})
 }

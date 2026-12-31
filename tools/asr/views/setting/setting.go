@@ -10,6 +10,7 @@ import (
 
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/locales"
@@ -45,13 +46,13 @@ func view(ctrl *controller.Controller, specs []adapter.Spec, uiConfig adapter.UI
 				return
 			}
 			settings := ctrl.Settings()
-			setIf(lang, settings.Language)
-			setIf(shortcut, parseShortcut(settings.Hotkey))
-			setIf(unload, strconv.Itoa(settings.UnloadMinutes))
+			components.SetSignal(lang, settings.Language)
+			components.SetSignal(shortcut, parseShortcut(settings.Hotkey))
+			components.SetSignal(unload, strconv.Itoa(settings.UnloadMinutes))
 			if err := ctrl.SaveError(); err != nil {
-				setIf(saveErr, err.Error())
+				components.SetSignal(saveErr, err.Error())
 			} else {
-				setIf(saveErr, "")
+				components.SetSignal(saveErr, "")
 			}
 		}
 		unwatch := ctrl.Subscribe(func() {
@@ -67,8 +68,8 @@ func view(ctrl *controller.Controller, specs []adapter.Spec, uiConfig adapter.UI
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := locales.In(components.CurrentLocale())
-			unloadOptions := make([]components.SelectOption, 0, len(controller.UnloadMinutesOptions()))
-			for _, minutes := range controller.UnloadMinutesOptions() {
+			unloadOptions := make([]components.SelectOption, 0, len(tool.UnloadMinutesOptions()))
+			for _, minutes := range tool.UnloadMinutesOptions() {
 				label := ""
 				switch minutes {
 				case 1:
@@ -156,12 +157,6 @@ func view(ctrl *controller.Controller, specs []adapter.Spec, uiConfig adapter.UI
 				})
 			})
 		})
-	}
-}
-
-func setIf[T comparable](sig *ui.Signal[T], value T) {
-	if sig.Peek() != value {
-		sig.Set(value)
 	}
 }
 

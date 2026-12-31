@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"my-tools/internal/assets"
 	"my-tools/tools/translate/adapter"
 )
 
@@ -166,7 +167,7 @@ func (c Catalog) requirements(from, to string) ([]requirement, error) {
 		return nil, adapter.ErrUnsupported
 	}
 	reqs := []requirement{
-		{asset: adapter.Asset{ID: AssetCore, Kind: AssetCore, Bytes: c.Core.Size}, file: c.Core, name: CoreFile, key: "core-" + shortHash(c.Core.GitSHA1)},
+		{asset: adapter.Asset{ID: AssetCore, Kind: AssetCore, Bytes: c.Core.Size}, file: c.Core, name: CoreFile, key: "core-" + assets.ShortHash(c.Core.GitSHA1)},
 	}
 	add := func(kind string, lang languageSpec, file FileSpec, idLang string, suffix string) {
 		id := assetID(kind, idLang)
@@ -174,7 +175,7 @@ func (c Catalog) requirements(from, to string) ([]requirement, error) {
 			asset: adapter.Asset{ID: id, Kind: kind, Language: idLang, Bytes: file.Size},
 			file:  file,
 			name:  lang.Code + suffix + ".ttpack",
-			key:   kind + "-" + idLang + "-" + shortHash(file.GitSHA1),
+			key:   kind + "-" + idLang + "-" + assets.ShortHash(file.GitSHA1),
 		})
 	}
 	add("lang", src, src.Lang, src.Code, "")
@@ -191,11 +192,4 @@ func (c Catalog) requirements(from, to string) ([]requirement, error) {
 		out = append(out, req)
 	}
 	return out, nil
-}
-
-func shortHash(s string) string {
-	if len(s) > 12 {
-		return s[:12]
-	}
-	return s
 }

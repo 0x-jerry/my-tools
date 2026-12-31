@@ -2,7 +2,6 @@ package chat
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -118,5 +117,3 @@ func (st *state) copyMessage(sig *messageSig) {
 		})
 	})
 }
-
-func trimmed(s string) string { return strings.TrimSpace(s) }

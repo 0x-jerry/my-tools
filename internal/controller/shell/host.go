@@ -102,12 +102,12 @@ func (s *Shell) openToolDirect(id string, apply func(tool.Controller)) {
 	if s.core.router.Path() != "/tools/"+id {
 		s.core.router.Push("/tools/" + id)
 	}
-	holder := s.loadTool(id)
-	if holder.err != "" {
+	ctrl, err := s.LoadTool(id)
+	if err != nil {
 		return
 	}
 	if apply != nil {
-		apply(holder.ctrl)
+		apply(ctrl)
 	}
 }
 
@@ -147,17 +147,4 @@ func (s *Shell) confirmClosed() {
 		}
 		s.openToolNow(item.id, item.apply)
 	}
-}
-
-type ctrlHolder struct {
-	ctrl tool.Controller
-	err  string
-}
-
-func (s *Shell) loadTool(id string) *ctrlHolder {
-	ctrl, err := s.LoadTool(id)
-	if err != nil {
-		return &ctrlHolder{err: err.Error()}
-	}
-	return &ctrlHolder{ctrl: ctrl}
 }

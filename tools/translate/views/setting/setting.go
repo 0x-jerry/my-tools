@@ -9,6 +9,7 @@ import (
 
 	"my-tools/internal/components"
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/tool"
 	"my-tools/tools/translate/controller"
 	"my-tools/tools/translate/locales"
 )
@@ -25,7 +26,7 @@ func View(settings *appsettings.Controller, model controller.SettingsModel) func
 			if disposed.Load() {
 				return
 			}
-			setIf(unload, strconv.Itoa(loadSettings(settings).UnloadMinutes))
+			components.SetSignal(unload, strconv.Itoa(loadSettings(settings).UnloadMinutes))
 		}
 		unwatch := settings.Watch(func() {
 			if disposed.Load() {
@@ -40,8 +41,8 @@ func View(settings *appsettings.Controller, model controller.SettingsModel) func
 
 		ui.DynamicOn(components.SelectedLanguage, func(string) {
 			m := locales.In(components.CurrentLocale())
-			options := make([]components.SelectOption, 0, len(controller.UnloadMinutesOptions()))
-			for _, minutes := range controller.UnloadMinutesOptions() {
+			options := make([]components.SelectOption, 0, len(tool.UnloadMinutesOptions()))
+			for _, minutes := range tool.UnloadMinutesOptions() {
 				label := ""
 				switch minutes {
 				case 1:
@@ -103,10 +104,4 @@ func saveUnload(settings *appsettings.Controller, model controller.SettingsModel
 		return err
 	}
 	return settings.SetToolSettings(controller.ToolID, raw, model.Normalize)
-}
-
-func setIf[T comparable](sig *ui.Signal[T], value T) {
-	if sig.Peek() != value {
-		sig.Set(value)
-	}
 }

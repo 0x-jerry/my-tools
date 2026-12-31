@@ -5,7 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"sync"
+
+	"my-tools/internal/observer"
 )
 
 // Store persists the saved configuration and reports external changes.
@@ -103,14 +104,12 @@ type ConfigStore struct {
 	items ItemStore
 	quick QuickStore
 
-	mu           sync.Mutex
-	watchers     map[int]func()
-	next         int
+	watchers     observer.Set
 	unwatchQuick func()
 }
 
 func NewConfigStore(items ItemStore, quick QuickStore) *ConfigStore {
-	s := &ConfigStore{items: items, quick: quick, watchers: map[int]func(){}}
+	s := &ConfigStore{items: items, quick: quick}
 	if quick != nil {
 		s.unwatchQuick = quick.Watch(s.notify)
 	}
@@ -159,29 +158,9 @@ func (s *ConfigStore) Save(ctx context.Context, settings Settings) error {
 }
 
 func (s *ConfigStore) Watch(fn func()) func() {
-	s.mu.Lock()
-	s.next++
-	id := s.next
-	s.watchers[id] = fn
-	s.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			s.mu.Lock()
-			delete(s.watchers, id)
-			s.mu.Unlock()
-		})
-	}
+	return s.watchers.Add(fn)
 }
 
 func (s *ConfigStore) notify() {
-	s.mu.Lock()
-	fns := make([]func(), 0, len(s.watchers))
-	for _, fn := range s.watchers {
-		fns = append(fns, fn)
-	}
-	s.mu.Unlock()
-	for _, fn := range fns {
-		fn()
-	}
+	s.watchers.Notify()
 }

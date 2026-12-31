@@ -66,17 +66,17 @@ func home(p Props) {
 	homeview.Page(homeview.PageProps{Tools: tools})
 }
 
-type ctrlHolder struct {
+type loadedTool struct {
 	ctrl tool.Controller
 	err  string
 }
 
-func loadTool(p Props, id string) *ctrlHolder {
+func loadTool(p Props, id string) *loadedTool {
 	ctrl, err := p.Tools.Load(id)
 	if err != nil {
-		return &ctrlHolder{err: err.Error()}
+		return &loadedTool{err: err.Error()}
 	}
-	return &ctrlHolder{ctrl: ctrl}
+	return &loadedTool{ctrl: ctrl}
 }
 
 func toolPage(p Props, r *ui.Route, id string) {
@@ -97,7 +97,7 @@ func toolPage(p Props, r *ui.Route, id string) {
 		return
 	}
 	holder := ui.NewSignal(loadTool(p, id))
-	ui.DynamicOn(holder.Get, func(h *ctrlHolder) {
+	ui.DynamicOn(holder.Get, func(h *loadedTool) {
 		if h.err != "" {
 			toolErrorPage(p, def, h.err, func() {
 				holder.Set(loadTool(p, id))
@@ -126,90 +126,69 @@ func centeredPage(children func()) {
 	})
 }
 
-func notFoundPage(p Props, title, message string) {
-	m := components.Messages()
+type pageAction struct {
+	label   string
+	variant components.ButtonVariant
+	onClick func()
+}
+
+func centeredState(icon *ui.SVG, title, message, alert string, actions ...pageAction) {
 	centeredPage(func() {
 		components.EmptyState(components.EmptyStateProps{
-			Icon:    components.InfoIcon(),
+			Icon:    icon,
 			Title:   title,
 			Message: message,
 		})
+		if alert != "" {
+			components.Alert(alert, components.AlertInfo)
+		}
 		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
 			components.Spacer()
-			components.Button(components.ButtonProps{
-				Label:   m.BackHome(),
-				Variant: components.ButtonPrimary,
-				OnClick: func() { p.App.Router.Push("/") },
-			})
+			for _, action := range actions {
+				components.Button(components.ButtonProps{
+					Label:   action.label,
+					Variant: action.variant,
+					OnClick: action.onClick,
+				})
+			}
 			components.Spacer()
 		})
+	})
+}
+
+func notFoundPage(p Props, title, message string) {
+	m := components.Messages()
+	centeredState(components.InfoIcon(), title, message, "", pageAction{
+		label:   m.BackHome(),
+		variant: components.ButtonPrimary,
+		onClick: func() { p.App.Router.Push("/") },
 	})
 }
 
 func disabledToolPage(p Props, def tool.Definition) {
 	m := components.Messages()
-	centeredPage(func() {
-		components.EmptyState(components.EmptyStateProps{
-			Icon:    components.IconByName(def.Icon),
-			Title:   def.Name(),
-			Message: m.ToolDisabledMessage(),
-		})
-		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-			components.Spacer()
-			components.Button(components.ButtonProps{
-				Label:   m.GoSettings(),
-				Variant: components.ButtonPrimary,
-				OnClick: func() { p.App.Router.Push("/settings") },
-			})
-			components.Spacer()
-		})
+	centeredState(components.IconByName(def.Icon), def.Name(), m.ToolDisabledMessage(), "", pageAction{
+		label:   m.GoSettings(),
+		variant: components.ButtonPrimary,
+		onClick: func() { p.App.Router.Push("/settings") },
 	})
 }
 
 func noViewPage(p Props, def tool.Definition) {
 	m := components.Messages()
-	centeredPage(func() {
-		components.EmptyState(components.EmptyStateProps{
-			Icon:    components.IconByName(def.Icon),
-			Title:   def.Name(),
-			Message: def.Summary(),
-		})
-		components.Alert(m.ToolNoView(), components.AlertInfo)
-		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-			components.Spacer()
-			components.Button(components.ButtonProps{
-				Label:   m.BackHome(),
-				Variant: components.ButtonSecondary,
-				OnClick: func() { p.App.Router.Push("/") },
-			})
-			components.Spacer()
-		})
+	centeredState(components.IconByName(def.Icon), def.Name(), def.Summary(), m.ToolNoView(), pageAction{
+		label:   m.BackHome(),
+		variant: components.ButtonSecondary,
+		onClick: func() { p.App.Router.Push("/") },
 	})
 }
 
 func toolErrorPage(p Props, def tool.Definition, message string, retry func()) {
 	m := components.Messages()
-	centeredPage(func() {
-		components.EmptyState(components.EmptyStateProps{
-			Icon:    components.InfoIcon(),
-			Title:   def.Name(),
-			Message: m.ToolOpenFailed(message),
-		})
-		components.Row(components.Layout{Fill: true, Gap: components.SpaceSmall}, func() {
-			components.Spacer()
-			components.Button(components.ButtonProps{
-				Label:   m.Retry(),
-				Variant: components.ButtonPrimary,
-				OnClick: retry,
-			})
-			components.Button(components.ButtonProps{
-				Label:   m.BackHome(),
-				Variant: components.ButtonSecondary,
-				OnClick: func() { p.App.Router.Push("/") },
-			})
-			components.Spacer()
-		})
-	})
+	centeredState(components.InfoIcon(), def.Name(), m.ToolOpenFailed(message), "",
+		pageAction{label: m.Retry(), variant: components.ButtonPrimary, onClick: retry},
+		pageAction{label: m.BackHome(), variant: components.ButtonSecondary, onClick: func() { p.App.Router.Push("/") }},
+	)
 }
 
 func settingsSections(registry *tool.Registry) []settingsview.ToolSection {

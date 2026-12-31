@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 
+	"my-tools/internal/tool"
 	"my-tools/tools/translate/adapter"
 )
 
@@ -22,16 +23,6 @@ type Settings struct {
 	To            string `json:"to"`
 	UnloadMinutes int    `json:"unload_minutes"`
 	PinFloating   bool   `json:"pin_floating"`
-}
-
-func UnloadMinutesOptions() []int { return []int{1, 5, 10, 30} }
-
-func validUnloadMinutes(minutes int) bool {
-	switch minutes {
-	case 1, 5, 10, 30:
-		return true
-	}
-	return false
 }
 
 type SettingsModel struct {
@@ -128,7 +119,7 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 			out.PinFloating = *wire.PinFloating
 		}
 	}
-	if !validUnloadMinutes(out.UnloadMinutes) {
+	if !tool.ValidUnloadMinutes(out.UnloadMinutes) {
 		return Settings{}, ErrInvalidUnloadMinutes
 	}
 	return out, nil

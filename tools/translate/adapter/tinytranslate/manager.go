@@ -2,13 +2,11 @@ package tinytranslate
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 
 	"my-tools/internal/assets"
@@ -38,7 +36,7 @@ func NewManager(dataDir string, catalog Catalog) *Manager {
 func (m *Manager) SetClient(c *http.Client) { m.downloader.SetClient(c) }
 
 func (m *Manager) WasmPath() (string, error) {
-	dir := filepath.Join(m.root, "wasm-"+shortHash(m.catalog.Wasm.GitSHA1))
+	dir := filepath.Join(m.root, "wasm-"+assets.ShortHash(m.catalog.Wasm.GitSHA1))
 	path := filepath.Join(dir, "tinytranslate.wasm")
 	if !installedFile(dir, path, m.catalog.Wasm) {
 		return "", adapter.ErrIncomplete
@@ -49,7 +47,7 @@ func (m *Manager) WasmPath() (string, error) {
 func (m *Manager) resourcePath(req requirement) (string, bool) {
 	key := req.key
 	if key == "" {
-		key = req.asset.Kind + "-" + shortHash(req.file.GitSHA1)
+		key = req.asset.Kind + "-" + assets.ShortHash(req.file.GitSHA1)
 	}
 	dir := filepath.Join(m.root, key)
 	path := filepath.Join(dir, req.name)
@@ -57,12 +55,8 @@ func (m *Manager) resourcePath(req requirement) (string, bool) {
 }
 
 func installedFile(dir, path string, spec FileSpec) bool {
-	data, err := os.ReadFile(filepath.Join(dir, "installed.json"))
-	if err != nil {
-		return false
-	}
 	var got marker
-	if json.Unmarshal(data, &got) != nil {
+	if !assets.ReadMarker(dir, &got) {
 		return false
 	}
 	info, err := os.Stat(path)
@@ -101,7 +95,7 @@ func (m *Manager) Install(ctx context.Context, from, to string, progress func(ad
 	if err := os.MkdirAll(m.root, 0o755); err != nil {
 		return err
 	}
-	removeStaging(m.root)
+	assets.RemoveStaging(m.root)
 	wasmMissing := false
 	if _, err := m.WasmPath(); err != nil {
 		wasmMissing = true
@@ -155,7 +149,7 @@ func (m *Manager) Install(ctx context.Context, from, to string, progress func(ad
 }
 
 func (m *Manager) installWasmLocked(ctx context.Context) error {
-	dir := filepath.Join(m.root, "wasm-"+shortHash(m.catalog.Wasm.GitSHA1))
+	dir := filepath.Join(m.root, "wasm-"+assets.ShortHash(m.catalog.Wasm.GitSHA1))
 	path := filepath.Join(dir, "tinytranslate.wasm")
 	if installedFile(dir, path, m.catalog.Wasm) {
 		return nil
@@ -167,7 +161,7 @@ func (m *Manager) installWasmLocked(ctx context.Context) error {
 func (m *Manager) resourceDir(req requirement) string {
 	key := req.key
 	if key == "" {
-		key = req.asset.Kind + "-" + shortHash(req.file.GitSHA1)
+		key = req.asset.Kind + "-" + assets.ShortHash(req.file.GitSHA1)
 	}
 	return filepath.Join(m.root, key)
 }
@@ -198,30 +192,10 @@ func (m *Manager) installFile(ctx context.Context, req requirement, dir, path st
 	if info.Size() <= 0 || info.Size() > maxUnpack {
 		return errors.New("tinytranslate: invalid model size")
 	}
-	if err := writeMarker(staging, marker{GitSHA1: req.file.GitSHA1, Size: info.Size()}); err != nil {
+	if err := assets.WriteMarker(staging, marker{GitSHA1: req.file.GitSHA1, Size: info.Size()}); err != nil {
 		return err
 	}
 	return assets.ReplaceDir(staging, dir)
-}
-
-func writeMarker(dir string, v marker) error {
-	data, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(dir, "installed.json"), data, 0o644)
-}
-
-func removeStaging(root string) {
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return
-	}
-	for _, entry := range entries {
-		if entry.IsDir() && strings.HasPrefix(entry.Name(), ".tmp-") {
-			_ = os.RemoveAll(filepath.Join(root, entry.Name()))
-		}
-	}
 }
 
 func (m *Manager) DeleteAll() error {

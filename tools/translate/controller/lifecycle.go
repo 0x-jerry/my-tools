@@ -54,7 +54,6 @@ func (c *Controller) Close() error {
 	cancelTranslate := c.translateCancel
 	c.installCancel = nil
 	c.translateCancel = nil
-	job := c.job
 	c.job++
 	translating := c.activeOwner != taskNone
 	eng := c.engine
@@ -71,7 +70,6 @@ func (c *Controller) Close() error {
 	if unwatch != nil {
 		unwatch()
 	}
-	_ = job
 	if !translating && eng != nil {
 		return eng.Close()
 	}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 
+	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter"
 	"my-tools/tools/asr/hotkey"
 )
@@ -29,17 +30,6 @@ type Settings struct {
 	Language      string `json:"language"`
 	Hotkey        string `json:"hotkey"`
 	UnloadMinutes int    `json:"unload_minutes"`
-}
-
-// UnloadMinutesOptions returns the supported idle unload delays in minutes.
-func UnloadMinutesOptions() []int { return []int{1, 5, 10, 30} }
-
-func validUnloadMinutes(minutes int) bool {
-	switch minutes {
-	case 1, 5, 10, 30:
-		return true
-	}
-	return false
 }
 
 // Defaults returns the initial configuration.
@@ -125,7 +115,7 @@ func ParseSettings(raw json.RawMessage) (Settings, error) {
 			out.UnloadMinutes = *wire.UnloadMinutes
 		}
 	}
-	if !validUnloadMinutes(out.UnloadMinutes) {
+	if !tool.ValidUnloadMinutes(out.UnloadMinutes) {
 		return Settings{}, ErrInvalidUnloadMinutes
 	}
 	chord, err := hotkey.Parse(out.Hotkey)
@@ -250,7 +240,7 @@ func (c *Controller) SetHotkey(raw string) error {
 
 // SetUnloadMinutes persists the idle unload delay in minutes.
 func (c *Controller) SetUnloadMinutes(minutes int) error {
-	if !validUnloadMinutes(minutes) {
+	if !tool.ValidUnloadMinutes(minutes) {
 		return ErrInvalidUnloadMinutes
 	}
 	next := c.Settings()

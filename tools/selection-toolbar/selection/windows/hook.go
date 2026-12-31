@@ -180,8 +180,6 @@ func requestCapture(req captureRequest) {
 // OnRelease reports every left-button release, wherever it happens, so a
 // window shown at the cursor can tell a click on it from a click away.
 func OnRelease(fn func(x, y int, at time.Time, trigger bool)) {
-	if fn == nil {
-	}
 	hookMu.Lock()
 	defer hookMu.Unlock()
 	hookOnRelease = fn

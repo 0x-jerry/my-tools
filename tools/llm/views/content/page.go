@@ -1,10 +1,7 @@
 package content
 
 import (
-	"fmt"
 	"slices"
-	"strconv"
-	"strings"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -85,8 +82,8 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 				st.chats.rev.Set(st.chats.rev.Peek() + 1)
 				st.chats.loadingMore = false
 			}
-			setBool(st.chats.hasMore, snap.ChatsHasMore)
-			setSlice(st.prompts.list, snap.Prompts)
+			components.SetSignal(st.chats.hasMore, snap.ChatsHasMore)
+			components.SetSlice(st.prompts.list, snap.Prompts)
 			if !slices.EqualFunc(st.providers.list.Peek(), snap.Providers, model.Provider.Equal) {
 				st.providers.list.Set(snap.Providers)
 			}
@@ -96,12 +93,12 @@ func Page(ctrl *controller.Controller, host tool.Host, openWindow func()) func()
 			if st.page.notice.Peek() != snap.Notice {
 				st.page.notice.Set(snap.Notice)
 			}
-			setSlice(st.providers.models, snap.Models)
-			setBool(st.providers.modelsBusy, snap.ModelsBusy)
-			setString(st.providers.modelsError, snap.ModelsError)
-			setSlice(st.prompts.models, snap.PromptModels)
-			setBool(st.prompts.modelsBusy, snap.PromptModelsBusy)
-			setString(st.prompts.modelsError, snap.PromptModelsError)
+			components.SetSlice(st.providers.models, snap.Models)
+			components.SetSignal(st.providers.modelsBusy, snap.ModelsBusy)
+			components.SetSignal(st.providers.modelsError, snap.ModelsError)
+			components.SetSlice(st.prompts.models, snap.PromptModels)
+			components.SetSignal(st.prompts.modelsBusy, snap.PromptModelsBusy)
+			components.SetSignal(st.prompts.modelsError, snap.PromptModelsError)
 			st.syncPromptDraft(snap)
 			st.syncProviderDraft(snap)
 			st.applyNav(snap)
@@ -135,54 +132,6 @@ func (st *state) applyNav(snap controller.Snapshot) {
 	if snap.Nav.Page == controller.PageChats && snap.Nav.ChatID != 0 {
 		st.ctrl.OpenChat(snap.Nav.ChatID)
 	}
-}
-
-func (st *state) syncPromptDraft(snap controller.Snapshot) {
-	d := snap.PromptDraft
-	key := "none"
-	if d != nil {
-		key = fmt.Sprintf("%d", d.ID)
-	}
-	if key != st.prompts.draftKey {
-		st.prompts.draftKey = key
-		if d == nil {
-			setBool(st.prompts.draftOn, false)
-			setInt(st.prompts.draftID, 0)
-		} else {
-			setBool(st.prompts.draftOn, true)
-			setInt(st.prompts.draftID, d.ID)
-			st.prompts.name.Set(d.Name)
-			st.prompts.instruction.Set(d.Instruction)
-			st.prompts.provider.Set(fmt.Sprintf("%d", d.ProviderID))
-			st.prompts.model.Set(d.ModelOverride)
-			st.prompts.thinking.Set(d.ThinkingLevel)
-		}
-	}
-	setString(st.prompts.err, snap.PromptError)
-}
-
-func (st *state) syncProviderDraft(snap controller.Snapshot) {
-	d := snap.ProviderDraft
-	key := "none"
-	if d != nil {
-		key = fmt.Sprintf("%d", d.ID)
-	}
-	if key != st.providers.draftKey {
-		st.providers.draftKey = key
-		if d == nil {
-			setBool(st.providers.draftOn, false)
-			setInt(st.providers.draftID, 0)
-		} else {
-			setBool(st.providers.draftOn, true)
-			setInt(st.providers.draftID, d.ID)
-			st.providers.name.Set(d.Name)
-			st.providers.base.Set(d.BaseURL)
-			st.providers.key.Set(d.APIKey)
-			st.providers.model.Set(d.Model)
-			st.providers.thinking.Set(d.ThinkingLevel)
-		}
-	}
-	setString(st.providers.err, snap.ProviderError)
 }
 
 func (st *state) render() {
@@ -234,43 +183,6 @@ func (st *state) render() {
 	})
 }
 
-func (st *state) renderNewChatModal() {
-	m := st.m
-	components.ModalDialog(components.ModalDialogProps{
-		Open:         st.chats.newChatOpen,
-		Width:        360,
-		Title:        func() string { return m.LlmChatNew() },
-		CancelLabel:  m.LlmCancel(),
-		ConfirmLabel: m.LlmNewChatStart(),
-		OnConfirm: func() {
-			promptID, err := strconv.ParseInt(st.chats.newPrompt.Peek(), 10, 64)
-			if err != nil || promptID == 0 {
-				return
-			}
-			_, _ = st.ctrl.NewChat(m.LlmChatUntitled(), promptID)
-		},
-		Children: func() {
-			components.Select(components.SelectProps{
-				Value:       st.chats.newPrompt,
-				Label:       m.LlmPromptSelect(),
-				Placeholder: m.LlmPromptSelect(),
-				EmptyText:   m.LlmPromptListEmpty(),
-				FillWidth:   true,
-				OptionsFunc: func() []components.SelectOption {
-					prompts := st.prompts.list.Get()
-					options := make([]components.SelectOption, 0, len(prompts))
-					for _, p := range prompts {
-						options = append(options, components.SelectOption{
-							Value: strconv.FormatInt(p.ID, 10), Label: p.DisplayName(),
-						})
-					}
-					return options
-				},
-			})
-		},
-	})
-}
-
 func noticeText(m locales.Messages, n controller.Notice) string {
 	switch n.Kind {
 	case "missing-agent":
@@ -283,100 +195,6 @@ func noticeText(m locales.Messages, n controller.Notice) string {
 		return ""
 	}
 }
-
-func (st *state) renderRenameModal() {
-	m := st.m
-	components.ModalDialog(components.ModalDialogProps{
-		Open: st.chats.renaming, Title: func() string { return m.LlmChatRenameTitle() },
-		CancelLabel: m.LlmCancel(), ConfirmLabel: m.LlmChatRename(),
-		OnConfirm: func() {
-			_ = st.ctrl.RenameChat(st.chats.renameID.Peek(), st.chats.renameTxt.Peek())
-		},
-		Children: func() {
-			components.TextInput(components.TextInputProps{Value: st.chats.renameTxt, Label: m.LlmChatRenameLabel()})
-		},
-	})
-}
-
-func (st *state) confirm(req tool.ConfirmRequest, action func()) {
-	if st.host == nil {
-		action()
-		return
-	}
-	st.host.Confirm(req, action)
-}
-
-func (st *state) openChat(id int64) {
-	st.ctrl.OpenChat(id)
-}
-
-func (st *state) selectPrompt(id int64) {
-	st.prompts.saved.Set(false)
-	if st.ctrl.Dirty() {
-		st.confirm(tool.ConfirmRequest{
-			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
-			ConfirmLabel: st.m.LlmLeaveConfirm(), Danger: true,
-		}, func() { st.ctrl.EditPromptDraft(id) })
-		return
-	}
-	st.ctrl.EditPromptDraft(id)
-}
-
-func (st *state) newPrompt() {
-	st.prompts.saved.Set(false)
-	if st.ctrl.Dirty() {
-		st.confirm(tool.ConfirmRequest{
-			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
-			ConfirmLabel: st.m.LlmLeaveConfirm(), Danger: true,
-		}, st.ctrl.NewPromptDraft)
-		return
-	}
-	st.ctrl.NewPromptDraft()
-}
-
-func (st *state) selectProvider(id int64) {
-	st.providers.saved.Set(false)
-	if st.ctrl.Dirty() {
-		st.confirm(tool.ConfirmRequest{
-			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
-			ConfirmLabel: st.m.LlmLeaveConfirm(), Danger: true,
-		}, func() { st.ctrl.EditProviderDraft(id) })
-		return
-	}
-	st.ctrl.EditProviderDraft(id)
-}
-
-func (st *state) newProvider() {
-	st.providers.saved.Set(false)
-	if st.ctrl.Dirty() {
-		st.confirm(tool.ConfirmRequest{
-			Title: st.m.LlmLeaveTitle(), Message: st.m.LlmDiscardSwitch(),
-			ConfirmLabel: st.m.LlmLeaveConfirm(), Danger: true,
-		}, st.ctrl.NewProviderDraft)
-		return
-	}
-	st.ctrl.NewProviderDraft()
-}
-
-func setBool(s *ui.Signal[bool], v bool) {
-	if s.Peek() != v {
-		s.Set(v)
-	}
-}
-
-func setString(s *ui.Signal[string], v string) {
-	if s.Peek() != v {
-		s.Set(v)
-	}
-}
-
-func setSlice[T comparable](s *ui.Signal[[]T], v []T) {
-	if !slices.Equal(s.Peek(), v) {
-		s.Set(v)
-	}
-}
-
-func trimmed(s string) string { return strings.TrimSpace(s) }
 
 func chatBody(st *state) func() {
 	return chat.Body(chat.Props{
@@ -401,10 +219,4 @@ func (st *state) syncMainChat() {
 		st.ctrl.SetMainChat(want)
 	}
 	st.page.mainChatID = want
-}
-
-func setInt(s *ui.Signal[int64], v int64) {
-	if s.Peek() != v {
-		s.Set(v)
-	}
 }

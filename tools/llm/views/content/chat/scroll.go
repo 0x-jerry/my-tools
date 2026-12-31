@@ -45,22 +45,22 @@ func (st *state) renderMessages() {
 
 func (st *state) handleScroll(ev ui.ScrollEvent) bool {
 	if ev.DY < 0 && st.scroll.MaxY() > 0 {
-		setBool(st.follow, false)
+		components.SetSignal(st.follow, false)
 	}
 	return false
 }
 
 func (st *state) scrollToBottom() {
-	setBool(st.follow, true)
+	components.SetSignal(st.follow, true)
 	st.scroll.ScrollTo(0, math.MaxFloat32, ui.Smooth)
 }
 
 func (st *state) jumpToBottom() {
-	setBool(st.follow, true)
+	components.SetSignal(st.follow, true)
 	st.scroll.ScrollTo(0, math.MaxFloat32)
 }
 
 func (st *state) pauseFollow() {
-	setBool(st.follow, false)
+	components.SetSignal(st.follow, false)
 	st.scroll.ScrollTo(0, st.scroll.Y())
 }

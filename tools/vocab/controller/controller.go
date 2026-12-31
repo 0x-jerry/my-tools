@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"my-tools/internal/observer"
 	"my-tools/internal/tool"
 	"my-tools/tools/vocab/dictionary"
 	"my-tools/tools/vocab/locales"
@@ -41,8 +42,7 @@ type Controller struct {
 	timer  *time.Timer
 	cancel context.CancelFunc
 
-	watchers  map[int]func()
-	nextWatch int
+	watchers observer.Set
 }
 
 // NewController loads the first screen and returns a controller ready for use.
@@ -72,7 +72,6 @@ func NewController(ctx context.Context, store *Store, registry *dictionary.Regis
 		debounce: defaultDebounce,
 		page:     1,
 		pageSize: defaultPageSize,
-		watchers: make(map[int]func()),
 	}
 	c.state = State{
 		Adapters:      options,
@@ -136,34 +135,11 @@ func (c *Controller) State() State {
 // Watch registers a change callback and returns a function that unregisters
 // only this callback. Callbacks may be invoked from any goroutine.
 func (c *Controller) Watch(fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	c.nextWatch++
-	id := c.nextWatch
-	c.watchers[id] = fn
-	c.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			c.mu.Lock()
-			delete(c.watchers, id)
-			c.mu.Unlock()
-		})
-	}
+	return c.watchers.Add(fn)
 }
 
 func (c *Controller) fire() {
-	c.mu.Lock()
-	fns := make([]func(), 0, len(c.watchers))
-	for _, fn := range c.watchers {
-		fns = append(fns, fn)
-	}
-	c.mu.Unlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.watchers.Notify()
 }
 
 // Dirty reports whether the form has input, preview or adapter changes not

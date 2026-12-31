@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"my-tools/internal/observer"
 	"my-tools/locales"
 )
 
@@ -17,16 +18,14 @@ type Controller struct {
 	store    *Store
 	prefs    Preferences
 	message  string
-	watchers map[int]func()
-	nextID   int
+	watchers observer.Set
 }
 
 func NewController(store *Store, initial Preferences) *Controller {
 	prefs, _ := normalizePreferences(initial)
 	return &Controller{
-		store:    store,
-		prefs:    prefs,
-		watchers: make(map[int]func()),
+		store: store,
+		prefs: prefs,
 	}
 }
 
@@ -115,19 +114,18 @@ func (c *Controller) SetToolEnabled(id string, enabled bool) error {
 		c.fail(locales.SettingsErrorInvalidTool())
 		return ErrInvalidToolID
 	}
-	c.mu.Lock()
-	next := c.prefs
-	ids := make([]string, 0, len(c.prefs.DisabledTools)+1)
-	for _, disabled := range c.prefs.DisabledTools {
-		if disabled != id {
-			ids = append(ids, disabled)
+	return c.update(func(next *Preferences) {
+		ids := make([]string, 0, len(next.DisabledTools)+1)
+		for _, disabled := range next.DisabledTools {
+			if disabled != id {
+				ids = append(ids, disabled)
+			}
 		}
-	}
-	if !enabled {
-		ids = append(ids, id)
-	}
-	next.DisabledTools = ids
-	return c.saveLocked(next)
+		if !enabled {
+			ids = append(ids, id)
+		}
+		next.DisabledTools = ids
+	})
 }
 
 func (c *Controller) ToolSettings(id string) json.RawMessage {
@@ -143,22 +141,7 @@ func (c *Controller) ToolSettings(id string) json.RawMessage {
 // Watch registers a change callback and returns a function that removes
 // only this callback. Callbacks run on the goroutine that calls a setter.
 func (c *Controller) Watch(fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	c.nextID++
-	id := c.nextID
-	c.watchers[id] = fn
-	c.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			c.mu.Lock()
-			delete(c.watchers, id)
-			c.mu.Unlock()
-		})
-	}
+	return c.watchers.Add(fn)
 }
 
 func (c *Controller) SetTheme(theme Theme) error {
@@ -166,10 +149,7 @@ func (c *Controller) SetTheme(theme Theme) error {
 		c.fail(locales.SettingsErrorInvalidTheme())
 		return ErrInvalidTheme
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.Theme = theme
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.Theme = theme })
 }
 
 func (c *Controller) SetLightTheme(theme LightTheme) error {
@@ -177,10 +157,7 @@ func (c *Controller) SetLightTheme(theme LightTheme) error {
 		c.fail(locales.SettingsErrorInvalidLightTheme())
 		return ErrInvalidLightTheme
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.LightTheme = theme
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.LightTheme = theme })
 }
 
 func (c *Controller) SetDarkTheme(theme DarkTheme) error {
@@ -188,10 +165,7 @@ func (c *Controller) SetDarkTheme(theme DarkTheme) error {
 		c.fail(locales.SettingsErrorInvalidDarkTheme())
 		return ErrInvalidDarkTheme
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.DarkTheme = theme
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.DarkTheme = theme })
 }
 
 func (c *Controller) SetAccent(accent AccentColor) error {
@@ -199,10 +173,8 @@ func (c *Controller) SetAccent(accent AccentColor) error {
 		c.fail(locales.SettingsErrorInvalidAccent())
 		return ErrInvalidAccent
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.Accent = AccentColor(strings.ToUpper(string(accent)))
-	return c.saveLocked(next)
+	value := AccentColor(strings.ToUpper(string(accent)))
+	return c.update(func(next *Preferences) { next.Accent = value })
 }
 
 func (c *Controller) SetFont(font string) error {
@@ -211,10 +183,7 @@ func (c *Controller) SetFont(font string) error {
 		c.fail(locales.SettingsErrorInvalidFont())
 		return ErrInvalidFont
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.Font = font
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.Font = font })
 }
 
 func (c *Controller) SetFontSize(size int) error {
@@ -222,10 +191,7 @@ func (c *Controller) SetFontSize(size int) error {
 		c.fail(locales.SettingsErrorInvalidFontSize())
 		return ErrInvalidFontSize
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.FontSize = size
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.FontSize = size })
 }
 
 func (c *Controller) SetUpdateFrequency(frequency UpdateFrequency) error {
@@ -233,10 +199,7 @@ func (c *Controller) SetUpdateFrequency(frequency UpdateFrequency) error {
 		c.fail(locales.SettingsErrorInvalidUpdateFrequency())
 		return ErrInvalidUpdateFrequency
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.UpdateFrequency = frequency
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.UpdateFrequency = frequency })
 }
 
 func (c *Controller) SetLanguage(language Language) error {
@@ -244,10 +207,7 @@ func (c *Controller) SetLanguage(language Language) error {
 		c.fail(locales.SettingsErrorInvalidLanguage())
 		return ErrInvalidLanguage
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.Language = language
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) { next.Language = language })
 }
 
 func (c *Controller) SetToolSettings(id string, raw json.RawMessage, normalize func(json.RawMessage) (json.RawMessage, error)) error {
@@ -263,14 +223,13 @@ func (c *Controller) SetToolSettings(id string, raw json.RawMessage, normalize f
 		c.fail(ErrInvalidToolSettings.Error())
 		return ErrInvalidToolSettings
 	}
-	c.mu.Lock()
-	next := c.prefs
-	next.ToolSettings = maps.Clone(c.prefs.ToolSettings)
-	if next.ToolSettings == nil {
-		next.ToolSettings = map[string]json.RawMessage{}
-	}
-	next.ToolSettings[id] = append(json.RawMessage(nil), raw...)
-	return c.saveLocked(next)
+	return c.update(func(next *Preferences) {
+		next.ToolSettings = maps.Clone(next.ToolSettings)
+		if next.ToolSettings == nil {
+			next.ToolSettings = map[string]json.RawMessage{}
+		}
+		next.ToolSettings[id] = append(json.RawMessage(nil), raw...)
+	})
 }
 
 func (c *Controller) fail(message string) {
@@ -280,8 +239,10 @@ func (c *Controller) fail(message string) {
 	c.notify()
 }
 
-// saveLocked persists next and publishes it. c.mu must be held.
-func (c *Controller) saveLocked(next Preferences) error {
+func (c *Controller) update(change func(*Preferences)) error {
+	c.mu.Lock()
+	next := c.prefs
+	change(&next)
 	normalized, err := normalizePreferences(next)
 	if err == nil {
 		err = c.store.Save(normalized)
@@ -300,13 +261,5 @@ func (c *Controller) saveLocked(next Preferences) error {
 }
 
 func (c *Controller) notify() {
-	c.mu.Lock()
-	fns := make([]func(), 0, len(c.watchers))
-	for _, fn := range c.watchers {
-		fns = append(fns, fn)
-	}
-	c.mu.Unlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.watchers.Notify()
 }

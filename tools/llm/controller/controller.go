@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/observer"
 	"my-tools/tools/llm/ai"
 	"my-tools/tools/llm/model"
 	"my-tools/tools/llm/store"
@@ -101,8 +102,7 @@ type Controller struct {
 	cancel       context.CancelFunc
 	wg           sync.WaitGroup
 	closed       bool
-	watchers     map[int]func()
-	nextWatch    int
+	watchers     observer.Set
 	unwatchSet   func()
 	mainChatID   int64
 	models       []string
@@ -134,7 +134,6 @@ func New(ctx context.Context, st *store.Store, settings *appsettings.Controller,
 		store:    st,
 		settings: settings,
 		streamer: streamer,
-		watchers: map[int]func(){},
 	}
 	if err := c.reloadLibrary(); err != nil {
 		return nil, err
@@ -174,37 +173,16 @@ func (c *Controller) Close() error {
 
 func (c *Controller) notify() {
 	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
+	closed := c.closed
+	c.mu.Unlock()
+	if closed {
 		return
 	}
-	fns := make([]func(), 0, len(c.watchers))
-	for _, fn := range c.watchers {
-		fns = append(fns, fn)
-	}
-	c.mu.Unlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.watchers.Notify()
 }
 
 func (c *Controller) Subscribe(fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	c.nextWatch++
-	id := c.nextWatch
-	c.watchers[id] = fn
-	c.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			c.mu.Lock()
-			delete(c.watchers, id)
-			c.mu.Unlock()
-		})
-	}
+	return c.watchers.Add(fn)
 }
 
 func (c *Controller) Dirty() bool {

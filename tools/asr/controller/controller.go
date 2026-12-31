@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/observer"
 	"my-tools/tools/asr/adapter"
 )
 
@@ -51,9 +52,8 @@ type Controller struct {
 	saveErr         error
 	cancels         map[string]context.CancelFunc
 	closed          bool
-	observers       map[int]func()
-	configWatch     map[int]func()
-	nextObserver    int
+	observers       observer.Set
+	configWatch     observer.Set
 	unwatchSettings func()
 	unwatchAssets   func()
 }
@@ -151,17 +151,15 @@ func newController(ctx context.Context, settingsCtrl *appsettings.Controller, ba
 		ctx = context.Background()
 	}
 	c := &Controller{
-		ctx:         ctx,
-		settings:    settingsCtrl,
-		registry:    registry,
-		dataDir:     dataDir,
-		specs:       specs,
-		backend:     backend,
-		applied:     applied,
-		state:       State{Phase: PhaseMissing},
-		cancels:     map[string]context.CancelFunc{},
-		observers:   map[int]func(){},
-		configWatch: map[int]func(){},
+		ctx:      ctx,
+		settings: settingsCtrl,
+		registry: registry,
+		dataDir:  dataDir,
+		specs:    specs,
+		backend:  backend,
+		applied:  applied,
+		state:    State{Phase: PhaseMissing},
+		cancels:  map[string]context.CancelFunc{},
 	}
 	if settingsCtrl != nil {
 		c.unwatchSettings = settingsCtrl.Watch(c.settingsChanged)
@@ -302,55 +300,20 @@ func (c *Controller) RequestReload() { c.notifyConfig() }
 
 // Subscribe observes all UI state changes.
 func (c *Controller) Subscribe(fn func()) func() {
-	return c.addObserver(c.observers, fn)
+	return c.observers.Add(fn)
 }
 
 // SubscribeConfig observes settings and asset availability changes.
 func (c *Controller) SubscribeConfig(fn func()) func() {
-	return c.addObserver(c.configWatch, fn)
-}
-
-func (c *Controller) addObserver(target map[int]func(), fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	c.nextObserver++
-	id := c.nextObserver
-	target[id] = fn
-	c.mu.Unlock()
-	var once sync.Once
-	return func() {
-		once.Do(func() {
-			c.mu.Lock()
-			delete(target, id)
-			c.mu.Unlock()
-		})
-	}
+	return c.configWatch.Add(fn)
 }
 
 func (c *Controller) notify() {
-	c.mu.RLock()
-	fns := make([]func(), 0, len(c.observers))
-	for _, fn := range c.observers {
-		fns = append(fns, fn)
-	}
-	c.mu.RUnlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.observers.Notify()
 }
 
 func (c *Controller) notifyConfig() {
-	c.mu.RLock()
-	fns := make([]func(), 0, len(c.configWatch))
-	for _, fn := range c.configWatch {
-		fns = append(fns, fn)
-	}
-	c.mu.RUnlock()
-	for _, fn := range fns {
-		fn()
-	}
+	c.configWatch.Notify()
 }
 
 // Dirty reports unsaved page edits; ASR settings save immediately.

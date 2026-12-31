@@ -32,14 +32,14 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				return
 			}
 			s := ctrl.Settings()
-			setBool(enabled, s.Enabled)
-			setBool(showKeyboard, s.ShowKeyboard)
-			setBool(showMouse, s.ShowMouse)
-			setString(position, s.Position)
-			setString(highlightColor, s.HighlightColor)
+			components.SetSignal(enabled, s.Enabled)
+			components.SetSignal(showKeyboard, s.ShowKeyboard)
+			components.SetSignal(showMouse, s.ShowMouse)
+			components.SetSignal(position, s.Position)
+			components.SetSignal(highlightColor, s.HighlightColor)
 			st, errMsg := ctrl.Status()
-			setStatus(status, st)
-			setString(statusErr, errMsg)
+			components.SetSignal(status, st)
+			components.SetSignal(statusErr, errMsg)
 		}
 		unwatchStatus := ctrl.WatchStatus(func() {
 			if disposed.Load() {
@@ -104,11 +104,11 @@ func controlCard(m locales.Messages, ctrl *controller.Controller, enabled *ui.Si
 				OnChange: func() {
 					desired := enabled.Peek()
 					if err := ctrl.SetEnabled(desired); err != nil {
-						setBool(enabled, ctrl.Settings().Enabled)
-						setString(saveErr, err.Error())
+						components.SetSignal(enabled, ctrl.Settings().Enabled)
+						components.SetSignal(saveErr, err.Error())
 						return
 					}
-					setString(saveErr, "")
+					components.SetSignal(saveErr, "")
 				},
 			})
 		},
@@ -190,11 +190,11 @@ func positionCard(m locales.Messages, ctrl *controller.Controller, position *ui.
 
 func saveOption(saveErr *ui.Signal[string], refresh func(), apply func() error) {
 	if err := apply(); err != nil {
-		setString(saveErr, err.Error())
+		components.SetSignal(saveErr, err.Error())
 		refresh()
 		return
 	}
-	setString(saveErr, "")
+	components.SetSignal(saveErr, "")
 }
 
 func positionOptions(m locales.Messages) []components.SelectOption {
@@ -229,22 +229,4 @@ func statusLabel(m locales.Messages, s controller.Status) string {
 		return m.IvContentStatusUnsupported()
 	}
 	return m.IvContentStatusOff()
-}
-
-func setBool(sig *ui.Signal[bool], v bool) {
-	if sig.Peek() != v {
-		sig.Set(v)
-	}
-}
-
-func setString(sig *ui.Signal[string], v string) {
-	if sig.Peek() != v {
-		sig.Set(v)
-	}
-}
-
-func setStatus(sig *ui.Signal[controller.Status], v controller.Status) {
-	if sig.Peek() != v {
-		sig.Set(v)
-	}
 }

@@ -3,6 +3,7 @@ package chat
 import (
 	"math"
 	"slices"
+	"strings"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -110,27 +111,27 @@ func Body(p Props) func() {
 			sameChat := snap.Chat.ID == st.chatID
 			if !sameChat {
 				st.chatID = snap.Chat.ID
-				setBool(st.follow, true)
+				components.SetSignal(st.follow, true)
 				if snap.Chat.ID != 0 {
 					st.scroll.ScrollTo(0, math.MaxFloat32)
 				}
 			}
-			setBool(st.active, snap.Chat.ID != 0)
-			setString(st.title, snap.Chat.Title)
-			setString(st.sendMode, p.Ctrl.Settings().SendMode)
+			components.SetSignal(st.active, snap.Chat.ID != 0)
+			components.SetSignal(st.title, snap.Chat.Title)
+			components.SetSignal(st.sendMode, p.Ctrl.Settings().SendMode)
 			meta, icon := chatHeader(snap)
-			setString(st.meta, meta)
-			setString(st.icon, icon)
-			setBool(st.streaming, snap.Streaming)
-			setString(st.missing, snap.Missing)
-			setString(st.errText, snap.Error)
+			components.SetSignal(st.meta, meta)
+			components.SetSignal(st.icon, icon)
+			components.SetSignal(st.streaming, snap.Streaming)
+			components.SetSignal(st.missing, snap.Missing)
+			components.SetSignal(st.errText, snap.Error)
 			if st.notice.Peek() != snap.Notice {
 				st.notice.Set(snap.Notice)
 			}
 			if st.composer.Peek() != snap.Composer {
 				st.composer.Set(snap.Composer)
 			}
-			setString(st.selection, selectionKey(snap.Provider.ID, effectiveModel(snap)))
+			components.SetSignal(st.selection, selectionKey(snap.Provider.ID, effectiveModel(snap)))
 			setProviders(st.providers, snap.Providers)
 			oldIDs := map[int64]bool{}
 			if sameChat {
@@ -156,15 +157,15 @@ func Body(p Props) func() {
 					}
 					st.sigs[msg.ID] = sig
 				}
-				setString(sig.text, msg.Content)
-				setString(sig.reasoning, msg.Reasoning)
+				components.SetSignal(sig.text, msg.Content)
+				components.SetSignal(sig.reasoning, msg.Reasoning)
 				last := i == len(snap.Messages)-1
-				setBool(sig.last, last)
+				components.SetSignal(sig.last, last)
 				streaming := snap.Streaming && last
-				setBool(sig.done, !streaming)
+				components.SetSignal(sig.done, !streaming)
 				if !sig.reasoningManual {
-					thinking := streaming && trimmed(msg.Reasoning) != "" && trimmed(msg.Content) == ""
-					setBool(sig.reasoningOpen, thinking)
+					thinking := streaming && strings.TrimSpace(msg.Reasoning) != "" && strings.TrimSpace(msg.Content) == ""
+					components.SetSignal(sig.reasoningOpen, thinking)
 				}
 				ids = append(ids, msg.ID)
 			}
@@ -195,11 +196,11 @@ func Body(p Props) func() {
 				return
 			}
 			if y+2 >= st.scroll.MaxY() {
-				setBool(st.follow, true)
+				components.SetSignal(st.follow, true)
 				return
 			}
 			if y < prev && st.follow.Peek() {
-				setBool(st.follow, false)
+				components.SetSignal(st.follow, false)
 			}
 		})
 		ui.Watch(st.scroll.MaxY, func(maxY, prev float32) {
@@ -216,18 +217,6 @@ func Body(p Props) func() {
 			st.m = locales.In(components.CurrentLocale())
 			st.render()
 		})
-	}
-}
-
-func setBool(s *ui.Signal[bool], v bool) {
-	if s.Peek() != v {
-		s.Set(v)
-	}
-}
-
-func setString(s *ui.Signal[string], v string) {
-	if s.Peek() != v {
-		s.Set(v)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 
 	appsettings "my-tools/internal/controller/settings"
+	"my-tools/internal/observer"
 	"my-tools/tools/translate/adapter"
 )
 
@@ -56,8 +57,7 @@ type Controller struct {
 	translateCancel context.CancelFunc
 	job             uint64
 	closed          bool
-	observers       map[int]func()
-	nextObserver    int
+	observers       observer.Set
 	unwatch         func()
 	saving          atomic.Bool
 }
@@ -90,15 +90,14 @@ func New(ctx context.Context, settings *appsettings.Controller, registry *adapte
 		return nil, err
 	}
 	c := &Controller{
-		ctx:       ctx,
-		settings:  settings,
-		registry:  registry,
-		dataDir:   dataDir,
-		post:      post,
-		applied:   s,
-		adapter:   ad,
-		idle:      newIdleState(),
-		observers: map[int]func(){},
+		ctx:      ctx,
+		settings: settings,
+		registry: registry,
+		dataDir:  dataDir,
+		post:     post,
+		applied:  s,
+		adapter:  ad,
+		idle:     newIdleState(),
 	}
 	c.state.Settings = s
 	c.refreshLocked()
@@ -110,36 +109,21 @@ func New(ctx context.Context, settings *appsettings.Controller, registry *adapte
 
 func effectiveSettings(settings *appsettings.Controller, model SettingsModel) (Settings, error) {
 	if settings == nil {
-		raw, _ := model.Defaults(), error(nil)
-		return ParseSettings(raw)
+		return ParseSettings(model.Defaults())
 	}
 	raw := settings.ToolSettings(ToolID)
 	if len(raw) == 0 {
-		raw, _ = model.Defaults(), error(nil)
-		return ParseSettings(raw)
+		return ParseSettings(model.Defaults())
 	}
 	normalized, err := model.Normalize(raw)
 	if err != nil {
-		raw, _ = model.Defaults(), error(nil)
-		return ParseSettings(raw)
+		return ParseSettings(model.Defaults())
 	}
 	return ParseSettings(normalized)
 }
 
 func (c *Controller) Watch(fn func()) func() {
-	if fn == nil {
-		return func() {}
-	}
-	c.mu.Lock()
-	id := c.nextObserver
-	c.nextObserver++
-	c.observers[id] = fn
-	c.mu.Unlock()
-	return func() {
-		c.mu.Lock()
-		delete(c.observers, id)
-		c.mu.Unlock()
-	}
+	return c.observers.Add(fn)
 }
 
 func (c *Controller) Snapshot() State {
@@ -156,15 +140,7 @@ func (c *Controller) notifyLocked() {
 	if c.closed {
 		return
 	}
-	callbacks := make([]func(), 0, len(c.observers))
-	for _, fn := range c.observers {
-		callbacks = append(callbacks, fn)
-	}
-	go func() {
-		for _, fn := range callbacks {
-			fn()
-		}
-	}()
+	c.observers.NotifyAsync()
 }
 
 func (c *Controller) refreshLocked() {

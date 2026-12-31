@@ -2,15 +2,14 @@ package tinyasr
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
 
-	"my-tools/tools/asr/adapter"
 	"my-tools/internal/assets"
+	"my-tools/tools/asr/adapter"
 )
 
 type EnginePaths struct {
@@ -63,22 +62,15 @@ func (m *Manager) tryLock(key string) (func(), bool) {
 	return lock.Unlock, true
 }
 
-func shortHash(s string) string {
-	if len(s) > 12 {
-		return s[:12]
-	}
-	return s
-}
-
 func (m *Manager) wasmDir() string {
-	return filepath.Join(m.root, "wasm", shortHash(m.catalog.Wasm.SHA256))
+	return filepath.Join(m.root, "wasm", assets.ShortHash(m.catalog.Wasm.SHA256))
 }
 func (m *Manager) modelDir(lang string) (string, ModelSpec, error) {
 	spec, ok := m.catalog.Models[lang]
 	if !ok {
 		return "", ModelSpec{}, adapter.ErrLanguage
 	}
-	return filepath.Join(m.root, "models", lang+"-"+shortHash(spec.Model.SHA256)), spec, nil
+	return filepath.Join(m.root, "models", lang+"-"+assets.ShortHash(spec.Model.SHA256)), spec, nil
 }
 func (m *Manager) wasmPath() string { return filepath.Join(m.wasmDir(), "tinyasr.wasm") }
 func (m *Manager) lidPath() string  { return filepath.Join(m.wasmDir(), "tinylid.bin") }
@@ -91,29 +83,9 @@ type marker struct {
 	ModelSHA string `json:"modelSha,omitempty"`
 }
 
-func readMarker(dir string) (marker, bool) {
-	data, err := os.ReadFile(assets.MarkerPath(dir))
-	if err != nil {
-		return marker{}, false
-	}
-	var got marker
-	if json.Unmarshal(data, &got) != nil {
-		return marker{}, false
-	}
-	return got, true
-}
-
-func writeMarker(dir string, v marker) error {
-	data, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(assets.MarkerPath(dir), data, 0o644)
-}
-
 func (m *Manager) EngineInstalled() bool {
-	dir := m.wasmDir()
-	got, ok := readMarker(dir)
+	var got marker
+	ok := assets.ReadMarker(m.wasmDir(), &got)
 	return ok && got.WasmSHA == m.catalog.Wasm.SHA256 && got.LIDSHA == m.catalog.TinyLID.SHA256 &&
 		got.VADSHA == m.catalog.VAD.SHA256 && assets.FileHasSize(m.wasmPath(), m.catalog.Wasm.Size) &&
 		assets.FileNonEmpty(m.lidPath()) && assets.FileNonEmpty(m.vadPath())
@@ -124,7 +96,8 @@ func (m *Manager) ModelInstalled(lang string) bool {
 	if err != nil {
 		return false
 	}
-	got, ok := readMarker(dir)
+	var got marker
+	ok := assets.ReadMarker(dir, &got)
 	return ok && got.ModelSHA == spec.Model.SHA256 && assets.FileNonEmpty(filepath.Join(dir, spec.File))
 }
 
@@ -183,38 +156,28 @@ func (m *Manager) InstallEngine(ctx context.Context, progress func(adapter.Progr
 	}
 	total := m.catalog.Wasm.Size + m.catalog.TinyLID.Size + m.catalog.VAD.Size
 	tracker := newProgress(total, progress)
-	if err := os.MkdirAll(m.root, 0o755); err != nil {
-		return err
-	}
-	final := m.wasmDir()
-	staging, err := assets.TempDir(filepath.Dir(final))
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(staging)
-	if err := tracker.track(func(cb func(int64)) error {
-		return m.downloader.Download(ctx, m.catalog.Wasm, filepath.Join(staging, "tinyasr.wasm"), cb)
-	}); err != nil {
-		return err
-	}
-	if err := tracker.track(func(cb func(int64)) error {
-		return m.downloader.DownloadGzip(ctx, m.catalog.TinyLID, filepath.Join(staging, "tinylid.bin"), 32<<20, cb)
-	}); err != nil {
-		return fmt.Errorf("asr assets: language id: %w", err)
-	}
-	if err := tracker.track(func(cb func(int64)) error {
-		return m.downloader.DownloadGzip(ctx, m.catalog.VAD, filepath.Join(staging, "vad.onnx"), 32<<20, cb)
-	}); err != nil {
-		return fmt.Errorf("asr assets: vad: %w", err)
-	}
-	if err := writeMarker(staging, marker{
+	return m.installInto(m.wasmDir(), marker{
 		WasmSHA: m.catalog.Wasm.SHA256,
 		LIDSHA:  m.catalog.TinyLID.SHA256,
 		VADSHA:  m.catalog.VAD.SHA256,
-	}); err != nil {
-		return err
-	}
-	return assets.ReplaceDir(staging, final)
+	}, func(staging string) error {
+		if err := tracker.track(func(cb func(int64)) error {
+			return m.downloader.Download(ctx, m.catalog.Wasm, filepath.Join(staging, "tinyasr.wasm"), cb)
+		}); err != nil {
+			return err
+		}
+		if err := tracker.track(func(cb func(int64)) error {
+			return m.downloader.DownloadGzip(ctx, m.catalog.TinyLID, filepath.Join(staging, "tinylid.bin"), 32<<20, cb)
+		}); err != nil {
+			return fmt.Errorf("asr assets: language id: %w", err)
+		}
+		if err := tracker.track(func(cb func(int64)) error {
+			return m.downloader.DownloadGzip(ctx, m.catalog.VAD, filepath.Join(staging, "vad.onnx"), 32<<20, cb)
+		}); err != nil {
+			return fmt.Errorf("asr assets: vad: %w", err)
+		}
+		return nil
+	})
 }
 
 func (m *Manager) InstallModel(ctx context.Context, lang string, progress func(adapter.Progress)) error {
@@ -232,23 +195,31 @@ func (m *Manager) InstallModel(ctx context.Context, lang string, progress func(a
 		}
 		return nil
 	}
-	_, spec, _ := m.modelDir(lang)
+	final, spec, _ := m.modelDir(lang)
 	tracker := newProgress(spec.Model.Size, progress)
+	return m.installInto(final, marker{ModelSHA: spec.Model.SHA256}, func(staging string) error {
+		if err := tracker.track(func(cb func(int64)) error {
+			return m.downloader.DownloadGzip(ctx, spec.Model, filepath.Join(staging, spec.File), 160<<20, cb)
+		}); err != nil {
+			return fmt.Errorf("asr assets: model: %w", err)
+		}
+		return nil
+	})
+}
+
+func (m *Manager) installInto(final string, mark marker, download func(staging string) error) error {
 	if err := os.MkdirAll(m.root, 0o755); err != nil {
 		return err
 	}
-	final, _, _ := m.modelDir(lang)
 	staging, err := assets.TempDir(filepath.Dir(final))
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(staging)
-	if err := tracker.track(func(cb func(int64)) error {
-		return m.downloader.DownloadGzip(ctx, spec.Model, filepath.Join(staging, spec.File), 160<<20, cb)
-	}); err != nil {
-		return fmt.Errorf("asr assets: model: %w", err)
+	if err := download(staging); err != nil {
+		return err
 	}
-	if err := writeMarker(staging, marker{ModelSHA: spec.Model.SHA256}); err != nil {
+	if err := assets.WriteMarker(staging, mark); err != nil {
 		return err
 	}
 	return assets.ReplaceDir(staging, final)

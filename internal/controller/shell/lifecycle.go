@@ -4,6 +4,7 @@ import (
 	"github.com/egoist/mygo"
 
 	"my-tools/internal/tool"
+	"my-tools/locales"
 )
 
 type mainWindow interface {
@@ -116,8 +117,8 @@ func (s *Shell) OnBeforeQuit(ev *mygo.QuitEvent) {
 	ev.PreventDefault()
 	s.showMain()
 	s.confirm.handler(tool.ConfirmRequest{
-		Title:   "退出应用",
-		Message: "有未保存的修改，确定退出吗？",
+		Title:   locales.QuitAppTitle(),
+		Message: locales.QuitAppMessage(),
 	}, func() {
 		s.life.quitApproved = true
 		s.requestQuit()
