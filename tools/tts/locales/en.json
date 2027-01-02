@@ -1,0 +1,111 @@
+{
+  "ttsTitle": "Text to Speech",
+  "ttsSummary": "Synthesize speech on this device; models download on demand.",
+  "ttsTagLocal": "Local",
+  "ttsSettingsButton": "Settings",
+  "ttsEngineHeading": "Engine and models",
+  "ttsEngineDescription": "The first use downloads about {size} MB of engine and model files; after that it works offline.",
+  "@ttsEngineDescription": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "ttsInstalledBadge": "Installed",
+  "ttsMissingBadge": "Not installed",
+  "ttsInstallingBadge": "Downloading {percent}%",
+  "@ttsInstallingBadge": {
+    "placeholders": {
+      "percent": { "type": "String" }
+    }
+  },
+  "ttsDownloadButton": "Download engine and models",
+  "ttsCancelButton": "Cancel download",
+  "ttsDeleteButton": "Delete downloaded models",
+  "ttsDeleteTitle": "Delete downloaded models?",
+  "ttsDeleteMessage": "The engine and model files will be removed; you must download them again before synthesizing speech.",
+  "ttsDeleteConfirm": "Delete",
+  "ttsInstallingStatus": "Downloading models…",
+  "ttsDownloading": "{downloaded} / {total} MB",
+  "@ttsDownloading": {
+    "placeholders": {
+      "downloaded": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "ttsSynthesisHeading": "Synthesis",
+  "ttsTextLabel": "Text to read",
+  "ttsTextPlaceholder": "Enter text…",
+  "ttsVoiceLabel": "Voice",
+  "ttsSpeedLabel": "Speed",
+  "ttsVoiceSuqing": "Suqing",
+  "ttsVoiceLinxi": "Linxi",
+  "ttsVoiceLuchuan": "Luchuan",
+  "ttsSpeed075": "0.75×",
+  "ttsSpeed1": "1×",
+  "ttsSpeed125": "1.25×",
+  "ttsSpeed15": "1.5×",
+  "ttsSynthesizeButton": "Synthesize and play",
+  "ttsStopButton": "Stop playback",
+  "ttsStatusHeading": "Status",
+  "ttsStatusIdle": "Idle",
+  "ttsStatusInstalling": "Downloading",
+  "ttsStatusSynthesizing": "Synthesizing",
+  "ttsStatusPlaying": "Playing",
+  "ttsStatusFailed": "Failed",
+  "ttsStatusMissing": "Not installed",
+  "ttsErrorEmpty": "Enter some text to read.",
+  "ttsErrorLong": "Text cannot exceed {limit} characters.",
+  "@ttsErrorLong": {
+    "placeholders": {
+      "limit": { "type": "String" }
+    }
+  },
+  "ttsErrorIncomplete": "The engine and models are not fully downloaded.",
+  "ttsErrorBusy": "Another task is running; please wait.",
+  "ttsErrorAudioLong": "The synthesized audio is too long; shorten the text.",
+  "ttsErrorInstall": "Failed to download models: {message}",
+  "@ttsErrorInstall": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ttsErrorSynthesize": "Synthesis failed: {message}",
+  "@ttsErrorSynthesize": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ttsErrorPlay": "Playback failed: {message}",
+  "@ttsErrorPlay": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ttsErrorDelete": "Failed to delete models: {message}",
+  "@ttsErrorDelete": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ttsErrorSave": "Failed to save settings: {message}",
+  "@ttsErrorSave": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "ttsLicenseBody": "mili-tts is distributed under Apache-2.0. The engine and models download on this page.",
+  "ttsSourceLink": "View mili-tts source",
+  "ttsModelLink": "View model source",
+  "ttsLeaveInstallTitle": "Downloading models",
+  "ttsLeaveInstallMessage": "Leaving cancels the current download; completed files are kept.",
+  "ttsLeaveSynthTitle": "Synthesizing speech",
+  "ttsLeaveSynthMessage": "Leaving discards this synthesis.",
+  "ttsLeaveStay": "Discard and leave",
+  "ttsSettingsUnloadHeading": "Release when idle",
+  "ttsSettingsUnloadDescription": "Wait this long after the last synthesis finishes before releasing the engine; synthesizing again during this time avoids reloading.",
+  "ttsSettingsUnloadLabel": "Idle release delay",
+  "ttsUnloadOption1": "1 minute",
+  "ttsUnloadOption5": "5 minutes",
+  "ttsUnloadOption10": "10 minutes",
+  "ttsUnloadOption30": "30 minutes"
+}

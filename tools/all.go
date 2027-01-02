@@ -8,6 +8,7 @@ import (
 	screenrecorder "my-tools/tools/screen-recorder"
 	selectiontoolbar "my-tools/tools/selection-toolbar"
 	"my-tools/tools/translate"
+	"my-tools/tools/tts"
 	"my-tools/tools/vocab"
 )
 
@@ -21,6 +22,7 @@ func All() []tool.Definition {
 		selectiontoolbar.Tool(),
 		inputvisualizer.Tool(),
 		translate.Tool(),
+		tts.Tool(),
 		screenrecorder.Tool(),
 	}
 }

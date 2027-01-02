@@ -66,3 +66,20 @@ func TestAllIncludesTranslate(t *testing.T) {
 		t.Fatal("translate floating window wiring mismatch")
 	}
 }
+
+func TestAllIncludesTTS(t *testing.T) {
+	reg, err := tool.NewRegistry(All()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	def, ok := reg.Lookup("tts")
+	if !ok || def.Name() == "" || def.Summary() == "" {
+		t.Fatalf("tts missing: %+v", def)
+	}
+	if def.Icon != "volume" || def.Settings == nil || def.ContentView == nil || def.SettingView == nil || def.Open == nil {
+		t.Fatalf("tts wiring missing: %+v", def)
+	}
+	if def.Activate != nil || def.TrayView != nil || def.DeepLink != nil || def.NativeLink != nil || def.ToolbarActions != nil {
+		t.Fatal("tts should not have background, tray, deep link or toolbar wiring")
+	}
+}
