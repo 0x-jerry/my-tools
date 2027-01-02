@@ -16,7 +16,7 @@ var messageSquareMoreBubble = strokeIcon(messageSquareMoreShape)
 
 func MessageSquareMoreIcon() *ui.SVG { return MessageSquareMore }
 
-func messageSquareDotSVG(cx, cy float64) *ui.SVG {
+func dotSVG(cx, cy float64) *ui.SVG {
 	return ui.MustParseSVG(fmt.Appendf(nil,
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="%g %g 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M%g %gh.01"/></svg>`,
 		cx-2, cy-2, cx, cy,
@@ -27,9 +27,9 @@ var messageSquareMoreDotParts = []struct {
 	icon   *ui.SVG
 	cx, cy float32
 }{
-	{messageSquareDotSVG(8, 11), 8, 11},
-	{messageSquareDotSVG(12, 11), 12, 11},
-	{messageSquareDotSVG(16, 11), 16, 11},
+	{dotSVG(8, 11), 8, 11},
+	{dotSVG(12, 11), 12, 11},
+	{dotSVG(16, 11), 16, 11},
 }
 
 func messageSquareMoreDotFrames(i int) []ui.Keyframe {
