@@ -9,9 +9,9 @@ import (
 const (
 	wasmURL  = "https://kevinzhow.github.io/mili-tts/bin/simd-a0ea72d975.wasm"
 	modelRev = "c9bf052c2b6ae813397002a578d862d88e15d766"
-	yomiURL  = "https://huggingface.co/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-yomi-zh/mili-yomi-zh-q4_1.gguf"
-	trunkURL = "https://huggingface.co/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-tts-zh-en/mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf"
-	filmBase = "https://huggingface.co/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-tts-zh-en/mili-tts-zh-en-v0.3.0-"
+	yomiURL  = "https://hf-mirror.com/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-yomi-zh/mili-yomi-zh-q4_1.gguf"
+	trunkURL = "https://hf-mirror.com/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-tts-zh-en/mili-tts-zh-en-v0.3.0-trunk-pn1p0-q8_0.gguf"
+	filmBase = "https://hf-mirror.com/kevinzhow/mili-tts/resolve/" + modelRev + "/mili-tts-zh-en/mili-tts-zh-en-v0.3.0-"
 )
 
 type FileSpec struct {
