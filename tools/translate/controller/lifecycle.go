@@ -50,9 +50,12 @@ func (c *Controller) Close() error {
 	c.cancelIdleLocked()
 	unwatch := c.unwatch
 	c.unwatch = nil
-	cancelInstall := c.installCancel
+	cancelInstalls := make([]*installTask, 0, len(c.installTasks))
+	for _, task := range c.installTasks {
+		cancelInstalls = append(cancelInstalls, task)
+	}
 	cancelTranslate := c.translateCancel
-	c.installCancel = nil
+	c.installTasks = nil
 	c.translateCancel = nil
 	c.job++
 	translating := c.activeOwner != taskNone
@@ -61,8 +64,8 @@ func (c *Controller) Close() error {
 	c.activeOwner = taskNone
 	c.pendingFloat = nil
 	c.mu.Unlock()
-	if cancelInstall != nil {
-		cancelInstall()
+	for _, task := range cancelInstalls {
+		task.cancel()
 	}
 	if cancelTranslate != nil {
 		cancelTranslate()

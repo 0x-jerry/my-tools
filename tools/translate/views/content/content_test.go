@@ -36,7 +36,7 @@ func TestPageShowsLanguageChoicesAndMissingModels(t *testing.T) {
 	for range 20 {
 		tt.Frame()
 	}
-	if !tt.HasText("翻译") || !tt.HasText("模型下载") || !tt.HasText("译文") || !tt.HasText("下载模型") {
+	if !tt.HasText("翻译") || !tt.HasText("模型下载") || !tt.HasText("译文") || !tt.HasExactText("下载") {
 		t.Fatalf("missing page texts: %v", tt.Texts())
 	}
 	if !tt.HasText("选择用于翻译的引擎") || !tt.HasText("TinyTranslate") || !tt.HasText("源语言") || !tt.HasText("目标语言") || !tt.HasText("English") || !tt.HasText("中文") {

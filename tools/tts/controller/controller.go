@@ -8,6 +8,7 @@ import (
 
 	"my-tools/internal/observer"
 	"my-tools/internal/tool"
+	"my-tools/tools_kit/downloader"
 )
 
 const MaxInputRunes = 2000
@@ -50,10 +51,13 @@ type State struct {
 }
 
 type Manager interface {
-	Installed() bool
+	Installed(voice string) bool
 	TotalBytes() int64
-	Install(ctx context.Context, progress func(downloaded, total int64)) error
-	Delete() error
+	InstallAsset(ctx context.Context, id string, progress func(downloaded, total int64)) error
+	DeleteAsset(id string) error
+	CancelAsset(id string) bool
+	States() []downloader.State
+	Subscribe(fn func()) func()
 }
 
 type Engine interface {
@@ -85,22 +89,23 @@ type Controller struct {
 	post      func(func())
 	model     SettingsModel
 
-	mu            sync.Mutex
-	applied       Settings
-	state         State
-	engine        Engine
-	idle          *idleState
-	installCancel context.CancelFunc
-	synthCancel   context.CancelFunc
-	job           uint64
-	installing    bool
-	synthesizing  bool
-	playing       bool
-	playSeq       uint64
-	closed        bool
-	observers     observer.Set
-	unwatch       func()
-	saving        atomic.Bool
+	mu              sync.Mutex
+	applied         Settings
+	state           State
+	engine          Engine
+	idle            *idleState
+	unwatchDownload func()
+	lastInstalled   map[string]bool
+	synthCancel     context.CancelFunc
+	job             uint64
+	installing      bool
+	synthesizing    bool
+	playing         bool
+	playSeq         uint64
+	closed          bool
+	observers       observer.Set
+	unwatch         func()
+	saving          atomic.Bool
 }
 
 func New(ctx context.Context, opts Options) (*Controller, error) {
@@ -135,11 +140,12 @@ func New(ctx context.Context, opts Options) (*Controller, error) {
 	}
 	c.state = State{
 		Settings:   s,
-		Installed:  opts.Manager.Installed(),
+		Installed:  opts.Manager.Installed(s.Voice),
 		Phase:      PhaseIdle,
 		Voices:     append([]VoiceOption(nil), voices...),
 		TotalBytes: opts.Manager.TotalBytes(),
 	}
+	c.watchDownloads()
 	if opts.Settings != nil {
 		c.unwatch = opts.Settings.Watch(c.settingsChanged)
 	}
@@ -220,6 +226,9 @@ func (c *Controller) applyLocked(next Settings) error {
 	}
 	c.applied = next
 	c.state.Settings = next
+	if voiceChanged {
+		c.state.Installed = c.manager.Installed(next.Voice)
+	}
 	if delayChanged && c.engine != nil && !c.busyLocked() && !c.closed {
 		c.scheduleIdleLocked()
 	}

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/assets"
 	"my-tools/tools/asr/adapter"
+	"my-tools/tools_kit/downloader"
 )
 
 func gzipped(t *testing.T, data []byte) []byte {
@@ -40,10 +40,10 @@ func testCatalog(t *testing.T, srv *httptest.Server, wasm, lid, vad, model []byt
 		"/vad":   gzipped(t, vad),
 		"/model": gzipped(t, model),
 	}
-	makeSpec := func(path string) assets.Spec {
+	makeSpec := func(path string) downloader.Spec {
 		data := files[path]
 		sum := sha256.Sum256(data)
-		return assets.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+		return downloader.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
 	}
 	catalog := DefaultCatalog()
 	catalog.Wasm = makeSpec("/wasm")

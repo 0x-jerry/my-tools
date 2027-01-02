@@ -1,7 +1,6 @@
 package content
 
 import (
-	"fmt"
 	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
@@ -22,10 +21,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openFloating func(string)
 		from := ui.NewSignal(initial.Settings.From)
 		to := ui.NewSignal(initial.Settings.To)
 		missing := ui.NewSignal(len(initial.Plan.Missing) > 0)
-		planBytes := ui.NewSignal(initial.Plan.Bytes)
 		installing := ui.NewSignal(initial.Installing)
-		downloaded := ui.NewSignal(initial.Progress.Downloaded)
-		total := ui.NewSignal(initial.Progress.Total)
 		translating := ui.NewSignal(initial.Translating)
 		result := ui.NewSignal(initial.Result)
 		issueKind := ui.NewSignal(initial.IssueKind)
@@ -34,6 +30,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openFloating func(string)
 		notice := ui.NewSignal("")
 		specs := append([]adapter.Spec(nil), initial.Specs...)
 		languages := append([]adapter.Language(nil), initial.Languages...)
+		downloads := newDownloadController(ctrl, host, notice)
 
 		var disposed atomic.Bool
 		c := ui.Current()
@@ -48,10 +45,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openFloating func(string)
 			set(from, st.Settings.From)
 			set(to, st.Settings.To)
 			set(missing, len(st.Plan.Missing) > 0)
-			set(planBytes, st.Plan.Bytes)
 			set(installing, st.Installing)
-			set(downloaded, st.Progress.Downloaded)
-			set(total, st.Progress.Total)
 			set(translating, st.Translating)
 			set(result, st.Result)
 			set(issueKind, st.IssueKind)
@@ -115,7 +109,7 @@ func Page(ctrl *controller.Controller, host tool.Host, openFloating func(string)
 							return issues.Text(m, issueKind.Get(), issue.Get())
 						}, components.AlertError)
 					})
-					downloadCard(m, ctrl, host, missing, planBytes, installing, downloaded, total, translating, notice)
+					downloadCard(downloads, notice)
 					licenseCard(m, engine, &specs, host)
 				})
 			})
@@ -145,78 +139,5 @@ func engineCard(m locales.Messages, ctrl *controller.Controller, engine *ui.Sign
 				},
 			})
 		},
-	})
-}
-
-func downloadCard(m locales.Messages, ctrl *controller.Controller, host tool.Host,
-	missing *ui.Signal[bool], planBytes *ui.Signal[int64], installing *ui.Signal[bool],
-	downloaded, total *ui.Signal[int64], translating *ui.Signal[bool], notice *ui.Signal[string]) {
-	ui.DynamicOn(func() string {
-		description := m.TranslateModelDescription()
-		if installing.Get() {
-			return description + " " + fmt.Sprintf("%s %.1f / %.1f MB", m.TranslateInstalling(),
-				float64(downloaded.Get())/(1<<20), float64(total.Get())/(1<<20))
-		}
-		if missing.Get() {
-			return description + " " + m.TranslateModelMissing(mb(planBytes.Get()))
-		}
-		return description
-	}, func(description string) {
-		components.SettingRowCard(components.SettingRowCardProps{
-			Title:       m.TranslateModelHeading(),
-			Description: description,
-			Suffix: func() {
-				ui.Show(func() bool { return missing.Get() && !installing.Get() }, func() {
-					components.Button(components.ButtonProps{
-						Label:    m.TranslateDownloadButton(),
-						Variant:  components.ButtonPrimary,
-						Icon:     components.IconByName("arrow_down"),
-						Disabled: func() bool { return translating.Get() },
-						OnClick: func() {
-							if err := ctrl.StartInstall(); err != nil {
-								notice.Set(m.TranslateErrorBusy())
-							} else {
-								notice.Set("")
-							}
-						},
-					})
-				})
-				ui.Show(installing.Get, func() {
-					components.Button(components.ButtonProps{
-						Label:   m.TranslateCancelButton(),
-						Variant: components.ButtonSecondary,
-						OnClick: func() { ctrl.CancelInstall() },
-					})
-				})
-				ui.Show(func() bool { return !missing.Get() && !installing.Get() }, func() {
-					components.Button(components.ButtonProps{
-						Label:    m.TranslateDeleteButton(),
-						Variant:  components.ButtonSecondary,
-						Icon:     components.IconByName("trash"),
-						Disabled: func() bool { return translating.Get() },
-						OnClick: func() {
-							if host == nil {
-								return
-							}
-							host.Confirm(tool.ConfirmRequest{
-								Title:        m.TranslateDeleteTitle(),
-								Message:      m.TranslateDeleteMessage(),
-								ConfirmLabel: m.TranslateDeleteConfirm(),
-								Danger:       true,
-							}, func() {
-								if err := ctrl.DeleteModels(); err != nil {
-									notice.Set(m.TranslateErrorDelete(err.Error()))
-								}
-							})
-						},
-					})
-				})
-			},
-			Children: func() {
-				ui.Show(func() bool { return notice.Get() != "" }, func() {
-					components.Alert(func() string { return notice.Get() }, components.AlertError)
-				})
-			},
-		})
 	})
 }

@@ -94,109 +94,49 @@ func (msgs Messages) TtsEngineHeading() string {
 	return Catalog.Format(msgs.locale, "ttsEngineHeading", nil)
 }
 
-// TtsEngineDescription says "首次使用需要下载约 {size} MB 的引擎和模型，下载完成后可离线使用。"
+// TtsEngineName says "引擎"
+// in the language the app shows.
+func TtsEngineName() string {
+	return Catalog.Say("ttsEngineName", nil)
+}
+
+// TtsEngineName says "引擎"
+// in the language of msgs.
+func (msgs Messages) TtsEngineName() string {
+	return Catalog.Format(msgs.locale, "ttsEngineName", nil)
+}
+
+// TtsEngineDescription says "引擎和音色模型按需下载，全部约 {size} MB，下载完成后可离线使用。"
 // in the language the app shows.
 func TtsEngineDescription(size string) string {
 	return Catalog.Say("ttsEngineDescription", map[string]any{"size": size})
 }
 
-// TtsEngineDescription says "首次使用需要下载约 {size} MB 的引擎和模型，下载完成后可离线使用。"
+// TtsEngineDescription says "引擎和音色模型按需下载，全部约 {size} MB，下载完成后可离线使用。"
 // in the language of msgs.
 func (msgs Messages) TtsEngineDescription(size string) string {
 	return Catalog.Format(msgs.locale, "ttsEngineDescription", map[string]any{"size": size})
 }
 
-// TtsInstalledBadge says "已安装"
-// in the language the app shows.
-func TtsInstalledBadge() string {
-	return Catalog.Say("ttsInstalledBadge", nil)
-}
-
-// TtsInstalledBadge says "已安装"
-// in the language of msgs.
-func (msgs Messages) TtsInstalledBadge() string {
-	return Catalog.Format(msgs.locale, "ttsInstalledBadge", nil)
-}
-
-// TtsMissingBadge says "未安装"
-// in the language the app shows.
-func TtsMissingBadge() string {
-	return Catalog.Say("ttsMissingBadge", nil)
-}
-
-// TtsMissingBadge says "未安装"
-// in the language of msgs.
-func (msgs Messages) TtsMissingBadge() string {
-	return Catalog.Format(msgs.locale, "ttsMissingBadge", nil)
-}
-
-// TtsInstallingBadge says "下载中 {percent}%"
-// in the language the app shows.
-func TtsInstallingBadge(percent string) string {
-	return Catalog.Say("ttsInstallingBadge", map[string]any{"percent": percent})
-}
-
-// TtsInstallingBadge says "下载中 {percent}%"
-// in the language of msgs.
-func (msgs Messages) TtsInstallingBadge(percent string) string {
-	return Catalog.Format(msgs.locale, "ttsInstallingBadge", map[string]any{"percent": percent})
-}
-
-// TtsDownloadButton says "下载引擎和模型"
-// in the language the app shows.
-func TtsDownloadButton() string {
-	return Catalog.Say("ttsDownloadButton", nil)
-}
-
-// TtsDownloadButton says "下载引擎和模型"
-// in the language of msgs.
-func (msgs Messages) TtsDownloadButton() string {
-	return Catalog.Format(msgs.locale, "ttsDownloadButton", nil)
-}
-
-// TtsCancelButton says "取消下载"
-// in the language the app shows.
-func TtsCancelButton() string {
-	return Catalog.Say("ttsCancelButton", nil)
-}
-
-// TtsCancelButton says "取消下载"
-// in the language of msgs.
-func (msgs Messages) TtsCancelButton() string {
-	return Catalog.Format(msgs.locale, "ttsCancelButton", nil)
-}
-
-// TtsDeleteButton says "删除已下载模型"
-// in the language the app shows.
-func TtsDeleteButton() string {
-	return Catalog.Say("ttsDeleteButton", nil)
-}
-
-// TtsDeleteButton says "删除已下载模型"
-// in the language of msgs.
-func (msgs Messages) TtsDeleteButton() string {
-	return Catalog.Format(msgs.locale, "ttsDeleteButton", nil)
-}
-
-// TtsDeleteTitle says "删除已下载模型？"
+// TtsDeleteTitle says "删除已下载的文件？"
 // in the language the app shows.
 func TtsDeleteTitle() string {
 	return Catalog.Say("ttsDeleteTitle", nil)
 }
 
-// TtsDeleteTitle says "删除已下载模型？"
+// TtsDeleteTitle says "删除已下载的文件？"
 // in the language of msgs.
 func (msgs Messages) TtsDeleteTitle() string {
 	return Catalog.Format(msgs.locale, "ttsDeleteTitle", nil)
 }
 
-// TtsDeleteMessage says "引擎和模型文件会被删除，之后需要重新下载才能合成语音。"
+// TtsDeleteMessage says "下载的文件会被删除，之后需要重新下载才能使用。"
 // in the language the app shows.
 func TtsDeleteMessage() string {
 	return Catalog.Say("ttsDeleteMessage", nil)
 }
 
-// TtsDeleteMessage says "引擎和模型文件会被删除，之后需要重新下载才能合成语音。"
+// TtsDeleteMessage says "下载的文件会被删除，之后需要重新下载才能使用。"
 // in the language of msgs.
 func (msgs Messages) TtsDeleteMessage() string {
 	return Catalog.Format(msgs.locale, "ttsDeleteMessage", nil)
@@ -212,30 +152,6 @@ func TtsDeleteConfirm() string {
 // in the language of msgs.
 func (msgs Messages) TtsDeleteConfirm() string {
 	return Catalog.Format(msgs.locale, "ttsDeleteConfirm", nil)
-}
-
-// TtsInstallingStatus says "正在下载模型…"
-// in the language the app shows.
-func TtsInstallingStatus() string {
-	return Catalog.Say("ttsInstallingStatus", nil)
-}
-
-// TtsInstallingStatus says "正在下载模型…"
-// in the language of msgs.
-func (msgs Messages) TtsInstallingStatus() string {
-	return Catalog.Format(msgs.locale, "ttsInstallingStatus", nil)
-}
-
-// TtsDownloading says "{downloaded} / {total} MB"
-// in the language the app shows.
-func TtsDownloading(downloaded string, total string) string {
-	return Catalog.Say("ttsDownloading", map[string]any{"downloaded": downloaded, "total": total})
-}
-
-// TtsDownloading says "{downloaded} / {total} MB"
-// in the language of msgs.
-func (msgs Messages) TtsDownloading(downloaded string, total string) string {
-	return Catalog.Format(msgs.locale, "ttsDownloading", map[string]any{"downloaded": downloaded, "total": total})
 }
 
 // TtsSynthesisHeading says "合成"

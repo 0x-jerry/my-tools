@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"my-tools/internal/assets"
 	appsettings "my-tools/internal/controller/settings"
 	"my-tools/tools/asr/adapter/tinyasr"
 	"my-tools/tools/asr/controller"
 	"my-tools/tools/asr/hotkey"
 	"my-tools/tools/asr/platform"
+	"my-tools/tools_kit/downloader"
 )
 
 type fakeStream struct {
@@ -224,13 +224,13 @@ func installedController(t *testing.T) *controller.Controller {
 	hashC := strings.Repeat("c", 64)
 	hashD := strings.Repeat("d", 64)
 	cat := tinyasr.DefaultCatalog()
-	cat.Wasm = assets.Spec{Size: 4, SHA256: hashA}
-	cat.TinyLID = assets.Spec{Size: 3, SHA256: hashD}
-	cat.VAD = assets.Spec{Size: 2, SHA256: hashC}
+	cat.Wasm = downloader.Spec{Size: 4, SHA256: hashA}
+	cat.TinyLID = downloader.Spec{Size: 3, SHA256: hashD}
+	cat.VAD = downloader.Spec{Size: 2, SHA256: hashC}
 	makeModel := func(lang, detectCode, modelHash string) tinyasr.ModelSpec {
 		return tinyasr.ModelSpec{
 			Language: lang, DetectCode: detectCode, File: "model.tzf",
-			Model: assets.Spec{Size: 3, SHA256: modelHash},
+			Model: downloader.Spec{Size: 3, SHA256: modelHash},
 		}
 	}
 	cat.Models = map[string]tinyasr.ModelSpec{

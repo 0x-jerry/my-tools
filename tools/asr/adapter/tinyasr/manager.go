@@ -2,14 +2,15 @@ package tinyasr
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"net/http"
-	"os"
 	"path/filepath"
-	"sync"
+	"strings"
 
-	"my-tools/internal/assets"
 	"my-tools/tools/asr/adapter"
+	tinyasrlocales "my-tools/tools/asr/adapter/tinyasr/locales"
+	asrlocales "my-tools/tools/asr/locales"
+	"my-tools/tools_kit/downloader"
 )
 
 type EnginePaths struct {
@@ -26,79 +27,110 @@ type Paths struct {
 }
 
 type Manager struct {
-	root       string
-	catalog    Catalog
-	downloader *assets.Downloader
-	locksMu    sync.Mutex
-	locks      map[string]*sync.Mutex
+	root    string
+	catalog Catalog
+	dl      *downloader.Manager
 }
 
-func NewManager(dataDir string, catalog Catalog) *Manager {
-	return &Manager{
-		root:       filepath.Join(dataDir, "asr"),
-		catalog:    catalog,
-		downloader: assets.NewDownloader(),
-	}
-}
-
-func (m *Manager) SetClient(c *http.Client) { m.downloader.SetClient(c) }
-
-func (m *Manager) Catalog() Catalog { return m.catalog }
-
-func (m *Manager) tryLock(key string) (func(), bool) {
-	m.locksMu.Lock()
-	if m.locks == nil {
-		m.locks = map[string]*sync.Mutex{}
-	}
-	lock := m.locks[key]
-	if lock == nil {
-		lock = &sync.Mutex{}
-		m.locks[key] = lock
-	}
-	m.locksMu.Unlock()
-	if !lock.TryLock() {
-		return nil, false
-	}
-	return lock.Unlock, true
-}
-
-func (m *Manager) wasmDir() string {
-	return filepath.Join(m.root, "wasm", assets.ShortHash(m.catalog.Wasm.SHA256))
-}
-func (m *Manager) modelDir(lang string) (string, ModelSpec, error) {
-	spec, ok := m.catalog.Models[lang]
-	if !ok {
-		return "", ModelSpec{}, adapter.ErrLanguage
-	}
-	return filepath.Join(m.root, "models", lang+"-"+assets.ShortHash(spec.Model.SHA256)), spec, nil
-}
-func (m *Manager) wasmPath() string { return filepath.Join(m.wasmDir(), "tinyasr.wasm") }
-func (m *Manager) lidPath() string  { return filepath.Join(m.wasmDir(), "tinylid.bin") }
-func (m *Manager) vadPath() string  { return filepath.Join(m.wasmDir(), "vad.onnx") }
-
-type marker struct {
+type legacyMarker struct {
 	WasmSHA  string `json:"wasmSha,omitempty"`
 	LIDSHA   string `json:"lidSha,omitempty"`
 	VADSHA   string `json:"vadSha,omitempty"`
 	ModelSHA string `json:"modelSha,omitempty"`
 }
 
+func NewManager(dataDir string, catalog Catalog) *Manager {
+	root := filepath.Join(dataDir, "asr")
+	m := &Manager{root: root, catalog: catalog}
+	resources := []downloader.Resource{m.engineResource()}
+	for _, lang := range catalog.Languages() {
+		if spec, ok := catalog.Models[lang]; ok {
+			resources = append(resources, m.modelResource(lang, spec))
+		}
+	}
+	m.dl = downloader.NewManager(root, resources)
+	return m
+}
+
+func (m *Manager) SetClient(c *http.Client) { m.dl.SetClient(c) }
+
+func (m *Manager) Catalog() Catalog { return m.catalog }
+
+func (m *Manager) wasmDir() string {
+	return filepath.Join(m.root, "wasm", downloader.ShortHash(m.catalog.Wasm.SHA256))
+}
+
+func (m *Manager) modelDir(lang string) (string, ModelSpec, error) {
+	spec, ok := m.catalog.Models[lang]
+	if !ok {
+		return "", ModelSpec{}, adapter.ErrLanguage
+	}
+	return filepath.Join(m.root, "models", lang+"-"+downloader.ShortHash(spec.Model.SHA256)), spec, nil
+}
+
+func (m *Manager) wasmPath() string { return filepath.Join(m.wasmDir(), "tinyasr.wasm") }
+func (m *Manager) lidPath() string  { return filepath.Join(m.wasmDir(), "tinylid.bin") }
+func (m *Manager) vadPath() string  { return filepath.Join(m.wasmDir(), "vad.onnx") }
+
+func (m *Manager) engineResource() downloader.Resource {
+	return downloader.Resource{
+		ID:   AssetEngine,
+		Name: func(locale string) string { return asrlocales.In(localeKey(locale)).AsrEngineLabel(DefaultSpec().Name) },
+		Hash: m.catalog.Wasm.SHA256,
+		Dir:  filepath.Join("wasm", downloader.ShortHash(m.catalog.Wasm.SHA256)),
+		Files: []downloader.File{
+			{Name: "tinyasr.wasm", Spec: m.catalog.Wasm},
+			{Name: "tinylid.bin", Spec: m.catalog.TinyLID, Gzip: true, UnpackLimit: 32 << 20},
+			{Name: "vad.onnx", Spec: m.catalog.VAD, Gzip: true, UnpackLimit: 32 << 20},
+		},
+		Adopt: m.adoptEngine,
+	}
+}
+
+func (m *Manager) modelResource(lang string, spec ModelSpec) downloader.Resource {
+	dir := filepath.Join("models", lang+"-"+downloader.ShortHash(spec.Model.SHA256))
+	return downloader.Resource{
+		ID: ModelAssetID(lang),
+		Name: func(locale string) string {
+			return asrlocales.In(localeKey(locale)).AsrModelTitle(languageName(localeKey(locale), lang))
+		},
+		Hash: spec.Model.SHA256,
+		Dir:  dir,
+		Files: []downloader.File{
+			{Name: spec.File, Spec: spec.Model, Gzip: true, UnpackLimit: 160 << 20},
+		},
+		Adopt: func(dir string) bool { return m.adoptModel(dir, spec) },
+	}
+}
+
+func (m *Manager) adoptEngine(dir string) bool {
+	var got legacyMarker
+	if !downloader.ReadMarker(dir, &got) {
+		return false
+	}
+	return got.WasmSHA == m.catalog.Wasm.SHA256 && got.LIDSHA == m.catalog.TinyLID.SHA256 &&
+		got.VADSHA == m.catalog.VAD.SHA256 &&
+		downloader.FileHasSize(m.wasmPath(), m.catalog.Wasm.Size) &&
+		downloader.FileNonEmpty(m.lidPath()) && downloader.FileNonEmpty(m.vadPath())
+}
+
+func (m *Manager) adoptModel(dir string, spec ModelSpec) bool {
+	var got legacyMarker
+	if !downloader.ReadMarker(dir, &got) {
+		return false
+	}
+	return got.ModelSHA == spec.Model.SHA256 && downloader.FileNonEmpty(filepath.Join(dir, spec.File))
+}
+
 func (m *Manager) EngineInstalled() bool {
-	var got marker
-	ok := assets.ReadMarker(m.wasmDir(), &got)
-	return ok && got.WasmSHA == m.catalog.Wasm.SHA256 && got.LIDSHA == m.catalog.TinyLID.SHA256 &&
-		got.VADSHA == m.catalog.VAD.SHA256 && assets.FileHasSize(m.wasmPath(), m.catalog.Wasm.Size) &&
-		assets.FileNonEmpty(m.lidPath()) && assets.FileNonEmpty(m.vadPath())
+	return m.dl.Installed(AssetEngine)
 }
 
 func (m *Manager) ModelInstalled(lang string) bool {
-	dir, spec, err := m.modelDir(lang)
-	if err != nil {
+	if _, ok := m.catalog.Models[lang]; !ok {
 		return false
 	}
-	var got marker
-	ok := assets.ReadMarker(dir, &got)
-	return ok && got.ModelSHA == spec.Model.SHA256 && assets.FileNonEmpty(filepath.Join(dir, spec.File))
+	return m.dl.Installed(ModelAssetID(lang))
 }
 
 func (m *Manager) Installed(lang string) bool {
@@ -143,127 +175,84 @@ func (m *Manager) Paths(lang string) (Paths, error) {
 }
 
 func (m *Manager) InstallEngine(ctx context.Context, progress func(adapter.Progress)) error {
-	unlock, ok := m.tryLock("engine")
-	if !ok {
-		return adapter.ErrBusy
-	}
-	defer unlock()
 	if m.EngineInstalled() {
 		if progress != nil {
 			progress(adapter.Progress{})
 		}
 		return nil
 	}
-	total := m.catalog.Wasm.Size + m.catalog.TinyLID.Size + m.catalog.VAD.Size
-	tracker := newProgress(total, progress)
-	return m.installInto(m.wasmDir(), marker{
-		WasmSHA: m.catalog.Wasm.SHA256,
-		LIDSHA:  m.catalog.TinyLID.SHA256,
-		VADSHA:  m.catalog.VAD.SHA256,
-	}, func(staging string) error {
-		if err := tracker.track(func(cb func(int64)) error {
-			return m.downloader.Download(ctx, m.catalog.Wasm, filepath.Join(staging, "tinyasr.wasm"), cb)
-		}); err != nil {
-			return err
+	err := m.dl.Install(ctx, AssetEngine, func(st downloader.State) {
+		if progress != nil {
+			progress(adapter.Progress{Downloaded: st.Downloaded, Total: st.Total})
 		}
-		if err := tracker.track(func(cb func(int64)) error {
-			return m.downloader.DownloadGzip(ctx, m.catalog.TinyLID, filepath.Join(staging, "tinylid.bin"), 32<<20, cb)
-		}); err != nil {
-			return fmt.Errorf("asr assets: language id: %w", err)
-		}
-		if err := tracker.track(func(cb func(int64)) error {
-			return m.downloader.DownloadGzip(ctx, m.catalog.VAD, filepath.Join(staging, "vad.onnx"), 32<<20, cb)
-		}); err != nil {
-			return fmt.Errorf("asr assets: vad: %w", err)
-		}
-		return nil
 	})
+	if errors.Is(err, downloader.ErrBusy) {
+		return adapter.ErrBusy
+	}
+	return err
 }
 
 func (m *Manager) InstallModel(ctx context.Context, lang string, progress func(adapter.Progress)) error {
 	if _, ok := m.catalog.Models[lang]; !ok {
 		return adapter.ErrLanguage
 	}
-	unlock, ok := m.tryLock("model:" + lang)
-	if !ok {
-		return adapter.ErrBusy
-	}
-	defer unlock()
 	if m.ModelInstalled(lang) {
 		if progress != nil {
 			progress(adapter.Progress{})
 		}
 		return nil
 	}
-	final, spec, _ := m.modelDir(lang)
-	tracker := newProgress(spec.Model.Size, progress)
-	return m.installInto(final, marker{ModelSHA: spec.Model.SHA256}, func(staging string) error {
-		if err := tracker.track(func(cb func(int64)) error {
-			return m.downloader.DownloadGzip(ctx, spec.Model, filepath.Join(staging, spec.File), 160<<20, cb)
-		}); err != nil {
-			return fmt.Errorf("asr assets: model: %w", err)
+	err := m.dl.Install(ctx, ModelAssetID(lang), func(st downloader.State) {
+		if progress != nil {
+			progress(adapter.Progress{Downloaded: st.Downloaded, Total: st.Total})
 		}
-		return nil
 	})
-}
-
-func (m *Manager) installInto(final string, mark marker, download func(staging string) error) error {
-	if err := os.MkdirAll(m.root, 0o755); err != nil {
-		return err
+	if errors.Is(err, downloader.ErrBusy) {
+		return adapter.ErrBusy
 	}
-	staging, err := assets.TempDir(filepath.Dir(final))
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(staging)
-	if err := download(staging); err != nil {
-		return err
-	}
-	if err := assets.WriteMarker(staging, mark); err != nil {
-		return err
-	}
-	return assets.ReplaceDir(staging, final)
+	return err
 }
 
 func (m *Manager) DeleteEngine() error {
-	unlock, ok := m.tryLock("engine")
-	if !ok {
-		return adapter.ErrBusy
+	if err := m.dl.Delete(AssetEngine); err != nil {
+		if errors.Is(err, downloader.ErrBusy) {
+			return adapter.ErrBusy
+		}
+		return err
 	}
-	defer unlock()
-	return os.RemoveAll(m.wasmDir())
+	return nil
 }
 
 func (m *Manager) DeleteModel(lang string) error {
-	dir, _, err := m.modelDir(lang)
-	if err != nil {
+	if _, _, err := m.modelDir(lang); err != nil {
 		return err
 	}
-	unlock, ok := m.tryLock("model:" + lang)
-	if !ok {
-		return adapter.ErrBusy
+	if err := m.dl.Delete(ModelAssetID(lang)); err != nil {
+		if errors.Is(err, downloader.ErrBusy) {
+			return adapter.ErrBusy
+		}
+		return err
 	}
-	defer unlock()
-	return os.RemoveAll(dir)
+	return nil
 }
 
-type progressTracker struct {
-	done, total int64
-	fn          func(adapter.Progress)
-}
+func (m *Manager) Downloader() *downloader.Manager { return m.dl }
 
-func newProgress(total int64, fn func(adapter.Progress)) *progressTracker {
-	return &progressTracker{total: total, fn: fn}
-}
-
-func (p *progressTracker) report(done int64) {
-	p.done = done
-	if p.fn != nil {
-		p.fn(adapter.Progress{Downloaded: p.done, Total: p.total})
+func localeKey(locale string) string {
+	if strings.HasPrefix(locale, "en") {
+		return "en"
 	}
+	return "zh-Hans"
 }
 
-func (p *progressTracker) track(run func(func(int64)) error) error {
-	base := p.done
-	return run(func(n int64) { p.report(base + n) })
+func languageName(locale, code string) string {
+	m := tinyasrlocales.In(locale)
+	switch code {
+	case "zh":
+		return m.LanguageZh()
+	case "en":
+		return m.LanguageEn()
+	default:
+		return code
+	}
 }

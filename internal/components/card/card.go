@@ -3,6 +3,7 @@ package card
 import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+	"my-tools/internal/components/icons"
 	"my-tools/internal/components/theme"
 )
 
@@ -135,4 +136,114 @@ func Panel(children func()) ui.Element {
 		style.Gap(10),
 		theme.CardShadow(),
 	)).Children(children)
+}
+
+// Row renders one bordered card row.
+func Row(children func()) ui.Element {
+	t := theme.T()
+	return ui.Row().Style(style.Of(
+		style.Width(style.Fill),
+		style.MinHeight(44),
+		style.Padding(8, 12, 8, 12),
+		style.Gap(8),
+		style.Align(style.Center),
+		style.Justify(style.SpaceBetween),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+1),
+	)).Children(children)
+}
+
+// RowList renders card rows in a vertically scrollable list.
+func RowList(maxHeight float32, children func()) ui.Element {
+	t := theme.T()
+	return ui.ScrollView().Style(style.Of(
+		style.Width(style.Fill),
+		style.MaxHeight(maxHeight),
+	)).Children(func() {
+		ui.Column().Style(style.Of(
+			style.Width(style.Fill),
+			style.Padding(0, 14, 0, 0),
+			style.Gap(t.Space(1)),
+		)).Children(children)
+	})
+}
+
+// GroupProps describes one expandable card row with nested rows.
+type GroupProps struct {
+	Label    string
+	Open     *ui.Signal[bool]
+	Header   func()
+	Trailing func()
+	Children func()
+}
+
+// Group renders a card row that expands to show nested rows.
+func Group(p GroupProps) ui.Element {
+	t := theme.T()
+	return ui.Column().Style(style.Of(
+		style.Width(style.Fill),
+		style.MinHeight(44),
+		style.Padding(8, 12, 8, 12),
+		style.Gap(8),
+		style.Background(style.Palette.Surface),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.Radius(t.Radius+1),
+	)).Children(func() {
+		ui.Row().Style(style.Of(
+			style.Width(style.Fill),
+			style.Align(style.Center),
+			style.Justify(style.SpaceBetween),
+			style.Gap(8),
+		)).Children(func() {
+			toggle := ui.ButtonBase().Label(p.Label).Style(style.Of(
+				style.Grow(1),
+				style.MinWidth(0),
+				style.Height(28),
+				style.Padding(0),
+				style.Gap(6),
+				style.Align(style.Center),
+				style.Justify(style.Start),
+				style.Background(style.Transparent),
+				style.BorderWidth(0),
+				style.Cursor(style.CursorPointer),
+				style.Hover(style.TextColor(style.Palette.Text)),
+				style.Pressed(style.TextColor(style.Palette.TextMuted)),
+			)).OnClick(func() {
+				p.Open.Set(!p.Open.Peek())
+			})
+			toggle.Children(func() {
+				ui.DynamicOn(p.Open.Get, func(open bool) {
+					if open {
+						icons.IconElement(icons.ChevronDown, 14)
+						return
+					}
+					icons.IconElement(icons.ChevronRight, 14)
+				})
+				if p.Header != nil {
+					p.Header()
+				} else {
+					ui.Text(p.Label)
+				}
+			})
+			if p.Trailing != nil {
+				p.Trailing()
+			}
+		})
+		if p.Children != nil {
+			ui.Show(p.Open.Get, func() {
+				ui.Column().Style(style.Of(
+					style.Width(style.Fill),
+					style.Padding(6, 8, 6, 8),
+					style.Gap(t.Space(1)),
+					style.Background(style.Palette.Background),
+					style.BorderWidth(1),
+					style.BorderColor(style.Palette.Border),
+					style.Radius(t.Radius),
+				)).Children(p.Children)
+			})
+		}
+	})
 }

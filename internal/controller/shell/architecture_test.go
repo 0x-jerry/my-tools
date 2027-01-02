@@ -16,7 +16,7 @@ import (
 func TestArchitectureImports(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	fset := token.NewFileSet()
-	for _, dir := range []string{"internal", "tools"} {
+	for _, dir := range []string{"internal", "tools", "tools_kit"} {
 		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -43,6 +43,10 @@ func TestArchitectureImports(t *testing.T) {
 				pkgKind = "shell"
 			case isToolUI(rel):
 				pkgKind = "toolview"
+			case isToolKitUI(rel):
+				pkgKind = "kitview"
+			case isToolKitPackage(rel):
+				pkgKind = "kit"
 			}
 			if owner, ok := toolOwner(rel); ok {
 				for _, imp := range file.Imports {
@@ -101,6 +105,19 @@ func TestArchitectureImports(t *testing.T) {
 						strings.HasPrefix(importPath, "my-tools/internal/views/") {
 						t.Errorf("%s imports forbidden package %q", path, importPath)
 					}
+				case "kit":
+					if isUIOrToolImport(importPath) {
+						t.Errorf("%s imports UI or tool package %q", path, importPath)
+					}
+				case "kitview":
+					if isToolImport(importPath) || forbiddenDataImport(importPath) ||
+						importPath == "my-tools/locales" ||
+						importPath == "my-tools/internal/controller/shell" ||
+						strings.HasPrefix(importPath, "my-tools/internal/controller/shell/") ||
+						importPath == "my-tools/internal/views" ||
+						strings.HasPrefix(importPath, "my-tools/internal/views/") {
+						t.Errorf("%s imports forbidden package %q", path, importPath)
+					}
 				}
 			}
 			return nil
@@ -122,6 +139,28 @@ func isToolUI(rel string) bool {
 
 func isToolImport(importPath string) bool {
 	return importPath == "my-tools/tools" || strings.HasPrefix(importPath, "my-tools/tools/")
+}
+
+func isToolKitPackage(rel string) bool {
+	return rel == "tools_kit" || strings.HasPrefix(rel, "tools_kit/")
+}
+
+func isToolKitUI(rel string) bool {
+	parts := strings.Split(rel, "/")
+	return len(parts) >= 3 && parts[0] == "tools_kit" && parts[2] == "views"
+}
+
+func isUIOrToolImport(importPath string) bool {
+	return importPath == "github.com/egoist/mygo" ||
+		importPath == "github.com/egoist/mygo/ui" ||
+		importPath == "github.com/egoist/mygo/style" ||
+		importPath == "my-tools/internal/components" ||
+		strings.HasPrefix(importPath, "my-tools/internal/components/") ||
+		importPath == "my-tools/internal/controller/shell" ||
+		strings.HasPrefix(importPath, "my-tools/internal/controller/shell/") ||
+		importPath == "my-tools/internal/views" ||
+		strings.HasPrefix(importPath, "my-tools/internal/views/") ||
+		isToolImport(importPath)
 }
 
 func forbiddenDataImport(importPath string) bool {

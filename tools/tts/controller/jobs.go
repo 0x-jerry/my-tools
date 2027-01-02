@@ -33,81 +33,6 @@ func isBlank(s string) bool {
 	return true
 }
 
-func (c *Controller) StartInstall() error {
-	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
-		return ErrClosed
-	}
-	if c.busyLocked() {
-		c.mu.Unlock()
-		return ErrBusy
-	}
-	if c.manager.Installed() {
-		c.state.Installed = true
-		c.mu.Unlock()
-		return nil
-	}
-	c.cancelIdleLocked()
-	job := c.job + 1
-	c.job = job
-	ctx, cancel := context.WithCancel(c.ctx)
-	c.installCancel = cancel
-	c.installing = true
-	c.state.Installing = true
-	c.state.Phase = PhaseInstalling
-	c.state.Progress = Progress{Total: c.manager.TotalBytes()}
-	c.state.ErrorKind = ""
-	c.state.Error = ""
-	c.notifyLocked()
-	c.mu.Unlock()
-
-	go func() {
-		err := c.manager.Install(ctx, func(downloaded, total int64) {
-			c.post(func() {
-				c.mu.Lock()
-				defer c.mu.Unlock()
-				if c.closed || c.job != job || !c.installing {
-					return
-				}
-				c.state.Progress = Progress{Downloaded: downloaded, Total: total}
-				c.notifyLocked()
-			})
-		})
-		c.post(func() {
-			c.mu.Lock()
-			if c.closed || c.job != job {
-				c.mu.Unlock()
-				return
-			}
-			c.installCancel = nil
-			cancel()
-			c.installing = false
-			c.state.Installing = false
-			c.state.Installed = c.manager.Installed()
-			if err != nil && !errors.Is(err, context.Canceled) {
-				c.state.Phase = PhaseFailed
-				c.state.ErrorKind = "install"
-				c.state.Error = err.Error()
-			} else {
-				c.state.Phase = PhaseIdle
-			}
-			c.notifyLocked()
-			c.mu.Unlock()
-		})
-	}()
-	return nil
-}
-
-func (c *Controller) CancelInstall() {
-	c.mu.Lock()
-	cancel := c.installCancel
-	c.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-}
-
 func (c *Controller) Synthesize(text string) error {
 	if err := validText(text); err != nil {
 		return err
@@ -121,7 +46,7 @@ func (c *Controller) Synthesize(text string) error {
 		c.mu.Unlock()
 		return ErrBusy
 	}
-	if !c.manager.Installed() {
+	if !c.manager.Installed(c.applied.Voice) {
 		c.state.Installed = false
 		c.mu.Unlock()
 		return ErrIncomplete
@@ -277,48 +202,6 @@ func (c *Controller) StopPlayback() {
 		c.notifyLocked()
 		c.mu.Unlock()
 	}
-}
-
-func (c *Controller) Delete() error {
-	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
-		return ErrClosed
-	}
-	if c.busyLocked() {
-		c.mu.Unlock()
-		return ErrBusy
-	}
-	c.cancelIdleLocked()
-	c.playSeq++
-	c.playing = false
-	if c.state.Phase == PhasePlaying {
-		c.state.Phase = PhaseIdle
-	}
-	eng := c.engine
-	c.engine = nil
-	c.mu.Unlock()
-	if c.player != nil {
-		c.player.Stop()
-	}
-	if eng != nil {
-		_ = eng.Close()
-	}
-	err := c.manager.Delete()
-	c.mu.Lock()
-	c.state.Installed = c.manager.Installed()
-	if err != nil {
-		c.state.Phase = PhaseFailed
-		c.state.ErrorKind = "delete"
-		c.state.Error = err.Error()
-	} else {
-		c.state.Phase = PhaseIdle
-		c.state.ErrorKind = ""
-		c.state.Error = ""
-	}
-	c.notifyLocked()
-	c.mu.Unlock()
-	return err
 }
 
 func (c *Controller) Dirty() bool {

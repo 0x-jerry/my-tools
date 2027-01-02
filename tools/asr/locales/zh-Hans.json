@@ -16,9 +16,7 @@
   "asrUnloadOption5": "5 分钟",
   "asrUnloadOption10": "10 分钟",
   "asrUnloadOption30": "30 分钟",
-  "asrCancelButton": "取消下载",
   "asrRetryButton": "重新加载",
-  "asrInstalledBadge": "已安装",
   "asrErrorSave": "保存失败：{message}",
   "@asrErrorSave": {
     "placeholders": {
@@ -70,9 +68,6 @@
   "asrAssetsHeading": "引擎和模型",
   "asrAssetsDescription": "引擎和每个语言模型可以单独下载或删除；应用不会自动下载。",
   "asrEngineLabel": "{name} 引擎",
-  "asrNotInstalledBadge": "未安装",
-  "asrDownloadEngineButton": "下载引擎",
-  "asrDeleteEngineButton": "删除引擎",
   "asrModelTitle": "{language} 模型",
   "@asrModelTitle": {
     "placeholders": {
@@ -81,32 +76,6 @@
       }
     }
   },
-  "asrDownloadModelButton": "下载 {language} 模型",
-  "@asrDownloadModelButton": {
-    "placeholders": {
-      "language": {
-        "type": "String"
-      }
-    }
-  },
-  "asrDeleteModelButton": "删除 {language} 模型",
-  "@asrDeleteModelButton": {
-    "placeholders": {
-      "language": {
-        "type": "String"
-      }
-    }
-  },
-  "asrDownloadingStatus": "下载中 {percent}%",
-  "@asrDownloadingStatus": {
-    "placeholders": {
-      "percent": {
-        "type": "int"
-      }
-    }
-  },
-  "asrDownloadAction": "下载",
-  "asrDeleteAction": "删除",
   "@asrContentSourceButton": {
     "placeholders": {
       "name": {

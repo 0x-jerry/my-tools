@@ -20,8 +20,6 @@ type signals struct {
 	installed   *ui.Signal[bool]
 	installing  *ui.Signal[bool]
 	phase       *ui.Signal[controller.Phase]
-	downloaded  *ui.Signal[int64]
-	total       *ui.Signal[int64]
 	errorKind   *ui.Signal[string]
 	errorDetail *ui.Signal[string]
 	voice       *ui.Signal[string]
@@ -38,8 +36,6 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			installed:   ui.NewSignal(initial.Installed),
 			installing:  ui.NewSignal(initial.Installing),
 			phase:       ui.NewSignal(initial.Phase),
-			downloaded:  ui.NewSignal(initial.Progress.Downloaded),
-			total:       ui.NewSignal(initial.Progress.Total),
 			errorKind:   ui.NewSignal(initial.ErrorKind),
 			errorDetail: ui.NewSignal(initial.Error),
 			voice:       ui.NewSignal(initial.Settings.Voice),
@@ -58,14 +54,13 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 			set(s.installed, st.Installed)
 			set(s.installing, st.Installing)
 			set(s.phase, st.Phase)
-			set(s.downloaded, st.Progress.Downloaded)
-			set(s.total, st.Progress.Total)
 			set(s.errorKind, st.ErrorKind)
 			set(s.errorDetail, st.Error)
 			set(s.voice, st.Settings.Voice)
 			set(s.speed, formatSpeed(st.Settings.Speed))
 			s.voices = append(s.voices[:0], st.Voices...)
 		}
+		downloads := newEngineController(ctrl, host, s.notice)
 		unwatch := ctrl.Watch(func() {
 			if disposed.Load() {
 				return
@@ -102,7 +97,7 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					Gap:       components.SpaceMedium,
 					PadRight:  14,
 				}, func() {
-					engineCard(m, ctrl, host, s)
+					engineCard(downloads)
 					synthesisCard(m, ctrl, s)
 					licenseCard(m, host)
 				})

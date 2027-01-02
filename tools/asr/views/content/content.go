@@ -26,7 +26,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 		engine := ui.NewSignal(ctrl.Settings().Engine)
 		engineError := ui.NewSignal("")
 		engines := ctrl.Engines()
-		assetState := newAssetSignals(ctrl, initial)
+		actionError := ui.NewSignal(initial.ActionError)
+		ready := ui.NewSignal(assetReady(ctrl, ctrl.EngineInstalled()))
+		downloads := newAssetController(ctrl, actionError)
 		var disposed atomic.Bool
 		c := ui.Current()
 
@@ -43,7 +45,8 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 				copied.Set(false)
 			}
 			setSignal(hotkey, ctrl.Settings().Hotkey)
-			assetState.refresh(ctrl, st)
+			setSignal(actionError, st.ActionError)
+			setSignal(ready, assetReady(ctrl, ctrl.EngineInstalled()))
 			setSignal(engine, ctrl.Settings().Engine)
 		}
 		unwatch := ctrl.Subscribe(func() {
@@ -83,9 +86,9 @@ func Page(ctrl *controller.Controller, host tool.Host) func() {
 					PadRight:  14,
 				}, func() {
 					engineCard(m, ctrl, engines, engine, engineError)
-					statusCard(m, ctrl, phase, notice, lastError, assetState.ready)
+					statusCard(m, ctrl, phase, notice, lastError, ready)
 					ui.DynamicOn(engine.Get, func(string) {
-						assetCard(m, ctrl, assetState, components.CurrentLocale())
+						assetCard(m, downloads, actionError)
 					})
 					usageCard(m, hotkey)
 					lastResultCard(m, host, lastText, copied)

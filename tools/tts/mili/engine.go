@@ -42,8 +42,7 @@ func NewEngine(paths Paths, catalog Catalog) (*Engine, error) {
 	for _, v := range catalog.Voices {
 		path, ok := paths.Adapters[v.ID]
 		if !ok {
-			_ = low.Close()
-			return nil, fmt.Errorf("tts: missing adapter path for %q", v.ID)
+			continue
 		}
 		handle, err := low.LoadAdapter(path)
 		if err != nil {

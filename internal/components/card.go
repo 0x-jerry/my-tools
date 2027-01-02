@@ -47,3 +47,12 @@ const (
 
 func Button(p ButtonProps) ui.Element         { return button.Button(p) }
 func IconButton(p IconButtonProps) ui.Element { return button.IconButton(p) }
+func CardRow(children func()) ui.Element      { return card.Row(children) }
+
+type CardGroupProps = card.GroupProps
+
+func CardGroup(p CardGroupProps) ui.Element { return card.Group(p) }
+
+func CardRowList(maxHeight float32, children func()) ui.Element {
+	return card.RowList(maxHeight, children)
+}

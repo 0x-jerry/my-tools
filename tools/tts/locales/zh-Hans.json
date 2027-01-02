@@ -4,34 +4,18 @@
   "ttsTagLocal": "本地",
   "ttsSettingsButton": "设置",
   "ttsEngineHeading": "引擎与模型",
-  "ttsEngineDescription": "首次使用需要下载约 {size} MB 的引擎和模型，下载完成后可离线使用。",
+  "ttsEngineName": "引擎",
+  "ttsEngineDescription": "引擎和音色模型按需下载，全部约 {size} MB，下载完成后可离线使用。",
   "@ttsEngineDescription": {
     "placeholders": {
-      "size": { "type": "String" }
+      "size": {
+        "type": "String"
+      }
     }
   },
-  "ttsInstalledBadge": "已安装",
-  "ttsMissingBadge": "未安装",
-  "ttsInstallingBadge": "下载中 {percent}%",
-  "@ttsInstallingBadge": {
-    "placeholders": {
-      "percent": { "type": "String" }
-    }
-  },
-  "ttsDownloadButton": "下载引擎和模型",
-  "ttsCancelButton": "取消下载",
-  "ttsDeleteButton": "删除已下载模型",
-  "ttsDeleteTitle": "删除已下载模型？",
-  "ttsDeleteMessage": "引擎和模型文件会被删除，之后需要重新下载才能合成语音。",
+  "ttsDeleteTitle": "删除已下载的文件？",
+  "ttsDeleteMessage": "下载的文件会被删除，之后需要重新下载才能使用。",
   "ttsDeleteConfirm": "删除",
-  "ttsInstallingStatus": "正在下载模型…",
-  "ttsDownloading": "{downloaded} / {total} MB",
-  "@ttsDownloading": {
-    "placeholders": {
-      "downloaded": { "type": "String" },
-      "total": { "type": "String" }
-    }
-  },
   "ttsSynthesisHeading": "合成",
   "ttsTextLabel": "要朗读的文字",
   "ttsTextPlaceholder": "输入文字…",
@@ -57,7 +41,9 @@
   "ttsErrorLong": "文字不能超过 {limit} 个字符。",
   "@ttsErrorLong": {
     "placeholders": {
-      "limit": { "type": "String" }
+      "limit": {
+        "type": "String"
+      }
     }
   },
   "ttsErrorIncomplete": "引擎和模型还没有下载完整。",
@@ -66,31 +52,41 @@
   "ttsErrorInstall": "下载模型失败：{message}",
   "@ttsErrorInstall": {
     "placeholders": {
-      "message": { "type": "String" }
+      "message": {
+        "type": "String"
+      }
     }
   },
   "ttsErrorSynthesize": "合成失败：{message}",
   "@ttsErrorSynthesize": {
     "placeholders": {
-      "message": { "type": "String" }
+      "message": {
+        "type": "String"
+      }
     }
   },
   "ttsErrorPlay": "播放失败：{message}",
   "@ttsErrorPlay": {
     "placeholders": {
-      "message": { "type": "String" }
+      "message": {
+        "type": "String"
+      }
     }
   },
   "ttsErrorDelete": "删除模型失败：{message}",
   "@ttsErrorDelete": {
     "placeholders": {
-      "message": { "type": "String" }
+      "message": {
+        "type": "String"
+      }
     }
   },
   "ttsErrorSave": "保存设置失败：{message}",
   "@ttsErrorSave": {
     "placeholders": {
-      "message": { "type": "String" }
+      "message": {
+        "type": "String"
+      }
     }
   },
   "ttsLicenseBody": "mili-tts 按 Apache-2.0 分发。引擎和模型需要在此页面下载。",

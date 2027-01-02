@@ -10,9 +10,9 @@ func (c *Controller) Close() error {
 	c.cancelIdleLocked()
 	unwatch := c.unwatch
 	c.unwatch = nil
-	cancelInstall := c.installCancel
+	unwatchDownload := c.unwatchDownload
+	c.unwatchDownload = nil
 	cancelSynth := c.synthCancel
-	c.installCancel = nil
 	c.synthCancel = nil
 	c.job++
 	wasSynth := c.synthesizing
@@ -25,9 +25,10 @@ func (c *Controller) Close() error {
 		c.engine = nil
 	}
 	c.mu.Unlock()
-	if cancelInstall != nil {
-		cancelInstall()
+	if unwatchDownload != nil {
+		unwatchDownload()
 	}
+	c.cancelDownloads()
 	if cancelSynth != nil {
 		cancelSynth()
 	}

@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"my-tools/tools/translate/adapter"
+	"my-tools/tools_kit/downloader"
 )
 
 func gitBlob(data []byte) string {
@@ -90,8 +91,11 @@ func TestInstallSharesAndDeletes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(plan.Missing) != 6 || plan.Bytes == 0 {
+	if len(plan.Missing) != 4 || plan.Bytes == 0 {
 		t.Fatalf("missing=%d bytes=%d", len(plan.Missing), plan.Bytes)
+	}
+	if st := m.dl.State("lang:en"); len(st.Files) != 3 {
+		t.Fatalf("language resource files = %d", len(st.Files))
 	}
 	var last adapter.Progress
 	if err := m.Install(context.Background(), "en", "zh", func(p adapter.Progress) { last = p }); err != nil {
@@ -118,17 +122,22 @@ func TestInstallSharesAndDeletes(t *testing.T) {
 		t.Fatalf("second install downloaded again: %d -> %d", count, count2)
 	}
 	plan, _ = m.Plan("zh", "en")
-	if len(plan.Missing) != 2 {
-		t.Fatalf("reverse plan should miss input/output only: %+v", plan.Missing)
+	if len(plan.Missing) != 0 {
+		t.Fatalf("reverse plan should reuse installed language packs: %+v", plan.Missing)
 	}
 	if err := m.Install(context.Background(), "zh", "en", nil); err != nil {
 		t.Fatal(err)
+	}
+	count3 := 0
+	seen.Range(func(_, _ any) bool { count3++; return true })
+	if count3 != count {
+		t.Fatalf("reverse install downloaded again: %d -> %d", count, count3)
 	}
 	if err := m.DeleteAll(); err != nil {
 		t.Fatal(err)
 	}
 	plan, _ = m.Plan("en", "zh")
-	if len(plan.Missing) != 6 {
+	if len(plan.Missing) != 4 {
 		t.Fatalf("delete did not reset plan")
 	}
 }
@@ -206,4 +215,81 @@ func setURLs(cat *Catalog, base string) {
 		l.In.URL = base + "/" + l.Code + "_in.gz"
 		l.Out.URL = base + "/" + l.Code + "_out.gz"
 	}
+}
+
+func TestManagerAdoptsLegacyInstall(t *testing.T) {
+	cat := testCatalog("https://example.invalid")
+	root := t.TempDir()
+	dir := filepath.Join(root, "translate", "tinytranslate", "wasm-"+downloader.ShortHash(cat.Wasm.GitSHA1))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "tinytranslate.wasm"), []byte("wasm"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := downloader.WriteMarker(dir, legacyMarker{GitSHA1: cat.Wasm.GitSHA1, Size: 4}); err != nil {
+		t.Fatal(err)
+	}
+	m := NewManager(root, cat)
+	if _, err := m.WasmPath(); err != nil {
+		t.Fatalf("legacy install not adopted: %v", err)
+	}
+}
+
+func TestManagerAdoptsLegacyLanguageResources(t *testing.T) {
+	cat := testCatalog("https://example.invalid")
+	root := t.TempDir()
+	base := filepath.Join(root, "translate", "tinytranslate")
+	lang := cat.Languages[0]
+	entries := []struct {
+		dir  string
+		name string
+		file FileSpec
+		data []byte
+	}{
+		{"lang-" + lang.Code + "-" + downloader.ShortHash(lang.Lang.GitSHA1), lang.Code + ".ttpack", lang.Lang, gz(lang.Code + "lang")},
+		{"in-" + lang.Code + "-" + downloader.ShortHash(lang.In.GitSHA1), lang.Code + "_in.ttpack", lang.In, gz(lang.Code + "in")},
+		{"out-" + lang.Code + "-" + downloader.ShortHash(lang.Out.GitSHA1), lang.Code + "_out.ttpack", lang.Out, gz(lang.Code + "out")},
+	}
+	for _, e := range entries {
+		dir := filepath.Join(base, e.dir)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		data, err := gunzipBytes(e.data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, e.name), data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := downloader.WriteMarker(dir, legacyMarker{GitSHA1: e.file.GitSHA1, Size: int64(len(data))}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m := NewManager(root, cat)
+	if !m.dl.Installed("lang:" + lang.Code) {
+		t.Fatal("legacy language resources not adopted")
+	}
+	for _, e := range entries {
+		if _, err := os.Stat(filepath.Join(base, "lang-"+lang.Code+"-"+downloader.ShortHash(lang.Lang.GitSHA1), e.name)); err != nil {
+			t.Fatalf("adopted file %s: %v", e.name, err)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(base, entries[1].dir)); !os.IsNotExist(err) {
+		t.Fatalf("legacy in dir still present: %v", err)
+	}
+}
+
+func gunzipBytes(data []byte) ([]byte, error) {
+	zr, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	defer zr.Close()
+	var out bytes.Buffer
+	if _, err := out.ReadFrom(zr); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }

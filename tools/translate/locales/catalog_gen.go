@@ -214,42 +214,6 @@ func (msgs Messages) TranslateModelMissing(size string) string {
 	return Catalog.Format(msgs.locale, "translateModelMissing", map[string]any{"size": size})
 }
 
-// TranslateDownloadButton says "下载模型"
-// in the language the app shows.
-func TranslateDownloadButton() string {
-	return Catalog.Say("translateDownloadButton", nil)
-}
-
-// TranslateDownloadButton says "下载模型"
-// in the language of msgs.
-func (msgs Messages) TranslateDownloadButton() string {
-	return Catalog.Format(msgs.locale, "translateDownloadButton", nil)
-}
-
-// TranslateCancelButton says "取消下载"
-// in the language the app shows.
-func TranslateCancelButton() string {
-	return Catalog.Say("translateCancelButton", nil)
-}
-
-// TranslateCancelButton says "取消下载"
-// in the language of msgs.
-func (msgs Messages) TranslateCancelButton() string {
-	return Catalog.Format(msgs.locale, "translateCancelButton", nil)
-}
-
-// TranslateDeleteButton says "删除已下载模型"
-// in the language the app shows.
-func TranslateDeleteButton() string {
-	return Catalog.Say("translateDeleteButton", nil)
-}
-
-// TranslateDeleteButton says "删除已下载模型"
-// in the language of msgs.
-func (msgs Messages) TranslateDeleteButton() string {
-	return Catalog.Format(msgs.locale, "translateDeleteButton", nil)
-}
-
 // TranslateDeleteTitle says "删除已下载模型？"
 // in the language the app shows.
 func TranslateDeleteTitle() string {
@@ -284,18 +248,6 @@ func TranslateDeleteConfirm() string {
 // in the language of msgs.
 func (msgs Messages) TranslateDeleteConfirm() string {
 	return Catalog.Format(msgs.locale, "translateDeleteConfirm", nil)
-}
-
-// TranslateInstalling says "正在下载模型…"
-// in the language the app shows.
-func TranslateInstalling() string {
-	return Catalog.Say("translateInstalling", nil)
-}
-
-// TranslateInstalling says "正在下载模型…"
-// in the language of msgs.
-func (msgs Messages) TranslateInstalling() string {
-	return Catalog.Format(msgs.locale, "translateInstalling", nil)
 }
 
 // TranslateTranslating says "正在翻译…"

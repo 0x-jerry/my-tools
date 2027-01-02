@@ -42,12 +42,13 @@ func (e *fakeEngine) Close() error {
 }
 
 type fakeAdapter struct {
-	mu        sync.Mutex
-	installed bool
-	install   func(context.Context, func(adapter.Progress)) error
-	engine    *fakeEngine
-	newEngine func() adapter.Engine
-	deleted   bool
+	mu           sync.Mutex
+	installed    bool
+	install      func(context.Context, func(adapter.Progress)) error
+	installAsset func(context.Context, string, func(adapter.Progress)) error
+	engine       *fakeEngine
+	newEngine    func() adapter.Engine
+	deleted      bool
 }
 
 func (a *fakeAdapter) Spec() adapter.Spec {
@@ -75,6 +76,15 @@ func (a *fakeAdapter) Install(ctx context.Context, from, to string, progress fun
 	a.mu.Unlock()
 	progress(adapter.Progress{Downloaded: 10, Total: 10})
 	return nil
+}
+func (a *fakeAdapter) InstallAsset(ctx context.Context, id string, progress func(adapter.Progress)) error {
+	a.mu.Lock()
+	fn := a.installAsset
+	a.mu.Unlock()
+	if fn != nil {
+		return fn(ctx, id, progress)
+	}
+	return a.Install(ctx, "", "", progress)
 }
 func (a *fakeAdapter) NewEngine(from, to string) (adapter.Engine, error) {
 	a.mu.Lock()

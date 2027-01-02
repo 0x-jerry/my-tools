@@ -66,6 +66,7 @@ type Adapter interface {
 	Supports(from, to string) bool
 	Plan(from, to string) (Plan, error)
 	Install(ctx context.Context, from, to string, progress func(Progress)) error
+	InstallAsset(ctx context.Context, id string, progress func(Progress)) error
 	NewEngine(from, to string) (Engine, error)
 	DeleteAll() error
 }

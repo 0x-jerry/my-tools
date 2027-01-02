@@ -11,80 +11,11 @@ import (
 	"my-tools/internal/tool"
 	"my-tools/tools/tts/controller"
 	"my-tools/tools/tts/locales"
+	downloaderview "my-tools/tools_kit/downloader/views"
 )
 
-func engineCard(m locales.Messages, ctrl *controller.Controller, host tool.Host, s *signals) {
-	ui.DynamicOn(s.total.Get, func(total int64) {
-		components.SettingRowCard(components.SettingRowCardProps{
-			Title:       m.TtsEngineHeading(),
-			Description: m.TtsEngineDescription(mb(total)),
-			Suffix: func() {
-				ui.Show(func() bool { return s.installing.Get() }, func() {
-					components.Badge(func() string {
-						return m.TtsInstallingBadge(percent(s.downloaded.Get(), s.total.Get()))
-					}, components.BadgeAccent)
-				})
-				ui.Show(func() bool { return !s.installing.Get() && s.installed.Get() }, func() {
-					components.Badge(m.TtsInstalledBadge(), components.BadgeSuccess)
-				})
-				ui.Show(func() bool { return !s.installing.Get() && !s.installed.Get() }, func() {
-					components.Badge(m.TtsMissingBadge(), components.BadgeWarning)
-				})
-				ui.Show(func() bool { return s.installing.Get() }, func() {
-					components.Button(components.ButtonProps{
-						Label:   m.TtsCancelButton(),
-						Variant: components.ButtonSecondary,
-						OnClick: func() { ctrl.CancelInstall() },
-					})
-				})
-				ui.Show(func() bool { return !s.installing.Get() && s.installed.Get() }, func() {
-					components.Button(components.ButtonProps{
-						Label:    m.TtsDeleteButton(),
-						Variant:  components.ButtonSecondary,
-						Icon:     components.IconByName("trash"),
-						Disabled: func() bool { return busy(s.phase.Get()) },
-						OnClick: func() {
-							if host == nil {
-								return
-							}
-							host.Confirm(tool.ConfirmRequest{
-								Title:        m.TtsDeleteTitle(),
-								Message:      m.TtsDeleteMessage(),
-								ConfirmLabel: m.TtsDeleteConfirm(),
-								Danger:       true,
-							}, func() {
-								if err := ctrl.Delete(); err != nil {
-									s.notice.Set(localError(m, err))
-								}
-							})
-						},
-					})
-				})
-				ui.Show(func() bool { return !s.installing.Get() && !s.installed.Get() }, func() {
-					components.Button(components.ButtonProps{
-						Label:    m.TtsDownloadButton(),
-						Variant:  components.ButtonPrimary,
-						Icon:     components.IconByName("arrow_down"),
-						Disabled: func() bool { return busy(s.phase.Get()) },
-						OnClick: func() {
-							if err := ctrl.StartInstall(); err != nil {
-								s.notice.Set(localError(m, err))
-							} else {
-								s.notice.Set("")
-							}
-						},
-					})
-				})
-			},
-			Children: func() {
-				ui.Show(func() bool { return s.installing.Get() }, func() {
-					components.Text(func() string {
-						return m.TtsInstallingStatus() + " " + m.TtsDownloading(mb(s.downloaded.Get()), mb(s.total.Get()))
-					}, components.TextMuted)
-				})
-			},
-		})
-	})
+func engineCard(downloads *downloaderview.Controller) {
+	downloaderview.Card(downloads)
 }
 
 func synthesisCard(m locales.Messages, ctrl *controller.Controller, s *signals) {

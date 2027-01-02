@@ -21,13 +21,9 @@
       }
     }
   },
-  "translateDownloadButton": "下载模型",
-  "translateCancelButton": "取消下载",
-  "translateDeleteButton": "删除已下载模型",
   "translateDeleteTitle": "删除已下载模型？",
   "translateDeleteMessage": "所有语言方向和模型文件都会被删除，之后需要重新下载才能翻译。",
   "translateDeleteConfirm": "删除",
-  "translateInstalling": "正在下载模型…",
   "translateTranslating": "正在翻译…",
   "translateNoEngine": "没有可用的翻译后端。",
   "translateAttribution": "{name} 按 {license} 分发。引擎和模型需要在此页面下载。",

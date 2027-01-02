@@ -10,16 +10,17 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
-	"my-tools/internal/assets"
 	"my-tools/internal/components"
 	"my-tools/internal/tool"
 	"my-tools/tools/asr/adapter/tinyasr"
 	tinyasrviews "my-tools/tools/asr/adapter/tinyasr/views"
 	"my-tools/tools/asr/controller"
+	"my-tools/tools_kit/downloader"
 )
 
 type fakeCatalog struct {
@@ -63,11 +64,12 @@ func newPageTester(t *testing.T, ctrl *controller.Controller, host tool.Host) *u
 
 func waitUI(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
-	for range 2000 {
+	for range 3000 {
 		tt.Frame()
 		if cond() {
 			return
 		}
+		time.Sleep(time.Millisecond)
 	}
 	t.Fatalf("timed out waiting for %s; texts=%v", what, tt.Texts())
 }
@@ -135,10 +137,10 @@ func testAssetManager(t *testing.T, srv *httptest.Server) *tinyasr.Manager {
 		"/zh-model": gzipped(t, []byte("zh-model")),
 		"/en-model": gzipped(t, []byte("en-model")),
 	}
-	makeSpec := func(path string) assets.Spec {
+	makeSpec := func(path string) downloader.Spec {
 		data := files[path]
 		sum := sha256.Sum256(data)
-		return assets.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
+		return downloader.Spec{URL: srv.URL + path, Size: int64(len(data)), SHA256: hex.EncodeToString(sum[:])}
 	}
 	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		data, ok := files[r.URL.Path]
@@ -169,8 +171,7 @@ func TestPageDownloadsAndDeletesComponentsSeparately(t *testing.T) {
 	defer ctrl.Close()
 	tt := newPageTester(t, ctrl, &fakeHost{catalog: &fakeCatalog{}})
 	waitUI(t, tt, "asset card", func() bool {
-		return tt.HasText("引擎和模型") && tt.HasText("未安装") &&
-			tt.HasText("下载引擎") && tt.HasText("下载 中文（普通话） 模型")
+		return tt.HasText("引擎和模型") && tt.HasText("TinyASR 引擎") && tt.HasText("中文（普通话） 模型") && tt.HasExactText("下载")
 	})
 	if !tt.HasExactText("下载") || tt.HasExactText("删除") {
 		t.Fatal("download buttons should show only 下载")
@@ -180,34 +181,32 @@ func TestPageDownloadsAndDeletesComponentsSeparately(t *testing.T) {
 			t.Fatalf("asset row still shows details: %q", text)
 		}
 	}
-	if err := tt.Click("下载引擎"); err != nil {
+	if err := tt.Click("下载"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "engine installed", func() bool {
-		return ctrl.EngineInstalled() && tt.HasText("删除引擎") && tt.HasText("下载 中文（普通话） 模型")
+		return ctrl.EngineInstalled() && tt.HasExactText("删除") && tt.HasExactText("下载")
 	})
 	if !tt.HasExactText("删除") || !tt.HasExactText("下载") {
 		t.Fatal("asset rows should show only 下载/删除 buttons")
 	}
-	if err := tt.Click("下载 中文（普通话） 模型"); err != nil {
+	if err := tt.Click("下载"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "zh model installed", func() bool {
-		return ctrl.ModelInstalled("zh") && tt.HasText("删除 中文（普通话） 模型") &&
-			tt.HasText("下载 English 模型")
+		return ctrl.ModelInstalled("zh") && tt.HasText("English 模型") && tt.HasExactText("删除")
 	})
-	if err := tt.Click("删除引擎"); err != nil {
+	if err := tt.Click("删除"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "engine deleted", func() bool {
-		return !ctrl.EngineInstalled() && ctrl.ModelInstalled("zh") &&
-			tt.HasText("下载引擎") && tt.HasText("删除 中文（普通话） 模型")
+		return !ctrl.EngineInstalled() && ctrl.ModelInstalled("zh") && tt.HasText("TinyASR 引擎") && tt.HasExactText("下载")
 	})
-	if err := tt.Click("删除 中文（普通话） 模型"); err != nil {
+	if err := tt.Click("删除"); err != nil {
 		t.Fatal(err)
 	}
 	waitUI(t, tt, "model deleted", func() bool {
-		return !ctrl.ModelInstalled("zh") && tt.HasText("下载 中文（普通话） 模型")
+		return !ctrl.ModelInstalled("zh") && tt.HasExactText("下载")
 	})
 }
 

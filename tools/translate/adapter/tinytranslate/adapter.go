@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"my-tools/tools/translate/adapter"
+	"my-tools/tools_kit/downloader"
 )
 
 type Factory struct {
@@ -47,6 +48,10 @@ func (a *Adapter) Install(ctx context.Context, from, to string, progress func(ad
 	return a.manager.Install(ctx, from, to, progress)
 }
 
+func (a *Adapter) InstallAsset(ctx context.Context, id string, progress func(adapter.Progress)) error {
+	return a.manager.InstallAsset(ctx, id, progress)
+}
+
 func (a *Adapter) NewEngine(from, to string) (adapter.Engine, error) {
 	wasm, files, err := a.manager.Paths(from, to)
 	if err != nil {
@@ -56,3 +61,5 @@ func (a *Adapter) NewEngine(from, to string) (adapter.Engine, error) {
 }
 
 func (a *Adapter) DeleteAll() error { return a.manager.DeleteAll() }
+
+func (a *Adapter) Downloader() *downloader.Manager { return a.manager.Downloader() }

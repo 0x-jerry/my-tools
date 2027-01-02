@@ -8,6 +8,7 @@ import (
 
 	"my-tools/tools/asr/adapter"
 	_ "my-tools/tools/asr/adapter/tinyasr/locales"
+	"my-tools/tools_kit/downloader"
 )
 
 type Adapter struct {
@@ -69,3 +70,5 @@ func (Factory) Spec() adapter.Spec { return DefaultSpec() }
 func (f Factory) Open(dataDir string) (adapter.Adapter, error) {
 	return New(NewManager(dataDir, DefaultCatalog()), f.UI), nil
 }
+
+func (a *Adapter) Downloader() *downloader.Manager { return a.mgr.Downloader() }

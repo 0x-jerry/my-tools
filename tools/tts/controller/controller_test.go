@@ -1,180 +1,13 @@
 package controller
 
 import (
-	"context"
 	"errors"
-	"sync"
 	"testing"
 	"time"
 
 	ttsaudio "my-tools/tools/tts/audio"
 	ttsmili "my-tools/tools/tts/mili"
 )
-
-type fakeManager struct {
-	mu        sync.Mutex
-	installed bool
-	install   func(context.Context, func(int64, int64)) error
-	deleted   bool
-	total     int64
-}
-
-func (m *fakeManager) Installed() bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.installed
-}
-func (m *fakeManager) TotalBytes() int64 { return m.total }
-func (m *fakeManager) Install(ctx context.Context, progress func(int64, int64)) error {
-	if m.install != nil {
-		return m.install(ctx, progress)
-	}
-	if progress != nil {
-		progress(m.total/2, m.total)
-	}
-	m.mu.Lock()
-	m.installed = true
-	m.mu.Unlock()
-	if progress != nil {
-		progress(m.total, m.total)
-	}
-	return nil
-}
-func (m *fakeManager) Delete() error {
-	m.mu.Lock()
-	m.deleted = true
-	m.installed = false
-	m.mu.Unlock()
-	return nil
-}
-
-type fakeEngine struct {
-	mu      sync.Mutex
-	calls   int
-	text    string
-	voice   string
-	speed   float64
-	samples []float32
-	rate    int
-	err     error
-	block   chan struct{}
-	started chan struct{}
-	closed  bool
-}
-
-func (e *fakeEngine) Synthesize(ctx context.Context, text, voice string, speed float64) ([]float32, int, error) {
-	e.mu.Lock()
-	e.calls++
-	e.text, e.voice, e.speed = text, voice, speed
-	block, started := e.block, e.started
-	samples, rate, err := e.samples, e.rate, e.err
-	e.mu.Unlock()
-	if started != nil {
-		close(started)
-	}
-	if block != nil {
-		<-block
-	}
-	if err != nil {
-		return nil, 0, err
-	}
-	if samples == nil {
-		samples = []float32{0, 0.25, -0.25}
-	}
-	if rate == 0 {
-		rate = 24000
-	}
-	return samples, rate, nil
-}
-func (e *fakeEngine) Close() error {
-	e.mu.Lock()
-	e.closed = true
-	e.mu.Unlock()
-	return nil
-}
-
-type fakePlayer struct {
-	mu      sync.Mutex
-	wav     []byte
-	done    func()
-	stopped int
-	closed  bool
-	playErr error
-}
-
-func (p *fakePlayer) Play(wav []byte, onDone func()) error {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.playErr != nil {
-		return p.playErr
-	}
-	p.wav = append([]byte(nil), wav...)
-	p.done = onDone
-	return nil
-}
-func (p *fakePlayer) Stop() {
-	p.mu.Lock()
-	p.stopped++
-	p.done = nil
-	p.mu.Unlock()
-}
-func (p *fakePlayer) Close() error {
-	p.mu.Lock()
-	p.closed = true
-	p.mu.Unlock()
-	return nil
-}
-func (p *fakePlayer) finish() {
-	p.mu.Lock()
-	done := p.done
-	p.done = nil
-	p.mu.Unlock()
-	if done != nil {
-		done()
-	}
-}
-
-type fixture struct {
-	ctrl   *Controller
-	mgr    *fakeManager
-	engine *fakeEngine
-	player *fakePlayer
-}
-
-func newFixture(t *testing.T) *fixture {
-	t.Helper()
-	f := &fixture{
-		mgr:    &fakeManager{total: 100},
-		engine: &fakeEngine{},
-		player: &fakePlayer{},
-	}
-	ctrl, err := New(context.Background(), Options{
-		Manager: f.mgr,
-		NewEngine: func() (Engine, error) {
-			return f.engine, nil
-		},
-		Player: f.player,
-		Voices: []VoiceOption{{ID: "suqing", Name: "Suqing"}, {ID: "linxi", Name: "Linxi"}},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	f.ctrl = ctrl
-	t.Cleanup(func() { _ = ctrl.Close() })
-	return f
-}
-
-func waitFor(t *testing.T, cond func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		if cond() {
-			return
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	t.Fatal("condition not met")
-}
 
 func TestSettingsValidation(t *testing.T) {
 	f := newFixture(t)
@@ -210,7 +43,10 @@ func TestInstallSynthesizePlayStopDelete(t *testing.T) {
 	if err := f.ctrl.Synthesize("你好"); !errors.Is(err, ErrIncomplete) {
 		t.Fatalf("before install: %v", err)
 	}
-	if err := f.ctrl.StartInstall(); err != nil {
+	if err := f.ctrl.StartInstallAsset("engine"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.ctrl.StartInstallAsset("voice:suqing"); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, func() bool { return !f.ctrl.Snapshot().Installing && f.ctrl.Snapshot().Installed })
@@ -251,17 +87,17 @@ func TestInstallSynthesizePlayStopDelete(t *testing.T) {
 	if st := f.ctrl.Snapshot(); st.Phase != PhaseIdle {
 		t.Fatalf("after stop: %+v", st.Phase)
 	}
-	if err := f.ctrl.Delete(); err != nil {
+	if err := f.ctrl.DeleteAsset("voice:suqing"); err != nil {
 		t.Fatal(err)
 	}
-	if !f.mgr.deleted || f.ctrl.Snapshot().Installed {
+	if !f.mgr.deleted["voice:suqing"] || f.ctrl.Snapshot().Installed {
 		t.Fatal("delete failed")
 	}
 }
 
 func TestSynthesizeErrorsAndBusy(t *testing.T) {
 	f := newFixture(t)
-	f.mgr.installed = true
+	f.mgr.markAll()
 	f.engine.err = ttsmili.ErrAudioTooLong
 	if err := f.ctrl.Synthesize("hello"); err != nil {
 		t.Fatal(err)
@@ -289,7 +125,7 @@ func TestSynthesizeErrorsAndBusy(t *testing.T) {
 
 func TestLeaveConfirmAndCloseDuringSynth(t *testing.T) {
 	f := newFixture(t)
-	f.mgr.installed = true
+	f.mgr.markAll()
 	f.engine.block = make(chan struct{})
 	f.engine.started = make(chan struct{})
 	if err := f.ctrl.Synthesize("你好"); err != nil {
@@ -332,7 +168,7 @@ type timerRequest struct {
 
 func TestIdleReleaseAndReschedule(t *testing.T) {
 	f := newFixture(t)
-	f.mgr.installed = true
+	f.mgr.markAll()
 	reqs := make(chan *timerRequest, 4)
 	f.ctrl.idle.schedule = func(d time.Duration, fn func()) stopTimer {
 		req := &timerRequest{delay: d, fire: fn, timer: &fakeTimer{}}

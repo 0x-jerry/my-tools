@@ -9,8 +9,8 @@ import (
 	"regexp"
 	"strings"
 
-	"my-tools/internal/assets"
 	"my-tools/tools/translate/adapter"
+	"my-tools/tools_kit/downloader"
 )
 
 const (
@@ -150,46 +150,61 @@ func assetID(kind, lang string) string {
 	return kind + ":" + lang
 }
 
+type requirementFile struct {
+	file FileSpec
+	name string
+}
+
 type requirement struct {
 	asset adapter.Asset
-	file  FileSpec
-	name  string
+	files []requirementFile
 	key   string
 }
 
+const (
+	packLang = iota
+	packIn
+	packOut
+)
+
+func (c Catalog) coreRequirement() requirement {
+	return requirement{
+		asset: adapter.Asset{ID: AssetCore, Kind: AssetCore, Bytes: c.Core.Size},
+		files: []requirementFile{{file: c.Core, name: CoreFile}},
+		key:   "core-" + downloader.ShortHash(c.Core.GitSHA1),
+	}
+}
+
+func (c Catalog) languageRequirement(code string) (requirement, bool) {
+	lang, ok := c.language(code)
+	if !ok {
+		return requirement{}, false
+	}
+	files := []requirementFile{
+		{file: lang.Lang, name: lang.Code + ".ttpack"},
+		{file: lang.In, name: lang.Code + "_in.ttpack"},
+		{file: lang.Out, name: lang.Code + "_out.ttpack"},
+	}
+	return requirement{
+		asset: adapter.Asset{
+			ID:       assetID("lang", lang.Code),
+			Kind:     "lang",
+			Language: lang.Code,
+			Bytes:    lang.Lang.Size + lang.In.Size + lang.Out.Size,
+		},
+		files: files,
+		key:   "lang-" + lang.Code + "-" + downloader.ShortHash(lang.Lang.GitSHA1),
+	}, true
+}
+
 func (c Catalog) requirements(from, to string) ([]requirement, error) {
-	src, ok := c.language(from)
+	src, ok := c.languageRequirement(from)
 	if !ok {
 		return nil, adapter.ErrUnsupported
 	}
-	dst, ok := c.language(to)
+	dst, ok := c.languageRequirement(to)
 	if !ok || from == to {
 		return nil, adapter.ErrUnsupported
 	}
-	reqs := []requirement{
-		{asset: adapter.Asset{ID: AssetCore, Kind: AssetCore, Bytes: c.Core.Size}, file: c.Core, name: CoreFile, key: "core-" + assets.ShortHash(c.Core.GitSHA1)},
-	}
-	add := func(kind string, lang languageSpec, file FileSpec, idLang string, suffix string) {
-		id := assetID(kind, idLang)
-		reqs = append(reqs, requirement{
-			asset: adapter.Asset{ID: id, Kind: kind, Language: idLang, Bytes: file.Size},
-			file:  file,
-			name:  lang.Code + suffix + ".ttpack",
-			key:   kind + "-" + idLang + "-" + assets.ShortHash(file.GitSHA1),
-		})
-	}
-	add("lang", src, src.Lang, src.Code, "")
-	add("in", src, src.In, src.Code, "_in")
-	add("lang", dst, dst.Lang, dst.Code, "")
-	add("out", dst, dst.Out, dst.Code, "_out")
-	seen := map[string]bool{}
-	out := reqs[:0]
-	for _, req := range reqs {
-		if seen[req.asset.ID] {
-			continue
-		}
-		seen[req.asset.ID] = true
-		out = append(out, req)
-	}
-	return out, nil
+	return []requirement{c.coreRequirement(), src, dst}, nil
 }

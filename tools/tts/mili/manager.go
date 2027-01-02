@@ -3,13 +3,13 @@ package mili
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
-	"sync"
+	"strings"
 
-	"my-tools/internal/assets"
+	ttslocales "my-tools/tools/tts/locales"
+	"my-tools/tools_kit/downloader"
 )
 
 var (
@@ -25,161 +25,202 @@ type Paths struct {
 }
 
 type Manager struct {
-	root       string
-	catalog    Catalog
-	downloader *assets.Downloader
-	mu         sync.Mutex
+	root    string
+	catalog Catalog
+	dl      *downloader.Manager
 }
 
-type marker struct {
+type legacyMarker struct {
 	WasmSHA  string            `json:"wasmSha"`
 	YomiSHA  string            `json:"yomiSha"`
 	TrunkSHA string            `json:"trunkSha"`
 	Films    map[string]string `json:"films"`
 }
 
+const engineID = "engine"
+
 func NewManager(dataDir string, catalog Catalog) *Manager {
-	return &Manager{
-		root:       filepath.Join(dataDir, "tts"),
-		catalog:    catalog,
-		downloader: assets.NewDownloader(),
-	}
+	root := filepath.Join(dataDir, "tts")
+	m := &Manager{root: root, catalog: catalog}
+	m.dl = downloader.NewManager(root, m.resources())
+	return m
 }
 
-func (m *Manager) SetClient(c *http.Client) { m.downloader.SetClient(c) }
+func (m *Manager) SetClient(c *http.Client) { m.dl.SetClient(c) }
 
 func (m *Manager) Catalog() Catalog { return m.catalog }
 
 func (m *Manager) TotalBytes() int64 { return m.catalog.TotalBytes() }
 
-func (m *Manager) bundleDir() string {
-	return filepath.Join(m.root, "engine-"+assets.ShortHash(m.catalog.Wasm.SHA256))
+func (m *Manager) engineDir() string {
+	return "engine-" + downloader.ShortHash(m.catalog.Wasm.SHA256)
 }
 
-func (m *Manager) filePaths(dir string) Paths {
-	adapters := make(map[string]string, len(m.catalog.Voices))
+func (m *Manager) voiceDir(v VoiceSpec) string {
+	return filepath.Join("voices", v.ID+"-"+downloader.ShortHash(v.Film.SHA256))
+}
+
+func (m *Manager) resources() []downloader.Resource {
+	out := []downloader.Resource{m.engineResource()}
 	for _, v := range m.catalog.Voices {
-		adapters[v.ID] = filepath.Join(dir, v.ID+".film.gguf")
+		out = append(out, m.voiceResource(v))
 	}
-	return Paths{
-		Wasm:     filepath.Join(dir, "mili.wasm"),
-		Yomi:     filepath.Join(dir, "yomi.gguf"),
-		Trunk:    filepath.Join(dir, "trunk.gguf"),
-		Adapters: adapters,
+	return out
+}
+
+func (m *Manager) engineResource() downloader.Resource {
+	return downloader.Resource{
+		ID:   engineID,
+		Name: engineName,
+		Hash: m.catalog.Wasm.SHA256,
+		Dir:  m.engineDir(),
+		Files: []downloader.File{
+			{Name: "mili.wasm", Spec: spec(m.catalog.Wasm)},
+			{Name: "yomi.gguf", Spec: spec(m.catalog.Yomi)},
+			{Name: "trunk.gguf", Spec: spec(m.catalog.Trunk)},
+		},
+		Adopt: m.adoptEngine,
 	}
 }
 
-func (m *Manager) Installed() bool {
-	dir := m.bundleDir()
-	var got marker
-	if !assets.ReadMarker(dir, &got) {
+func (m *Manager) voiceResource(v VoiceSpec) downloader.Resource {
+	return downloader.Resource{
+		ID:    voiceAssetID(v.ID),
+		Name:  voiceName(v),
+		Hash:  v.Film.SHA256,
+		Dir:   m.voiceDir(v),
+		Files: []downloader.File{{Name: v.ID + ".film.gguf", Spec: spec(v.Film)}},
+		Adopt: m.adoptVoice(v),
+	}
+}
+
+func voiceAssetID(id string) string { return "voice:" + id }
+
+func spec(f FileSpec) downloader.Spec {
+	return downloader.Spec{URL: f.URL, Size: f.Size, SHA256: f.SHA256}
+}
+
+func (m *Manager) adoptEngine(dir string) bool {
+	var got legacyMarker
+	if !downloader.ReadMarker(dir, &got) {
 		return false
 	}
 	if got.WasmSHA != m.catalog.Wasm.SHA256 || got.YomiSHA != m.catalog.Yomi.SHA256 || got.TrunkSHA != m.catalog.Trunk.SHA256 {
 		return false
 	}
-	if len(got.Films) != len(m.catalog.Voices) {
-		return false
-	}
-	p := m.filePaths(dir)
-	if !assets.FileHasSize(p.Wasm, m.catalog.Wasm.Size) ||
-		!assets.FileHasSize(p.Yomi, m.catalog.Yomi.Size) ||
-		!assets.FileHasSize(p.Trunk, m.catalog.Trunk.Size) {
-		return false
-	}
-	for _, v := range m.catalog.Voices {
-		if got.Films[v.ID] != v.Film.SHA256 || !assets.FileHasSize(p.Adapters[v.ID], v.Film.Size) {
+	return downloader.FileHasSize(filepath.Join(dir, "mili.wasm"), m.catalog.Wasm.Size) &&
+		downloader.FileHasSize(filepath.Join(dir, "yomi.gguf"), m.catalog.Yomi.Size) &&
+		downloader.FileHasSize(filepath.Join(dir, "trunk.gguf"), m.catalog.Trunk.Size)
+}
+
+func (m *Manager) adoptVoice(v VoiceSpec) func(string) bool {
+	return func(dir string) bool {
+		src := filepath.Join(m.root, m.engineDir(), v.ID+".film.gguf")
+		if !downloader.FileHasSize(src, v.Film.Size) {
 			return false
 		}
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return false
+		}
+		dst := filepath.Join(dir, v.ID+".film.gguf")
+		if err := os.Rename(src, dst); err != nil {
+			return false
+		}
+		return true
 	}
-	return true
+}
+
+func (m *Manager) EngineInstalled() bool {
+	return m.dl.Installed(engineID)
+}
+
+func (m *Manager) VoiceInstalled(id string) bool {
+	if _, ok := m.catalog.Voice(id); !ok {
+		return false
+	}
+	return m.dl.Installed(voiceAssetID(id))
+}
+
+func (m *Manager) Installed(voice string) bool {
+	return m.EngineInstalled() && m.VoiceInstalled(voice)
 }
 
 func (m *Manager) Paths() (Paths, error) {
-	if !m.Installed() {
+	if !m.EngineInstalled() {
 		return Paths{}, ErrIncomplete
 	}
-	return m.filePaths(m.bundleDir()), nil
+	engineDir := filepath.Join(m.root, m.engineDir())
+	adapters := make(map[string]string)
+	for _, v := range m.catalog.Voices {
+		if !m.VoiceInstalled(v.ID) {
+			continue
+		}
+		adapters[v.ID] = filepath.Join(m.root, m.voiceDir(v), v.ID+".film.gguf")
+	}
+	if len(adapters) == 0 {
+		return Paths{}, ErrIncomplete
+	}
+	return Paths{
+		Wasm:     filepath.Join(engineDir, "mili.wasm"),
+		Yomi:     filepath.Join(engineDir, "yomi.gguf"),
+		Trunk:    filepath.Join(engineDir, "trunk.gguf"),
+		Adapters: adapters,
+	}, nil
 }
 
-func (m *Manager) Install(ctx context.Context, progress func(downloaded, total int64)) error {
-	if !m.mu.TryLock() {
+func (m *Manager) InstallAsset(ctx context.Context, id string, progress func(downloaded, total int64)) error {
+	err := m.dl.Install(ctx, id, func(st downloader.State) {
+		if progress != nil {
+			progress(st.Downloaded, st.Total)
+		}
+	})
+	if errors.Is(err, downloader.ErrBusy) {
 		return ErrBusy
 	}
-	defer m.mu.Unlock()
-	if m.Installed() {
-		if progress != nil {
-			total := m.TotalBytes()
-			progress(total, total)
-		}
-		return nil
-	}
-	if err := os.MkdirAll(m.root, 0o755); err != nil {
-		return err
-	}
-	dir := m.bundleDir()
-	staging, err := assets.TempDir(filepath.Dir(dir))
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(staging)
-	total := m.TotalBytes()
-	var done int64
-	items := []struct {
-		name string
-		spec FileSpec
-	}{
-		{"mili.wasm", m.catalog.Wasm},
-		{"yomi.gguf", m.catalog.Yomi},
-		{"trunk.gguf", m.catalog.Trunk},
-	}
-	for _, v := range m.catalog.Voices {
-		items = append(items, struct {
-			name string
-			spec FileSpec
-		}{v.ID + ".film.gguf", v.Film})
-	}
-	for _, item := range items {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		base := done
-		err := m.downloader.Download(ctx, assets.Spec{
-			URL:    item.spec.URL,
-			Size:   item.spec.Size,
-			SHA256: item.spec.SHA256,
-		}, filepath.Join(staging, item.name), func(n int64) {
-			if progress != nil {
-				progress(base+n, total)
-			}
-		})
-		if err != nil {
-			return fmt.Errorf("tts: %s: %w", item.name, err)
-		}
-		done += item.spec.Size
-		if progress != nil {
-			progress(done, total)
-		}
-	}
-	films := make(map[string]string, len(m.catalog.Voices))
-	for _, v := range m.catalog.Voices {
-		films[v.ID] = v.Film.SHA256
-	}
-	if err := assets.WriteMarker(staging, marker{
-		WasmSHA:  m.catalog.Wasm.SHA256,
-		YomiSHA:  m.catalog.Yomi.SHA256,
-		TrunkSHA: m.catalog.Trunk.SHA256,
-		Films:    films,
-	}); err != nil {
-		return err
-	}
-	return assets.ReplaceDir(staging, dir)
+	return err
 }
 
-func (m *Manager) Delete() error {
-	if !m.mu.TryLock() {
-		return ErrBusy
+func (m *Manager) CancelAsset(id string) bool { return m.dl.Cancel(id) }
+
+func (m *Manager) States() []downloader.State { return m.dl.States() }
+
+func (m *Manager) Subscribe(fn func()) func() { return m.dl.Subscribe(fn) }
+
+func (m *Manager) DeleteAsset(id string) error {
+	if err := m.dl.Delete(id); err != nil {
+		if errors.Is(err, downloader.ErrBusy) {
+			return ErrBusy
+		}
+		return err
 	}
-	defer m.mu.Unlock()
-	return os.RemoveAll(m.bundleDir())
+	return nil
+}
+
+func (m *Manager) Downloader() *downloader.Manager { return m.dl }
+
+func engineName(locale string) string {
+	return ttslocales.In(localeKey(locale)).TtsEngineName()
+}
+
+func voiceName(v VoiceSpec) func(string) string {
+	return func(locale string) string {
+		m := ttslocales.In(localeKey(locale))
+		switch v.ID {
+		case "suqing":
+			return m.TtsVoiceSuqing()
+		case "linxi":
+			return m.TtsVoiceLinxi()
+		case "luchuan":
+			return m.TtsVoiceLuchuan()
+		default:
+			return v.Name
+		}
+	}
+}
+
+func localeKey(locale string) string {
+	if strings.HasPrefix(locale, "en") {
+		return "en"
+	}
+	return "zh-Hans"
 }

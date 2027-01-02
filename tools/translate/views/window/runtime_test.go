@@ -172,6 +172,9 @@ func (testAdapter) Plan(string, string) (adapter.Plan, error) { return adapter.P
 func (testAdapter) Install(context.Context, string, string, func(adapter.Progress)) error {
 	return nil
 }
+func (testAdapter) InstallAsset(context.Context, string, func(adapter.Progress)) error {
+	return nil
+}
 func (testAdapter) NewEngine(string, string) (adapter.Engine, error) { return testEngine{}, nil }
 func (testAdapter) DeleteAll() error                                 { return nil }
 

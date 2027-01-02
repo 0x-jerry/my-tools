@@ -238,18 +238,6 @@ func (msgs Messages) AsrUnloadOption30() string {
 	return Catalog.Format(msgs.locale, "asrUnloadOption30", nil)
 }
 
-// AsrCancelButton says "取消下载"
-// in the language the app shows.
-func AsrCancelButton() string {
-	return Catalog.Say("asrCancelButton", nil)
-}
-
-// AsrCancelButton says "取消下载"
-// in the language of msgs.
-func (msgs Messages) AsrCancelButton() string {
-	return Catalog.Format(msgs.locale, "asrCancelButton", nil)
-}
-
 // AsrRetryButton says "重新加载"
 // in the language the app shows.
 func AsrRetryButton() string {
@@ -260,18 +248,6 @@ func AsrRetryButton() string {
 // in the language of msgs.
 func (msgs Messages) AsrRetryButton() string {
 	return Catalog.Format(msgs.locale, "asrRetryButton", nil)
-}
-
-// AsrInstalledBadge says "已安装"
-// in the language the app shows.
-func AsrInstalledBadge() string {
-	return Catalog.Say("asrInstalledBadge", nil)
-}
-
-// AsrInstalledBadge says "已安装"
-// in the language of msgs.
-func (msgs Messages) AsrInstalledBadge() string {
-	return Catalog.Format(msgs.locale, "asrInstalledBadge", nil)
 }
 
 // AsrErrorSave says "保存失败：{message}"
@@ -634,42 +610,6 @@ func (msgs Messages) AsrEngineLabel(name string) string {
 	return Catalog.Format(msgs.locale, "asrEngineLabel", map[string]any{"name": name})
 }
 
-// AsrNotInstalledBadge says "未安装"
-// in the language the app shows.
-func AsrNotInstalledBadge() string {
-	return Catalog.Say("asrNotInstalledBadge", nil)
-}
-
-// AsrNotInstalledBadge says "未安装"
-// in the language of msgs.
-func (msgs Messages) AsrNotInstalledBadge() string {
-	return Catalog.Format(msgs.locale, "asrNotInstalledBadge", nil)
-}
-
-// AsrDownloadEngineButton says "下载引擎"
-// in the language the app shows.
-func AsrDownloadEngineButton() string {
-	return Catalog.Say("asrDownloadEngineButton", nil)
-}
-
-// AsrDownloadEngineButton says "下载引擎"
-// in the language of msgs.
-func (msgs Messages) AsrDownloadEngineButton() string {
-	return Catalog.Format(msgs.locale, "asrDownloadEngineButton", nil)
-}
-
-// AsrDeleteEngineButton says "删除引擎"
-// in the language the app shows.
-func AsrDeleteEngineButton() string {
-	return Catalog.Say("asrDeleteEngineButton", nil)
-}
-
-// AsrDeleteEngineButton says "删除引擎"
-// in the language of msgs.
-func (msgs Messages) AsrDeleteEngineButton() string {
-	return Catalog.Format(msgs.locale, "asrDeleteEngineButton", nil)
-}
-
 // AsrModelTitle says "{language} 模型"
 // in the language the app shows.
 func AsrModelTitle(language string) string {
@@ -680,66 +620,6 @@ func AsrModelTitle(language string) string {
 // in the language of msgs.
 func (msgs Messages) AsrModelTitle(language string) string {
 	return Catalog.Format(msgs.locale, "asrModelTitle", map[string]any{"language": language})
-}
-
-// AsrDownloadModelButton says "下载 {language} 模型"
-// in the language the app shows.
-func AsrDownloadModelButton(language string) string {
-	return Catalog.Say("asrDownloadModelButton", map[string]any{"language": language})
-}
-
-// AsrDownloadModelButton says "下载 {language} 模型"
-// in the language of msgs.
-func (msgs Messages) AsrDownloadModelButton(language string) string {
-	return Catalog.Format(msgs.locale, "asrDownloadModelButton", map[string]any{"language": language})
-}
-
-// AsrDeleteModelButton says "删除 {language} 模型"
-// in the language the app shows.
-func AsrDeleteModelButton(language string) string {
-	return Catalog.Say("asrDeleteModelButton", map[string]any{"language": language})
-}
-
-// AsrDeleteModelButton says "删除 {language} 模型"
-// in the language of msgs.
-func (msgs Messages) AsrDeleteModelButton(language string) string {
-	return Catalog.Format(msgs.locale, "asrDeleteModelButton", map[string]any{"language": language})
-}
-
-// AsrDownloadingStatus says "下载中 {percent}%"
-// in the language the app shows.
-func AsrDownloadingStatus(percent int) string {
-	return Catalog.Say("asrDownloadingStatus", map[string]any{"percent": percent})
-}
-
-// AsrDownloadingStatus says "下载中 {percent}%"
-// in the language of msgs.
-func (msgs Messages) AsrDownloadingStatus(percent int) string {
-	return Catalog.Format(msgs.locale, "asrDownloadingStatus", map[string]any{"percent": percent})
-}
-
-// AsrDownloadAction says "下载"
-// in the language the app shows.
-func AsrDownloadAction() string {
-	return Catalog.Say("asrDownloadAction", nil)
-}
-
-// AsrDownloadAction says "下载"
-// in the language of msgs.
-func (msgs Messages) AsrDownloadAction() string {
-	return Catalog.Format(msgs.locale, "asrDownloadAction", nil)
-}
-
-// AsrDeleteAction says "删除"
-// in the language the app shows.
-func AsrDeleteAction() string {
-	return Catalog.Say("asrDeleteAction", nil)
-}
-
-// AsrDeleteAction says "删除"
-// in the language of msgs.
-func (msgs Messages) AsrDeleteAction() string {
-	return Catalog.Format(msgs.locale, "asrDeleteAction", nil)
 }
 
 // AsrEngineSelectHeading says "识别引擎"

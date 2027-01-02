@@ -2,87 +2,9 @@ package controller
 
 import (
 	"context"
-	"errors"
 
 	"my-tools/tools/translate/adapter"
 )
-
-func (c *Controller) StartInstall() error {
-	c.mu.Lock()
-	if c.closed {
-		c.mu.Unlock()
-		return ErrBusy
-	}
-	if c.busyLocked() {
-		c.mu.Unlock()
-		return ErrBusy
-	}
-	if len(c.state.Plan.Missing) == 0 {
-		c.mu.Unlock()
-		return nil
-	}
-	job := c.job + 1
-	c.job = job
-	from, to := c.applied.From, c.applied.To
-	ad := c.adapter
-	ctx, cancel := context.WithCancel(c.ctx)
-	c.installCancel = cancel
-	c.state.Installing = true
-	c.state.Progress = adapter.Progress{Total: c.state.Plan.Bytes}
-	c.state.IssueKind = ""
-	c.state.Issue = ""
-	c.notifyLocked()
-	c.mu.Unlock()
-
-	go func() {
-		err := ad.Install(ctx, from, to, func(p adapter.Progress) {
-			c.post(func() {
-				c.mu.Lock()
-				defer c.mu.Unlock()
-				if c.closed || c.job != job || !c.state.Installing {
-					return
-				}
-				c.state.Progress = p
-				c.notifyLocked()
-			})
-		})
-		c.post(func() {
-			c.mu.Lock()
-			if c.closed || c.job != job {
-				c.mu.Unlock()
-				return
-			}
-			c.installCancel = nil
-			cancel()
-			c.state.Installing = false
-			c.refreshLocked()
-			if err != nil && !errors.Is(err, context.Canceled) {
-				c.state.IssueKind = "install"
-				c.state.Issue = err.Error()
-			}
-			if c.pendingFloat != nil {
-				if len(c.state.Plan.Missing) == 0 {
-					c.startPendingFloatLocked()
-				} else if c.pendingFloat.seq == c.floatingSeq {
-					c.floating.Phase = FloatingMissing
-					c.pendingFloat = nil
-				}
-			}
-			c.notifyLocked()
-			c.mu.Unlock()
-		})
-	}()
-	return nil
-}
-
-func (c *Controller) CancelInstall() {
-	c.mu.Lock()
-	cancel := c.installCancel
-	c.mu.Unlock()
-	if cancel != nil {
-		cancel()
-	}
-}
 
 func (c *Controller) Translate(text string) error {
 	if err := validText(text); err != nil {

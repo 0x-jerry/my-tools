@@ -53,7 +53,8 @@ type Controller struct {
 	activeFloatSeq  uint64
 	pendingFloat    *floatingRequest
 	activeOwner     taskOwner
-	installCancel   context.CancelFunc
+	installTasks    map[string]*installTask
+	installProgress map[string]adapter.Progress
 	translateCancel context.CancelFunc
 	job             uint64
 	closed          bool

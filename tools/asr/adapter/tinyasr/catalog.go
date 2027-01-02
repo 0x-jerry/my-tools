@@ -1,8 +1,8 @@
 package tinyasr
 
 import (
-	"my-tools/internal/assets"
 	"my-tools/tools/asr/adapter"
+	"my-tools/tools_kit/downloader"
 )
 
 const (
@@ -15,29 +15,29 @@ type ModelSpec struct {
 	Language   string
 	DetectCode string
 	File       string
-	Model      assets.Spec
+	Model      downloader.Spec
 }
 
 type Catalog struct {
-	Wasm    assets.Spec
-	TinyLID assets.Spec
-	VAD     assets.Spec
+	Wasm    downloader.Spec
+	TinyLID downloader.Spec
+	VAD     downloader.Spec
 	Models  map[string]ModelSpec
 }
 
 func DefaultCatalog() Catalog {
 	return Catalog{
-		Wasm: assets.Spec{
+		Wasm: downloader.Spec{
 			URL:    "https://raw.githubusercontent.com/dkaraush/tinyasr/" + TinyASRCommit + "/web/tinyasr.wasm",
 			Size:   885977,
 			SHA256: "feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7",
 		},
-		TinyLID: assets.Spec{
+		TinyLID: downloader.Spec{
 			URL:    "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + ModelCommit + "/models/tinylid.bin.gz",
 			Size:   3877996,
 			SHA256: "40237963d6012b31ac8a62a3efe887f0a1a1a07ed6dd99bf0b3e48b739029876",
 		},
-		VAD: assets.Spec{
+		VAD: downloader.Spec{
 			URL:    "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + ModelCommit + "/models/silero_vad.onnx.gz",
 			Size:   1936861,
 			SHA256: "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13",
@@ -45,7 +45,7 @@ func DefaultCatalog() Catalog {
 		Models: map[string]ModelSpec{
 			"zh": {
 				Language: "zh", DetectCode: "zh-Hans", File: "model.tzf",
-				Model: assets.Spec{
+				Model: downloader.Spec{
 					URL:    "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + ModelCommit + "/models/zh.tzf.gz",
 					Size:   37248428,
 					SHA256: "533cd1ccf30fc6f4e0308dfa81f80f0323bacc51a927c1850a24e7a8e176bb59",
@@ -53,7 +53,7 @@ func DefaultCatalog() Catalog {
 			},
 			"en": {
 				Language: "en", DetectCode: "en", File: "model.tzf",
-				Model: assets.Spec{
+				Model: downloader.Spec{
 					URL:    "https://huggingface.co/TelegramMessenger/TinyASR/resolve/" + ModelCommit + "/models/en-es-it-pt.tzf.gz",
 					Size:   32201841,
 					SHA256: "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20",
