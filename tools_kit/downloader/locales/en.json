@@ -1,0 +1,20 @@
+{
+  "downloaderDownload": "Download",
+  "downloaderDelete": "Delete",
+  "downloaderCancel": "Cancel",
+  "downloaderProgress": "{downloaded} / {total} MB",
+  "@downloaderProgress": {
+    "placeholders": {
+      "downloaded": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloaderStatusMissing": "Not downloaded",
+  "downloaderStatusDownloading": "Downloading",
+  "downloaderStatusInstalled": "Installed",
+  "downloaderStatusFailed": "Failed"
+}

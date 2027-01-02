@@ -1,7 +1,8 @@
-package assets
+package downloader
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,8 +16,34 @@ func TempDir(parent string) (string, error) {
 }
 
 func ReplaceDir(staging, final string) error {
-	_ = os.RemoveAll(final)
-	return os.Rename(staging, final)
+	parent := filepath.Dir(final)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
+	backup := ""
+	if _, err := os.Stat(final); err == nil {
+		for i := 0; ; i++ {
+			backup = fmt.Sprintf("%s.old-%d-%d", final, os.Getpid(), i)
+			if _, err := os.Stat(backup); os.IsNotExist(err) {
+				break
+			}
+		}
+		if err := os.Rename(final, backup); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := os.Rename(staging, final); err != nil {
+		if backup != "" {
+			_ = os.Rename(backup, final)
+		}
+		return err
+	}
+	if backup != "" {
+		_ = os.RemoveAll(backup)
+	}
+	return nil
 }
 
 func FileHasSize(path string, size int64) bool {

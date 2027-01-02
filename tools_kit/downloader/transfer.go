@@ -1,4 +1,4 @@
-package assets
+package downloader
 
 import (
 	"compress/gzip"
@@ -50,25 +50,23 @@ func (d *Downloader) SetClient(c *http.Client) { d.client = c }
 
 func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progress func(int64)) error {
 	if !strings.HasPrefix(spec.URL, "https://") {
-		return fmt.Errorf("assets: refusing non-HTTPS URL")
+		return fmt.Errorf("downloader: refusing non-HTTPS URL")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, spec.URL, nil)
-	if err == nil {
-		req.Header.Set("User-Agent", "MyTools")
-	}
 	if err != nil {
 		return err
 	}
+	req.Header.Set("User-Agent", "MyTools")
 	resp, err := d.client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("assets: download %s: HTTP %d", filepath.Base(dest), resp.StatusCode)
+		return fmt.Errorf("downloader: download %s: HTTP %d", filepath.Base(dest), resp.StatusCode)
 	}
 	if resp.Request.URL.Scheme != "https" {
-		return fmt.Errorf("assets: redirect left HTTPS")
+		return fmt.Errorf("downloader: redirect left HTTPS")
 	}
 	f, err := os.OpenFile(dest, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 	if err != nil {
@@ -95,7 +93,7 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 		if n > 0 {
 			written += int64(n)
 			if written > spec.Size {
-				copyErr = fmt.Errorf("assets: response exceeds %d bytes", spec.Size)
+				copyErr = fmt.Errorf("downloader: response exceeds %d bytes", spec.Size)
 				break
 			}
 			if _, err := f.Write(buf[:n]); err != nil {
@@ -128,18 +126,18 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 		return closeErr
 	}
 	if written != spec.Size {
-		return fmt.Errorf("assets: size %d, want %d", written, spec.Size)
+		return fmt.Errorf("downloader: size %d, want %d", written, spec.Size)
 	}
 	if h256 != nil {
 		sum := hex.EncodeToString(h256.Sum(nil))
 		if !strings.EqualFold(sum, spec.SHA256) {
-			return fmt.Errorf("assets: checksum mismatch")
+			return fmt.Errorf("downloader: checksum mismatch")
 		}
 	}
 	if hgit != nil {
 		sum := hex.EncodeToString(hgit.Sum(nil))
 		if !strings.EqualFold(sum, spec.GitSHA1) {
-			return fmt.Errorf("assets: checksum mismatch")
+			return fmt.Errorf("downloader: checksum mismatch")
 		}
 	}
 	return nil
@@ -147,6 +145,9 @@ func (d *Downloader) Download(ctx context.Context, spec Spec, dest string, progr
 
 func (d *Downloader) DownloadGzip(ctx context.Context, spec Spec, dest string, limit int64, progress func(int64)) error {
 	parent := filepath.Dir(dest)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		return err
+	}
 	gz, err := os.CreateTemp(parent, ".download-*.gz")
 	if err != nil {
 		return err
@@ -182,6 +183,9 @@ func gunzipFile(src, dst string, limit int64) error {
 	}
 	if n > limit {
 		return errors.New("decompressed data exceeds limit")
+	}
+	if n == 0 {
+		return errors.New("decompressed data is empty")
 	}
 	return closeErr
 }

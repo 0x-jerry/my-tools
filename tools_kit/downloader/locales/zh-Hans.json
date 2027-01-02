@@ -1,0 +1,20 @@
+{
+  "downloaderDownload": "下载",
+  "downloaderDelete": "删除",
+  "downloaderCancel": "取消",
+  "downloaderProgress": "{downloaded} / {total} MB",
+  "@downloaderProgress": {
+    "placeholders": {
+      "downloaded": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloaderStatusMissing": "未下载",
+  "downloaderStatusDownloading": "下载中",
+  "downloaderStatusInstalled": "已安装",
+  "downloaderStatusFailed": "失败"
+}
